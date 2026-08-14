@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.37 — OSR template version: fixed field name t.version (was t.latestVersion); version passed as integer in handoff; fallback instructs Claude to look it up");
+console.log("[Agent Josh] panel.js build 1.0.38 — Handoff prompt: no step-by-step confirmation; execute all phases in one pass, report single summary; Phase 3 defaults embedded; OSR version fix");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -9009,13 +9009,16 @@ ${selectedIds.includes("oct") ? `• OCT template: "${octTemplateName}" (templat
 • country = "${phase1.isoCode}"
 • effective_date = "${phase1.vDate}"
 
-Now proceed with Phase 3 solution-specific attributes (only ask for what's needed):
-${selectedIds.includes("otp") ? `• OTP: Domestic or Foreign? (default: ${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"} — confirm or change)` : ""}
-${selectedIds.includes("oit") ? `• OIT: Entity Type (Corporate Single Entity / Corporate Consolidated / Partnership / LLC / S-Corporation / Trust / Individual / Other) AND US Return Type Filing (1120 / 1120S / 1065 / 1041 / 1040 / Other)` : ""}
-${selectedIds.includes("calendar") ? `• Calendar: Taxed As (default Corporation), Tax Year Begin/End (default 01-01 / 12-31), Incorporation Qualification if UK.` : ""}
-If none of the above apply, skip Phase 3 and go straight to Phase 4 execution.
+EXECUTION RULES — CRITICAL:
+• Do NOT ask for confirmation at each step. All information needed is above — execute everything in one pass.
+• Do NOT announce each product setup individually and ask before proceeding. Run all steps sequentially and report results at the end.
+• Only stop to ask if a call returns an unexpected error that genuinely cannot be resolved from the data already provided.
+• Phase 3 defaults (apply automatically unless OIT was selected):
+  ${selectedIds.includes("otp") ? `OTP: foreign_entity_designation="${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"}"` : ""}
+  ${selectedIds.includes("calendar") ? `Calendar: entity_designations_taxed_as="Corporation", tax_year_beginning_date="01-01", tax_year_ending_date="12-31"${phase1.jurisdId === "uk" ? `, incorporation_qualification_details=[{"jurisdiction":"United Kingdom","type":"Incorporation","date":"2024-01-01"}]` : ""}` : ""}
+  ${selectedIds.includes("oit") ? `OIT requires: entity_type and us_return_type — ask for these ONLY (one question, both at once), then proceed immediately.` : ""}
 
-After gathering any remaining Phase 3 attributes, ask for confirmation before executing Phase 4. Use ce_create_entity(), sr_create_reporting_entity(), oct_create_entity() etc. directly with the Phase 1 data — never derive name/code from CH.`;
+Execute Phase 4 now — create everything, associate all solutions, then proceed straight to Phase 5 (OSR period + OCT dataset) without stopping between products. Report a single completion summary at the end with all IDs and any errors.`;
 
     inputEl.value = handoffPrompt;
     autoResize();
