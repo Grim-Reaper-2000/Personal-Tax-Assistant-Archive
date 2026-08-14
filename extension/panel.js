@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.29 — Create Entity: phase forms now show ✅ summary cards instead of removing (fixes panel reset bug); Select All wired up; phases 1+2+3 create visible conversation trail before handoff to Claude");
+console.log("[Agent Josh] panel.js build 1.0.30 — Create Entity: country picker now has live search filter + defaults to United Kingdom; Select All wired; phase summary cards fix panel reset bug");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8443,10 +8443,14 @@ async function showEntityOnboardingForm(continuePrompt) {
 
     <div style="${fieldWrap}">
       <label style="${labelStyle}">Country / Jurisdiction ${req}</label>
-      <select id="eo-country" style="${inputStyle}">
+      <input type="text" id="eo-country-search" placeholder="Type to search countries…"
+        style="${inputStyle}margin-bottom:4px;" autocomplete="off" />
+      <select id="eo-country" size="5"
+        style="width:100%;border:1px solid #ddd;border-radius:6px;font-size:13px;box-sizing:border-box;padding:2px;">
         <option value="">— select country —</option>
         ${countryOptions}
       </select>
+      <div id="eo-country-selected" style="font-size:11px;color:#555;margin-top:3px;"></div>
     </div>
 
     <div style="${fieldWrap}">
@@ -8511,13 +8515,51 @@ async function showEntityOnboardingForm(continuePrompt) {
     </div>
   `;
 
-  // Show/hide CH field when UK is selected
+  // Country search filter — narrows the select options as user types
   const countrySelect = bubble.querySelector("#eo-country");
+  const countrySearch = bubble.querySelector("#eo-country-search");
+  const countrySelected = bubble.querySelector("#eo-country-selected");
   const chRow = bubble.querySelector("#eo-ch-row");
+  const allCountryOptions = Array.from(countrySelect.options);
+
+  function updateCountryFilter() {
+    const q = countrySearch.value.toLowerCase().trim();
+    allCountryOptions.forEach(opt => {
+      opt.hidden = q && !opt.text.toLowerCase().includes(q);
+    });
+    // If only one visible match, auto-select it
+    const visible = allCountryOptions.filter(o => !o.hidden && o.value);
+    if (visible.length === 1) {
+      countrySelect.value = visible[0].value;
+      countrySelect.dispatchEvent(new Event("change"));
+    }
+  }
+  countrySearch.addEventListener("input", updateCountryFilter);
+  countrySearch.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const visible = allCountryOptions.filter(o => !o.hidden && o.value);
+      if (visible.length > 0) { countrySelect.value = visible[0].value; countrySelect.dispatchEvent(new Event("change")); }
+    }
+  });
+
   countrySelect.addEventListener("change", () => {
     const isUK = countrySelect.value === "uk";
     chRow.style.display = isUK ? "block" : "none";
+    const opt = countrySelect.options[countrySelect.selectedIndex];
+    if (opt && opt.value) {
+      countrySelected.textContent = `Selected: ${opt.dataset.name || opt.text}`;
+      countrySearch.value = opt.dataset.name || opt.text;
+    }
   });
+
+  // Default to United Kingdom
+  const ukOpt = allCountryOptions.find(o => o.value === "uk" || (o.dataset.name || "").toLowerCase() === "united kingdom");
+  if (ukOpt) {
+    countrySelect.value = ukOpt.value;
+    countrySearch.value = ukOpt.dataset.name || "United Kingdom";
+    chRow.style.display = "block";
+    countrySelected.textContent = `Selected: ${ukOpt.dataset.name || "United Kingdom"}`;
+  }
 
   // CH validate button — calls backend, shows company name + accounts download links
   bubble.querySelector("#eo-ch-validate").addEventListener("click", async () => {
