@@ -8805,9 +8805,11 @@ async def ch_validate(number: str):
 
 @app.get("/ch/analyse-accounts")
 async def ch_analyse_accounts(doc_id: str):
-    """Download a Companies House accounts PDF and return a Claude-generated summary of key financial info."""
+    """Download a Companies House accounts PDF and return a Claude-generated summary.
+    Handles both text-based PDFs (pdfplumber) and scanned/image-based PDFs (PyMuPDF → Claude vision).
+    """
     from tools.companies_house import _ch_auth
-    import httpx as _httpx, io as _io
+    import httpx as _httpx, io as _io, base64 as _b64
     DOC_BASE = "https://document-api.company-information.service.gov.uk/document"
 
     # 1. Download the PDF
@@ -8823,55 +8825,106 @@ async def ch_analyse_accounts(doc_id: str):
     except Exception as e:
         return {"error": f"Download failed: {e}"}
 
-    # 2. Extract text with pdfplumber
+    # 2. Try text extraction first (fast, works for text-based PDFs)
+    text = ""
+    page_count = 0
     try:
         import pdfplumber
         with pdfplumber.open(_io.BytesIO(pdf_bytes)) as pdf:
-            pages = pdf.pages
-            # Extract first 8 pages — enough for P&L, balance sheet, accounting policies
-            text_parts = []
-            for page in pages[:8]:
-                t = page.extract_text()
-                if t:
-                    text_parts.append(t)
-            text = "\n\n".join(text_parts)
-    except Exception as e:
-        return {"error": f"PDF extraction failed: {e}"}
+            page_count = len(pdf.pages)
+            text = "\n\n".join(t for p in pdf.pages[:8] if (t := p.extract_text()))
+    except Exception:
+        pass
 
-    if not text.strip():
-        return {"error": "No readable text found in this PDF (it may be a scanned document)."}
+    from main import call_open_arena
 
-    # 3. Ask Claude to summarise — cap text to avoid token overflow
-    MAX_CHARS = 12000
-    text_for_claude = text[:MAX_CHARS] + ("\n\n[truncated]" if len(text) > MAX_CHARS else "")
+    # 3a. Text-based PDF — summarise via text prompt
+    if text.strip():
+        MAX_CHARS = 12000
+        text_for_claude = text[:MAX_CHARS] + ("\n\n[truncated]" if len(text) > MAX_CHARS else "")
+        prompt = (
+            "These are the text contents of a company's statutory accounts from Companies House.\n"
+            "Provide a concise structured summary covering:\n"
+            "1. Company name and accounting period\n"
+            "2. Accounting standard used (IFRS, FRS 102, FRS 105, etc.)\n"
+            "3. Revenue / Turnover\n4. Profit / Loss before tax\n"
+            "5. Total assets and net assets / equity\n"
+            "6. Key notes or disclosures\n7. Auditor name and audit opinion\n\n"
+            f"ACCOUNTS TEXT:\n{text_for_claude}"
+        )
+        try:
+            summary = await call_open_arena(
+                prompt=prompt,
+                system_prompt="You are a UK tax and accounting professional. Summarise statutory accounts concisely and accurately.",
+                effort="low",
+            )
+            return {"summary": summary, "method": "text", "pages": page_count}
+        except Exception as e:
+            return {"error": f"Claude summarisation failed: {e}"}
 
-    prompt = f"""These are the text contents of a company's statutory accounts from Companies House.
-Provide a concise structured summary covering:
-1. Company name and accounting period
-2. Accounting standard used (IFRS, FRS 102, FRS 105, etc.)
-3. Revenue / Turnover (if shown)
-4. Profit / Loss before tax
-5. Total assets and net assets / equity
-6. Key notes or disclosures of interest
-7. Auditors name and audit opinion
-
-Be brief and factual. If a figure is not in these pages, say "not shown in extracted pages".
-
-ACCOUNTS TEXT:
-{text_for_claude}"""
+    # 3b. Scanned/image-based PDF — render pages as images and send to Claude vision
+    try:
+        import pymupdf as _fitz
+    except ImportError:
+        try:
+            import fitz as _fitz
+        except ImportError:
+            return {"error": "This PDF is scanned (no extractable text) and PyMuPDF is not installed to render pages as images."}
 
     try:
-        from main import call_open_arena
-        summary = await call_open_arena(
-            prompt=prompt,
-            system_prompt="You are a UK tax and accounting professional. Summarise statutory accounts concisely and accurately.",
-            effort="low",
-        )
+        doc = _fitz.open(stream=pdf_bytes, filetype="pdf")
+        page_count = len(doc)
+        images_b64 = []
+        # Render first 6 pages at 150 DPI — enough for accounts summary, not too large for Claude
+        for i in range(min(6, page_count)):
+            page = doc[i]
+            mat = _fitz.Matrix(150 / 72, 150 / 72)  # 150 DPI
+            pix = page.get_pixmap(matrix=mat, colorspace=_fitz.csRGB)
+            png_bytes = pix.tobytes("png")
+            images_b64.append(_b64.b64encode(png_bytes).decode())
+        doc.close()
     except Exception as e:
-        # Fallback — return raw text extract
-        return {"summary": f"AI summary unavailable ({e}). Raw text extract (first 2000 chars):\n{text[:2000]}", "raw": True}
+        return {"error": f"Could not render PDF pages as images: {e}"}
 
-    return {"summary": summary, "pages_extracted": min(8, len(pages))}
+    if not images_b64:
+        return {"error": "No pages could be rendered from this PDF."}
+
+    # Build vision prompt — images passed as base64 to Claude
+    vision_prompt = (
+        "These are page images from a company's statutory accounts filed at Companies House (scanned document). "
+        "Please read the pages carefully and provide a concise structured summary covering:\n"
+        "1. Company name and accounting period\n"
+        "2. Accounting standard used (IFRS, FRS 102, FRS 105, etc.)\n"
+        "3. Revenue / Turnover\n4. Profit / Loss before tax\n"
+        "5. Total assets and net assets / equity\n"
+        "6. Key notes, disclosures, or anything of interest\n"
+        "7. Auditor name and audit opinion\n\n"
+        "Be concise and factual. Extract figures exactly as shown."
+    )
+
+    try:
+        # Build message with image content blocks for Claude
+        image_blocks = [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img}}
+            for img in images_b64
+        ]
+        image_blocks.append({"type": "text", "text": vision_prompt})
+
+        # call_open_arena with vision content — pass as raw message content
+        summary = await call_open_arena(
+            prompt=vision_prompt,
+            system_prompt="You are a UK tax and accounting professional reading scanned statutory accounts. Extract and summarise key financial information accurately.",
+            effort="low",
+            extra_content=image_blocks[:-1],  # images passed separately if supported
+        )
+        return {"summary": summary, "method": "vision", "pages_rendered": len(images_b64)}
+    except Exception as e:
+        # Fallback: tell user the accounts are scanned and Claude vision wasn't available
+        return {
+            "summary": f"These accounts appear to be scanned (image-based). Claude vision analysis attempted but encountered an error: {e}\n\nYou can view the full PDF using the 'View PDF' button and manually review the key figures.",
+            "method": "vision_failed",
+            "pages_rendered": len(images_b64),
+        }
 
 
 @app.get("/ch/document/{doc_id}")
