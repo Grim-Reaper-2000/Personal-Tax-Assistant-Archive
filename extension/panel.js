@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.31 — CRITICAL FIX: octFamilyName ReferenceError in Phase 3 handoff prompt was silently killing sendMessage; renamed to octTemplateName");
+console.log("[Agent Josh] panel.js build 1.0.32 — CH number defaults to 05187330 for demo; 1.0.31 fix: octFamilyName ReferenceError resolved");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8496,7 +8496,7 @@ async function showEntityOnboardingForm(continuePrompt) {
     <div id="eo-ch-row" style="${fieldWrap};display:none;">
       <label style="${labelStyle}">Companies House Registration Number <span style="font-weight:400;color:#888;">(UK entities)</span></label>
       <div style="display:flex;gap:6px;align-items:center;">
-        <input type="text" id="eo-chnum" placeholder="e.g. 12345678" style="${inputStyle};flex:1;" />
+        <input type="text" id="eo-chnum" placeholder="e.g. 12345678" value="05187330" style="${inputStyle};flex:1;" />
         <button type="button" id="eo-ch-validate" style="padding:7px 12px;background:#555;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;">Validate</button>
       </div>
       <div style="font-size:11px;color:#888;margin-top:3px;">Leave blank to skip CH validation (demo override)</div>
