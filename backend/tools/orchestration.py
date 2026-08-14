@@ -3370,13 +3370,14 @@ async def onboard_entity(
 
     # ── Step 2: build the related_apps entry — one string per selected app ──────
     # NOTE (audit finding 2026-08-06): the real wire format for related_apps is
-    # UNDOCUMENTED and we've observed 3 different conventions in this codebase/tenant
-    # (a full ontology IRI, "CalendarApp", and "CAL"). Using the tool-doc convention
-    # here; if entities created this way don't show as "Associated" in the target app,
-    # read a known-good entity via ce_get_entity and correct this map.
+    # Confirmed IRI suffixes from live GFN entity inspection 2026-08-14:
+    # existing ACME entities use NextGenCalendar (not CalendarApp), Workflow, DataFlow,
+    # StatutoryReporting, TaxProvision. CorporateTax accepted but not in ACME entities.
     app_tag_map = {
         "oct": "CorporateTax", "osr": "StatutoryReporting", "otp": "TaxProvision",
-        "calendar": "CalendarApp", "dataflow": "DataFlow",
+        "calendar": "NextGenCalendar", "dataflow": "DataFlow",
+        "workflow": "Workflow", "datahub": "DataHub",
+        "glm": "GeneralLedgerManager", "oit": "IncomeTax",
     }
     related_apps = [app_tag_map[a] for a in apps]
 

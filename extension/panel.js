@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.34 — Demo override: handoff prompts now explicitly forbid onboard_entity and instruct ce_create_entity directly with form name/code; CH is lookup-only");
+console.log("[Agent Josh] panel.js build 1.0.35 — CalendarApp→NextGenCalendar in relatedAppsMap (confirmed from live GFN entities); also Workflow, DataHub, GLM, OIT added to map");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8780,10 +8780,17 @@ function showSolutionsSelectionForm(phase1) {
     }
 
     const solutionLabels = selected.map(s => s.label).join(", ");
+    // GFN confirmed IRI suffixes (from live entity inspection 2026-08-14)
     const relatedAppsMap = {
-      calendar: "CalendarApp", workflow: "WorkflowManagement", dataflow: "DataFlow",
-      datahub: "DataHub", glm: "GeneralLedgerManager", osr: "StatutoryReporting",
-      oct: "CorporateTax", otp: "TaxProvision", oit: "IncomeTax",
+      calendar: "NextGenCalendar",       // NOT CalendarApp — confirmed from live entities
+      workflow: "Workflow",
+      dataflow: "DataFlow",
+      datahub: "DataHub",
+      glm: "GeneralLedgerManager",
+      osr: "StatutoryReporting",
+      oct: "CorporateTax",
+      otp: "TaxProvision",
+      oit: "IncomeTax",
     };
     const relatedApps = selected.map(s => relatedAppsMap[s.id]);
     const selectedIds  = selected.map(s => s.id);

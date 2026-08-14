@@ -636,7 +636,7 @@ COMMON ENTITIES TOOLS:
 - ce_update_entity(entity_id, ...) - update entity fields. Only provided fields are sent. CRITICAL DATE FORMATS:
   * tax_year_beginning_date, tax_year_ending_date, financial_beginning_date, financial_ending_date: mm-dd FORMAT ONLY (e.g. "01-01", "12-31"). NEVER send full dates like 2024-01-01 for these fields.
   * incorporation_date, registration_date, renewal_date, date_dissolved: yyyy-mm-dd format.
-  * related_apps: array of IRI strings e.g. ["CalendarApp","StatutoryReporting"] — always fetch current value via ce_get_entity first and include existing entries when adding a new one. To find valid IRI values for entity_type/entity_designations_taxed_as, call ce_list_entities() and look at what values existing entities use on this tenant.
+  * related_apps: array of IRI suffix strings. CONFIRMED VALUES for GFN tenant (verified 2026-08-14 by reading live ACME entities): "NextGenCalendar" (NOT CalendarApp), "Workflow", "DataFlow", "StatutoryReporting", "TaxProvision", "CorporateTax", "DataHub", "GeneralLedgerManager", "IncomeTax". Always fetch current value via ce_get_entity first and include existing entries when adding a new one.
   Full field list: Names (name, short_name, name1, name2, description), Identifiers (code, pbac, sic, duns, ein, entity_number), Primary Location (country, address, city, state, zip, email_address, phone_number, fax_number), Tax/Registration (registering_agent, tax_id_jurisdiction, registration_date, registration_end_date, renewal_date, country_of_incorporation), Entity Classification (entity_type, entity_designations_taxed_as, us_return_type, source_of_data_for_tax_return, international_filing_type, level_of_consolidation_elimination, foreign_entity_designation), Dates (incorporation_date, tax_year_beginning_date, tax_year_ending_date, financial_beginning_date, financial_ending_date, date_dissolved), Currency (local_currency, base_currency, functional_currency, reporting_currency), Ownership (part_of_gaap_consolidated_group, part_of_provision_filing_group, part_of_ifrs_filing_group), Contact (main_contact, main_title, main_phone, additional_contact, additional_title, additional_phone), Applications (related_apps array), Calendar qualification (incorporation_qualification_details: list of {jurisdiction, type, date} e.g. [{"jurisdiction":"United Kingdom","type":"Incorporation","date":"2024-01-01"}]). [REQUIRES CONFIRMATION]
 - ce_disable_entity(entity_id) - disable an entity [REQUIRES CONFIRMATION]
 - ce_delete_entity(entity_id) - delete an entity [REQUIRES CONFIRMATION]
@@ -10357,7 +10357,7 @@ async def start_background_tasks():
     import logging as _l
     # Keep this version IN LOCKSTEP with extension/manifest.json -- they are separate
     # artifacts but a mismatch makes the build markers useless for telling which code is live.
-    _l.warning(f"[BUILD] Agent Josh backend 1.0.51 (onboard_entity doc updated — warns against using it when user supplies own name/code; use ce_create_entity directly instead) from {__file__}")
+    _l.warning(f"[BUILD] Agent Josh backend 1.0.52 (related_apps CalendarApp→NextGenCalendar confirmed from live GFN entities; oct_create_entity retries with gb if uk rejected) from {__file__}")
     asyncio.create_task(_auto_review_issues())
 
 

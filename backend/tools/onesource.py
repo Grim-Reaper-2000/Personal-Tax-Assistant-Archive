@@ -2678,6 +2678,9 @@ async def oct_create_entity(name: str, short_name: str, jurisdiction: str, legal
     legalEntityType is also mandatory per EntityCreationModel and now defaults to
     "Company" instead of being omitted.)
     """
+    # OCT jurisdiction id mapping: platform uses "uk" but OCT may need "gb".
+    # Try the provided id first; if OCT-API-1008 (bad JurisdictionId), retry with ISO alpha-2.
+    _jur_fallbacks = {"uk": "gb", "gb": "uk", "us": "us"}
     try:
         entity: dict = {
             "name": name,
@@ -2689,7 +2692,14 @@ async def oct_create_entity(name: str, short_name: str, jurisdiction: str, legal
             entity["taxId"] = tax_id
         if identifier:
             entity["identifier"] = identifier
-        return await _oct_post("master-data/entities", {"entities": [entity]})
+        result = await _oct_post("master-data/entities", {"entities": [entity]})
+        # Retry with fallback jurisdiction if OCT-API-1008
+        if isinstance(result, dict) and "1008" in str(result.get("error", "")):
+            alt = _jur_fallbacks.get(jurisdiction.lower())
+            if alt and alt != jurisdiction.lower():
+                entity["jurisdictionId"] = alt
+                result = await _oct_post("master-data/entities", {"entities": [entity]})
+        return result
     except _PermDenied as e:
         return e.payload
     except Exception as e:
