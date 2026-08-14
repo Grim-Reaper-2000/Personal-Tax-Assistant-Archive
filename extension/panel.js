@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.30 — Create Entity: country picker now has live search filter + defaults to United Kingdom; Select All wired; phase summary cards fix panel reset bug");
+console.log("[Agent Josh] panel.js build 1.0.31 — CRITICAL FIX: octFamilyName ReferenceError in Phase 3 handoff prompt was silently killing sendMessage; renamed to octTemplateName");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -9010,7 +9010,7 @@ PHASE 3 — PRODUCT CONFIGURATION:
 • Accounting period: ${periodStart} to ${periodEnd}
 ${selectedIds.includes("osr") ? `• OSR template: "${osrTemplate}"${osrVersion ? ` version ${osrVersion}` : " (org template — omit templateVersion if API rejects it)"}` : ""}
 ${selectedIds.includes("oct") ? `• OCT dataset name: "${octDatasetName}"` : ""}
-${selectedIds.includes("oct") ? `• OCT template family: "${octFamilyName}" (id: ${octFamilyId})` : ""}
+${selectedIds.includes("oct") ? `• OCT template: "${octTemplateName}" (template UUID: ${octTemplateId}, family id: ${octFamilyId})` : ""}
 
 Now proceed with Phase 3 solution-specific attributes (only ask for what's needed):
 ${selectedIds.includes("otp") ? `• OTP: Domestic or Foreign? (default: ${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"} — confirm or change)` : ""}
