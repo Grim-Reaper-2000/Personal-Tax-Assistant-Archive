@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.28 — Create Entity: accounting standard in Phase 1; CH validate shows directors+summary; Analyse button for PDF accounts summary; OSR templates filtered by country+standard");
+console.log("[Agent Josh] panel.js build 1.0.29 — Create Entity: phase forms now show ✅ summary cards instead of removing (fixes panel reset bug); Select All wired up; phases 1+2+3 create visible conversation trail before handoff to Claude");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8632,7 +8632,11 @@ async function showEntityOnboardingForm(continuePrompt) {
     const chNum       = bubble.querySelector("#eo-chnum").value.trim();
     const vDate       = bubble.querySelector("#eo-vdate").value || defaultVersionDate;
 
-    wrap.remove();
+    // Replace form with compact Phase 1 summary (keeps messagesEl non-empty → panel stays in conversation mode)
+    bubble.innerHTML = `<div style="font-size:12px;color:#555;padding:6px 8px;background:#f0f8f0;border-radius:6px;border-left:3px solid #2a7a2a;">
+      <strong style="color:#2a7a2a;">✅ Phase 1 — Entity Details</strong><br>
+      <span>${escapeHtml(entityName)} · ${escapeHtml(entityCode)} · ${escapeHtml(countryName)} · ${escapeHtml(entityType)} · ${escapeHtml(accountingStd || "—")} · Version start: ${escapeHtml(vDate)}</span>
+    </div>`;
 
     // Phase 1 done — hand off to Phase 2 solutions selector (no Claude call yet)
     const phase1 = { entityName, shortName, entityCode, entityType, accountingStd, countryName, isoCode, jurisdId, vDate, taxId, chNum };
@@ -8667,7 +8671,7 @@ function showSolutionsSelectionForm(phase1) {
 
   const solutionRows = solutions.map(s => `
     <label style="${rowStyle}" id="sol-row-${s.id}" class="sol-row">
-      <input type="checkbox" id="sol-${s.id}" value="${s.id}" style="${checkStyle}" />
+      <input type="checkbox" id="sol-${s.id}" value="${s.id}" style="${checkStyle}" checked />
       <div>
         <div style="font-size:13px;font-weight:600;color:#222;">${escapeHtml(s.label)}</div>
         <div style="font-size:11px;color:#888;">${escapeHtml(s.desc)}</div>
@@ -8677,7 +8681,11 @@ function showSolutionsSelectionForm(phase1) {
 
   bubble.innerHTML = `
     <div style="font-weight:600;font-size:14px;color:#333;margin-bottom:2px;">Select Solutions</div>
-    <div style="font-size:12px;color:#888;margin-bottom:12px;">Phase 2 of 6 · For <strong>${escapeHtml(phase1.entityName)}</strong> (${escapeHtml(phase1.countryName)}) — tick all solutions to associate</div>
+    <div style="font-size:12px;color:#888;margin-bottom:8px;">Phase 2 of 6 · For <strong>${escapeHtml(phase1.entityName)}</strong> (${escapeHtml(phase1.countryName)}) — tick all solutions to associate</div>
+    <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f5f5f5;border-radius:6px;cursor:pointer;margin-bottom:8px;border:1px solid #ddd;">
+      <input type="checkbox" id="sol-select-all" style="${checkStyle}" checked />
+      <span style="font-size:12px;font-weight:700;color:#333;">Select all / Deselect all</span>
+    </label>
     ${solutionRows}
     <div style="display:flex;gap:8px;margin-top:12px;">
       <button id="sol-submit" style="flex:1;padding:9px;background:#D64000;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">Next →</button>
@@ -8691,26 +8699,43 @@ function showSolutionsSelectionForm(phase1) {
     row.addEventListener("mouseleave", () => row.style.background = "");
   });
 
+  // Select All / Deselect All toggle
+  const selectAllEl = bubble.querySelector("#sol-select-all");
+  if (selectAllEl) {
+    selectAllEl.addEventListener("change", () => {
+      solutions.forEach(s => {
+        const cb = bubble.querySelector(`#sol-${s.id}`);
+        if (cb) cb.checked = selectAllEl.checked;
+      });
+    });
+    // Keep Select All in sync when individual boxes change
+    solutions.forEach(s => {
+      const cb = bubble.querySelector(`#sol-${s.id}`);
+      if (cb) cb.addEventListener("change", () => {
+        const allChecked = solutions.every(sol => bubble.querySelector(`#sol-${sol.id}`)?.checked);
+        selectAllEl.checked = allChecked;
+      });
+    });
+  }
+
   bubble.querySelector("#sol-cancel").addEventListener("click", () => {
     wrap.remove();
-    showEntityOnboardingForm(null); // go back to Phase 1
+    showEntityOnboardingForm(null);
   });
 
   bubble.querySelector("#sol-submit").addEventListener("click", () => {
     const selected = solutions.filter(s => bubble.querySelector(`#sol-${s.id}`)?.checked);
     if (!selected.length) {
       bubble.querySelector("#sol-submit").style.borderColor = "#c00";
-      const msg = bubble.querySelector("#sol-none-warn") || (() => {
+      const existing = bubble.querySelector("#sol-none-warn");
+      if (!existing) {
         const d = document.createElement("div");
-        d.id = "sol-none-warn";
-        d.style = "color:#c00;font-size:12px;margin-top:4px;";
+        d.id = "sol-none-warn"; d.style = "color:#c00;font-size:12px;margin-top:4px;";
         d.textContent = "Please select at least one solution.";
-        bubble.insertBefore(d, bubble.querySelector("div:last-of-type"));
-        return d;
-      })();
+        bubble.insertBefore(d, bubble.querySelector("#sol-submit").parentElement);
+      }
       return;
     }
-    wrap.remove();
 
     const solutionLabels = selected.map(s => s.label).join(", ");
     const relatedAppsMap = {
@@ -8720,6 +8745,13 @@ function showSolutionsSelectionForm(phase1) {
     };
     const relatedApps = selected.map(s => relatedAppsMap[s.id]);
     const selectedIds  = selected.map(s => s.id);
+
+    // Replace form with compact Phase 2 summary (keeps messagesEl non-empty)
+    bubble.innerHTML = `<div style="font-size:12px;color:#555;padding:6px 8px;background:#f0f8f0;border-radius:6px;border-left:3px solid #2a7a2a;">
+      <strong style="color:#2a7a2a;">✅ Phase 2 — Solutions Selected</strong><br>
+      <span>${escapeHtml(solutionLabels)}</span>
+    </div>`;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
 
     const chNote = phase1.chNum
       ? `Companies House number: ${phase1.chNum} — call companies_house_lookup("${phase1.chNum}") first to validate the name matches, offer override if mismatch.`
@@ -8733,6 +8765,7 @@ PHASE 1 — ENTITY DETAILS:
 • Short name: ${phase1.shortName}
 • Code: ${phase1.entityCode}
 • Legal entity type: ${phase1.entityType}
+• Accounting standard: ${phase1.accountingStd || "Not specified"}
 • Country: ${phase1.countryName} (ISO: ${phase1.isoCode}, jurisdiction id: ${phase1.jurisdId})
 • Version start date: ${phase1.vDate}${taxNote ? `\n• ${taxNote}` : ""}${chNote ? `\n• ${chNote}` : ""}
 
@@ -8743,20 +8776,18 @@ Selected solution ids: ${JSON.stringify(selectedIds)}
 
 Note: OTP and OIT route to the 6y9 (AMER) tenant — the entity will also need to be created there.
 
-Now proceed with PHASE 3: ask only for the solution-specific attributes needed for the selected solutions. Ask these as a single grouped set of questions — do not ask phase by phase separately:
+Now proceed with PHASE 3: ask only for the solution-specific attributes needed for the selected solutions:
 ${selectedIds.includes("otp") ? "• OTP: Domestic or Foreign? (default: Domestic for UK, Foreign otherwise)" : ""}
-${selectedIds.includes("oit") ? "• OIT: Entity Type picker (Corporate Single Entity / Corporate Consolidated / Partnership / LLC / S-Corporation / Trust / Individual / Other) AND US Return Type Filing (1120 / 1120S / 1065 / 1041 / 1040 / Other)" : ""}
+${selectedIds.includes("oit") ? "• OIT: Entity Type (Corporate Single Entity / Corporate Consolidated / Partnership / LLC / S-Corporation / Trust / Individual / Other) AND US Return Type Filing (1120 / 1120S / 1065 / 1041 / 1040 / Other)" : ""}
 ${selectedIds.includes("calendar") ? "• Calendar: Taxed As (default Corporation), Tax Year Begin (default 01-01), Tax Year End (default 12-31). If UK: pre-fill Incorporation Qualification (UK, Incorporation, 2024-01-01) and ask to confirm date." : ""}
-If none of the above apply, skip Phase 3 and go straight to Phase 4 execution.`;
+If none of the above apply, skip straight to Phase 4 execution.`;
 
     // Phase 2 done → Phase 3 product config (OSR template, OCT dataset/template)
     const needsProductConfig = selectedIds.includes("osr") || selectedIds.includes("oct");
     if (needsProductConfig) {
-      wrap.remove();
       showProductConfigForm(phase1, { selectedIds, relatedApps, solutionLabels });
     } else {
-      wrap.remove();
-      // No OSR/OCT — hand off directly to Claude for Phase 3 attributes + execution
+      // No OSR/OCT — hand off directly to Claude
       inputEl.value = handoffPrompt;
       autoResize();
       sendMessage(true);
@@ -8898,7 +8929,19 @@ async function showProductConfigForm(phase1, phase2) {
     }
 
     if (!valid) return;
-    wrap.remove();
+
+    // Replace form with compact Phase 3 summary (keeps messagesEl non-empty → panel stays in conversation mode)
+    const p3summary = [
+      `Period: ${periodStart} → ${periodEnd}`,
+      osrTemplate ? `OSR: ${osrTemplate}` : "",
+      octDatasetName ? `OCT dataset: ${octDatasetName}` : "",
+      octTemplateName ? `OCT template: ${octTemplateName}` : "",
+    ].filter(Boolean).join(" · ");
+    bubble.innerHTML = `<div style="font-size:12px;color:#555;padding:6px 8px;background:#f0f8f0;border-radius:6px;border-left:3px solid #2a7a2a;">
+      <strong style="color:#2a7a2a;">✅ Phase 3 — Product Config</strong><br>
+      <span>${escapeHtml(p3summary)}</span>
+    </div>`;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
 
     // Build full handoff prompt with all 3 phases of data
     const chNote = phase1.chNum
