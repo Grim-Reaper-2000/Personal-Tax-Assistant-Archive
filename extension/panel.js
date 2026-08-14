@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.36 — CH Validate: no Claude chat fired, card-only; Analyse button removed, CoCounsel suggestion added; registered address shown; directors hidden when none");
+console.log("[Agent Josh] panel.js build 1.0.37 — OSR template version: fixed field name t.version (was t.latestVersion); version passed as integer in handoff; fallback instructs Claude to look it up");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8865,8 +8865,9 @@ async function showProductConfigForm(phase1, phase2) {
 
   const osrTemplateOptions = osrTemplates.length
     ? osrTemplates.map(t => {
-        const vLabel = t.latestVersion ? ` (v${t.latestVersion})` : "";
-        return `<option value="${escapeHtml(t.name)}" data-version="${escapeHtml(String(t.latestVersion ?? ""))}">${escapeHtml(t.name)}${vLabel}</option>`;
+        const ver = t.version || t.latestVersion || "";  // API returns "version" field
+        const vLabel = ver ? ` (v${ver})` : "";
+        return `<option value="${escapeHtml(t.name)}" data-version="${escapeHtml(String(ver))}" data-id="${escapeHtml(t.id || "")}">${escapeHtml(t.name)}${vLabel}</option>`;
       }).join("")
     : `<option value="">No templates found — will use default</option>`;
 
@@ -8997,7 +8998,7 @@ related_apps: ${JSON.stringify(relatedApps)}
 
 PHASE 3 — PRODUCT CONFIGURATION:
 • Accounting period: ${periodStart} to ${periodEnd}
-${selectedIds.includes("osr") ? `• OSR template: "${osrTemplate}"${osrVersion ? ` version ${osrVersion}` : " (org template — omit templateVersion if API rejects it)"}` : ""}
+${selectedIds.includes("osr") ? `• OSR template name: "${osrTemplate}" — template_version: ${osrVersion ? parseInt(osrVersion, 10) : "UNKNOWN — call sr_list_available_templates() to find the latestVersion for this template before calling sr_create_financial_period. Pass template_version as an integer, NOT a string."}` : ""}
 ${selectedIds.includes("oct") ? `• OCT dataset name: "${octDatasetName}"` : ""}
 ${selectedIds.includes("oct") ? `• OCT template: "${octTemplateName}" (template UUID: ${octTemplateId}, family id: ${octFamilyId})` : ""}
 
