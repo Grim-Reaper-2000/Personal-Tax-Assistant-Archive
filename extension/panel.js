@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.35 — CalendarApp→NextGenCalendar in relatedAppsMap (confirmed from live GFN entities); also Workflow, DataHub, GLM, OIT added to map");
+console.log("[Agent Josh] panel.js build 1.0.36 — CH Validate: no Claude chat fired, card-only; Analyse button removed, CoCounsel suggestion added; registered address shown; directors hidden when none");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8566,15 +8566,9 @@ async function showEntityOnboardingForm(continuePrompt) {
     const chNum = bubble.querySelector("#eo-chnum").value.trim();
     const resultEl = bubble.querySelector("#eo-ch-result");
     if (!chNum) { resultEl.innerHTML = `<span style="color:#c00;">Enter a registration number first.</span>`; return; }
-    resultEl.innerHTML = `<span style="color:#888;">Looking up via Companies House…</span>`;
+    resultEl.innerHTML = `<span style="color:#888;">Looking up Companies House…</span>`;
 
-    // Send to Claude via chat — Claude has CH tools and presents results naturally
-    inputEl.value = `Look up Companies House registration number ${chNum}. Call companies_house_lookup("${chNum}") and ch_get_officers("${chNum}"). Present a concise summary showing: company name, status, incorporated date, accounts reference date (year end), active director names, number of active directors, SIC codes, and registered address. Then call ch_get_filed_accounts("${chNum}") and list the most recent 3 filings with dates so the user can choose which accounts to download.`;
-    autoResize();
-    sendMessage(true);
-    resultEl.innerHTML = `<span style="color:#2a7a2a;">✅ CH details requested — see Claude's response below. You can then update the entity name field above if needed.</span>`;
-
-    // Also try a quick background lookup to auto-fill the name field
+    // Direct lookup — no Claude chat needed, the card shows all required info
     try {
       const resp = await fetch(`${serverUrl}/ch/validate?number=${encodeURIComponent(chNum)}`);
       const data = await resp.json();
@@ -8590,25 +8584,20 @@ async function showEntityOnboardingForm(continuePrompt) {
       const directors = (data.directors || []).map(d => escapeHtml(d)).join(", ") || "—";
       const sic = (data.sic_code || []).join(", ") || "—";
 
-      // Build accounts rows with download + analyse buttons
+      // Build accounts rows — View PDF only; CoCounsel for analysis
       const acctRows = (data.accounts || []).map((a, i) => {
         const docId = escapeHtml(a.doc_id);
         const label = escapeHtml(`${a.date} — ${a.description || "Accounts"}`);
-        return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;" id="ch-acct-row-${i}">
+        return `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
           <span style="font-size:11px;flex:1;color:#333;">${label}</span>
           <a href="${serverUrl}/ch/document/${docId}" target="_blank"
             style="font-size:11px;padding:3px 8px;background:#555;color:#fff;border-radius:4px;text-decoration:none;white-space:nowrap;">
             📄 View PDF
           </a>
-          <button type="button" data-docid="${docId}" data-row="${i}"
-            style="font-size:11px;padding:3px 8px;background:#D64000;color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;"
-            class="ch-analyse-btn">
-            🔍 Analyse
-          </button>
-        </div>
-        <div id="ch-summary-${i}" style="font-size:11px;color:#333;margin-top:4px;display:none;"></div>`;
+        </div>`;
       }).join("") || `<span style="font-size:11px;color:#888;">No accounts filings found in CH</span>`;
 
+      const address = escapeHtml(data.registered_address || "—");
       resultEl.innerHTML = `
         <div style="padding:10px;background:#f0f8f0;border-radius:6px;border:1px solid #c3dfc3;">
           <div style="font-weight:700;font-size:13px;color:#1a6a1a;">✅ ${escapeHtml(data.company_name)}</div>
@@ -8618,30 +8607,21 @@ async function showEntityOnboardingForm(continuePrompt) {
             <tr><td style="padding:2px 8px 2px 0;font-weight:600;">Year end</td><td>${escapeHtml(yearEnd)}</td></tr>
             <tr><td style="padding:2px 8px 2px 0;font-weight:600;">Jurisdiction</td><td>${escapeHtml(data.jurisdiction || "—")}</td></tr>
             <tr><td style="padding:2px 8px 2px 0;font-weight:600;">Active directors</td><td>${data.director_count || 0}</td></tr>
-            <tr><td style="padding:2px 8px 2px 0;font-weight:600;">Directors</td><td>${directors}</td></tr>
+            ${data.directors && data.directors.length ? `<tr><td style="padding:2px 8px 2px 0;font-weight:600;">Directors</td><td>${directors}</td></tr>` : ""}
             <tr><td style="padding:2px 8px 2px 0;font-weight:600;">SIC code(s)</td><td>${escapeHtml(sic)}</td></tr>
+            ${data.registered_address ? `<tr><td style="padding:2px 8px 2px 0;font-weight:600;">Address</td><td>${address}</td></tr>` : ""}
           </table>
           <div style="margin-top:8px;font-weight:600;font-size:11px;color:#555;">Filed accounts:</div>
           ${acctRows}
+          <div style="margin-top:8px;font-size:11px;color:#888;font-style:italic;">
+            💡 To analyse accounts in detail, open the PDF and use
+            <strong>Thomson Reuters CoCounsel</strong> for AI-powered document review.
+          </div>
         </div>`;
 
-      // Wire up Analyse buttons — sends to Claude chat for multimodal reading (handles scanned PDFs)
-      resultEl.querySelectorAll(".ch-analyse-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const docId = btn.dataset.docid;
-          const rowIdx = btn.dataset.row;
-          const labelEl = btn.closest("div")?.querySelector("span");
-          const filingLabel = labelEl ? labelEl.textContent.trim() : "filed accounts";
-          // Send to Claude via chat — Claude can analyse even scanned accounts using context + CH data
-          inputEl.value = `Please analyse and summarise these statutory accounts filed at Companies House. Filing: "${filingLabel}". The document URL is: ${serverUrl}/ch/document/${docId}\n\nEven if the accounts are scanned (image-based), use your knowledge of the company from the Companies House data already retrieved, plus any text you can extract. Provide a structured summary covering: accounting standard, revenue/turnover, profit/loss before tax, total assets, net assets/equity, auditor, and any key notes or disclosures. Also note the accounting period covered.`;
-          autoResize();
-          sendMessage(true);
-          const summaryEl = resultEl.querySelector(`#ch-summary-${rowIdx}`);
-          if (summaryEl) { summaryEl.style.display = "block"; summaryEl.innerHTML = `<span style="color:#2a7a2a;">✅ Accounts analysis sent to Claude — see response below.</span>`; }
-        });
-      });
     } catch (e) {
-      // Background name lookup failed — Claude will still provide the full details
+      // Lookup failed — show error in result area but don't fire chat
+      resultEl.innerHTML = `<span style="color:#c00;">Could not retrieve CH details: ${escapeHtml(e.message)}. The form can still be submitted with demo data.</span>`;
     }
   });
 
