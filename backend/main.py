@@ -382,7 +382,7 @@ These do things no native ONESOURCE integration can do. Prefer one of these over
 - preparer_daily_queue(assigned_to?) - "what should I work on today": open queries, unfiled deadlines and stuck Draft datasets, prioritised. Use for start-of-day / "what needs doing".
 
 ENTITY ONBOARDING (the chained setup flow):
-- onboard_entity(applications, registration_number?, company_name?, dry_run?) - onboard a NEW entity end-to-end across selected apps. Resolves the company on Companies House FIRST so you ask the user ONLY which applications they want - never ask for year end, address, jurisdiction or directors, those are all derived. Creates the Common Entities record with related_apps, then provisions OCT and OSR separately (they have their own entity stores - related_apps alone does NOT provision them). Reports steps needing a human (OTP unit creation has NO API; OSR account assignment has NO API). applications: oct|osr|otp|calendar|dataflow. ALWAYS run the default dry_run=True first, show the user what would be created, and only then run dry_run=False. [REQUIRES CONFIRMATION]
+- onboard_entity(applications, registration_number?, company_name?, dry_run?) - onboard a NEW entity end-to-end across selected apps. Resolves the company on Companies House and derives name/code from CH — do NOT use this when the user has explicitly supplied their own entity name and code (e.g. from the Create Entity wizard), because it will override those with the CH legal name. In that case call ce_create_entity() directly instead. Creates the Common Entities record with related_apps, then provisions OCT and OSR separately. applications: oct|osr|otp|calendar|dataflow. ALWAYS run dry_run=True first. [REQUIRES CONFIRMATION]
 - onboard_entities_bulk(companies, applications?, dry_run?) - the same flow across MANY companies in parallel with one consolidated report. Use for group structures, acquisitions, "set up all these subsidiaries". Max 50 per run. [REQUIRES CONFIRMATION]
 
 ORCHESTRATION TOOLS (multi-product workflows - use these for complex cross-system tasks):
@@ -10357,7 +10357,7 @@ async def start_background_tasks():
     import logging as _l
     # Keep this version IN LOCKSTEP with extension/manifest.json -- they are separate
     # artifacts but a mismatch makes the build markers useless for telling which code is live.
-    _l.warning(f"[BUILD] Agent Josh backend 1.0.50 (ch/validate with directors; ch/analyse-accounts with pdfplumber+Claude; osr-templates by accounting_standard+country; oct-templates individual templates) from {__file__}")
+    _l.warning(f"[BUILD] Agent Josh backend 1.0.51 (onboard_entity doc updated — warns against using it when user supplies own name/code; use ce_create_entity directly instead) from {__file__}")
     asyncio.create_task(_auto_review_issues())
 
 

@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.33 — CH Validate + Analyse now route through Claude chat (handles scanned PDFs, gives rich director/company details via existing CH tools)");
+console.log("[Agent Josh] panel.js build 1.0.34 — Demo override: handoff prompts now explicitly forbid onboard_entity and instruct ce_create_entity directly with form name/code; CH is lookup-only");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -8822,7 +8822,9 @@ Now proceed with PHASE 3: ask only for the solution-specific attributes needed f
 ${selectedIds.includes("otp") ? "• OTP: Domestic or Foreign? (default: Domestic for UK, Foreign otherwise)" : ""}
 ${selectedIds.includes("oit") ? "• OIT: Entity Type (Corporate Single Entity / Corporate Consolidated / Partnership / LLC / S-Corporation / Trust / Individual / Other) AND US Return Type Filing (1120 / 1120S / 1065 / 1041 / 1040 / Other)" : ""}
 ${selectedIds.includes("calendar") ? "• Calendar: Taxed As (default Corporation), Tax Year Begin (default 01-01), Tax Year End (default 12-31). If UK: pre-fill Incorporation Qualification (UK, Incorporation, 2024-01-01) and ask to confirm date." : ""}
-If none of the above apply, skip straight to Phase 4 execution.`;
+If none of the above apply, skip straight to Phase 4 execution.
+
+⚠️ CRITICAL — DEMO MODE OVERRIDE: Use Phase 1 form data exactly as given for all entity creation. Do NOT call onboard_entity(). Call ce_create_entity() directly with name="${phase1.entityName}", code="${phase1.entityCode}", country="${phase1.isoCode}". The CH number (if any) is for context only — it does NOT override name or code.`;
 
     // Phase 2 done → Phase 3 product config (OSR template, OCT dataset/template)
     const needsProductConfig = selectedIds.includes("osr") || selectedIds.includes("oct");
@@ -9012,13 +9014,20 @@ ${selectedIds.includes("osr") ? `• OSR template: "${osrTemplate}"${osrVersion 
 ${selectedIds.includes("oct") ? `• OCT dataset name: "${octDatasetName}"` : ""}
 ${selectedIds.includes("oct") ? `• OCT template: "${octTemplateName}" (template UUID: ${octTemplateId}, family id: ${octFamilyId})` : ""}
 
+⚠️ CRITICAL — DEMO MODE OVERRIDE: The entity name, code, and short name provided in Phase 1 MUST be used exactly as given. Do NOT use Companies House legal name or registration number to override them. The form data takes priority. The CH number (if provided) is for director/year-end lookup only — it is NOT a source for name or code. Do NOT call onboard_entity() as it forces CH data. Instead call ce_create_entity() directly with the exact values from Phase 1:
+• name = "${phase1.entityName}"
+• code = "${phase1.entityCode}"
+• short_name = "${phase1.shortName}"
+• country = "${phase1.isoCode}"
+• effective_date = "${phase1.vDate}"
+
 Now proceed with Phase 3 solution-specific attributes (only ask for what's needed):
 ${selectedIds.includes("otp") ? `• OTP: Domestic or Foreign? (default: ${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"} — confirm or change)` : ""}
 ${selectedIds.includes("oit") ? `• OIT: Entity Type (Corporate Single Entity / Corporate Consolidated / Partnership / LLC / S-Corporation / Trust / Individual / Other) AND US Return Type Filing (1120 / 1120S / 1065 / 1041 / 1040 / Other)` : ""}
 ${selectedIds.includes("calendar") ? `• Calendar: Taxed As (default Corporation), Tax Year Begin/End (default 01-01 / 12-31), Incorporation Qualification if UK.` : ""}
 If none of the above apply, skip Phase 3 and go straight to Phase 4 execution.
 
-After gathering any remaining Phase 3 attributes, ask for confirmation before executing Phase 4 (create platform entity, OSR entity, OCT entity, associate solutions). Show a dry-run summary first.`;
+After gathering any remaining Phase 3 attributes, ask for confirmation before executing Phase 4. Use ce_create_entity(), sr_create_reporting_entity(), oct_create_entity() etc. directly with the Phase 1 data — never derive name/code from CH.`;
 
     inputEl.value = handoffPrompt;
     autoResize();
