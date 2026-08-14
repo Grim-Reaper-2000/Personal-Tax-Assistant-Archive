@@ -95,3 +95,17 @@
 - Error: `OCT: empty dataset list after supposed creation. OSR: HTTP 404 Reporting Entities not found.`
 - Details: Ran onboard_entity(dry_run=False) for JAMES CROPPER PAPER LIMITED (reg 05187330, short code T001) across oct/osr/calendar. Result reported partial success with blank entity_id and no itemised OCT/OSR IDs. Verification via oct_get_datasets() returned an empty list (no dataset created) and sr_get_reporting_entities() returned a 404 'Reporting Entities not found' error, suggesting either the OSR entities endpoint itself is broken on this tenant or the entity truly was not created. Calendar step was also blocked earlier by a 403 on write permission (2026-08-06).
 - Status: Open
+
+
+---
+**[2026-08-14 19:20] onboard_entity has no name/code override parameter**
+- Severity: medium
+- Endpoint: `onboard_entity`
+- Details: onboard_entity always derives entity name and code from the Companies House record it resolves (company name + registration number). There is no entity_code, short_name, or name override parameter, forcing a two-step workaround (create then ce_update_entity) whenever a firm wants to use an internal short name/code distinct from the CH legal name.
+- Status: Open
+
+
+---
+**[2026-08-14 19:21] Untitled issue**
+- Severity: Medium
+- Status: Open
