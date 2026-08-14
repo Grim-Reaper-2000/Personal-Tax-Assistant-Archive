@@ -16,7 +16,7 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.38 — Handoff prompt: no step-by-step confirmation; execute all phases in one pass, report single summary; Phase 3 defaults embedded; OSR version fix");
+console.log("[Agent Josh] panel.js build 1.0.39 — Handoff prompt: fully pre-authorised execution; all steps spelled out with NO CONFIRMATION labels; OCT entity lookup→dataset chain explicit; single completion table at end");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
@@ -9009,16 +9009,24 @@ ${selectedIds.includes("oct") ? `• OCT template: "${octTemplateName}" (templat
 • country = "${phase1.isoCode}"
 • effective_date = "${phase1.vDate}"
 
-EXECUTION RULES — CRITICAL:
-• Do NOT ask for confirmation at each step. All information needed is above — execute everything in one pass.
-• Do NOT announce each product setup individually and ask before proceeding. Run all steps sequentially and report results at the end.
-• Only stop to ask if a call returns an unexpected error that genuinely cannot be resolved from the data already provided.
-• Phase 3 defaults (apply automatically unless OIT was selected):
-  ${selectedIds.includes("otp") ? `OTP: foreign_entity_designation="${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"}"` : ""}
-  ${selectedIds.includes("calendar") ? `Calendar: entity_designations_taxed_as="Corporation", tax_year_beginning_date="01-01", tax_year_ending_date="12-31"${phase1.jurisdId === "uk" ? `, incorporation_qualification_details=[{"jurisdiction":"United Kingdom","type":"Incorporation","date":"2024-01-01"}]` : ""}` : ""}
-  ${selectedIds.includes("oit") ? `OIT requires: entity_type and us_return_type — ask for these ONLY (one question, both at once), then proceed immediately.` : ""}
+PRE-AUTHORISED EXECUTION — the user confirmed everything via the form. Treat every tool call below as already approved. Do NOT ask "shall I proceed", "confirm to continue", or "shall I search for X" — just do it. The only exception is an error you genuinely cannot resolve from data already provided.
 
-Execute Phase 4 now — create everything, associate all solutions, then proceed straight to Phase 5 (OSR period + OCT dataset) without stopping between products. Report a single completion summary at the end with all IDs and any errors.`;
+PHASE 3 DEFAULTS — apply automatically, no questions:
+${selectedIds.includes("otp") ? `• OTP: foreign_entity_designation="${phase1.jurisdId === "uk" ? "Domestic" : "Foreign"}"` : ""}
+${selectedIds.includes("calendar") ? `• Calendar: entity_designations_taxed_as="Corporation", tax_year_beginning_date="01-01", tax_year_ending_date="12-31"${phase1.jurisdId === "uk" ? `, incorporation_qualification_details=[{"jurisdiction":"United Kingdom","type":"Incorporation","date":"2024-01-01"}]` : ""}` : ""}
+${selectedIds.includes("oit") ? `• OIT: ask entity_type + us_return_type in ONE question, then immediately continue — do not wait for further confirmation.` : ""}
+
+PHASE 4 — EXECUTE IN ORDER, NO STOPPING:
+1. ce_create_entity(name="${phase1.entityName}", code="${phase1.entityCode}", country="${phase1.isoCode}", effective_date="${phase1.vDate}") — if already exists, call ce_list_entities() and reuse existing id. NO CONFIRMATION NEEDED.
+2. ce_update_entity(entity_id, related_apps=[${relatedApps.map(a => `"${a}"`).join(",")}], plus all Phase 3 attributes above). NO CONFIRMATION NEEDED.
+3. ${selectedIds.includes("osr") ? `sr_create_reporting_entity(code="${phase1.entityCode}", name="${phase1.entityName}") — if already exists (400), call sr_get_reporting_entities() and reuse. NO CONFIRMATION NEEDED.` : ""}
+4. ${selectedIds.includes("oct") ? `oct_create_entity(name="${phase1.entityName}", short_name="${phase1.entityName.substring(0,20)}", jurisdiction=<id from oct_get_jurisdictions() for ${phase1.countryName}>) — if already exists (OCT-API-2003), call oct_list_entities(search="${phase1.entityName}") and reuse the id. This OCT entity id is used in step 5. NO CONFIRMATION NEEDED.` : ""}
+
+PHASE 5 — IMMEDIATELY AFTER PHASE 4, NO STOPPING:
+${selectedIds.includes("osr") ? `5a. sr_create_financial_period(entity_id=<OSR id from step 3>, start_date="${periodStart}", end_date="${periodEnd}", template_name="${osrTemplate}", template_version=${osrVersion ? parseInt(osrVersion, 10) : "null"}) — if period already exists, look it up via sr_get_financial_periods() and reuse. NO CONFIRMATION NEEDED.` : ""}
+${selectedIds.includes("oct") ? `5b. oct_get_dataset_purposes() → pick "Tax return". Then oct_create_dataset(name="${octDatasetName}", year=${new Date(periodEnd).getFullYear()}, start_date="${periodStart}", end_date="${periodEnd}", purpose="Tax return", entity_id=<OCT entity id from step 4>, template_family="${octTemplateName}") — if dataset already exists, look it up via oct_get_datasets() by name. NO CONFIRMATION NEEDED.` : ""}
+
+Report a SINGLE completion table at the end with every item: ✅ created, ⚠️ manual step required, ❌ failed — with IDs. Do not report progress during execution.`;
 
     inputEl.value = handoffPrompt;
     autoResize();
