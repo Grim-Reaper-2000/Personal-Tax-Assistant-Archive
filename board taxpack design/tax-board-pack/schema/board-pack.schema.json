@@ -1,0 +1,520 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://thomsonreuters.com/schemas/board-pack/v1",
+  "title": "Board tax pack canonical data model",
+  "description": "The single contract between source-system adapters and the render layer. Adapters produce this; the template consumes it. Neither knows about the other.",
+  "type": "object",
+  "required": ["meta", "executiveSummary", "etr", "cashTax", "risk", "controversy", "pillarTwo", "provision", "opportunities", "compliance", "governance", "outlook", "provenance"],
+  "additionalProperties": false,
+
+  "definitions": {
+    "rag": {
+      "type": "string",
+      "enum": ["green", "amber", "red"],
+      "description": "Traffic-light status. Always paired with a text label in the render — never colour alone."
+    },
+    "trend": {
+      "type": "string",
+      "enum": ["improving", "stable", "increasing"]
+    },
+    "money": {
+      "type": "object",
+      "description": "All monetary values carry their own currency and unit. Never assume group currency.",
+      "required": ["value", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "unit": { "type": "string", "enum": ["units", "thousands", "millions"], "default": "millions" }
+      }
+    },
+    "moneyRange": {
+      "type": "object",
+      "required": ["low", "high", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "low": { "type": "number" },
+        "high": { "type": "number" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "unit": { "type": "string", "enum": ["units", "thousands", "millions"], "default": "millions" }
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "description": "Provenance stamp. Every figure that reaches the board must be traceable to a system, an extraction time, and ideally a drill-through URL. Figures without a sourceRef render with a 'manual' badge.",
+      "required": ["system", "extractedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "type": "string",
+          "enum": ["tax-calendar", "oct-uk", "osr", "otp", "orbitax-gmt", "highq", "excel-upload", "manual"]
+        },
+        "reference": { "type": "string", "description": "Entity code, report ID, iSheet row ID, or worksheet cell range." },
+        "extractedAt": { "type": "string", "format": "date-time" },
+        "drillThroughUrl": { "type": "string", "format": "uri" },
+        "assertedBy": { "type": "string", "description": "Required when system is 'manual' or 'highq' — who owns this judgement." }
+      }
+    },
+    "ragLine": {
+      "type": "object",
+      "required": ["area", "status", "commentary"],
+      "additionalProperties": false,
+      "properties": {
+        "area": { "type": "string" },
+        "status": { "$ref": "#/definitions/rag" },
+        "commentary": { "type": "string", "maxLength": 120 },
+        "source": { "$ref": "#/definitions/sourceRef" }
+      }
+    }
+  },
+
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["entityName", "period", "periodEnd", "reportingCurrency", "audience", "preparedBy", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "entityName": { "type": "string" },
+        "period": { "type": "string", "description": "Human label, e.g. 'Q2 2026'." },
+        "periodEnd": { "type": "string", "format": "date" },
+        "priorPeriod": { "type": "string" },
+        "reportingCurrency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "audience": { "type": "array", "items": { "type": "string" } },
+        "preparedBy": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "in-review", "approved"], "description": "Renders as a watermark until 'approved'." },
+        "foundational": { "type": "string", "enum": ["racing-green", "bold-navy"], "default": "bold-navy" }
+      }
+    },
+
+    "executiveSummary": {
+      "type": "object",
+      "required": ["ragDashboard", "goodNews", "watchItems", "boardDecisions", "thirtySecondSummary"],
+      "additionalProperties": false,
+      "properties": {
+        "ragDashboard": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/ragLine" } },
+        "goodNews": { "type": "array", "items": { "type": "string" } },
+        "watchItems": { "type": "array", "items": { "type": "string" } },
+        "boardDecisions": {
+          "type": "array",
+          "description": "Items requiring a board vote or explicit awareness. Empty array is valid and renders as 'None this period'.",
+          "items": {
+            "type": "object",
+            "required": ["decision", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "decision": { "type": "string" },
+              "type": { "type": "string", "enum": ["approval", "awareness", "noting"] },
+              "owner": { "type": "string" }
+            }
+          }
+        },
+        "thirtySecondSummary": { "type": "string", "description": "The CFO paragraph. Narrative layer drafts, Head of Tax approves." }
+      }
+    },
+
+    "etr": {
+      "type": "object",
+      "required": ["statutoryRate", "current", "prior", "forecast", "targetRange", "bridge"],
+      "additionalProperties": false,
+      "properties": {
+        "statutoryRate": { "type": "number" },
+        "current": { "type": "number" },
+        "prior": { "type": "number" },
+        "forecast": { "type": "number" },
+        "priorYearActual": { "type": "number" },
+        "targetRange": {
+          "type": "object",
+          "required": ["low", "high"],
+          "additionalProperties": false,
+          "properties": { "low": { "type": "number" }, "high": { "type": "number" } }
+        },
+        "bridge": {
+          "type": "array",
+          "description": "Ordered waterfall steps from statutory rate to reported ETR. The render sums these and FAILS THE BUILD if the total does not reconcile to 'current' within 0.05pp. Do not let a model compute these values.",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["label", "impact"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string" },
+              "impact": { "type": "number", "description": "Percentage points, signed." },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "commentary": { "type": "array", "items": { "type": "string" } },
+        "source": { "$ref": "#/definitions/sourceRef" }
+      }
+    },
+
+    "cashTax": {
+      "type": "object",
+      "required": ["byRegion", "forecast"],
+      "additionalProperties": false,
+      "properties": {
+        "byRegion": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["region", "periodPaid", "ytdPaid", "forecastFullYear"],
+            "additionalProperties": false,
+            "properties": {
+              "region": { "type": "string" },
+              "periodPaid": { "$ref": "#/definitions/money" },
+              "ytdPaid": { "$ref": "#/definitions/money" },
+              "forecastFullYear": { "$ref": "#/definitions/money" },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "forecast": {
+          "type": "array",
+          "description": "Next-12-month components. Refunds and inflows are negative.",
+          "items": {
+            "type": "object",
+            "required": ["item", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string" },
+              "amount": { "$ref": "#/definitions/money" },
+              "timing": { "type": "string" },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "varianceToBudget": { "$ref": "#/definitions/money" },
+        "commentary": { "type": "string" }
+      }
+    },
+
+    "risk": {
+      "type": "object",
+      "required": ["register"],
+      "additionalProperties": false,
+      "properties": {
+        "register": {
+          "type": "array",
+          "description": "Sourced from the HighQ risk register iSheet. Likelihood and impact drive heat-map placement.",
+          "items": {
+            "type": "object",
+            "required": ["area", "rating", "likelihood", "impact", "trend"],
+            "additionalProperties": false,
+            "properties": {
+              "area": { "type": "string" },
+              "rating": { "$ref": "#/definitions/rag" },
+              "likelihood": { "type": "string", "enum": ["low", "medium", "high"] },
+              "impact": { "type": "string", "enum": ["low", "medium", "high"] },
+              "exposure": { "$ref": "#/definitions/moneyRange" },
+              "trend": { "$ref": "#/definitions/trend" },
+              "mitigation": { "type": "string" },
+              "owner": { "type": "string" },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "headOfTaxAssessment": { "type": "string" }
+      }
+    },
+
+    "controversy": {
+      "type": "object",
+      "required": ["openCases", "exposureMovement"],
+      "additionalProperties": false,
+      "properties": {
+        "openCases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["jurisdiction", "years", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "jurisdiction": { "type": "string" },
+              "years": { "type": "string" },
+              "exposure": { "$ref": "#/definitions/moneyRange" },
+              "provided": { "$ref": "#/definitions/money" },
+              "status": { "type": "string" },
+              "nextMilestone": { "type": "string" },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "exposureMovement": {
+          "type": "object",
+          "required": ["opening", "closing"],
+          "additionalProperties": false,
+          "properties": {
+            "opening": { "$ref": "#/definitions/money" },
+            "settlements": { "$ref": "#/definitions/money" },
+            "newIssues": { "$ref": "#/definitions/money" },
+            "remeasurement": { "$ref": "#/definitions/money" },
+            "closing": { "$ref": "#/definitions/money" }
+          }
+        }
+      }
+    },
+
+    "pillarTwo": {
+      "type": "object",
+      "required": ["readiness", "topUpTax"],
+      "additionalProperties": false,
+      "properties": {
+        "readiness": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["workstream", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "workstream": { "type": "string" },
+              "status": { "type": "string", "enum": ["complete", "in-progress", "not-started"] },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "topUpTax": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["year", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "year": { "type": "string" },
+              "amount": { "$ref": "#/definitions/money" },
+              "basis": { "type": "string", "enum": ["safe-harbour", "full-calculation", "estimate"] },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "impactJurisdictions": { "type": "array", "items": { "type": "string" } },
+        "boardMessage": { "type": "string" },
+        "otherRegulatory": {
+          "type": "array",
+          "description": "Only material items. Filtered by materialityThreshold in build config — the board does not want all 147 changes.",
+          "items": {
+            "type": "object",
+            "required": ["change", "jurisdiction", "assessment"],
+            "additionalProperties": false,
+            "properties": {
+              "change": { "type": "string" },
+              "jurisdiction": { "type": "string" },
+              "effectiveFrom": { "type": "string" },
+              "estimatedImpact": { "$ref": "#/definitions/money" },
+              "assessment": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "provision": {
+      "type": "object",
+      "required": ["taxCharge", "deferredTax"],
+      "additionalProperties": false,
+      "properties": {
+        "taxCharge": {
+          "type": "object",
+          "required": ["currentTax", "deferredTax", "total"],
+          "additionalProperties": false,
+          "properties": {
+            "currentTax": { "$ref": "#/definitions/money" },
+            "deferredTax": { "$ref": "#/definitions/money" },
+            "total": { "$ref": "#/definitions/money" },
+            "source": { "$ref": "#/definitions/sourceRef" }
+          }
+        },
+        "deferredTax": {
+          "type": "object",
+          "required": ["assets", "liabilities", "net"],
+          "additionalProperties": false,
+          "properties": {
+            "assets": { "$ref": "#/definitions/money" },
+            "liabilities": { "$ref": "#/definitions/money" },
+            "net": { "$ref": "#/definitions/money" },
+            "unrecognised": { "$ref": "#/definitions/money" },
+            "source": { "$ref": "#/definitions/sourceRef" }
+          }
+        },
+        "recoverabilityFocus": {
+          "type": "array",
+          "description": "The 'can we actually realise them' question. Audit Committee reads this closely.",
+          "items": {
+            "type": "object",
+            "required": ["item", "assessment"],
+            "additionalProperties": false,
+            "properties": {
+              "item": { "type": "string" },
+              "amount": { "$ref": "#/definitions/money" },
+              "assessment": { "type": "string" },
+              "status": { "$ref": "#/definitions/rag" }
+            }
+          }
+        },
+        "priorYearAdjustments": { "type": "array", "items": { "type": "string" } },
+        "auditCommitteeNote": { "type": "string" }
+      }
+    },
+
+    "opportunities": {
+      "type": "object",
+      "required": ["delivered"],
+      "additionalProperties": false,
+      "properties": {
+        "delivered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["initiative", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "initiative": { "type": "string" },
+              "value": { "$ref": "#/definitions/money" },
+              "basis": { "type": "string", "enum": ["cash", "p&l", "both"] },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "pipeline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["initiative", "estimatedValue"],
+            "additionalProperties": false,
+            "properties": {
+              "initiative": { "type": "string" },
+              "estimatedValue": { "$ref": "#/definitions/moneyRange" },
+              "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+              "timeframe": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "compliance": {
+      "type": "object",
+      "required": ["metrics"],
+      "additionalProperties": false,
+      "properties": {
+        "metrics": {
+          "type": "object",
+          "required": ["returnsFiledPct", "lateFilings", "openFilings", "materialAuditFindings"],
+          "additionalProperties": false,
+          "properties": {
+            "returnsFiledPct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "returnsDue": { "type": "integer" },
+            "lateFilings": { "type": "integer" },
+            "openFilings": { "type": "integer" },
+            "materialAuditFindings": { "type": "integer" },
+            "source": { "$ref": "#/definitions/sourceRef" }
+          }
+        },
+        "byJurisdiction": {
+          "type": "array",
+          "description": "Appendix detail only. Never on the main pages.",
+          "items": {
+            "type": "object",
+            "required": ["jurisdiction", "due", "filed", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "jurisdiction": { "type": "string" },
+              "due": { "type": "integer" },
+              "filed": { "type": "integer" },
+              "status": { "$ref": "#/definitions/rag" },
+              "nextDeadline": { "type": "string", "format": "date" }
+            }
+          }
+        },
+        "upcomingDeadlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["obligation", "jurisdiction", "dueDate"],
+            "additionalProperties": false,
+            "properties": {
+              "obligation": { "type": "string" },
+              "jurisdiction": { "type": "string" },
+              "dueDate": { "type": "string", "format": "date" },
+              "status": { "$ref": "#/definitions/rag" }
+            }
+          }
+        }
+      }
+    },
+
+    "governance": {
+      "type": "object",
+      "required": ["controls"],
+      "additionalProperties": false,
+      "properties": {
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["area", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "area": { "type": "string" },
+              "status": { "type": "string", "enum": ["effective", "improvement-needed", "deficient"] },
+              "note": { "type": "string" },
+              "source": { "$ref": "#/definitions/sourceRef" }
+            }
+          }
+        },
+        "conclusion": { "type": "string" }
+      }
+    },
+
+    "outlook": {
+      "type": "object",
+      "required": ["topRisks", "topOpportunities"],
+      "additionalProperties": false,
+      "properties": {
+        "topRisks": { "type": "array", "maxItems": 5, "items": { "type": "string" } },
+        "topOpportunities": { "type": "array", "maxItems": 5, "items": { "type": "string" } }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "description": "Build-level audit trail. Rendered as the final appendix page so the Audit Committee can ask 'where did this come from' and get an answer.",
+      "required": ["generatedAt", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "generatedBy": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["system", "extractedAt", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "system": { "type": "string" },
+              "environment": { "type": "string" },
+              "extractedAt": { "type": "string", "format": "date-time" },
+              "status": { "type": "string", "enum": ["live", "cached", "manual-upload", "unavailable"] },
+              "note": { "type": "string" },
+              "recordCount": { "type": "integer" }
+            }
+          }
+        },
+        "manualInputs": {
+          "type": "array",
+          "description": "Every figure a human asserted rather than a system produced. Keep this list short and visible.",
+          "items": {
+            "type": "object",
+            "required": ["field", "assertedBy"],
+            "additionalProperties": false,
+            "properties": {
+              "field": { "type": "string" },
+              "assertedBy": { "type": "string" },
+              "assertedAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "onesource_tenants": [
+    {
+      "id": "my_tenant",
+      "label": "My ONESOURCE Tenant",
+      "base_url": "https://api-emea.onesourcetax.com",
+      "ui_url": "https://emea1.onesourcetax.com",
+      "oct_client_id": "YOUR_OCT_CLIENT_ID",
+      "oct_client_secret": "YOUR_OCT_CLIENT_SECRET",
+      "osr_client_id": "YOUR_OSR_CLIENT_ID",
+      "osr_client_secret": "YOUR_OSR_CLIENT_SECRET",
+      "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+      "osr_scope": "urn:tr:onesource:auth:api:statutory-reporting",
+      "client_manager_enabled": false,
+      "description": "My ONESOURCE environment"
+    }
+  ],
+  "highq_tenants": [
+    {
+      "id": "my_highq",
+      "label": "My HighQ Site",
+      "base_url": "https://YOUR_TENANT.highq.com/YOUR_TENANT",
+      "site_id": 0,
+      "api_key": "YOUR_HIGHQ_BEARER_TOKEN",
+      "description": "My HighQ site",
+      "isheet_ids": {
+        "CAR": 0, "KYC": 0, "AML": 0, "Scoping": 0,
+        "FeeEstimate": 0, "EngagementOverview": 0, "PBC": 0,
+        "Deadlines": 0, "Portfolio": 0
+      },
+      "column_ids": {}
+    }
+  ],
+  "companies_house": {"api_key": "YOUR_CH_API_KEY"},
+  "open_arena": {
+    "token": "",
+    "url": "https://aiopenarena.thomsonreuters.com/v3/inference",
+    "workflow_id": "YOUR_WORKFLOW_ID",
+    "model_key": "anthropic_direct.claude-v5-sonnet"
+  },
+  "active_onesource": "my_tenant",
+  "active_highq": "my_highq"
+}

@@ -1,0 +1,90 @@
+# ── Secrets — NEVER commit these ──────────────────────────────────────────────
+backend/.env
+backend/tenants.json
+
+# ── Python artifacts ───────────────────────────────────────────────────────────
+**/__pycache__/
+*.pyc
+*.pyo
+backend/venv/
+
+# ── Runtime / log files ────────────────────────────────────────────────────────
+backend/*.log
+backend/*.txt
+backend/conversation_logs/
+backend/history/
+backend/issues/
+backend/mcp_servers/
+
+# ── Scratch test and debug scripts ────────────────────────────────────────────
+backend/test_*.py
+backend/check_*.py
+backend/fix_*.py
+backend/find_*.py
+backend/hartwell_*.py
+backend/live_*.py
+backend/tmp*.py
+backend/_verify_*.py
+backend/update_*.py
+backend/generate_*.py
+backend/overnight_*.py
+backend/spotcheck_*.py
+backend/oct_import_reference.py
+backend/show_routing.py
+backend/excel_parser.py
+backend/history_store.py
+
+# ── Chat / test JSON output files ─────────────────────────────────────────────
+backend/chat_*.json
+backend/test_*.json
+backend/sheets_*.json
+backend/hartwell_*.json
+backend/action_test_log.json
+backend/meta_body.json
+backend/preview_body.json
+backend/test_body.json
+
+# ── Excel output ───────────────────────────────────────────────────────────────
+backend/*.xlsx
+
+# ── Distribution packages and backups ─────────────────────────────────────────
+AgentJosh-v1.0-Distribution*/
+backups/
+marketing/
+*.zip
+
+# ── Root-level scratch and output files ───────────────────────────────────────
+chat_*.json
+test_*.py
+test_*.csv
+test_*.json
+find_*.py
+*.txt
+backend-*.txt
+bridge-*.txt
+classify_result*.txt
+meta_body.json
+preview_body.json
+sheets_test.json
+
+# ── Operational/session notes (not product docs) ──────────────────────────────
+MORNING-BRIEFING*.md
+MORNING_BRIEFING*.md
+COLLEAGUE_INVITE_EMAIL.md
+TONIGHT_TODO.md
+OVERNIGHT_LOG*.md
+ACTION_TEST_REPORT.md
+FEEDBACK_REVIEW.md
+backend/final_spot_check.py
+backend/startup.err
+backend/startup.log
+backend/backend.log
+backend/ACTION_TEST_REPORT.md
+backend/FEEDBACK_REVIEW.md
+backend/MORNING_BRIEFING.md
+backend/TONIGHT_TODO.md
+backend/OVERNIGHT_LOG*.md
+
+# ── OS files ───────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db

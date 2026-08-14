@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" width="320" height="72">
+  <rect x="0" y="0" width="64" height="64" rx="16" fill="#123015"/>
+  <path d="M15 46 L24 20 L28 20 L37 46" fill="none" stroke="#D64000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="18.5" y1="38" x2="33" y2="38" stroke="#D64000" stroke-width="4" stroke-linecap="round"/>
+  <path d="M44 20 V38 C44 44 40 47 35 47" fill="none" stroke="#D64000" stroke-width="4.5" stroke-linecap="round"/>
+  <text x="80" y="32" font-family="Clario, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#123015">Agent Josh</text>
+  <text x="80" y="52" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#595959">Tax data assistant</text>
+</svg>

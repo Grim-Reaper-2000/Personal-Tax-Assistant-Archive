@@ -1,0 +1,986 @@
+{
+  "meta": {
+    "entityName": "Meridian Global plc",
+    "period": "Q2 2026",
+    "periodEnd": "2026-06-30",
+    "priorPeriod": "Q1 2026",
+    "reportingCurrency": "GBP",
+    "audience": [
+      "Board of Directors",
+      "CFO",
+      "Audit Committee"
+    ],
+    "preparedBy": "Group Head of Tax",
+    "status": "draft",
+    "foundational": "bold-navy"
+  },
+  "executiveSummary": {
+    "ragDashboard": [
+      {
+        "area": "Effective tax rate",
+        "status": "green",
+        "commentary": "22.1%, within approved 21-23% range",
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "area": "Cash tax",
+        "status": "green",
+        "commentary": "GBP 12.4m favourable to budget",
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "area": "Compliance",
+        "status": "green",
+        "commentary": "All significant filings complete",
+        "source": {
+          "system": "tax-calendar",
+          "extractedAt": "2026-07-14T06:00:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/calendar/obligations?group=MERIDIAN&period=2026Q2"
+        }
+      },
+      {
+        "area": "Audit and controversy",
+        "status": "amber",
+        "commentary": "German transfer pricing audit ongoing",
+        "source": {
+          "system": "highq",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Group Head of Tax",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register"
+        }
+      },
+      {
+        "area": "Pillar Two",
+        "status": "amber",
+        "commentary": "Immaterial top-up tax; systems build in progress",
+        "source": {
+          "system": "orbitax-gmt",
+          "extractedAt": "2026-07-10T11:00:00Z",
+          "drillThroughUrl": "https://gmt.orbitax.com/meridian/2026/topup-summary"
+        }
+      },
+      {
+        "area": "Tax governance",
+        "status": "green",
+        "commentary": "No control deficiencies identified",
+        "source": {
+          "system": "manual",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Group Head of Tax"
+        }
+      }
+    ],
+    "goodNews": [
+      "Year-to-date effective tax rate of 22.1%, within the board-approved range of 21-23%",
+      "Cash tax payments running GBP 12.4m below forecast",
+      "GBP 8.7m of research and development incentives secured",
+      "No material compliance failures across 214 filing obligations"
+    ],
+    "watchItems": [
+      "German transfer pricing audit exposure estimated at GBP 4m to GBP 8m",
+      "Pillar Two implementation expected to add approximately GBP 2m of annual tax cost",
+      "Brazilian deferred tax asset utilisation under review"
+    ],
+    "boardDecisions": [
+      {
+        "decision": "Approve the updated tax risk appetite statement",
+        "type": "approval",
+        "owner": "Group Head of Tax"
+      },
+      {
+        "decision": "Approve the settlement strategy for the German transfer pricing audit",
+        "type": "approval",
+        "owner": "CFO"
+      }
+    ],
+    "thirtySecondSummary": "Effective tax rate is on target at 22.1% and cash tax is ahead of forecast by GBP 12.4m. There are no material compliance concerns and one significant tax authority audit is under active management. The Pillar Two cost impact is immaterial to guidance. Estimated annual tax value creation is GBP 16.2m. No tax matter is currently expected to materially affect earnings, cash flow or reputation."
+  },
+  "etr": {
+    "statutoryRate": 25.0,
+    "current": 22.1,
+    "prior": 21.8,
+    "forecast": 22.4,
+    "priorYearActual": 20.4,
+    "targetRange": {
+      "low": 21.0,
+      "high": 23.0
+    },
+    "bridge": [
+      {
+        "label": "UK statutory rate",
+        "impact": 25.0,
+        "source": {
+          "system": "manual",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "assertedBy": "Group Head of Tax"
+        }
+      },
+      {
+        "label": "Research and development credits",
+        "impact": -1.5,
+        "source": {
+          "system": "oct-uk",
+          "reference": "CT600-2026-GRP",
+          "extractedAt": "2026-07-12T14:22:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/oct-uk/computations/CT600-2026-GRP#CT600-2026-GRP"
+        }
+      },
+      {
+        "label": "Patent box",
+        "impact": -0.7,
+        "source": {
+          "system": "oct-uk",
+          "reference": "CT600-2026-GRP",
+          "extractedAt": "2026-07-12T14:22:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/oct-uk/computations/CT600-2026-GRP#CT600-2026-GRP"
+        }
+      },
+      {
+        "label": "Foreign rate differential",
+        "impact": -1.2,
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "label": "Permanent differences",
+        "impact": 0.3,
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "label": "Pillar Two impact",
+        "impact": 0.2,
+        "source": {
+          "system": "orbitax-gmt",
+          "extractedAt": "2026-07-10T11:00:00Z",
+          "drillThroughUrl": "https://gmt.orbitax.com/meridian/2026/topup-summary"
+        }
+      }
+    ],
+    "commentary": [
+      "The quarter-on-quarter increase of 30 basis points is driven principally by reduced research and development claims in Germany.",
+      "Pillar Two top-up tax accruals contributed 20 basis points in the quarter.",
+      "Increased profitability in higher-tax jurisdictions accounts for the remaining movement.",
+      "Management expects the full-year rate to remain within board-approved guidance."
+    ],
+    "source": {
+      "system": "otp",
+      "reference": "Provision-Q2-2026",
+      "extractedAt": "2026-07-14T09:12:00Z",
+      "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary#Provision-Q2-2026"
+    }
+  },
+  "cashTax": {
+    "byRegion": [
+      {
+        "region": "United Kingdom",
+        "periodPaid": {
+          "value": 18,
+          "currency": "GBP"
+        },
+        "ytdPaid": {
+          "value": 33,
+          "currency": "GBP"
+        },
+        "forecastFullYear": {
+          "value": 65,
+          "currency": "GBP"
+        },
+        "source": {
+          "system": "oct-uk",
+          "extractedAt": "2026-07-12T14:22:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/oct-uk/computations/CT600-2026-GRP"
+        }
+      },
+      {
+        "region": "Europe excluding UK",
+        "periodPaid": {
+          "value": 32,
+          "currency": "GBP"
+        },
+        "ytdPaid": {
+          "value": 60,
+          "currency": "GBP"
+        },
+        "forecastFullYear": {
+          "value": 118,
+          "currency": "GBP"
+        },
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "region": "Americas",
+        "periodPaid": {
+          "value": 21,
+          "currency": "GBP"
+        },
+        "ytdPaid": {
+          "value": 38,
+          "currency": "GBP"
+        },
+        "forecastFullYear": {
+          "value": 74,
+          "currency": "GBP"
+        },
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "region": "Asia Pacific",
+        "periodPaid": {
+          "value": 9,
+          "currency": "GBP"
+        },
+        "ytdPaid": {
+          "value": 15,
+          "currency": "GBP"
+        },
+        "forecastFullYear": {
+          "value": 30,
+          "currency": "GBP"
+        },
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      }
+    ],
+    "forecast": [
+      {
+        "item": "Corporation tax instalments",
+        "amount": {
+          "value": 141,
+          "currency": "GBP"
+        },
+        "timing": "Quarterly",
+        "source": {
+          "system": "tax-calendar",
+          "extractedAt": "2026-07-14T06:00:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/calendar/obligations?group=MERIDIAN&period=2026Q2"
+        }
+      },
+      {
+        "item": "Expected refunds",
+        "amount": {
+          "value": -18,
+          "currency": "GBP"
+        },
+        "timing": "H2 2026",
+        "source": {
+          "system": "otp",
+          "extractedAt": "2026-07-14T09:12:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary"
+        }
+      },
+      {
+        "item": "Audit settlements",
+        "amount": {
+          "value": 6,
+          "currency": "GBP"
+        },
+        "timing": "Q4 2026",
+        "source": {
+          "system": "highq",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Controversy",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register"
+        }
+      }
+    ],
+    "varianceToBudget": {
+      "value": -12.4,
+      "currency": "GBP"
+    },
+    "commentary": "The favourable variance arises principally from accelerated incentive claims and the deferral of two instalment payments into the following quarter. Neither is expected to recur."
+  },
+  "risk": {
+    "register": [
+      {
+        "area": "German transfer pricing audit",
+        "rating": "red",
+        "likelihood": "high",
+        "impact": "high",
+        "exposure": {
+          "low": 4,
+          "high": 8,
+          "currency": "GBP"
+        },
+        "trend": "increasing",
+        "mitigation": "External advisers engaged; settlement strategy prepared for board approval",
+        "owner": "Head of Tax Controversy",
+        "source": {
+          "system": "highq",
+          "reference": "RISK-2024-011",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Controversy",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#RISK-2024-011"
+        }
+      },
+      {
+        "area": "Pillar Two compliance",
+        "rating": "amber",
+        "likelihood": "high",
+        "impact": "medium",
+        "exposure": {
+          "low": 2,
+          "high": 2,
+          "currency": "GBP"
+        },
+        "trend": "stable",
+        "mitigation": "Systems build in progress; safe harbour analysis complete",
+        "owner": "Head of Tax Reporting",
+        "source": {
+          "system": "highq",
+          "reference": "RISK-2025-003",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Reporting",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#RISK-2025-003"
+        }
+      },
+      {
+        "area": "Permanent establishment risk, India",
+        "rating": "amber",
+        "likelihood": "medium",
+        "impact": "medium",
+        "exposure": {
+          "low": 1,
+          "high": 3,
+          "currency": "GBP"
+        },
+        "trend": "stable",
+        "mitigation": "Secondment policy under review with HR",
+        "owner": "Regional Tax Director, APAC",
+        "source": {
+          "system": "highq",
+          "reference": "RISK-2025-014",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Regional Tax Director, APAC",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#RISK-2025-014"
+        }
+      },
+      {
+        "area": "Research and development incentive review",
+        "rating": "amber",
+        "likelihood": "low",
+        "impact": "low",
+        "exposure": {
+          "low": 0.3,
+          "high": 0.9,
+          "currency": "GBP"
+        },
+        "trend": "improving",
+        "mitigation": "Contemporaneous documentation programme now embedded",
+        "owner": "Head of Tax Reporting",
+        "source": {
+          "system": "highq",
+          "reference": "RISK-2024-027",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Reporting",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#RISK-2024-027"
+        }
+      },
+      {
+        "area": "Routine compliance",
+        "rating": "green",
+        "likelihood": "low",
+        "impact": "low",
+        "trend": "stable",
+        "mitigation": "Managed through the group compliance calendar",
+        "owner": "Group Tax Compliance Manager",
+        "source": {
+          "system": "tax-calendar",
+          "extractedAt": "2026-07-14T06:00:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/calendar/obligations?group=MERIDIAN&period=2026Q2"
+        }
+      }
+    ],
+    "headOfTaxAssessment": "No tax risk currently threatens earnings guidance or debt covenant compliance. The German audit remains the only matter with the potential to become material within the next twelve months."
+  },
+  "controversy": {
+    "openCases": [
+      {
+        "jurisdiction": "Germany",
+        "years": "2022-2024",
+        "exposure": {
+          "low": 4,
+          "high": 8,
+          "currency": "GBP"
+        },
+        "provided": {
+          "value": 4,
+          "currency": "GBP"
+        },
+        "status": "Under review",
+        "nextMilestone": "Field audit response due September 2026",
+        "source": {
+          "system": "highq",
+          "reference": "CASE-DE-2022",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Controversy",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#CASE-DE-2022"
+        }
+      },
+      {
+        "jurisdiction": "France",
+        "years": "2023",
+        "exposure": {
+          "low": 1,
+          "high": 1,
+          "currency": "GBP"
+        },
+        "provided": {
+          "value": 1,
+          "currency": "GBP"
+        },
+        "status": "Draft settlement",
+        "nextMilestone": "Settlement expected Q4 2026",
+        "source": {
+          "system": "highq",
+          "reference": "CASE-FR-2023",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Head of Tax Controversy",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#CASE-FR-2023"
+        }
+      },
+      {
+        "jurisdiction": "Brazil",
+        "years": "2021-2023",
+        "exposure": {
+          "low": 1.5,
+          "high": 2.5,
+          "currency": "GBP"
+        },
+        "provided": {
+          "value": 2,
+          "currency": "GBP"
+        },
+        "status": "Information request",
+        "nextMilestone": "Response due August 2026",
+        "source": {
+          "system": "highq",
+          "reference": "CASE-BR-2021",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Regional Tax Director, Americas",
+          "drillThroughUrl": "https://meridian.highq.com/meridian/isheets/tax-risk-register#CASE-BR-2021"
+        }
+      }
+    ],
+    "exposureMovement": {
+      "opening": {
+        "value": 11,
+        "currency": "GBP"
+      },
+      "settlements": {
+        "value": -1,
+        "currency": "GBP"
+      },
+      "newIssues": {
+        "value": 2,
+        "currency": "GBP"
+      },
+      "closing": {
+        "value": 12,
+        "currency": "GBP"
+      }
+    }
+  },
+  "pillarTwo": {
+    "readiness": [
+      {
+        "workstream": "Data collection",
+        "status": "complete"
+      },
+      {
+        "workstream": "Safe harbour analysis",
+        "status": "complete",
+        "note": "Transitional safe harbours available in 14 of 19 in-scope jurisdictions"
+      },
+      {
+        "workstream": "Jurisdiction review",
+        "status": "complete"
+      },
+      {
+        "workstream": "Technology implementation",
+        "status": "in-progress",
+        "note": "Target completion Q4 2026"
+      },
+      {
+        "workstream": "Compliance process design",
+        "status": "in-progress",
+        "note": "First GIR filing due June 2027"
+      }
+    ],
+    "topUpTax": [
+      {
+        "year": "FY2026",
+        "amount": {
+          "value": 2.1,
+          "currency": "GBP"
+        },
+        "basis": "estimate",
+        "source": {
+          "system": "orbitax-gmt",
+          "extractedAt": "2026-07-10T11:00:00Z",
+          "drillThroughUrl": "https://gmt.orbitax.com/meridian/2026/topup-summary"
+        }
+      },
+      {
+        "year": "FY2027",
+        "amount": {
+          "value": 2.5,
+          "currency": "GBP"
+        },
+        "basis": "estimate",
+        "source": {
+          "system": "orbitax-gmt",
+          "extractedAt": "2026-07-10T11:00:00Z",
+          "drillThroughUrl": "https://gmt.orbitax.com/meridian/2026/topup-summary"
+        }
+      }
+    ],
+    "impactJurisdictions": [
+      "Singapore",
+      "United Arab Emirates",
+      "Hungary"
+    ],
+    "boardMessage": "Pillar Two is not expected to materially affect group tax strategy or the earnings outlook. The principal residual risk is compliance capability rather than cash cost.",
+    "otherRegulatory": [
+      {
+        "change": "Mandatory electronic invoicing",
+        "jurisdiction": "Germany",
+        "effectiveFrom": "2027-01-01",
+        "estimatedImpact": {
+          "value": 0.4,
+          "currency": "GBP"
+        },
+        "assessment": "Systems change required; no material tax cost"
+      },
+      {
+        "change": "Interest limitation reform",
+        "jurisdiction": "Netherlands",
+        "effectiveFrom": "2027-01-01",
+        "estimatedImpact": {
+          "value": 1.8,
+          "currency": "GBP"
+        },
+        "assessment": "Under assessment; may reduce deductible interest on intra-group financing"
+      }
+    ]
+  },
+  "provision": {
+    "taxCharge": {
+      "currentTax": {
+        "value": 72,
+        "currency": "GBP"
+      },
+      "deferredTax": {
+        "value": 14,
+        "currency": "GBP"
+      },
+      "total": {
+        "value": 86,
+        "currency": "GBP"
+      },
+      "source": {
+        "system": "otp",
+        "reference": "Provision-Q2-2026",
+        "extractedAt": "2026-07-14T09:12:00Z",
+        "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary#Provision-Q2-2026"
+      }
+    },
+    "deferredTax": {
+      "assets": {
+        "value": 87,
+        "currency": "GBP"
+      },
+      "liabilities": {
+        "value": 64,
+        "currency": "GBP"
+      },
+      "net": {
+        "value": 23,
+        "currency": "GBP"
+      },
+      "unrecognised": {
+        "value": 31,
+        "currency": "GBP"
+      },
+      "source": {
+        "system": "otp",
+        "reference": "Provision-Q2-2026",
+        "extractedAt": "2026-07-14T09:12:00Z",
+        "drillThroughUrl": "https://onesource.thomsonreuters.com/otp/provision/2026Q2/summary#Provision-Q2-2026"
+      }
+    },
+    "recoverabilityFocus": [
+      {
+        "item": "Brazilian deferred tax asset",
+        "amount": {
+          "value": 9,
+          "currency": "GBP"
+        },
+        "assessment": "Forecast taxable profits support recognition over five years; sensitive to volume assumptions",
+        "status": "amber"
+      },
+      {
+        "item": "United States tax credit carry-forwards",
+        "amount": {
+          "value": 14,
+          "currency": "GBP"
+        },
+        "assessment": "Expected to be utilised within the carry-forward period",
+        "status": "green"
+      },
+      {
+        "item": "UK loss relief",
+        "amount": {
+          "value": 6,
+          "currency": "GBP"
+        },
+        "assessment": "Recognition supported by approved three-year plan",
+        "status": "green"
+      }
+    ],
+    "priorYearAdjustments": [
+      "GBP 1.2m credit on finalisation of the 2024 UK return",
+      "GBP 0.4m charge following the Spanish return true-up"
+    ],
+    "auditCommitteeNote": "The external auditor has completed its review of the half-year tax provision with no significant adjustments identified."
+  },
+  "opportunities": {
+    "delivered": [
+      {
+        "initiative": "Research and development incentives",
+        "value": {
+          "value": 8.7,
+          "currency": "GBP"
+        },
+        "basis": "both",
+        "source": {
+          "system": "oct-uk",
+          "extractedAt": "2026-07-12T14:22:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/oct-uk/computations/CT600-2026-GRP"
+        }
+      },
+      {
+        "initiative": "Patent box",
+        "value": {
+          "value": 3.1,
+          "currency": "GBP"
+        },
+        "basis": "both",
+        "source": {
+          "system": "oct-uk",
+          "extractedAt": "2026-07-12T14:22:00Z",
+          "drillThroughUrl": "https://onesource.thomsonreuters.com/oct-uk/computations/CT600-2026-GRP"
+        }
+      },
+      {
+        "initiative": "Financing structure optimisation",
+        "value": {
+          "value": 2.2,
+          "currency": "GBP"
+        },
+        "basis": "p&l",
+        "source": {
+          "system": "manual",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Group Head of Tax"
+        }
+      },
+      {
+        "initiative": "Entity rationalisation",
+        "value": {
+          "value": 1.4,
+          "currency": "GBP"
+        },
+        "basis": "cash",
+        "source": {
+          "system": "manual",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Group Head of Tax"
+        }
+      },
+      {
+        "initiative": "Process automation",
+        "value": {
+          "value": 0.8,
+          "currency": "GBP"
+        },
+        "basis": "cash",
+        "source": {
+          "system": "manual",
+          "extractedAt": "2026-07-13T16:40:00Z",
+          "assertedBy": "Group Head of Tax"
+        }
+      }
+    ],
+    "pipeline": [
+      {
+        "initiative": "Additional research and development incentives",
+        "estimatedValue": {
+          "low": 4,
+          "high": 6,
+          "currency": "GBP"
+        },
+        "confidence": "medium",
+        "timeframe": "Next 12 months"
+      },
+      {
+        "initiative": "Patent box expansion",
+        "estimatedValue": {
+          "low": 1.5,
+          "high": 2.5,
+          "currency": "GBP"
+        },
+        "confidence": "medium",
+        "timeframe": "FY2027"
+      },
+      {
+        "initiative": "Asia Pacific legal entity simplification",
+        "estimatedValue": {
+          "low": 0.8,
+          "high": 1.2,
+          "currency": "GBP"
+        },
+        "confidence": "high",
+        "timeframe": "Next 18 months"
+      },
+      {
+        "initiative": "Cash tax forecasting improvement",
+        "estimatedValue": {
+          "low": 0.3,
+          "high": 0.7,
+          "currency": "GBP"
+        },
+        "confidence": "high",
+        "timeframe": "Next 12 months"
+      }
+    ]
+  },
+  "compliance": {
+    "metrics": {
+      "returnsFiledPct": 98,
+      "returnsDue": 214,
+      "lateFilings": 0,
+      "openFilings": 12,
+      "materialAuditFindings": 0,
+      "source": {
+        "system": "tax-calendar",
+        "extractedAt": "2026-07-14T06:00:00Z",
+        "drillThroughUrl": "https://onesource.thomsonreuters.com/calendar/obligations?group=MERIDIAN&period=2026Q2"
+      }
+    },
+    "byJurisdiction": [
+      {
+        "jurisdiction": "United Kingdom",
+        "due": 42,
+        "filed": 42,
+        "status": "green",
+        "nextDeadline": "2026-09-30"
+      },
+      {
+        "jurisdiction": "Germany",
+        "due": 31,
+        "filed": 30,
+        "status": "amber",
+        "nextDeadline": "2026-08-31"
+      },
+      {
+        "jurisdiction": "France",
+        "due": 24,
+        "filed": 24,
+        "status": "green",
+        "nextDeadline": "2026-10-15"
+      },
+      {
+        "jurisdiction": "United States",
+        "due": 38,
+        "filed": 37,
+        "status": "green",
+        "nextDeadline": "2026-09-15"
+      },
+      {
+        "jurisdiction": "Brazil",
+        "due": 19,
+        "filed": 18,
+        "status": "amber",
+        "nextDeadline": "2026-08-20"
+      },
+      {
+        "jurisdiction": "Singapore",
+        "due": 12,
+        "filed": 12,
+        "status": "green",
+        "nextDeadline": "2026-11-30"
+      },
+      {
+        "jurisdiction": "Other",
+        "due": 48,
+        "filed": 47,
+        "status": "green",
+        "nextDeadline": "2026-08-15"
+      }
+    ],
+    "upcomingDeadlines": [
+      {
+        "obligation": "Brazilian corporate income tax return",
+        "jurisdiction": "Brazil",
+        "dueDate": "2026-08-20",
+        "status": "amber"
+      },
+      {
+        "obligation": "German trade tax return",
+        "jurisdiction": "Germany",
+        "dueDate": "2026-08-31",
+        "status": "green"
+      },
+      {
+        "obligation": "US federal consolidated return",
+        "jurisdiction": "United States",
+        "dueDate": "2026-09-15",
+        "status": "green"
+      },
+      {
+        "obligation": "UK corporation tax return",
+        "jurisdiction": "United Kingdom",
+        "dueDate": "2026-09-30",
+        "status": "green"
+      }
+    ]
+  },
+  "governance": {
+    "controls": [
+      {
+        "area": "Sarbanes-Oxley controls",
+        "status": "effective",
+        "note": "No deficiencies identified in the half-year testing cycle"
+      },
+      {
+        "area": "Senior Accounting Officer compliance",
+        "status": "effective",
+        "note": "Certificate filed without qualification"
+      },
+      {
+        "area": "Internal audit findings",
+        "status": "effective",
+        "note": "No open findings"
+      },
+      {
+        "area": "External audit findings",
+        "status": "effective",
+        "note": "No management letter points raised on tax"
+      },
+      {
+        "area": "Tax policy compliance",
+        "status": "effective",
+        "note": "Annual attestation completed by all regional tax directors"
+      }
+    ],
+    "conclusion": "Management believes the tax control framework remains effective and proportionate to the risk profile of the group."
+  },
+  "outlook": {
+    "topRisks": [
+      "German transfer pricing audit",
+      "Pillar Two reporting readiness",
+      "Increased tax authority data sharing and digital reporting",
+      "Heightened scrutiny of incentive regimes",
+      "Cross-border financing reviews"
+    ],
+    "topOpportunities": [
+      "Additional research and development incentives",
+      "Patent box expansion",
+      "Asia Pacific legal entity simplification",
+      "Tax technology automation",
+      "Improved cash tax forecasting"
+    ]
+  },
+  "provenance": {
+    "generatedAt": "2026-07-14T10:30:00Z",
+    "generatedBy": "Agent Josh v0.1 (sample data)",
+    "sources": [
+      {
+        "system": "ONESOURCE Tax Calendar",
+        "environment": "Production",
+        "extractedAt": "2026-07-14T06:00:00Z",
+        "status": "live",
+        "recordCount": 214
+      },
+      {
+        "system": "ONESOURCE Corporate Tax UK",
+        "environment": "Production",
+        "extractedAt": "2026-07-12T14:22:00Z",
+        "status": "live",
+        "recordCount": 42
+      },
+      {
+        "system": "ONESOURCE Statutory Reporting",
+        "environment": "Production",
+        "extractedAt": "2026-07-12T14:22:00Z",
+        "status": "live",
+        "recordCount": 61
+      },
+      {
+        "system": "ONESOURCE Tax Provision",
+        "environment": "Production",
+        "extractedAt": "2026-07-14T09:12:00Z",
+        "status": "manual-upload",
+        "note": "API access unavailable; figures ingested from the approved provision workbook",
+        "recordCount": 19
+      },
+      {
+        "system": "Orbitax Global Minimum Tax",
+        "environment": "Production",
+        "extractedAt": "2026-07-10T11:00:00Z",
+        "status": "live",
+        "recordCount": 19
+      },
+      {
+        "system": "HighQ risk and controversy registers",
+        "environment": "Production",
+        "extractedAt": "2026-07-13T16:40:00Z",
+        "status": "live",
+        "recordCount": 8
+      }
+    ],
+    "manualInputs": [
+      {
+        "field": "etr.bridge[0] UK statutory rate",
+        "assertedBy": "Group Head of Tax",
+        "assertedAt": "2026-07-14T09:12:00Z"
+      },
+      {
+        "field": "opportunities.delivered financing, entity rationalisation, automation",
+        "assertedBy": "Group Head of Tax",
+        "assertedAt": "2026-07-13T16:40:00Z"
+      },
+      {
+        "field": "governance.controls all lines",
+        "assertedBy": "Group Head of Tax",
+        "assertedAt": "2026-07-13T16:40:00Z"
+      }
+    ]
+  }
+}

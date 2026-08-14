@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Agent Josh",
+  "version": "1.0.22",
+  "description": "AI assistant for tax and accounting research across OneSource, HighQ and more.",
+
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "storage",
+    "tabs",
+    "cookies"
+  ],
+
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "https://*.onesourcetax.com/*",
+    "https://*.highq.com/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+
+  "action": {
+    "default_title": "Open Tax Assistant",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

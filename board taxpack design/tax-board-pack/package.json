@@ -1,0 +1,16 @@
+{
+  "name": "agent-josh-board-pack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generates a board-ready tax report from ONESOURCE data as HTML and PDF",
+  "main": "build.js",
+  "scripts": {
+    "build": "node build.js",
+    "extract": "node adapters/index.js",
+    "demo:phase1": "node scripts/demo-phase1-live-compliance.js && node build.js --data data/phase1-live-compliance.json --out dist/phase1-demo.html",
+    "pdf": "node scripts/to-pdf.js dist/board-pack.html",
+    "validate": "node -e \"const{validate}=require('./lib/validate');const d=require('./data/q2-2026-sample.json');const r=validate(d);console.log(r.errors.length?r.errors:'reconciles');\""
+  },
+  "engines": { "node": ">=18" },
+  "devDependencies": {}
+}
