@@ -29,6 +29,8 @@ Safe basic checks:
 
 ```powershell
 py -3 -m compileall -q backend
+backend\venv\Scripts\python -m pip install -r backend\requirements-dev.txt
+backend\venv\Scripts\python -m pytest -q
 node --check extension\panel.js
 node --check extension\content.js
 node --check extension\background.js

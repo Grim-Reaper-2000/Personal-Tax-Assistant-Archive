@@ -4,6 +4,7 @@ backend/tenants.json
 
 # ── Python artifacts ───────────────────────────────────────────────────────────
 **/__pycache__/
+.pytest_cache/
 *.pyc
 *.pyo
 backend/venv/
@@ -61,6 +62,7 @@ test_*.json
 find_*.py
 *.txt
 !backend/requirements.txt
+!backend/requirements-dev.txt
 backend-*.txt
 bridge-*.txt
 classify_result*.txt
@@ -89,3 +91,7 @@ backend/OVERNIGHT_LOG*.md
 # ── OS files ───────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+
+# Automated test suite is tracked even though scratch test_*.py files are ignored.
+!tests/
+!tests/test_*.py
