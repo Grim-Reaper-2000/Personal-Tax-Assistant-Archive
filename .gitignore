@@ -60,6 +60,7 @@ test_*.csv
 test_*.json
 find_*.py
 *.txt
+!backend/requirements.txt
 backend-*.txt
 bridge-*.txt
 classify_result*.txt

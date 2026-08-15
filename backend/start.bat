@@ -11,26 +11,29 @@ echo.
 echo  Running from: %CD%
 echo.
 
-set PYTHON=C:\Users\6069991\AppData\Local\Python\bin\python.exe
+py --version >nul 2>&1
+if errorlevel 1 goto :nopython
 
-if not exist ".env" goto :noenv
-if not exist "venv" goto :setup
-goto :run
+if not exist "venv\Scripts\python.exe" goto :setup
+goto :dependencies
 
-:noenv
-echo ERROR: No .env file found.
-echo Please copy ".env.example" to ".env" and fill in your API keys.
+:nopython
+echo ERROR: The Windows Python launcher ^("py"^) could not find an installed Python runtime.
+echo Install Python 3.10 or newer from https://www.python.org/downloads/windows/
+echo and ensure it is registered with the Python launcher.
 pause
 exit /b 1
 
 :setup
 echo First-time setup: creating virtual environment...
-"%PYTHON%" -m venv venv
-echo Installing required packages, this takes a minute...
-venv\Scripts\pip install -r requirements.txt --quiet
-echo Done!
+py -3 -m venv venv
+if errorlevel 1 goto :failed
 echo.
-goto :run
+
+:dependencies
+echo Checking backend dependencies...
+venv\Scripts\python -m pip install -r requirements.txt --quiet
+if errorlevel 1 goto :failed
 
 :run
 echo Starting the backend server...
@@ -38,6 +41,14 @@ echo Keep this window open while using the Chrome extension.
 echo Press Ctrl+C to stop the server.
 echo.
 venv\Scripts\python main.py
+set BACKEND_EXIT=%errorlevel%
 echo.
 echo Server stopped.
 pause
+exit /b %BACKEND_EXIT%
+
+:failed
+echo.
+echo ERROR: Backend setup failed. Review the messages above.
+pause
+exit /b 1

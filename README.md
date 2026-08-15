@@ -43,26 +43,16 @@ tax-assistant/
 ### 1a. Install Python
 
 1. Go to [python.org/downloads](https://www.python.org/downloads/)
-2. Download the latest version (3.12 or newer)
-3. Run the installer — **tick the box that says "Add Python to PATH"**
+2. Download Python 3.10 or newer
+3. Run the installer — ensure the **Python launcher for Windows** is selected
 4. Click Install Now
 
-### 1b. Set up your API keys
+### 1b. Set up access
 
-1. Open the `backend` folder in File Explorer
-2. Find the file called `.env.example`
-3. Make a copy of it (right-click → Copy, then right-click → Paste)
-4. Rename the copy from `.env.example` to `.env` (just remove `.example`)
-5. Open `.env` in Notepad
-6. Fill in your keys:
-
-   - **ANTHROPIC_API_KEY** — go to [console.anthropic.com](https://console.anthropic.com), sign in, and create an API key
-   - **ONESOURCE_BASE_URL** — from your OneSource API documentation (usually something like `https://api.onesourcetax.com`)
-   - **ONESOURCE_CLIENT_ID** and **ONESOURCE_CLIENT_SECRET** — from your OneSource API credentials
-   - **HIGHQ_BASE_URL** — your HighQ site address, e.g. `https://yourfirm.highq.com`
-   - **HIGHQ_API_KEY** — from HighQ → Settings → Integrations → API
-
-7. Save the file
+An `.env` file is optional. Agent Josh can use `backend/tenants.json`, environment
+variables, or existing defaults. Start the backend, then use Agent Josh Settings
+to add ONESOURCE/HighQ tenants and paste your TR Open Arena bearer token. See
+`Agent-Josh-Setup-Guide.md` for the current setup process.
 
 ---
 
@@ -118,9 +108,9 @@ When you're on a OneSource or HighQ page, the extension automatically detects wh
 |---|---|
 | Red dot (not connected) | Make sure `start.bat` is running and you haven't closed that window |
 | "Could not reach backend" | Check the URL at the bottom of the panel — it should say `http://localhost:8000` |
-| OneSource errors | Check your `.env` has the correct `ONESOURCE_*` values |
-| HighQ errors | Check your `.env` has the correct `HIGHQ_*` values |
-| Python not found | Re-install Python and make sure "Add to PATH" is ticked |
+| OneSource errors | Check the active ONESOURCE tenant in Agent Josh Settings |
+| HighQ errors | Check the active HighQ tenant in Agent Josh Settings |
+| Python launcher not found | Re-install Python and include the Python launcher for Windows |
 
 ---
 
@@ -137,5 +127,5 @@ To connect a new data source (e.g. HMRC APIs, internal document stores):
 ## Security note
 
 Your `.env` file contains sensitive API keys. Never share it or put it on GitHub.
-The backend currently allows all origins — when deploying to a shared server,
-ask a developer to restrict `allow_origins` in `main.py` to your specific network.
+The `.env` file is optional: Agent Josh can also use `tenants.json` and existing
+defaults. The backend listens only on the local machine at `127.0.0.1`.

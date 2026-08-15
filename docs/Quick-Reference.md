@@ -80,4 +80,4 @@ Or contact Josh Allen, Solutions Engineering, Thomson Reuters.
 
 `http://localhost:8000/health` — should return `{"status":"ok"}`
 
-If not: open the `backend` folder → double-click `start-josh.bat`
+If not: open the `backend` folder → double-click `start.bat`

@@ -1,0 +1,9 @@
+fastapi
+httpx
+openpyxl
+pdfplumber
+pydantic
+PyMuPDF
+python-dotenv
+python-multipart
+uvicorn
