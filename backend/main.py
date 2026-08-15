@@ -30,9 +30,13 @@ app = FastAPI(title="Tax Research Assistant", version="1.0.33")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
+    allow_origin_regex=r"^(chrome-extension://[a-p]{32}|http://(localhost|127\.0\.0\.1)(:\d+)?)$",
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Content-Type"],
 )
 
 # Ã¢"â‚¬Ã¢"â‚¬ Open Arena config - read from tenant_config at request time Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
@@ -10368,6 +10372,6 @@ if __name__ == "__main__":
     print(f"\nTax Research Assistant backend running on http://localhost:{port}")
     print("Backend: TR Open Arena (aiopenarena.thomsonreuters.com)")
     print("Keep this window open while using the Chrome extension.\n")
-    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+    uvicorn.run("main:app", host="127.0.0.1", port=port, reload=True)
 
 

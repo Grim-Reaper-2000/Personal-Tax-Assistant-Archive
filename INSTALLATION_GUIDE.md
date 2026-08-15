@@ -22,6 +22,8 @@ Agent Josh is a Chrome extension that adds an AI assistant sidebar to your brows
 ## Step 1: Install the Backend Server
 
 The backend runs on your local machine and handles all ONESOURCE API calls.
+`start.bat` creates a local virtual environment and installs `requirements.txt`
+automatically when needed.
 
 ### 1a. Get the files
 
@@ -37,7 +39,7 @@ tax-assistant/
 Open a terminal/PowerShell in the `tax-assistant/backend` folder and run:
 
 ```powershell
-pip install -r requirements.txt
+py -3 -m pip install -r requirements.txt
 ```
 
 ### 1c. Credentials — pre-configured
@@ -50,7 +52,7 @@ The `tenants.json` file included in this package already contains the shared GFN
 
 ```powershell
 cd tax-assistant\backend
-py main.py
+.\start.bat
 ```
 
 You'll see: `Tax Research Assistant backend running on http://localhost:8000`

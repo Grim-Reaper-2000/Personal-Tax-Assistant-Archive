@@ -9,9 +9,11 @@
 | Google Chrome | Required. The extension is Chrome-only. |
 | ONESOURCE access | You will need a Client ID and Client Secret from your ONESOURCE API Admin panel. |
 | Zscaler (TR network) | Required to access Open Arena (aiplatform.thomsonreuters.com). Must be active on your machine. |
-| Windows | The backend runs on Windows. No additional software installation is needed — Node, Python, and all dependencies are pre-packaged. |
+| Windows and Python | The backend runs on Windows and requires Python 3.10+ with the Windows `py` launcher. Dependencies are installed into a local virtual environment. |
 
-You do **not** need to install Python, Node.js, or any development tools. The backend is fully self-contained within the package.
+You do not need Node.js for the main application. Install Python 3.10+ with the
+Windows `py` launcher; `start.bat` manages the backend virtual environment and
+Python packages.
 
 ---
 
@@ -20,12 +22,12 @@ You do **not** need to install Python, Node.js, or any development tools. The ba
 ```
 agent-josh/
 ├── backend/
-│   ├── start-josh.bat          ← Double-click to start the backend
+│   ├── start.bat               ← Double-click to start the backend
 │   ├── main.py                 ← Backend entry point (for manual start)
-│   └── ...                     ← Pre-packaged runtime and dependencies
+│   └── requirements.txt        ← Python package list installed by start.bat
 ├── extension/
 │   ├── manifest.json
-│   ├── popup.html
+│   ├── panel.html
 │   └── ...                     ← All extension files
 └── docs/
     ├── About-Agent-Josh.md
@@ -44,14 +46,14 @@ The backend is a local service that handles all connections to ONESOURCE, HighQ,
 **Easiest method (Windows):**
 
 1. Open the `backend` folder in the package.
-2. Double-click `start-josh.bat`.
+2. Double-click `start.bat`. It creates `venv` and installs `requirements.txt` as needed.
 3. A terminal window will open. Leave it running in the background.
 
 **Alternative (terminal):**
 
 1. Open a terminal or PowerShell window.
 2. Navigate to the `backend` folder.
-3. Run: `python main.py`
+3. Run: `.\venv\Scripts\python main.py`
 
 **Verify the backend is running:**
 
@@ -61,7 +63,7 @@ You should see: `{"status":"ok"}`
 
 If you see an error or a blank page, the backend is not running. Check the terminal window for error messages and refer to the Troubleshooting section below.
 
-> The backend must be running each time you use Josh. You may wish to add `start-josh.bat` to your Windows startup items if you use Josh daily.
+> The backend must be running each time you use Josh. You may wish to add `start.bat` to your Windows startup items if you use Josh daily.
 
 ---
 
@@ -140,7 +142,7 @@ With the backend running and your tenant and token configured:
 
 - Check that no other application is using port 8000. You can check in PowerShell with: `netstat -ano | findstr :8000`
 - Review the terminal output for specific error messages.
-- Ensure you are running `start-josh.bat` from the `backend` folder, not from a different location.
+- Ensure you are running `start.bat` from the `backend` folder, not from a different location.
 
 ### The extension is not loading
 
@@ -162,5 +164,5 @@ With the backend running and your tenant and token configured:
 
 ### The health check page shows an error
 
-- The backend is not running. Start it using `start-josh.bat`.
-- If the bat file opens and closes immediately, right-click it and select **Run as administrator**, or open a terminal in the `backend` folder and run `python main.py` to see the full error output.
+- The backend is not running. Start it using `start.bat`.
+- If the bat file opens and closes immediately, open a terminal in the `backend` folder and run `.\start.bat` to see the full error output.
