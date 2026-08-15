@@ -1,5 +1,9 @@
 # About Agent Josh
 
+This document describes the product and its intended user experience. The
+authoritative technical architecture is in [architecture.md](architecture.md),
+and the development workflow is in [development.md](development.md).
+
 ## What Is Agent Josh?
 
 Agent Josh is an AI assistant built specifically for tax and accounting professionals who use Thomson Reuters ONESOURCE and HighQ. It sits alongside your browser as a lightweight panel, available on any page, and lets you interact with your ONESOURCE tenants and HighQ environment through natural language conversation. Josh is powered by Claude (Anthropic's AI) delivered through Thomson Reuters' secure Open Arena platform, meaning your queries and data remain within Thomson Reuters infrastructure. It is not a general-purpose chatbot: every capability is purpose-built around the ONESOURCE and HighQ product surface, UK tax legislation, HMRC guidance, and the day-to-day workflow of a tax professional.

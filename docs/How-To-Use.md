@@ -179,3 +179,15 @@ History is stored locally on your machine. It is not uploaded to any server or v
 **Correct Josh if it is wrong.** If Josh returns an incorrect figure or misunderstands your question, tell it: *"That is not right — the figure should be X."* Josh will reconsider its answer. Always verify against the SOURCES section if you suspect an error.
 
 **Discover what Josh can do.** If you are unsure whether Josh can help with something, ask: *"What can you do with ONESOURCE?"* or *"What can you do with HighQ?"* Josh will return a list of available capabilities for each system.
+
+---
+
+## Giving Feedback
+
+- Use **thumbs up** to mark a response as helpful.
+- Use **thumbs down** to describe an incorrect or unhelpful response.
+- Use the **Help** button and **Submit Issue** for a detailed problem report.
+
+Feedback may be recorded locally and sent to the configured administrative
+feedback channel for review. Do not include credentials or access tokens in a
+feedback description.

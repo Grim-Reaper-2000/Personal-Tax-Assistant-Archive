@@ -1,17 +1,21 @@
-# Agent Josh — project memory
+# Agent Josh — Claude entrypoint and product memory
 
-Agent Josh is a Chrome extension + Python/FastAPI backend that gives Thomson Reuters tax
-professionals an AI assistant inside OneSource (OCT, OSR, OTP) and HighQ. The backend calls
-OneSource's REST APIs directly and routes model calls through TR's internal "Open Arena" gateway.
+Claude must first follow `AGENTS.md`, then read `docs/architecture.md` and
+`docs/development.md` as relevant to the task. Those shared documents are
+authoritative for operational rules, architecture, setup, and testing.
 
-Read this file before starting work. It exists because this codebase is built almost entirely by
-reverse-engineering undocumented or wrongly-documented platform behaviour — the lessons below cost
-real time to learn and are cheap to re-apply, expensive to re-learn.
+This file preserves Claude-specific context and detailed product-integration
+memory gathered while reverse-engineering undocumented or incorrectly
+documented platform behavior. That knowledge is expensive to rediscover, but
+historical status/version statements here may become stale and do not override
+the shared sources of truth. Read the relevant sections before changing an
+integration they describe.
 
-## Handoff snapshot (2026-08-11) — read this first
+## Historical handoff snapshot (2026-08-11)
 
-Current versions: backend **1.0.25**, extension **1.0.14** (bump all three build markers together
-per the rule below — do not trust a test result until the console/log shows the new number).
+At the time of this snapshot the recorded versions were backend **1.0.25** and
+extension **1.0.14**. Inspect the current source and release history for present
+versions; do not use this historical snapshot as a release/versioning rule.
 
 **OTP instance discovery — took two wrong guesses before landing on the real spec.** First
 believed `GET /tc-firms-services/instances` (what the code already called) was "firm-edition
@@ -108,7 +112,11 @@ at Phase 1.
 debugged) — read it if this file's summary isn't enough to answer a "why is it built this way"
 question.
 
-## House rules (non-negotiable, established through repeated hard lessons)
+## Product-integration rules learned through live investigation
+
+These are product-specific safeguards and discoveries. `AGENTS.md` remains the
+authority for repository operations and security/write behavior; if wording
+here conflicts, follow `AGENTS.md` and correct this memory document.
 
 1. **Never hardcode calculation structure.** Sheet names, row layouts, and template versions vary
    from one OCT calculation to the next. A hardcoded row map or sheet name that works for one
@@ -136,7 +144,11 @@ question.
    endpoints (`/diagnostics/*`) are read-only by convention and safe to call freely for
    investigation; anything that posts, inserts, or updates real calculation data is not.
 
-## Architecture notes
+## Historical implementation notes
+
+See `docs/architecture.md` for the authoritative current architecture. The
+notes below explain implementation details and historical constraints that may
+still be useful when working in the relevant files.
 
 - **`backend/main.py`** — FastAPI app: all HTTP endpoints, the SYSTEM_PROMPT the model reads,
   `/diagnostics/*` investigation endpoints (read-only, kept around as reusable tools — see below),
@@ -153,24 +165,16 @@ question.
   `<input>`/`<button>`/`<table>` HTML to `addMessage()`, use `addRawHtmlMessage()` instead (builds
   the DOM directly, like `showProcessingCard` does). This exact mistake has caused a live crash
   once already.
-- **Build/version markers** — `[BUILD] Agent Josh backend X.Y.Z ...` in `main.py`'s startup log,
-  a matching `console.log` in `panel.js`, and `extension/manifest.json`'s version. Bump all three
-  together on any real change and verify the console/log actually shows the new number before
-  trusting a test result — Chrome extension caching and stale local checkouts have both caused
-  "fixed" code to silently keep running old behaviour more than once.
+- **Build/version markers** — the startup log, panel console, extension manifest,
+  and FastAPI metadata have historically drifted and have not always followed
+  one numbering scheme. Inspect current release practice before changing them;
+  do not infer a versioning rule from old numbers in this file. When validating
+  runtime behavior, confirm the expected checkout is actually running because
+  Chrome caching and stale local copies have previously hidden fixes.
 - **Two distribution packages** (`AgentJosh-v1.0-Distribution EMEA SC/`, `AgentJosh-v1.0-Distribution
   Generic/`) mirror the live `backend/`+`extension/` code **automatically** (confirmed 2026-08-11 —
   they are real folders, not zips, and update themselves the instant the source does; almost
   certainly filesystem junctions/symlinks). There is no manual sync step and none should be built.
-- **Version numbers, three separate counters, don't confuse them:** the `[BUILD]` log line in
-  `main.py` (backend build number, e.g. `1.0.20`) and `extension/manifest.json`'s `version` field
-  (extension build number, e.g. `1.0.10`) are INTENTIONALLY independent — one tracks backend
-  changes, the other tracks extension changes, and there's no requirement they be numerically
-  equal. There is also a third, easy-to-forget one: `FastAPI(title=..., version="...")` near the
-  top of `main.py` — this is the OpenAPI/Swagger metadata version (visible at `/docs`), and it was
-  found stuck at a stale `"1.0.0"` on 2026-08-11 while the build marker had already moved to
-  1.0.20 — a real, confusing drift, not a misread. Keep this one aligned to the `[BUILD]` number
-  when you bump it, purely so `/docs` doesn't show a misleadingly old number.
 
 ## Confirmed OCT/OSR API gotchas (each cost real debugging time — don't re-discover these)
 

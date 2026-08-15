@@ -80,4 +80,6 @@ Or contact Josh Allen, Solutions Engineering, Thomson Reuters.
 
 `http://localhost:8000/health` — should return `{"status":"ok"}`
 
-If not: open the `backend` folder → double-click `start.bat`
+If not, follow the startup and troubleshooting steps in
+[Installation-Guide.md](Installation-Guide.md). Developers should use
+[development.md](development.md).

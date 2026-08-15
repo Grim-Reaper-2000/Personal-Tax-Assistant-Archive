@@ -1,131 +1,44 @@
-# Tax Research Assistant
+# Agent Josh
 
-An AI chat panel for your browser that helps you research tax and accounting topics, and carry out actions in Thomson Reuters OneSource and HighQ.
+Agent Josh is a Chrome side-panel assistant for tax and accounting work across
+Thomson Reuters ONESOURCE, HighQ, Companies House, HMRC guidance, and UK
+legislation. Claude is provided through Thomson Reuters Open Arena, while a
+local FastAPI backend performs product API calls and controlled workflows.
 
----
+## What it does
 
-## What you get
+- Answers questions and runs structured actions against configured tax systems.
+- Reads limited context from the current ONESOURCE or HighQ browser page.
+- Supports file analysis and imports, tenant switching, diagnostics, onboarding,
+  reporting, and cross-product orchestration.
+- Requires explicit confirmation before supported write operations.
 
-- A **chat panel** that opens on the right side of Chrome
-- AI powered by **Claude** (Anthropic) — expert in tax and accounting
-- Connects to **OneSource** to pull entity data, filings, tax rates, deadlines
-- Connects to **HighQ** to read/create tasks and search documents
-- Automatically reads context from whichever OneSource or HighQ page you're on
-- Easy to extend with new data sources in future
+## Repository map
 
----
+- `extension/` — Chrome Manifest V3 side panel and page-context integration.
+- `backend/` — local FastAPI service, Open Arena agent loop, and product tools.
+- `tests/` — offline pytest coverage for the backend baseline.
+- `docs/` — user documentation plus the authoritative architecture and
+  development guides.
+- `board taxpack design/tax-board-pack/` — separate Node.js board-pack prototype
+  with its own README and instructions.
 
-## Folder structure
+## Start here
 
-```
-tax-assistant/
-├── extension/          ← The Chrome browser extension (the chat panel)
-│   ├── manifest.json   ← Tells Chrome what the extension is
-│   ├── panel.html      ← The visual chat interface
-│   ├── panel.js        ← Chat logic (sends/receives messages)
-│   ├── content.js      ← Reads context from OneSource/HighQ pages
-│   └── background.js   ← Opens the panel when you click the icon
-│
-└── backend/            ← The Python server (the AI engine)
-    ├── main.py         ← Main server — receives questions, calls Claude
-    ├── requirements.txt← List of Python packages needed
-    ├── .env.example    ← Template for your API keys (copy to .env)
-    ├── start.bat       ← Double-click to start the server (Windows)
-    └── tools/
-        ├── onesource.py ← OneSource API connector
-        └── highq.py     ← HighQ API connector
-```
+- End-user installation: [docs/Installation-Guide.md](docs/Installation-Guide.md)
+- Tenant and credential setup: [Agent-Josh-Setup-Guide.md](Agent-Josh-Setup-Guide.md)
+- Using Agent Josh: [docs/How-To-Use.md](docs/How-To-Use.md)
+- Architecture: [docs/architecture.md](docs/architecture.md)
+- Local development and tests: [docs/development.md](docs/development.md)
+- Coding-agent rules: [AGENTS.md](AGENTS.md)
 
----
+## Local-only backend
 
-## Step 1 — One-time setup
+The backend is intended to run at `http://127.0.0.1:8000`. Configuration can
+come from the local, Git-ignored `backend/tenants.json`, an optional
+`backend/.env`, or existing application defaults. Never commit personal tenant
+credentials or access tokens.
 
-### 1a. Install Python
-
-1. Go to [python.org/downloads](https://www.python.org/downloads/)
-2. Download Python 3.10 or newer
-3. Run the installer — ensure the **Python launcher for Windows** is selected
-4. Click Install Now
-
-### 1b. Set up access
-
-An `.env` file is optional. Agent Josh can use `backend/tenants.json`, environment
-variables, or existing defaults. Start the backend, then use Agent Josh Settings
-to add ONESOURCE/HighQ tenants and paste your TR Open Arena bearer token. See
-`Agent-Josh-Setup-Guide.md` for the current setup process.
-
----
-
-## Step 2 — Start the backend server
-
-1. Open the `backend` folder in File Explorer
-2. Double-click **`start.bat`**
-3. A black command window will open — wait for it to say `Tax Research Assistant backend running`
-4. **Leave this window open** while you use the extension — it's the engine
-
----
-
-## Step 3 — Install the Chrome extension
-
-1. Open Chrome
-2. Type `chrome://extensions` in the address bar and press Enter
-3. In the top-right corner, turn on **"Developer mode"** (toggle switch)
-4. Click **"Load unpacked"**
-5. Navigate to the `tax-assistant/extension` folder and click **Select Folder**
-6. The extension is now installed — you'll see its icon in the toolbar
-
-> **Note:** You'll need to do step 3 again if you restart Chrome, unless you pin the extension. To pin it: click the puzzle piece icon in Chrome toolbar → click the pin next to "Tax Research Assistant".
-
----
-
-## Step 4 — Use it
-
-1. Click the **Tax Research Assistant** icon in your Chrome toolbar
-2. The chat panel opens on the right
-3. Check the small coloured dot in the top-left of the panel:
-   - **Green** = connected to the backend ✓
-   - **Red** = backend isn't running — go back to Step 2
-4. Start chatting!
-
-### Example things to ask:
-- *"What's the corporate tax rate in Germany for 2024?"*
-- *"Find the entity Acme Holdings in OneSource"*
-- *"What compliance deadlines does entity 12345 have this year?"*
-- *"Show me open tasks in HighQ for the Project Alpha site"*
-- *"Create a task in HighQ: Review transfer pricing documentation, due 31 March"*
-
----
-
-## Adding the extension to OneSource / HighQ pages
-
-When you're on a OneSource or HighQ page, the extension automatically detects where you are and passes that context to Claude. You'll see a green label appear at the top of the chat panel showing what it detected.
-
----
-
-## Troubleshooting
-
-| Problem | What to try |
-|---|---|
-| Red dot (not connected) | Make sure `start.bat` is running and you haven't closed that window |
-| "Could not reach backend" | Check the URL at the bottom of the panel — it should say `http://localhost:8000` |
-| OneSource errors | Check the active ONESOURCE tenant in Agent Josh Settings |
-| HighQ errors | Check the active HighQ tenant in Agent Josh Settings |
-| Python launcher not found | Re-install Python and include the Python launcher for Windows |
-
----
-
-## Adding new tools in future
-
-To connect a new data source (e.g. HMRC APIs, internal document stores):
-
-1. Create a new file in `backend/tools/` following the same pattern as `onesource.py`
-2. Add it to `backend/tools/__init__.py`
-3. Restart the backend
-
----
-
-## Security note
-
-Your `.env` file contains sensitive API keys. Never share it or put it on GitHub.
-The `.env` file is optional: Agent Josh can also use `tenants.json` and existing
-defaults. The backend listens only on the local machine at `127.0.0.1`.
+Product capabilities and limitations evolve independently of this overview.
+Use the product/reference documents identified in the source-of-truth section
+of [AGENTS.md](AGENTS.md) for detailed implementation knowledge.

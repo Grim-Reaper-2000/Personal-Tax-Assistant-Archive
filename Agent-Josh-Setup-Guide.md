@@ -1,6 +1,10 @@
 # Agent Josh — Setup Guide
 ## How to configure your tenants and credentials
 
+This is the authoritative tenant and credential setup guide. For installing the
+application, see `docs/Installation-Guide.md`; for development, see
+`docs/development.md`.
+
 ---
 
 ## What you need before you start
