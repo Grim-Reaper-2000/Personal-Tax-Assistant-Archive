@@ -76,3 +76,22 @@ def test_oit_tools_are_measurable_and_writes_export_local_path_evidence():
         assert by_name[name]['endpoint_evidence'], name
         assert by_name[name]['endpoint_evidence'][0]['kind']=='oit'
         assert by_name[name]['endpoint_evidence'][0]['method']=='POST'
+
+
+def test_shared_product_helpers_export_endpoint_evidence():
+    data=build_export();by_name={t['name']:t for t in data['tools']}
+    expected={
+        'dh_list_collections':('datahub','GET','data-hub/v1/query/collections'),
+        'df_get_clients':('dataflow','GET','dataflow/app/v1/clients'),
+        'ce_list_entities':('common_entities','GET','administration/v1/entities'),
+        'otp_odata_tax_provision':('otp','GET','odata/v1/TaxProvision'),
+    }
+    for name,(kind,method,path) in expected.items():
+        evidence=by_name[name]['endpoint_evidence']
+        assert evidence, name
+        assert any(e['kind']==kind and e['method']==method and e['path_template']==path for e in evidence), (name,evidence)
+
+
+def test_registry_evidence_count_increases_beyond_old_helper_set():
+    data=build_export()
+    assert data['summary']['tools_with_endpoint_evidence']>146
