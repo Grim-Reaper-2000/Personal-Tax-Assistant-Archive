@@ -5,7 +5,9 @@
 
 ## What is Agent Josh?
 
-Agent Josh is a Chrome extension that adds an AI assistant sidebar to your browser. It connects to ONESOURCE (Corporate Tax, Statutory Reporting, Tax Provision, Calendar, DataHub, DataFlow) and HighQ to let you run queries, pull data, and trigger actions using plain English — no API knowledge required.
+Agent Josh is the shared finance/tax agent core and service. The Chrome sidebar is its current contextual client surface; web/mobile and approved API/MCP clients are additional current or planned surfaces.
+
+Developers and coding agents should use `docs/BOOTSTRAP.md` for clean-machine setup and `docs/CURRENT-STATUS.md` for the durable project handoff. Those files override historical package-oriented wording in this user guide.
 
 ---
 
@@ -27,31 +29,40 @@ automatically when needed.
 
 ### 1a. Get the files
 
-Copy the `tax-assistant` folder to your machine. It contains:
+Clone the repository so the installation can be reproduced and updated from the same `main` branch:
+
+```powershell
+git clone https://github.com/Taxsource/agent-josh.git
+cd agent-josh
 ```
-tax-assistant/
+
+It contains:
+```
+agent-josh/
   backend/         ← the server
   extension/       ← the Chrome extension
 ```
 
 ### 1b. Install Python dependencies
 
-Open a terminal/PowerShell in the `tax-assistant/backend` folder and run:
+Open PowerShell at the repository root and run:
 
 ```powershell
-py -3 -m pip install -r requirements.txt
+py -3 -m venv backend\venv
+backend\venv\Scripts\python -m pip install -r backend\requirements.txt
+backend\venv\Scripts\python -m pip install -r backend\requirements-dev.txt
 ```
 
-### 1c. Credentials — pre-configured
+### 1c. Credentials — local only
 
-The `tenants.json` file included in this package already contains the shared GFN machine app credentials. **No credential setup is needed** — skip to Step 1d.
+No credentials are included in the repository. Offline tests/evaluations need none. For runtime use, add only the product and inference access authorised for this machine through Agent Josh Settings. The stable Windows store is `%LOCALAPPDATA%\AgentJosh\tenants.json`, outside Git.
 
-> **Note:** All colleagues share the same ONESOURCE machine app. Your Open Arena token (Step 3d) is personal to you and must be obtained separately.
+Never commit, share, or copy `.env`, `tenants.json`, tokens, client IDs/secrets, API keys, or secret-bearing webhooks. Personal ASUS credentials and work-machine credentials remain separate local state.
 
 ### 1d. Start the backend server
 
 ```powershell
-cd tax-assistant\backend
+cd agent-josh\backend
 .\start.bat
 ```
 
@@ -105,7 +116,7 @@ Look at the top of the panel:
 
 ### 3d. Get your Open Arena token
 
-1. Go to [https://aiplatform.thomsonreuters.com/ai-platform/ai-experiences/use/1feaf54f-5fb6-4ff9-b627-d655a7433bae](https://aiplatform.thomsonreuters.com/ai-platform/ai-experiences/use/1feaf54f-5fb6-4ff9-b627-d655a7433bae) (requires Zscaler / TR network)
+1. Go to the policy-approved Thomson Reuters AI Platform entry point (requires the appropriate work network controls)
 2. Log in with your TR credentials (ESSO)
 3. You'll see **Ask Claude Sonnet 5** — this is the correct chain
 4. Click the **`</> API access`** button in the bottom-left corner of the page
@@ -174,7 +185,7 @@ Your feedback is reviewed regularly and used to improve Josh.
 ## Privacy & Security
 
 - All ONESOURCE data stays on your machine and within TR systems
-- Credentials are stored locally in `tenants.json` on your PC
+- Credentials are stored in the per-user application configuration store outside the Git checkout
 - Conversations are processed by TR's Open Arena AI (internal, ISRM-compliant)
 - No data leaves the Thomson Reuters network
 

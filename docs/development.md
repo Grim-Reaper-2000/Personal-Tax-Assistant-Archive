@@ -2,6 +2,8 @@
 
 This is the authoritative local development and testing workflow for the main repository.
 
+For a clone-to-running-system walkthrough, exact secret/non-secret matrix, machine policy, and one-command portability validation, see `docs/BOOTSTRAP.md`. For current maturity, blockers, and next work, see `docs/CURRENT-STATUS.md`.
+
 ## Prerequisites
 
 - Windows for the current local desktop/Chrome runtime;
@@ -23,6 +25,8 @@ The backend resolves inference at request time through `backend/inference.py`. T
 - `OPEN_ARENA_WORKFLOW_ID` — optional Open Arena-specific override; the legacy `open_arena.workflow_id` setting remains supported.
 
 Inference credentials are separate from ONESOURCE credentials. Provider and model selection never changes product routing or product authentication. The runtime performs one call to the configured provider and has no implicit cross-provider fallback; failures are surfaced rather than routed elsewhere. See `backend/.env.example` for non-secret examples.
+
+Work-machine policy requires Agent Josh runtime inference to use Open Arena. The current code validates provider names but does not enforce an allowed-provider deployment lock. A reviewed work/production control such as `allowed_providers=["open_arena"]` or an equivalent centrally managed restriction remains required; a default of `open_arena` is not itself a lock. Engineering assistants and their approved LiteLLM routes are a separate policy surface.
 
 ## Backend environment
 
@@ -48,6 +52,7 @@ Runtime dependencies belong in `backend/requirements.txt`; test-only dependencie
 ```powershell
 backend\venv\Scripts\python -m compileall -q backend
 backend\venv\Scripts\python -m pytest -q
+backend\venv\Scripts\python scripts\validate_portability.py
 ```
 
 The baseline suite must not require real credentials or call live ONESOURCE, HighQ, Companies House, HMRC, legislation, Teams or model services. GitHub Actions runs compilation, tests and tool-registry export for PRs/pushes to `main`.

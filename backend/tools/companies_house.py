@@ -3,7 +3,7 @@ Companies House (UK) API connector.
 
 Endpoint: https://api.company-information.service.gov.uk
 Auth: HTTP Basic — API key as username, empty password.
-API key: 71e15f91-562b-4f09-b94c-a8389fd7f62b
+The API key is read from the per-user Agent Josh configuration store.
 """
 
 import base64
@@ -14,11 +14,14 @@ CH_BASE = "https://api.company-information.service.gov.uk"
 
 def _ch_api_key() -> str:
     import tenant_config as _tc
-    return _tc.get_ch().get("api_key", "71e15f91-562b-4f09-b94c-a8389fd7f62b")
+    return _tc.get_ch().get("api_key", "")
 
 
 def _ch_auth() -> str:
-    raw = f"{_ch_api_key()}:".encode()
+    api_key = _ch_api_key()
+    if not api_key:
+        raise ValueError("Companies House API key is not configured in Agent Josh Settings.")
+    raw = f"{api_key}:".encode()
     return "Basic " + base64.b64encode(raw).decode()
 
 

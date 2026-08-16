@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
+      - name: Validate clean-machine portability contract
+        run: python scripts/validate_portability.py --static-only
+
       - name: Compile backend
         run: python -m compileall -q backend
 
@@ -41,6 +44,12 @@ jobs:
 
       - name: Export tool registry
         run: python backend/export_tool_registry.py --output build/agent-josh-tool-registry.json
+
+      - name: Check Chrome surface JavaScript syntax
+        run: |
+          node --check extension/panel.js
+          node --check extension/content.js
+          node --check extension/background.js
 
       - name: Upload tool registry
         uses: actions/upload-artifact@v4

@@ -141,6 +141,42 @@ def test_missing_config_bootstraps_safely(monkeypatch, tmp_path):
     assert tenant_config.get_onesource()["id"] == "default"
 
 
+def test_environment_bootstrap_contains_no_embedded_external_credentials(monkeypatch):
+    import dotenv
+
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda: False)
+    for name in (
+        "OPEN_ARENA_TOKEN",
+        "OPEN_ARENA_WORKFLOW_ID",
+        "ONESOURCE_OCT_CLIENT_ID",
+        "ONESOURCE_OCT_CLIENT_SECRET",
+        "ONESOURCE_SR_CLIENT_ID",
+        "ONESOURCE_SR_CLIENT_SECRET",
+        "ONESOURCE_OTP_CLIENT_ID",
+        "ONESOURCE_OTP_CLIENT_SECRET",
+        "HIGHQ_API_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    data = tenant_config._default_data()
+    secret_values = [
+        data["companies_house"]["api_key"],
+        data["open_arena"]["token"],
+        data["open_arena"]["workflow_id"],
+        data["teams_webhook"],
+        data["highq_tenants"][0]["api_key"],
+    ]
+    for product in ("oct", "osr", "otp"):
+        secret_values.extend(
+            (
+                data["onesource_tenants"][0][f"{product}_client_id"],
+                data["onesource_tenants"][0][f"{product}_client_secret"],
+            )
+        )
+
+    assert secret_values and all(value == "" for value in secret_values)
+
+
 def test_diagnostics_never_expose_secret_material(monkeypatch, tmp_path):
     stable_dir = tmp_path / "stable"
     stable_dir.mkdir()

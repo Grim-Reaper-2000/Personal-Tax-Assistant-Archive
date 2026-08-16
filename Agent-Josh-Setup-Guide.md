@@ -40,8 +40,8 @@ If you are not sure which region you use, look at the URL when you are logged in
 ### Client Manager
 Leave **Client Manager enabled** unchecked unless you are specifically using ONESOURCE in a firm/managed service context (i.e. you log in and see a client list with multiple firms). Corporate users should always leave this unchecked.
 
-### One set of credentials covers everything
-The same Client ID and Secret typically covers Corporate Tax (OCT), Statutory Reporting (OSR), Tax Provision (OTP), and Calendar. You only need one set per ONESOURCE environment.
+### Product credentials and routing
+Do not assume one credential pair covers every product. Agent Josh can store product-specific OCT, OSR, OTP and other authorised routes in the per-user configuration. Configure only what the target tenant/application is approved to use; product enablement, client context and OAuth scope are separate facts.
 
 ---
 
@@ -156,12 +156,12 @@ That's fine. Agent Josh works with whatever you have configured:
 
 ## Sharing your configuration with colleagues
 
-**Your credentials are stored locally on your machine** in a file called `tenants.json` inside the Agent Josh backend folder. This file is never shared and is not part of any update.
+**Your credentials are stored locally on your machine** in the stable per-user application configuration store. On Windows the default is `%LOCALAPPDATA%\AgentJosh\tenants.json`; it is outside the Git checkout and shared by that user's local Agent Josh clones/worktrees. `backend/tenants.json` is legacy migration input only and is ignored by Git.
 
-When a colleague sets up Agent Josh, they start with an empty configuration and add their own tenants. They cannot see your credentials and you cannot see theirs.
+When a colleague or a second machine sets up Agent Josh, it starts with its own empty per-user configuration and must add only locally authorised tenants. Never copy the ASUS store to a work machine, attach it to a ticket/PR, or place it in Git.
 
 If you want to share the list of tenant names (not credentials) so a colleague knows which environments to add, you can share this guide with a note of which environments are available to your team.
 
 ---
 
-*Agent Josh — powered by Claude · ONESOURCE · HighQ*
+For clean-clone engineering setup and the complete environment-variable contract, see `docs/BOOTSTRAP.md`.

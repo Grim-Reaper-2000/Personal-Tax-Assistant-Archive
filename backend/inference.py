@@ -26,7 +26,6 @@ SUPPORTED_PROVIDERS = {OPEN_ARENA_PROVIDER, *LITELLM_PROVIDERS}
 
 DEFAULT_OPEN_ARENA_URL = "https://aiopenarena.thomsonreuters.com/v3/inference"
 DEFAULT_OPEN_ARENA_MODEL = "anthropic_direct.claude-v5-sonnet"
-DEFAULT_OPEN_ARENA_WORKFLOW_ID = "1feaf54f-5fb6-4ff9-b627-d655a7433bae"
 DEFAULT_CREDENTIAL_ENVS = {
     OPEN_ARENA_PROVIDER: "OPEN_ARENA_TOKEN",
     "openai": "OPENAI_API_KEY",
@@ -171,7 +170,7 @@ def resolve_inference_config(
             oa.get("url", DEFAULT_OPEN_ARENA_URL)
         ).strip()
         workflow_id = values.get("OPEN_ARENA_WORKFLOW_ID", "").strip() or str(
-            oa.get("workflow_id") or DEFAULT_OPEN_ARENA_WORKFLOW_ID
+            oa.get("workflow_id") or ""
         ).strip()
         credential = values.get(credential_env, "")
         if credential_env == "OPEN_ARENA_TOKEN":

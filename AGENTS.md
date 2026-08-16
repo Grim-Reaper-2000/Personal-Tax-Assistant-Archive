@@ -10,10 +10,11 @@ Use the following hierarchy when documents overlap:
 2. **Cross-agent development, GitHub publication, sandbox and portability rules:** `docs/AI-DEVELOPMENT-RUNBOOK.md`.
 3. **Product architecture:** `docs/MULTI-SURFACE-ARCHITECTURE.md` and `docs/architecture.md`.
 4. **Development setup/commands:** `docs/development.md`.
-5. **Executable behaviour:** current source code and tests under `tests/` plus `.github/workflows/backend-tests.yml`.
-6. **Human product overview / installation:** `README.md` and installation/setup guides.
-7. **Product/API integration memory:** `CLAUDE.md`, `backend/reference_docs/`, audit/plan documents and lifecycle/use-case notes. These preserve valuable discoveries but historical status/version statements may be stale and do not override current source/tests.
-8. **Board-pack prototype:** instructions within `board taxpack design/tax-board-pack/` apply inside that separate subproject.
+5. **Current milestone state and handoff:** `docs/CURRENT-STATUS.md`.
+6. **Executable behaviour:** current source code and tests under `tests/` plus `.github/workflows/backend-tests.yml`.
+7. **Human product overview / installation:** `README.md` and installation/setup guides.
+8. **Product/API integration memory:** `CLAUDE.md`, `backend/reference_docs/`, audit/plan documents and lifecycle/use-case notes. These preserve valuable discoveries but historical status/version statements may be stale and do not override current source/tests.
+9. **Board-pack prototype:** instructions within `board taxpack design/tax-board-pack/` apply inside that separate subproject.
 
 Where a historical document conflicts with current executable behaviour or an authoritative architecture document, follow the current source of truth and update the stale document in a focused change when appropriate.
 
