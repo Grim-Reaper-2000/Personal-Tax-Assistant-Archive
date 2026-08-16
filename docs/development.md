@@ -85,7 +85,11 @@ Never use automated tests to perform real product writes.
 
 ## Configuration
 
-Use tracked example files only as configuration shapes. Do not copy personal credentials into tracked source. Changes to credentials, webhooks, tenant defaults, credential storage or write-confirmation policy require explicit task scope.
+Runtime secret configuration is per-user application state, not repository state. By default Agent Josh uses `%LOCALAPPDATA%\AgentJosh\tenants.json` on Windows; macOS and Linux use their conventional per-user application configuration directories. Every clone, branch, worktree, backend restart, and Chrome/web launch for that user therefore resolves the same store.
+
+Set `AGENT_JOSH_CONFIG_DIR` to a stable absolute directory when an installation needs an explicit location. This variable names a directory and is non-secret; never point it inside a Git checkout. On first start, Agent Josh safely migrates an unambiguous legacy `backend/tenants.json`. If different legacy files are found, startup stops and reports only their paths so a person can choose the authoritative store without credentials being printed or overwritten. `AGENT_JOSH_LEGACY_CONFIG_PATHS` may list additional legacy file paths, separated using the operating system path separator, when old clones live outside the conventional Windows locations.
+
+Use tracked example files only as configuration shapes. Never copy personal credentials into tracked source, test artifacts, or AI conversations. Changes to credentials, webhooks, tenant defaults, credential storage or write-confirmation policy require explicit task scope.
 
 ## Git workflow
 

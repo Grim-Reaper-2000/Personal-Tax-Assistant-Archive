@@ -5875,6 +5875,11 @@ async function loadTenants() {
     const r = await fetch(`${serverUrl}/tenants`);
     if (!r.ok) { stEmeaList.textContent = "Could not load tenants."; return; }
     const data = await r.json();
+    const configLocation = document.getElementById("st-config-location");
+    if (configLocation && data.configuration) {
+      const source = String(data.configuration.source || "stable_config").replaceAll("_", " ");
+      configLocation.textContent = `Runtime configuration (${source}): ${data.configuration.config_path || "unknown"}`;
+    }
 
     // Update header chips
     const allOC   = data.onesource || [];
