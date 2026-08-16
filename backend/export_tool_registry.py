@@ -41,10 +41,16 @@ def implementation_source(handler):
 def direct_endpoint_evidence(source, default_kind='http'):
     if not source:return []
     found=[]
+    # Keep helper-family identity so the source-side mapper can product-constrain
+    # endpoint evidence. The earlier exporter omitted several shared Platform
+    # helper families, which made real Calendar/Admin/ODMS actions look unmapped.
     helper_kinds=(
         ('oct','oct'),('oit_tax_return','oit'),('oit','oit'),('sr','osr'),
         ('dh','datahub'),('df','dataflow'),('ce','common_entities'),
         ('otp_odata','otp'),('otp','otp'),
+        ('cal','calendar'),('auth','calendar'),
+        ('admin','platform'),('acl','platform'),('accounts','platform'),
+        ('entities','common_entities'),('docs','misc'),
     )
     method_pattern='get|post|put|patch|delete'
     patterns=[
@@ -57,8 +63,6 @@ def direct_endpoint_evidence(source, default_kind='http'):
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
             if evidence not in found:found.append(evidence)
     assignments={name:path for name,path in re.findall(r'\b([A-Za-z_]\w*)\s*=\s*f?["\']([^"\']+)["\']',source)}
-    # Also capture stable /api/... fragments from f-string assignments whose base expression
-    # contains nested quotes (e.g. f"{cfg['base']}/api/3/...").
     for line in source.splitlines():
         if '=' not in line or '/api/' not in line:continue
         lhs=line.split('=',1)[0].strip()
@@ -71,8 +75,6 @@ def direct_endpoint_evidence(source, default_kind='http'):
             if not path:continue
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
             if evidence not in found:found.append(evidence)
-    # Some integrations (notably HighQ) call httpx directly with an f-string base expression,
-    # e.g. f"{cfg['base']}/api/3/isheet/{id}/items". Capture the stable path fragment.
     for method,path in re.findall(
         rf'client\.({method_pattern})\([\s\S]{{0,400}}?(/api/\d+/[A-Za-z0-9_{{}}/.-]+)',
         source,re.IGNORECASE,
@@ -104,8 +106,6 @@ def helper_callables(handler,max_depth=3):
                 if not callable(candidate) or id(candidate) in seen:continue
                 if getattr(candidate,'__module__','')!=module:continue
                 if inspect.isclass(candidate):continue
-                # Registered tools are business composition, not private helper indirection.
-                # Their endpoints are represented through called_tool_functions instead.
                 if id(candidate) in registered_impl_ids:continue
                 seen.add(id(candidate));helpers.append(candidate);nxt.append(candidate)
         frontier=nxt
@@ -125,11 +125,6 @@ def endpoint_evidence(handler):
 
 
 def called_tool_functions(handler):
-    """Return registered tool functions invoked by the implementation.
-
-    This provides explicit composition evidence for business/orchestration tools whose
-    implementation calls several other Agent Josh tools rather than one HTTP endpoint.
-    """
     source=implementation_source(handler)
     if not source:return []
     current=getattr(implementation_callable(handler),'__name__','')
@@ -151,33 +146,61 @@ def handler_metadata(handler):
     result=meta(handler,'handler');result.update(meta(target,'implementation'));result['endpoint_evidence']=endpoint_evidence(handler);result['called_tool_functions']=called_tool_functions(handler);return result
 
 
+def _source_catalog_entry(fn):
+    if fn is None:return None,None
+    module=getattr(fn,'__module__','')
+    qualname=getattr(fn,'__qualname__',getattr(fn,'__name__',''))
+    key=f'{module}:{qualname}'
+    try:source_file=inspect.getsourcefile(fn) or ''
+    except Exception:source_file=''
+    entry={
+        'module':module,
+        'qualname':qualname,
+        'source_file':Path(source_file).as_posix() if source_file else '',
+        'source':function_source(fn),
+    }
+    return key,entry
+
+
+def source_keys_and_catalog(handler):
+    target=implementation_callable(handler)
+    if target is None:return [],{}
+    callables=[target]+helper_callables(handler)
+    keys=[];catalog={}
+    for fn in callables:
+        key,entry=_source_catalog_entry(fn)
+        if not key or not entry:continue
+        if key not in keys:keys.append(key)
+        catalog.setdefault(key,entry)
+    return keys,catalog
+
+
 def build_export():
-    rows=[];names=[]
+    rows=[];names=[];source_catalog={}
     for tool in ALL_TOOLS:
         name=tool.get('name','');names.append(name);handler=ALL_HANDLERS.get(name)
         schema=tool.get('parameters') or tool.get('input_schema') or {}
         authorization=infer_tool_authorization(tool)
-        row={'name':name,'description':tool.get('description',''),'parameters':schema,'authorization':authorization,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
+        row={'name':name,'description':tool.get('description',''),'parameters':schema,'authorization':authorization,'product_guess':source_product(name),'handler_present':handler is not None}
+        row.update(handler_metadata(handler))
+        source_keys,catalog=source_keys_and_catalog(handler)
+        row['source_keys']=source_keys
+        source_catalog.update({k:v for k,v in catalog.items() if k not in source_catalog})
+        rows.append(row)
     duplicates=sorted({n for n in names if names.count(n)>1});missing_handlers=sorted(r['name'] for r in rows if not r['handler_present']);handler_without_schema=sorted(set(ALL_HANDLERS)-set(names));modules=sorted({r['implementation_module'] for r in rows if r['implementation_module']});with_evidence=sum(1 for r in rows if r['endpoint_evidence']);with_params=sum(1 for r in rows if r['parameters']);composites=sum(1 for r in rows if len(r['called_tool_functions'])>1)
     risk_counts=Counter(r['authorization']['risk'] for r in rows)
     unclassified=sorted(r['name'] for r in rows if r['authorization']['risk']==ToolRisk.UNCLASSIFIED.value)
     legacy_confirmation=sorted(r['name'] for r in rows if re.search(r'requires? (?:user )?confirmation|confirm(?:ation)? first',r['description'],re.I))
     dry_run_tools=sorted(r['name'] for r in rows if r['authorization'].get('dry_run_argument'))
-    machine_writes_without_legacy_prompt=sorted(
-        r['name'] for r in rows
-        if r['authorization']['approval_required'] and r['name'] not in legacy_confirmation
-    )
-    method_review=sorted(
-        r['name'] for r in rows
-        if r['authorization']['risk'] in {ToolRisk.READ_ONLY.value,ToolRisk.SAFE_LOCAL.value}
-        and any(e.get('method') in {'POST','PUT','PATCH','DELETE'} for e in r['endpoint_evidence'])
-    )
+    machine_writes_without_legacy_prompt=sorted(r['name'] for r in rows if r['authorization']['approval_required'] and r['name'] not in legacy_confirmation)
+    method_review=sorted(r['name'] for r in rows if r['authorization']['risk'] in {ToolRisk.READ_ONLY.value,ToolRisk.SAFE_LOCAL.value} and any(e.get('method') in {'POST','PUT','PATCH','DELETE'} for e in r['endpoint_evidence']))
     return {
-        'schema_version':12,
+        'schema_version':14,
         'summary':{
             'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),
             'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,
             'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,
+            'source_catalog_entries':len(source_catalog),
             'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),
             'handlers_without_schema':len(handler_without_schema),'authorization_risk_counts':dict(sorted(risk_counts.items())),
             'unclassified_tools':len(unclassified),'legacy_confirmation_descriptions':len(legacy_confirmation),
@@ -193,6 +216,7 @@ def build_export():
             'machine_writes_without_legacy_confirmation_text':machine_writes_without_legacy_prompt,
             'read_or_local_tools_with_non_get_endpoint_evidence':method_review,
         },
+        'source_catalog':source_catalog,
         'tools':rows,
     }
 
