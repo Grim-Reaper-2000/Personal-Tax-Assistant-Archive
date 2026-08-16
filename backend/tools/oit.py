@@ -5,6 +5,7 @@ Read operations execute directly. Initial write/compute operations are deliberat
 small and expose ``dry_run`` so callers can preview a change before any API write.
 """
 
+import asyncio
 import time
 from typing import Any
 
@@ -20,8 +21,6 @@ def _cfg() -> dict:
     tenant = tc.get_product_tenant("oit")
     client_id, client_secret = tc.resolve_product_credentials(tenant, "oit")
     api_base = (tenant.get("oit_base_url") or _DEFAULT_API_BASE).rstrip("/")
-    # OIT API specs expose a global income-tax API host but do not encode an OAuth
-    # scope. Keep auth host/scope configurable rather than inventing a product scope.
     auth_base = (tenant.get("oit_auth_base_url") or tenant.get("base_url") or "https://api.onesourcetax.com").rstrip("/")
     return {
         "api_base": api_base,
@@ -101,52 +100,82 @@ async def _oit_post(path: str, body: Any = None) -> Any:
 
 
 async def oit_get_binder(binder_id: str) -> dict:
-    """Retrieve one OIT binder by its 16-character binder ID."""
     return await _oit_get(f"v1/binders/{binder_id}")
 
 
 async def oit_get_binder_summaries(workarea_id: str = "") -> dict:
-    """Retrieve OIT binder summaries, optionally for a specific Work Area."""
     params = {"workareaId": workarea_id} if workarea_id else {}
     return await _oit_get("v1/summaries", params)
 
 
 async def oit_list_workarea_entities(workarea_id: str) -> dict:
-    """List all OIT entities belonging to a Work Area."""
     return await _oit_get(f"v1/workareas/{workarea_id}/entities")
 
 
 async def oit_get_entity(entity_id: str) -> dict:
-    """Retrieve a specific OIT entity by its 16-character entity ID."""
     return await _oit_get(f"v1/entities/{entity_id}")
 
 
 async def oit_get_preliminary_balances(binder_id: str) -> dict:
-    """Read TAS preliminary/raw GL balances for a binder."""
     return await _oit_get(f"v1/binders/{binder_id}/preliminary-balances")
 
 
 async def oit_get_adjustments(binder_id: str) -> dict:
-    """Read Book/Reclass/Tax adjustments for a binder."""
     return await _oit_get(f"v1/binders/{binder_id}/adjustments")
 
 
 async def oit_get_compute_status(binder_id: str) -> dict:
-    """Read the current OIT compute status for a binder."""
     return await _oit_get(f"v1/binders/{binder_id}/compute-statuses")
 
 
 async def oit_get_chart_assignments(binder_id: str) -> dict:
-    """Read the charts assigned to an OIT binder."""
     return await _oit_get(f"v1/binders/{binder_id}/chart-assignments")
 
 
-async def oit_post_preliminary_balances(binder_id: str, balances: list[dict], dry_run: bool = False) -> dict:
-    """Post raw GL preliminary balances to a binder.
+def _read_ok(value: Any) -> bool:
+    return not (isinstance(value, dict) and value.get("error"))
 
-    Canonical Binders API requires each row to contain ``accountNumber`` and
-    ``balance``. This tool does not infer account mappings or alter caller values.
+
+async def oit_binder_readiness(binder_id: str) -> dict:
+    """Collect the safe read checks needed before considering an OIT data load.
+
+    This is deliberately a readiness *snapshot*, not a claim that a binder is ready
+    to write. Runtime chart/account mapping requirements still require human review.
     """
+    binder, charts, balances, compute = await asyncio.gather(
+        oit_get_binder(binder_id),
+        oit_get_chart_assignments(binder_id),
+        oit_get_preliminary_balances(binder_id),
+        oit_get_compute_status(binder_id),
+    )
+    checks = {
+        "binder_readable": _read_ok(binder),
+        "chart_assignments_readable": _read_ok(charts),
+        "preliminary_balances_readable": _read_ok(balances),
+        "compute_status_readable": _read_ok(compute),
+    }
+    failed = [name for name, ok in checks.items() if not ok]
+    return {
+        "binder_id": binder_id,
+        "checks": checks,
+        "read_checks_passed": not failed,
+        "failed_checks": failed,
+        "ready_for_write": None,
+        "readiness_note": (
+            "All baseline reads succeeded. Review chart/account mapping prerequisites and the proposed payload before any write."
+            if not failed else
+            "One or more baseline reads failed. Resolve these before attempting any write or compute action."
+        ),
+        "snapshot": {
+            "binder": binder,
+            "chart_assignments": charts,
+            "preliminary_balances": balances,
+            "compute_status": compute,
+        },
+    }
+
+
+async def oit_post_preliminary_balances(binder_id: str, balances: list[dict], dry_run: bool = False) -> dict:
     if not isinstance(balances, list) or not balances:
         return {"error": "balances must be a non-empty list"}
     invalid = [i for i, row in enumerate(balances) if not isinstance(row, dict) or "accountNumber" not in row or "balance" not in row]
@@ -163,7 +192,6 @@ async def oit_post_preliminary_balances(binder_id: str, balances: list[dict], dr
 
 
 async def oit_initialize_binder(binder_id: str, dry_run: bool = False) -> dict:
-    """Initialize and compute an OIT binder when required for import/export operations."""
     path = f"v1/binder-initializations/{binder_id}"
     if dry_run:
         return {"dry_run": True, "would_execute": {"method": "POST", "path": path, "body": {}}}
@@ -176,7 +204,6 @@ async def oit_run_compute(
     refresh_history: bool = True,
     dry_run: bool = False,
 ) -> dict:
-    """Submit the canonical OIT TAS compute job for a binder."""
     rei = str(bool(refresh_entity_info)).lower()
     rh = str(bool(refresh_history)).lower()
     path = f"v1/binders/{binder_id}/tax-compute/{rei}/{rh}"
@@ -194,6 +221,7 @@ TOOLS = [
     {"name": "oit_get_adjustments", "description": "Read OIT binder Book/Reclass/Tax adjustments.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_compute_status", "description": "Read OIT binder compute status. WTB/Organiser data requires compute to refresh.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_chart_assignments", "description": "Read chart assignments for an OIT binder.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_binder_readiness", "description": "Run the safe OIT pre-load read checks for a binder in parallel and return a readiness snapshot without claiming the binder is write-ready.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_post_preliminary_balances", "description": "Post raw GL preliminary balances to an OIT binder. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "balances": {"type": "array", "items": {"type": "object", "properties": {"accountNumber": {"type": "string"}, "balance": {"type": "string"}}, "required": ["accountNumber", "balance"]}}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id", "balances"]}},
     {"name": "oit_initialize_binder", "description": "Initialize/compute an OIT binder when required before import/export. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
     {"name": "oit_run_compute", "description": "Submit an OIT TAS compute job so WTB/Organiser data refreshes. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "refresh_entity_info": {"type": "boolean", "default": True}, "refresh_history": {"type": "boolean", "default": True}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
@@ -208,6 +236,7 @@ HANDLERS = {
     "oit_get_adjustments": lambda args: oit_get_adjustments(**args),
     "oit_get_compute_status": lambda args: oit_get_compute_status(**args),
     "oit_get_chart_assignments": lambda args: oit_get_chart_assignments(**args),
+    "oit_binder_readiness": lambda args: oit_binder_readiness(**args),
     "oit_post_preliminary_balances": lambda args: oit_post_preliminary_balances(**args),
     "oit_initialize_binder": lambda args: oit_initialize_binder(**args),
     "oit_run_compute": lambda args: oit_run_compute(**args),

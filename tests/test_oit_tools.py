@@ -40,6 +40,42 @@ def test_oit_workarea_and_summary_reads(monkeypatch):
     assert calls==[('v1/workareas/0F/entities',{}),('v1/summaries',{'workareaId':'0F'})]
 
 
+def test_oit_binder_readiness_aggregates_safe_reads(monkeypatch):
+    calls=[]
+    async def fake_binder(binder_id):calls.append(('binder',binder_id));return {'id':binder_id}
+    async def fake_charts(binder_id):calls.append(('charts',binder_id));return {'items':[{'id':'COA1'}]}
+    async def fake_balances(binder_id):calls.append(('balances',binder_id));return [{'accountNumber':'40100','balance':'250000'}]
+    async def fake_compute(binder_id):calls.append(('compute',binder_id));return {'status':'Completed'}
+    monkeypatch.setattr(oit,'oit_get_binder',fake_binder)
+    monkeypatch.setattr(oit,'oit_get_chart_assignments',fake_charts)
+    monkeypatch.setattr(oit,'oit_get_preliminary_balances',fake_balances)
+    monkeypatch.setattr(oit,'oit_get_compute_status',fake_compute)
+    result=asyncio.run(oit.oit_binder_readiness('BINDER123'))
+    assert sorted(calls)==sorted([
+        ('binder','BINDER123'),('charts','BINDER123'),('balances','BINDER123'),('compute','BINDER123')
+    ])
+    assert result['read_checks_passed'] is True
+    assert result['failed_checks']==[]
+    assert result['ready_for_write'] is None
+    assert all(result['checks'].values())
+    assert result['snapshot']['binder']['id']=='BINDER123'
+
+
+def test_oit_binder_readiness_surfaces_failed_read(monkeypatch):
+    async def ok(_):return {'ok':True}
+    async def failed(_):return {'error':'HTTP 403'}
+    monkeypatch.setattr(oit,'oit_get_binder',ok)
+    monkeypatch.setattr(oit,'oit_get_chart_assignments',failed)
+    monkeypatch.setattr(oit,'oit_get_preliminary_balances',ok)
+    monkeypatch.setattr(oit,'oit_get_compute_status',ok)
+    result=asyncio.run(oit.oit_binder_readiness('BINDER123'))
+    assert result['read_checks_passed'] is False
+    assert result['checks']['chart_assignments_readable'] is False
+    assert result['failed_checks']==['chart_assignments_readable']
+    assert result['ready_for_write'] is None
+    assert 'Resolve' in result['readiness_note']
+
+
 def test_oit_write_tools_dry_run_never_calls_api(monkeypatch):
     calls=[]
     async def fake_post(path,body=None):
@@ -89,7 +125,7 @@ def test_oit_tools_registered_and_have_handlers():
     expected={
         'oit_get_binder','oit_get_binder_summaries','oit_list_workarea_entities','oit_get_entity',
         'oit_get_preliminary_balances','oit_get_adjustments','oit_get_compute_status','oit_get_chart_assignments',
-        'oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute',
+        'oit_binder_readiness','oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute',
     }
     assert expected<=names
     assert expected<=set(ALL_HANDLERS)
