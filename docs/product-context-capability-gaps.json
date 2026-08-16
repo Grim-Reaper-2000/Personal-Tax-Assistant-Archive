@@ -117,11 +117,11 @@
       "product": "Platform / Client Manager, OCT, OSR, Calendar, Workflow, DataFlow, DataHub, OTP",
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "per product; GXJ OCT and Platform facts are user-confirmed, while the live mapping/token trace remains incomplete",
-      "required_context_identifiers": ["normally configured GXJ tenant credentials outside Git"],
-      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. A configured backend was observed but stopped before the read-only trace completed. LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
+      "required_context_identifiers": ["GXJ tenant configured through Agent Josh Settings; credentials remain local outside Git"],
+      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. GXJ was observed as the selected EMEA OCT tenant, but the backend stopped before the full client→mapping→client-scoped token→OCT read trace completed.",
       "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs"],
-      "gap_type": "tenant enablement",
-      "business_impact": "GXJ-specific maturity cannot be upgraded to integration-tested until the backend is running and the client→mapping→client-scoped token→OCT read trace succeeds."
+      "gap_type": "documentation/evidence",
+      "business_impact": "GXJ-specific OCT maturity cannot be upgraded to integration-tested until the backend is running and the client→mapping→client-scoped token→OCT read trace succeeds."
     }
   ]
 }
