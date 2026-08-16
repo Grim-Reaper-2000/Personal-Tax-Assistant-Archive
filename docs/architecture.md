@@ -36,6 +36,8 @@ The current desktop development runtime binds the backend to loopback (`127.0.0.
 
 `backend/tools/` contains external-system clients plus model-callable tool schemas/handlers. `backend/tools/__init__.py` assembles the runtime catalogue. `backend/tenant_config.py` resolves tenant/product routing and local configuration.
 
+`backend/context_resolution.py` resolves shared operating context from that routing plus per-tenant/per-product capability profiles. It returns tenant/region/environment identity, corporate/Firm mode, Client Manager mode/client, product-native identifiers, prerequisites, readiness, evidence and questions. `backend/tools/context.py` and `POST /context/resolve` are presentation-neutral adapters. Request structured context uses `ContextVar` isolation in `backend/request_context.py`. Product behaviour is configuration/discovery driven; the resolver does not branch on product names. See `TENANT-PRODUCT-CONTEXT.md` for the contract and product audit.
+
 Business workflows should increasingly be explicit shared orchestrations rather than prompt-only behaviour or UI-specific sequences. Important workflows should define required context, missing-information questions, approvals, execution order, validation and recovery behaviour.
 
 ## Chrome surface
@@ -87,6 +89,8 @@ An HTTP success response alone is not proof of a successful business action; whe
 ## Configuration and local state
 
 Tracked examples define configuration shapes; real credentials and runtime logs/state remain untracked. LLM authentication is resolved only by the inference layer and remains separate from ONESOURCE tenant authentication. Provider/model selection and credential environment-variable names are documented in `development.md`. Write confirmation, dry-run and post-action verification are safety controls governed by `AGENTS.md`.
+
+`backend/tenants.json.example` includes the non-secret context/capability shape. Environment-specific facts that have not been live-validated may be tracked separately with their evidence source, but are not silently loaded as runtime configuration. GXJ facts and the explicit validation backlog are in `environment-facts/gxj.json`.
 
 ## Separate board-pack prototype
 

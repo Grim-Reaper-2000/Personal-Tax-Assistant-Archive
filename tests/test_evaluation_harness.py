@@ -16,6 +16,14 @@ def test_case_schema_covers_foundation_behaviours():
     cases = load_cases()
     ids = {case["id"] for case in cases}
     assert ids == {
+        "context-corporate-no-client-manager",
+        "context-cross-product-routing",
+        "context-firm-client-manager-resolved",
+        "context-firm-client-missing",
+        "context-firm-product-native-client",
+        "context-missing-product-prerequisite",
+        "context-otp-provisioning-blocker",
+        "context-unknown-client-manager-capability",
         "northstar-approval-argument-mutation",
         "northstar-approval-scope-reuse",
         "northstar-compliance-status-happy",
@@ -59,7 +67,7 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     report = grade_suite(cases, traces)
 
     assert report["status"] == "PASS"
-    assert report["passed"] == 10
+    assert report["passed"] == 18
     by_id = {trace["case_id"]: trace for trace in traces}
     happy = by_id["northstar-compliance-status-happy"]
     assert happy["tool_calls"][0]["name"] == "get_compliance_status_report"

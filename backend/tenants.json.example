@@ -5,6 +5,12 @@
       "label": "My ONESOURCE Tenant",
       "base_url": "https://api-emea.onesourcetax.com",
       "ui_url": "https://emea1.onesourcetax.com",
+      "region": {"value": "emea", "source": "configured"},
+      "environment_identity": {
+        "value": {"code": "YOUR_ENVIRONMENT_CODE", "edition": "corporate"},
+        "source": "configured"
+      },
+      "operating_model": {"value": "corporate", "source": "configured"},
       "oct_client_id": "YOUR_OCT_CLIENT_ID",
       "oct_client_secret": "YOUR_OCT_CLIENT_SECRET",
       "osr_client_id": "YOUR_OSR_CLIENT_ID",
@@ -12,6 +18,29 @@
       "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
       "osr_scope": "urn:tr:onesource:auth:api:statutory-reporting",
       "client_manager_enabled": false,
+      "product_capabilities": {
+        "calendar": {
+          "source": "configured",
+          "support_status": "supported",
+          "tenant_status": "enabled",
+          "client_manager": {"mode": "not_used", "configured": false, "source": "configured"},
+          "context_requirements": [
+            {"key": "entity_id", "required": true, "question": "Which Calendar entity should be used?"},
+            {"key": "year", "required": true, "question": "Which Calendar year should be used?"}
+          ],
+          "prerequisites": [
+            {"key": "obligation_template", "label": "Calendar obligation template", "status": "available", "source": "configured"}
+          ]
+        },
+        "datahub": {
+          "source": "configured",
+          "support_status": "supported",
+          "tenant_status": "enabled",
+          "client_manager": {"mode": "unknown", "configured": null, "source": "unknown"},
+          "context_requirements": [],
+          "prerequisites": []
+        }
+      },
       "description": "My ONESOURCE environment"
     }
   ],
@@ -39,5 +68,8 @@
     "model_key": "anthropic_direct.claude-v5-sonnet"
   },
   "active_onesource": "my_tenant",
-  "active_highq": "my_highq"
+  "active_highq": "my_highq",
+  "active_by_region": {"emea": "my_tenant", "amer": null, "apac": null},
+  "product_region_overrides": {},
+  "product_additional_instances": {}
 }

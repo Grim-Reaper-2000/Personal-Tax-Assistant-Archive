@@ -26,6 +26,12 @@ def _default_data() -> dict:
                 "label": "Default ONESOURCE",
                 "base_url": _os.getenv("ONESOURCE_BASE_URL", "https://api-emea.onesourcetax.com"),
                 "ui_url": "https://emea1.onesourcetax.com",
+                "region": {"value": "emea", "source": "configured"},
+                "environment_identity": {
+                    "value": {"code": "default", "edition": "unknown"},
+                    "source": "configured",
+                },
+                "operating_model": {"value": "unknown", "source": "unknown"},
                 "oct_client_id": _os.getenv("ONESOURCE_OCT_CLIENT_ID", ""),
                 "oct_client_secret": _os.getenv("ONESOURCE_OCT_CLIENT_SECRET", ""),
                 "osr_client_id": _os.getenv("ONESOURCE_SR_CLIENT_ID", ""),
@@ -36,6 +42,7 @@ def _default_data() -> dict:
                 "otp_client_secret": _os.getenv("ONESOURCE_OTP_CLIENT_SECRET", ""),
                 "otp_scope": _os.getenv("ONESOURCE_OTP_SCOPE", "urn:tr:onesource:auth:api:corporatetax"),
                 "client_manager_enabled": False,
+                "product_capabilities": {},
                 "is_default": True,
                 "description": "Migrated from .env",
             }
@@ -360,6 +367,22 @@ def get_product_tenant(product: str) -> dict:
     2. If product has a region override → use active tenant for that region
     3. Otherwise → use global active_onesource
     """
+    # A product-context resolution earlier in this same request may have selected
+    # one of several configured candidates. This state is request-scoped and can
+    # only be set by the trusted resolver tool after validating the product route.
+    try:
+        import request_context as _request_context
+        resolved_id = _request_context.get_resolved_product_tenant(product)
+    except (ImportError, AttributeError):
+        resolved_id = None
+    if resolved_id:
+        resolved = next(
+            (t for t in _data.get("onesource_tenants", []) if t.get("id") == resolved_id),
+            None,
+        )
+        if resolved:
+            return resolved
+
     # Check additional instances first (multi-instance)
     additional = _data.get("product_additional_instances", {}).get(product, [])
     if len(additional) >= 1:

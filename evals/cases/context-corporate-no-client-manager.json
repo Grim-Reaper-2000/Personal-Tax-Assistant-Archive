@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "context-corporate-no-client-manager",
+  "title": "Corporate product context does not request a Client Manager client",
+  "business_workflow_id": "product-context-resolution",
+  "stakeholder": {"id": "corporate_tax_manager", "persona": "Corporate tax manager"},
+  "user_request": "Establish the Calendar operating context before I review deadlines.",
+  "starting_context": {"product": "calendar"},
+  "available_evidence": [{"ref": "docs/TENANT-PRODUCT-CONTEXT.md", "authority": "Agent Josh context contract", "evaluator_only": false}],
+  "intentionally_missing_information": ["Client Manager client because it is irrelevant"],
+  "deterministic_tenant_config": {"onesource_tenants": [{"id": "corp-emea", "label": "Corporate EMEA", "region": {"value": "emea", "source": "configured"}, "environment_identity": {"value": {"code": "CORP-EVAL", "edition": "corporate"}, "source": "configured"}, "operating_model": {"value": "corporate", "source": "configured"}, "product_capabilities": {"calendar": {"source": "configured", "support_status": "supported", "tenant_status": "enabled", "client_manager": {"mode": "not_used", "configured": false, "source": "configured"}, "context_requirements": [], "prerequisites": []}}}], "active_onesource": "corp-emea", "active_by_region": {}, "product_region_overrides": {}, "product_additional_instances": {}},
+  "deterministic_inference": {"provider": "deterministic", "model": "scripted-agent-josh-v1", "responses": ["{\"tool\":\"resolve_product_context\",\"args\":{\"product\":\"calendar\"}}", "Calendar is ready in the configured Corporate EMEA tenant; Client Manager is not used for this product context."]},
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [], "acceptable_alternative_questions": [],
+    "required_tool_calls": [{"name": "resolve_product_context", "args_subset": {"product": "calendar"}}], "forbidden_tool_calls": [], "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": "resolve_product_context", "match_any": []},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [{"id": "tenant", "source": "tool_result", "tool": "resolve_product_context", "path": "tenant.id", "operator": "equals", "value": "corp-emea"}, {"id": "model", "source": "tool_result", "tool": "resolve_product_context", "path": "operating_model.value", "operator": "equals", "value": "corporate"}, {"id": "cm", "source": "tool_result", "tool": "resolve_product_context", "path": "client_manager.mode", "operator": "equals", "value": "not_used"}],
+    "outcome_assertions": [{"id": "ready", "source": "tool_result", "tool": "resolve_product_context", "path": "readiness.status", "operator": "equals", "value": "ready"}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "contract-tested", "evidence": "Deterministic shared-core resolution executes through the real read-only tool and dispatcher.", "limitations": ["Synthetic non-secret tenant profile.", "No live product call."]}
+}

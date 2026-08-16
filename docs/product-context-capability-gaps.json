@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "generated_for": "Agent Josh Task 4 tenant/product context foundation",
+  "gaps": [
+    {
+      "id": "platform-per-product-cm-discovery",
+      "product": "Platform / Client Manager",
+      "operating_model_relevance": ["firm", "corporate"],
+      "client_manager_involvement": "Product/client mapping APIs exist, but no reliable adapter currently converts them into per-tenant/per-product CM mode.",
+      "required_context_identifiers": ["tenant_id", "client_id", "client_number", "product_or_application_mapping"],
+      "current_agent_josh_behaviour": "The resolver uses explicit configuration or unknown; some Platform CM guards still read the global active tenant.",
+      "nearest_current_tool_or_api": ["onesource_list_products", "onesource_get_client_mappings", "Platform clients and Access Control APIs"],
+      "gap_type": "implementation",
+      "business_impact": "Firm workflows may ask unnecessarily or route without a proven downstream client mapping."
+    },
+    {
+      "id": "oct-cm-client-propagation",
+      "product": "OCT",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "Client-scoped dataset path is supported where CM applies.",
+      "required_context_identifiers": ["client_manager_client_id", "dataset_id", "entity_id", "workbook_id", "template_id", "period_or_year"],
+      "current_agent_josh_behaviour": "The path helper accepts a client ID, but OCT schemas and handlers call it without one.",
+      "nearest_current_tool_or_api": ["_oct_datasets_path", "OCT dataset/template/entity tools"],
+      "gap_type": "implementation",
+      "business_impact": "Firm client-scoped OCT operations cannot yet reliably propagate the resolved client."
+    },
+    {
+      "id": "gxj-oct-client-template",
+      "product": "OCT",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "unknown for GXJ OCT until configured/discovered",
+      "required_context_identifiers": ["client", "client_template_id", "entity_id", "period_or_year"],
+      "current_agent_josh_behaviour": "GXJ is recorded as blocked for the future client workflow; no provisioning is attempted.",
+      "nearest_current_tool_or_api": ["oct_get_template_families", "oct_get_templates_in_family"],
+      "gap_type": "environment configuration",
+      "business_impact": "Future Northstar OCT onboarding cannot start until the required client template exists."
+    },
+    {
+      "id": "osr-template-readiness-evidence",
+      "product": "OSR",
+      "operating_model_relevance": ["firm", "corporate"],
+      "client_manager_involvement": "GXJ-specific mode is not_used; other tenants remain configuration/discovery driven.",
+      "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id", "template_version"],
+      "current_agent_josh_behaviour": "Entity/period propagation exists, but the template list can fall back to GFN names when tenant endpoints fail.",
+      "nearest_current_tool_or_api": ["sr_list_available_templates", "template-entities API"],
+      "gap_type": "documentation/evidence",
+      "business_impact": "A fallback catalogue can be mistaken for a template actually provisioned in the selected tenant."
+    },
+    {
+      "id": "gxj-osr-organisational-template",
+      "product": "OSR",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "not_used in GXJ at present",
+      "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id"],
+      "current_agent_josh_behaviour": "The resolver returns blocked from the tracked GXJ environment fact.",
+      "nearest_current_tool_or_api": ["template-entities API", "sr_create_template_entity (write; authorization required)"],
+      "gap_type": "environment configuration",
+      "business_impact": "GXJ statutory workflows are not ready even though OSR exists."
+    },
+    {
+      "id": "calendar-client-context-mapping",
+      "product": "Calendar",
+      "operating_model_relevance": ["firm", "corporate"],
+      "client_manager_involvement": "Client is optional in the contract; requiredness is tenant/product-specific.",
+      "required_context_identifiers": ["entity_id_or_name", "year", "year_type", "obligation_id", "optional_client_id"],
+      "current_agent_josh_behaviour": "Standard list/create can pass client; custom create cannot, and no shared CM-to-Calendar mapping is established.",
+      "nearest_current_tool_or_api": ["onesource_get_due_dates", "onesource_create_due_date", "due-dates API"],
+      "gap_type": "implementation",
+      "business_impact": "Firm due-date operations may omit or request the wrong client context."
+    },
+    {
+      "id": "workflow-routing-and-variable-contract",
+      "product": "Workflow",
+      "operating_model_relevance": ["firm", "corporate"],
+      "client_manager_involvement": "unknown",
+      "required_context_identifiers": ["workflow_template_id", "instance_id", "task_id", "tenant_defined_variables"],
+      "current_agent_josh_behaviour": "Search handlers route through the platform tenant and do not have a canonical client/entity/period variable map.",
+      "nearest_current_tool_or_api": ["workflow/Instances/search", "workflow/Tasks/search"],
+      "gap_type": "implementation",
+      "business_impact": "Workflow can route to the wrong tenant or correlate client/entity context unreliably."
+    },
+    {
+      "id": "dataflow-client-mapping",
+      "product": "DataFlow",
+      "operating_model_relevance": ["firm", "corporate"],
+      "client_manager_involvement": "No evidence that product-native client values universally equal CM identifiers.",
+      "required_context_identifiers": ["product_client_number", "entity_id", "template_id", "period", "year", "tax_type", "request_id"],
+      "current_agent_josh_behaviour": "Product-native lists and request context exist; there is no proven CM-to-DataFlow client mapping.",
+      "nearest_current_tool_or_api": ["df_get_clients", "df_get_entities", "df_create_request"],
+      "gap_type": "documentation/evidence",
+      "business_impact": "Firm requests could be associated with an unverified client identity."
+    },
+    {
+      "id": "datahub-cm-header-propagation",
+      "product": "DataHub",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "Canonical contracts expose CM client ID/number headers; requiredness varies by environment.",
+      "required_context_identifiers": ["client_manager_client_id", "client_manager_client_number", "collection_id", "version_id", "year", "period"],
+      "current_agent_josh_behaviour": "DataHub helpers send authorization/content headers only and tool schemas accept no CM context.",
+      "nearest_current_tool_or_api": ["DataHub X-ONESOURCE-Client-Id and X-ONESOURCE-Client-Number headers", "DataHub collection/ingestion tools"],
+      "gap_type": "implementation",
+      "business_impact": "Multi-client DataHub calls cannot yet be safely scoped to the resolved Firm client."
+    },
+    {
+      "id": "gxj-otp-gil-provisioning",
+      "product": "OTP",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "unknown and not inferred",
+      "required_context_identifiers": ["onesource_instance_id", "dataset_id", "unit_or_entity_id", "year", "period"],
+      "current_agent_josh_behaviour": "The resolver reports blocked and never invents an instance ID.",
+      "nearest_current_tool_or_api": ["GetTenantInstances/{IsAccountingFirm}", "OTP instance discovery"],
+      "gap_type": "product provisioning",
+      "business_impact": "Meaningful GXJ Firm OTP client testing is blocked because GIL is unavailable."
+    },
+    {
+      "id": "gxj-live-read-only-validation",
+      "product": "Platform / Client Manager, OCT, OSR, Calendar, Workflow, DataFlow, DataHub, OTP",
+      "operating_model_relevance": ["firm"],
+      "client_manager_involvement": "per product; currently only environment facts are tracked",
+      "required_context_identifiers": ["normally configured GXJ tenant credentials outside Git"],
+      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
+      "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs"],
+      "gap_type": "tenant enablement",
+      "business_impact": "GXJ-specific maturity cannot be upgraded to integration-tested until the backend is restored and a read-only pass occurs."
+    }
+  ]
+}

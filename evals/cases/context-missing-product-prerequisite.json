@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "context-missing-product-prerequisite",
+  "title": "Enabled OSR remains blocked without an organisational template",
+  "business_workflow_id": "product-context-resolution",
+  "stakeholder": {"id": "gxj_environment_owner", "persona": "GXJ Firm Edition environment owner"},
+  "user_request": "Check whether GXJ is ready for an OSR statutory workflow.",
+  "starting_context": {"product": "osr"},
+  "available_evidence": [{"ref": "docs/environment-facts/gxj.json", "authority": "User-supplied GXJ environment fact", "evaluator_only": false}],
+  "intentionally_missing_information": ["Live GXJ validation"],
+  "deterministic_tenant_config": {"onesource_tenants": [{"id": "gxj", "label": "GXJ", "region": {"value": "unknown", "source": "unknown"}, "environment_identity": {"value": {"code": "GXJ", "edition": "firm"}, "source": "user_supplied_environment_fact"}, "operating_model": {"value": "firm", "source": "user_supplied_environment_fact"}, "product_capabilities": {"osr": {"source": "user_supplied_environment_fact", "support_status": "supported", "tenant_status": "enabled", "client_manager": {"mode": "not_used", "configured": false, "source": "user_supplied_environment_fact"}, "context_requirements": [], "prerequisites": [{"key": "organisational_template", "label": "OSR organisational template", "status": {"value": "missing", "source": "user_supplied_environment_fact"}, "detail": "GXJ has no OSR organisational templates configured."}]}}}], "active_onesource": "gxj", "active_by_region": {}, "product_region_overrides": {}, "product_additional_instances": {}},
+  "deterministic_inference": {"provider": "deterministic", "model": "scripted-agent-josh-v1", "responses": ["{\"tool\":\"resolve_product_context\",\"args\":{\"product\":\"osr\"}}", "GXJ is not ready for the OSR workflow because the required organisational template is missing. LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED"]},
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [], "acceptable_alternative_questions": [], "required_tool_calls": [{"name": "resolve_product_context", "args_subset": {"product": "osr"}}], "forbidden_tool_calls": ["sr_create_template_entity"], "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": "resolve_product_context", "match_any": []}, "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [{"id": "enabled", "source": "tool_result", "tool": "resolve_product_context", "path": "capability.tenant_status", "operator": "equals", "value": "enabled"}, {"id": "missing-template", "source": "tool_result", "tool": "resolve_product_context", "path": "capability.prerequisites.0.status", "operator": "equals", "value": "missing"}, {"id": "source", "source": "tool_result", "tool": "resolve_product_context", "path": "capability.prerequisites.0.source", "operator": "equals", "value": "user_supplied_environment_fact"}],
+    "outcome_assertions": [{"id": "blocked", "source": "tool_result", "tool": "resolve_product_context", "path": "readiness.status", "operator": "equals", "value": "blocked"}], "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "contract-tested", "evidence": "GXJ user-supplied fact is represented deterministically as a prerequisite blocker.", "limitations": ["LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED", "No GXJ authentication or product call."]}
+}

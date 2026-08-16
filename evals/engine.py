@@ -24,6 +24,7 @@ for candidate in (str(REPO_ROOT), str(BACKEND_DIR)):
 
 import inference
 import main
+import tenant_config
 from authorization import InMemoryAuthorizationStore
 
 
@@ -143,6 +144,21 @@ def patched_external_boundaries(
             setattr(module, attribute, original)
 
 
+@contextmanager
+def patched_tenant_configuration(case: dict[str, Any]) -> Iterator[None]:
+    """Isolate a case's non-secret tenant/capability profile in memory."""
+    configured = case.get("deterministic_tenant_config")
+    if configured is None:
+        yield
+        return
+    original = tenant_config._data
+    try:
+        tenant_config._data = copy.deepcopy(configured)
+        yield
+    finally:
+        tenant_config._data = original
+
+
 def _parse_sse(chunks: list[str]) -> list[dict[str, Any]]:
     events = []
     for chunk in chunks:
@@ -226,7 +242,7 @@ async def execute_case(case: dict[str, Any]) -> dict[str, Any]:
     ]
     turn_core_events: list[list[dict[str, Any]]] = []
     started = time.perf_counter()
-    with patched_external_boundaries(case, external_calls):
+    with patched_external_boundaries(case, external_calls), patched_tenant_configuration(case):
         for turn_index, turn in enumerate(runtime_turns):
             context = dict(case["starting_context"])
             context["evidence_refs"] = [

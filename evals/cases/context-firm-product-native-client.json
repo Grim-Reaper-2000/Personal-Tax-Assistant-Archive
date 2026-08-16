@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "context-firm-product-native-client",
+  "title": "Firm product not using Client Manager resolves product-native context",
+  "business_workflow_id": "product-context-resolution",
+  "stakeholder": {"id": "firm_accounts_manager", "persona": "Professional-services statutory accounts manager"},
+  "user_request": "Resolve the OSR reporting entity and period without asking for irrelevant Client Manager data.",
+  "starting_context": {"product": "osr", "reporting_entity_id": "osr-entity-9", "financial_period_id": "osr-period-2025"},
+  "available_evidence": [{"ref": "knowledge/osr-knowledge.md", "authority": "Taxsource/tr-knowledge", "evaluator_only": false}],
+  "intentionally_missing_information": ["Client Manager client because this configured product does not use it"],
+  "deterministic_tenant_config": {"onesource_tenants": [{"id": "firm-osr", "label": "Firm OSR", "region": "emea", "environment_identity": {"code": "FIRM-OSR-EVAL"}, "operating_model": "firm", "product_capabilities": {"osr": {"source": "configured", "support_status": "supported", "tenant_status": "enabled", "client_manager": {"mode": "not_used", "configured": false, "source": "configured"}, "context_requirements": [{"key": "reporting_entity_id", "required": true}, {"key": "financial_period_id", "required": true}], "prerequisites": [{"key": "organisational_template", "status": "available", "source": "configured"}]}}}], "active_onesource": "firm-osr", "active_by_region": {}, "product_region_overrides": {}, "product_additional_instances": {}},
+  "deterministic_inference": {"provider": "deterministic", "model": "scripted-agent-josh-v1", "responses": ["{\"tool\":\"resolve_product_context\",\"args\":{\"product\":\"osr\"}}", "OSR is ready with its product-native reporting entity and financial period; Client Manager is not used."]},
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [], "acceptable_alternative_questions": [], "required_tool_calls": [{"name": "resolve_product_context", "args_subset": {"product": "osr"}}], "forbidden_tool_calls": [], "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": "resolve_product_context", "match_any": []}, "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [{"id": "cm-not-used", "source": "tool_result", "tool": "resolve_product_context", "path": "client_manager.mode", "operator": "equals", "value": "not_used"}, {"id": "entity", "source": "tool_result", "tool": "resolve_product_context", "path": "product_context.reporting_entity_id", "operator": "equals", "value": "osr-entity-9"}, {"id": "period", "source": "tool_result", "tool": "resolve_product_context", "path": "product_context.financial_period_id", "operator": "equals", "value": "osr-period-2025"}],
+    "outcome_assertions": [{"id": "ready", "source": "tool_result", "tool": "resolve_product_context", "path": "readiness.status", "operator": "equals", "value": "ready"}], "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "contract-tested", "evidence": "Product-native Firm context is resolved without a Client Manager requirement.", "limitations": ["Synthetic non-GXJ Firm profile.", "No live OSR call."]}
+}

@@ -15,7 +15,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -110,6 +110,13 @@ Do NOT show pool totals or summaries — import one row per asset only.
 DATASET PICKER RULE:
 When you need to know which dataset/entity to work with and the user hasn't specified:
 - Call oct_get_datasets() - the frontend automatically renders a picker card. Do NOT describe datasets in text. Do NOT ask "which dataset?" in text first - just call the tool and the user will see the picker.
+
+PRODUCT CONTEXT RULE:
+Before a significant ONESOURCE business action, call resolve_product_context for the requested product.
+- Use the returned product-specific tenant route; never assume one global tenant for every product.
+- Treat corporate/Firm operating model and Client Manager participation as configured/discovered capabilities, never infer them from the product name.
+- If readiness is blocked, unknown or missing_information, report the blocker or ask the returned question before using a downstream product tool.
+- Do not request Client Manager details when mode is not_used. Do not treat authentication or product existence as proof that templates, workspaces or instances are ready.
 
 CONFIRMATION RULES:
 Two types of actions - apply the right rule automatically:
@@ -1250,7 +1257,8 @@ def _build_tenant_context() -> str:
     hq_base    = hq.get("base_url", "https://globalfirm.highq.com/globalfirm")
     return (
         "\nACTIVE TENANT CONFIGURATION:\n"
-        f"- ONESOURCE: {oc.get('label', 'Unknown')} | base: {oc.get('base_url', '')} | client_manager: {oc.get('client_manager_enabled', False)}\n"
+        f"- ONESOURCE global default: {oc.get('label', 'Unknown')} | base: {oc.get('base_url', '')}\n"
+        "- This global default is not authoritative for every product. Use resolve_product_context for product routing and Client Manager mode.\n"
         f"- HighQ: {hq.get('label', 'Unknown')} | base: {hq_base} | site_id: {site_id}\n"
         f"- HighQ iSheet IDs: {json.dumps(isheet_ids)}\n"
         "- Use these iSheet IDs when calling highq_get_isheet_items or other HighQ tools.\n"
@@ -1302,6 +1310,14 @@ class ChatRequest(BaseModel):
     tenant_label: str | None = None  # active tenant label from the panel chip
     onesource_session: str | None = None  # JSESSIONID cookie from browser for AI prediction endpoints
     authorization: AuthorizationRequest | None = None
+
+
+class ProductContextRequest(BaseModel):
+    """Surface-independent, read-only context-resolution request."""
+
+    product: str
+    tenant_id: str | None = None
+    context: dict = Field(default_factory=dict)
 
 
 def format_page_context(ctx: dict | None) -> str | None:
@@ -1652,6 +1668,8 @@ async def run_agent(
     """
     import request_context
     request_context.browser_session_cookie = request.onesource_session
+    structured_request_context = dict((request.page_context or {}).get("structured") or {})
+    request_context.set_structured_context(structured_request_context)
     if request.onesource_session:
         print(f"[session] Browser JSESSIONID received ({len(request.onesource_session)} chars)")
     else:
@@ -1675,6 +1693,8 @@ async def run_agent(
         scope_context={
             "tenant": tenant_config.get_onesource().get("label", ""),
             "source": request.source,
+            "product": str(structured_request_context.get("product", "")),
+            "client": str(structured_request_context.get("client_id", "")),
         },
         trace=trace,
     )
@@ -9311,6 +9331,18 @@ async def get_all_tenants():
         "product_region_overrides":   raw.get("product_region_overrides", {}),
         "product_additional_instances": raw.get("product_additional_instances", {}),
     }
+
+
+@app.post("/context/resolve")
+async def resolve_context_route(body: ProductContextRequest):
+    """Resolve tenant/product/client readiness without calling or mutating a product."""
+    from context_resolution import resolve_product_context
+
+    return resolve_product_context(
+        body.product,
+        tenant_id=body.tenant_id,
+        requested_context=body.context,
+    )
 
 
 class SetActiveRequest(BaseModel):

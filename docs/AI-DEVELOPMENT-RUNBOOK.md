@@ -29,6 +29,7 @@ Important lessons:
 - Do not repeatedly re-diagnose local `.git` write protection. It is an intentional sandbox boundary.
 - Do not create patch/zip handoffs merely because local `.git` is read-only when the connected GitHub integration is available.
 - Never force-update a remote branch unless a task explicitly requires it and the reason is documented.
+- When publishing through Git data/blob APIs from Windows, verify each created blob against the local Git clean-filter hash and compare the final remote diff before opening the PR. Normalize line endings according to repository Git rules and transfer large files in bounded chunks; command-output caps can otherwise truncate a blob while still returning a successful API response.
 
 ## Local checkout reconciliation after remote publication
 

@@ -1,7 +1,38 @@
-"""
-Holds per-request context that tools need but can't receive as arguments.
-Set by run_agent() at the start of each request. Not thread-safe but safe for
-single-user async use (one request at a time from the extension).
-"""
+"""Per-request context shared by surface-independent backend tools."""
 
-browser_session_cookie: str | None = None  # JSESSIONID from the user's browser
+from __future__ import annotations
+
+from contextvars import ContextVar
+from typing import Any, Mapping
+
+
+# Kept for the existing browser-session consumers. New shared-core code should use
+# the ContextVar accessors below so concurrent web/API/evaluation requests do not
+# leak product or client context into one another.
+browser_session_cookie: str | None = None
+
+_structured_context: ContextVar[dict[str, Any]] = ContextVar(
+    "agent_josh_structured_request_context", default={}
+)
+_resolved_product_tenants: ContextVar[dict[str, str]] = ContextVar(
+    "agent_josh_resolved_product_tenants", default={}
+)
+
+
+def set_structured_context(value: Mapping[str, Any] | None) -> None:
+    _structured_context.set(dict(value or {}))
+    _resolved_product_tenants.set({})
+
+
+def get_structured_context() -> dict[str, Any]:
+    return dict(_structured_context.get())
+
+
+def set_resolved_product_tenant(product: str, tenant_id: str) -> None:
+    current = dict(_resolved_product_tenants.get())
+    current[str(product).strip().lower()] = str(tenant_id)
+    _resolved_product_tenants.set(current)
+
+
+def get_resolved_product_tenant(product: str) -> str | None:
+    return _resolved_product_tenants.get().get(str(product).strip().lower())

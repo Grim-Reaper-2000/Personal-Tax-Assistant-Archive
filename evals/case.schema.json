@@ -83,6 +83,10 @@
         "additionalProperties": true
       }
     },
+    "deterministic_tenant_config": {
+      "type": "object",
+      "description": "Non-secret in-memory tenant/capability configuration used only for deterministic evaluation."
+    },
     "deterministic_tool_responses": {
       "type": "object",
       "additionalProperties": {
