@@ -72,6 +72,8 @@ The GXJ Firm context is the current Firm test context. Latest machine-readable e
 - Product/context coverage is uneven. Tier 1 gaps and cross-solution business outcomes take priority over adding primitive wrappers.
 - Generated Northstar packs are CI/local artifacts. Generator code, tests, specifications, and validation expectations in `tr-knowledge` are authoritative.
 - Automated validation is credential-free and must never make live product writes. Live validation requires explicit scope, normal confirmation controls, and outcome verification.
+- Runtime/development requirements list direct dependencies but are mostly unpinned. The current resolver set is proven by fresh Windows CI, but a reviewed constraints/lock strategy is still needed for long-term byte-for-byte dependency reproducibility.
+- Windows is the validated local desktop/Chrome and CI path. macOS/Linux per-user configuration paths are implemented, but the complete desktop runtime/bootstrap has not been independently end-to-end validated on those platforms.
 
 ## Next major task — do not infer a smaller endpoint task
 
