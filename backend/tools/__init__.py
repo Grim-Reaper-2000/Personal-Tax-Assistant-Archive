@@ -77,25 +77,43 @@ _INLINE_TOOLS = [{
 }]
 _INLINE_HANDLERS = {"record_product_issue": _record_product_issue}
 
-# Apply the source-backed OAuth correction before exposing the legacy ONESOURCE handlers.
-# The canonical OAuth OpenAPI contract says Client Manager scopes are comma-separated.
+# Import product modules first, then install the source-backed shared OAuth contract.
 import tools.onesource as _onesource_module
-from tools.onesource_oauth_contract import install_oct_scope_contract
+import tools.onesource_platform as _platform_module
+import tools.dataflow as _dataflow_module
+import tools.datahub as _datahub_module
+import tools.glm as _glm_module
+from tools.onesource_oauth_contract import (
+    install_oct_scope_contract,
+    install_shared_client_manager_contract,
+)
+
 install_oct_scope_contract(_onesource_module)
+install_shared_client_manager_contract(
+    dataflow_module=_dataflow_module,
+    datahub_module=_datahub_module,
+    platform_module=_platform_module,
+    glm_module=_glm_module,
+)
+
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS
+PLATFORM_TOOLS = _platform_module.TOOLS
+PLATFORM_HANDLERS = _platform_module.HANDLERS
+DATAFLOW_TOOLS = _dataflow_module.TOOLS
+DATAFLOW_HANDLERS = _dataflow_module.HANDLERS
+DATAHUB_TOOLS = _datahub_module.TOOLS
+DATAHUB_HANDLERS = _datahub_module.HANDLERS
+GLM_TOOLS = _glm_module.TOOLS
+GLM_HANDLERS = _glm_module.HANDLERS
 
-from tools.onesource_platform import TOOLS as PLATFORM_TOOLS, HANDLERS as PLATFORM_HANDLERS
 from tools.oit import TOOLS as OIT_TOOLS, HANDLERS as OIT_HANDLERS
 from tools.highq import TOOLS as HIGHQ_TOOLS, HANDLERS as HIGHQ_HANDLERS
 from tools.companies_house import TOOLS as CH_TOOLS, HANDLERS as CH_HANDLERS
 from tools.legislation import TOOLS as LEGISLATION_TOOLS, HANDLERS as LEGISLATION_HANDLERS
 from tools.search_docs import TOOLS as DOCS_TOOLS, HANDLERS as DOCS_HANDLERS
 from tools.document_management import TOOLS as ODMS_TOOLS, HANDLERS as ODMS_HANDLERS
-from tools.dataflow import TOOLS as DATAFLOW_TOOLS, HANDLERS as DATAFLOW_HANDLERS
-from tools.datahub import TOOLS as DATAHUB_TOOLS, HANDLERS as DATAHUB_HANDLERS
 from tools.common_entities import TOOLS as CE_TOOLS, HANDLERS as CE_HANDLERS
-from tools.glm import TOOLS as GLM_TOOLS, HANDLERS as GLM_HANDLERS
 from tools.otp_odata import TOOLS as OTP_ODATA_TOOLS, HANDLERS as OTP_ODATA_HANDLERS
 from tools.orchestration import TOOLS as ORCHESTRATION_TOOLS, HANDLERS as ORCHESTRATION_HANDLERS
 from tools.context import TOOLS as CONTEXT_TOOLS, HANDLERS as CONTEXT_HANDLERS
