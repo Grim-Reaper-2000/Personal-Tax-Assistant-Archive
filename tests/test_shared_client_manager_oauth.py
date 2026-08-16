@@ -16,9 +16,8 @@ def _ctx(product: str, mode: str, client_id: str | None = None) -> dict:
 
 @pytest.fixture(autouse=True)
 def _clear_context():
+    # set_structured_context resets both structured and resolved product contexts.
     request_context.set_structured_context({})
-    for product in ("dataflow", "datahub", "calendar", "glm", "otp", "osr"):
-        request_context.set_resolved_product_context(product, None)
     yield
     request_context.set_structured_context({})
 
