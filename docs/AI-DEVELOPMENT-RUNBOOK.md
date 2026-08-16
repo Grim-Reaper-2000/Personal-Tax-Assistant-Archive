@@ -6,6 +6,8 @@ This document records durable operating rules for coding agents working on Agent
 
 No critical project state may live only in an AI conversation or on one machine. Architecture, implementation decisions, tests, evaluation cases, capability mappings, current priorities, known blockers and reusable lessons must be recoverable from Git. Secrets and tenant credentials must never be committed.
 
+Runtime secret configuration is per-user application state, not repository state. All local Codex, Claude, manual-development, Chrome, and web checkouts must use the same stable application-data store (or the same explicit `AGENT_JOSH_CONFIG_DIR`); a checkout-local `backend/tenants.json` is legacy migration input only. Never solve a missing-checkout configuration problem by asking the user to re-enter credentials. If legacy stores disagree, preserve them and report the path-level ambiguity without inspecting or disclosing credential material.
+
 A new machine should be able to clone the repositories, install dependencies, supply its own approved environment variables/secrets, run the offline test/evaluation suite, and continue development without needing prior chat history.
 
 ## Standard Codex sandbox and GitHub publication workflow

@@ -1,15 +1,82 @@
-"""
-Singleton tenant configuration manager.
-Loads tenants.json from the same directory as this file.
-All tools import from here instead of reading os.getenv() directly.
+"""Singleton manager for Agent Josh's per-user runtime configuration.
+
+The repository contains configuration examples only.  The live ``tenants.json``
+is application state and is stored outside every checkout so all local surfaces
+and engineering clones use the same settings.
 """
 import json
 import os
+import sys
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-_TENANTS_FILE = Path(__file__).parent / "tenants.json"
+CONFIG_DIR_ENV = "AGENT_JOSH_CONFIG_DIR"
+LEGACY_PATHS_ENV = "AGENT_JOSH_LEGACY_CONFIG_PATHS"
+CONFIG_FILENAME = "tenants.json"
+
+
+class ConfigurationError(RuntimeError):
+    """Raised when local configuration cannot be loaded without risking data loss."""
+
+
+class ConfigMigrationAmbiguityError(ConfigurationError):
+    """Raised when different legacy stores exist and no stable store exists yet."""
+
+
+def _default_config_dir() -> Path:
+    """Return a conventional, stable per-user application-data directory."""
+    override = os.getenv(CONFIG_DIR_ENV, "").strip()
+    if override:
+        override_path = Path(override).expanduser()
+        if not override_path.is_absolute():
+            raise ConfigurationError(f"{CONFIG_DIR_ENV} must be an absolute directory path.")
+        return override_path
+    if os.name == "nt":
+        local_app_data = os.getenv("LOCALAPPDATA", "").strip()
+        if local_app_data:
+            return Path(local_app_data) / "AgentJosh"
+        return Path.home() / "AppData" / "Local" / "AgentJosh"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "AgentJosh"
+    xdg_config = os.getenv("XDG_CONFIG_HOME", "").strip()
+    return (Path(xdg_config) if xdg_config else Path.home() / ".config") / "agent-josh"
+
+
+def get_config_path() -> Path:
+    """Return the runtime store path; it never depends on the current checkout."""
+    return _default_config_dir() / CONFIG_FILENAME
+
+
+def _legacy_config_candidates() -> list[Path]:
+    """Return discoverable legacy checkout-local stores, without reading their contents."""
+    candidates = [Path(__file__).resolve().parent / CONFIG_FILENAME]
+    explicit = os.getenv(LEGACY_PATHS_ENV, "").strip()
+    if explicit:
+        candidates.extend(Path(value).expanduser() for value in explicit.split(os.pathsep) if value.strip())
+
+    # These checkout roots are conventional on Windows and cover the historical
+    # Agent Josh layouts. The environment variable above supports other layouts.
+    if os.name == "nt":
+        system_drive = os.getenv("SystemDrive", "C:").rstrip("\\/")
+        candidates.extend(
+            Path(system_drive) / root / "agent-josh" / "backend" / CONFIG_FILENAME
+            for root in ("Dev", "Development")
+        )
+
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        normalized = str(candidate.resolve(strict=False)).casefold() if os.name == "nt" else str(candidate.resolve(strict=False))
+        if normalized not in seen:
+            seen.add(normalized)
+            unique.append(candidate)
+    return unique
+
+
+_config_file = get_config_path()
+_config_source = "not_loaded"
 _lock = threading.Lock()
 _data: dict = {}
 
@@ -154,33 +221,113 @@ def _auto_activate_defaults() -> None:
         _save()
 
 
-def _load() -> None:
-    global _data
-    if _TENANTS_FILE.exists():
+def _read_config(path: Path) -> dict:
+    """Parse a config without including any of its contents in errors."""
+    try:
+        raw = path.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            raw = raw[3:]
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError("top-level value is not an object")
+        return value
+    except Exception as exc:
+        raise ConfigurationError(f"Agent Josh configuration at '{path}' is not valid JSON.") from exc
+
+
+def _atomic_write(path: Path, data: dict) -> None:
+    """Write config atomically with owner-only permissions where supported."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.parent.chmod(0o700)
+    except OSError:
+        pass
+    content = json.dumps(data, indent=2).encode("utf-8")
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
         try:
-            raw = _TENANTS_FILE.read_bytes()
-            # Strip BOM if present
-            if raw.startswith(b'\xef\xbb\xbf'):
-                raw = raw[3:]
-            text = raw.decode('utf-8').strip()
-            # Ensure it starts with { (BOM removal may have stripped it)
-            if text and not text.startswith('{'):
-                text = '{' + text
-            _data = json.loads(text)
+            path.chmod(0o600)
+        except OSError:
+            pass
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+@contextmanager
+def _migration_lock(config_file: Path):
+    """Serialize first-run migration across concurrently starting local backends."""
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = config_file.parent / ".config-migration.lock"
+    with lock_path.open("a+b") as handle:
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+        handle.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            if os.name == "nt":
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _load() -> None:
+    global _config_file, _config_source, _data
+    _config_file = get_config_path()
+    if _config_file.exists():
+        _data = _read_config(_config_file)
+        _config_source = "stable_config"
+        _auto_activate_defaults()
+        return
+
+    with _migration_lock(_config_file):
+        # Another checkout may have completed migration while this process waited.
+        if _config_file.exists():
+            _data = _read_config(_config_file)
+            _config_source = "stable_config"
             _auto_activate_defaults()
-        except Exception:
-            # Corrupted file — start from defaults but preserve any env-based token
-            _data = _default_data()
-    else:
+            return
+
+        legacy_files = [path for path in _legacy_config_candidates() if path.is_file()]
+        if legacy_files:
+            legacy_data = [(path, _read_config(path)) for path in legacy_files]
+            first_data = legacy_data[0][1]
+            conflicts = [path for path, data in legacy_data[1:] if data != first_data]
+            if conflicts:
+                paths = ", ".join(f"'{path}'" for path, _ in legacy_data)
+                raise ConfigMigrationAmbiguityError(
+                    "Agent Josh found different legacy configuration files and did not migrate any of them. "
+                    f"Resolve the ambiguity between: {paths}."
+                )
+            _data = first_data
+            _atomic_write(_config_file, _data)
+            _config_source = "migrated_legacy_config"
+            _auto_activate_defaults()
+            return
+
         _data = _default_data()
+        _config_source = "environment_bootstrap"
         _save()
 
 
 def _save() -> None:
-    import io as _io
-    content = json.dumps(_data, indent=2)
-    # Write without BOM using binary mode
-    _TENANTS_FILE.write_bytes(content.encode('utf-8'))
+    _atomic_write(_config_file, _data)
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -623,13 +770,56 @@ def get_raw() -> dict:
     return _data
 
 
+def get_config_diagnostics() -> dict:
+    """Return an allowlisted view of config location, provenance, and routing.
+
+    Do not extend this by redacting the full config: diagnostics must never receive
+    credential fields in the first place.
+    """
+    def safe_tenant(tenant: dict) -> dict:
+        region = tenant.get("region")
+        if isinstance(region, dict):
+            region = region.get("value")
+        return {
+            "id": str(tenant.get("id", "")),
+            "label": str(tenant.get("label", "")),
+            "region": str(region or ""),
+        }
+
+    def string_map(value: Any) -> dict:
+        if not isinstance(value, dict):
+            return {}
+        return {
+            str(key): (str(item) if item is not None else None)
+            for key, item in value.items()
+            if isinstance(item, (str, type(None)))
+        }
+
+    additional: dict[str, list[str]] = {}
+    for product, tenant_ids in _data.get("product_additional_instances", {}).items():
+        if isinstance(tenant_ids, list):
+            additional[str(product)] = [str(tenant_id) for tenant_id in tenant_ids]
+
+    return {
+        "config_path": str(_config_file.resolve(strict=False)),
+        "source": _config_source,
+        "onesource_tenants": [safe_tenant(item) for item in _data.get("onesource_tenants", [])],
+        "highq_tenants": [safe_tenant(item) for item in _data.get("highq_tenants", [])],
+        "active_onesource": str(_data.get("active_onesource", "")),
+        "active_highq": str(_data.get("active_highq", "")),
+        "active_by_region": string_map(_data.get("active_by_region", {})),
+        "product_region_overrides": string_map(_data.get("product_region_overrides", {})),
+        "product_additional_instances": additional,
+    }
+
+
 def get_teams_webhook() -> str:
     """Return the Teams workflow webhook URL (empty string if not configured)."""
     return _data.get("teams_webhook", "")
 
 
 def set_teams_webhook(url: str) -> None:
-    """Persist a new Teams webhook URL to tenants.json."""
+    """Persist a new Teams webhook URL to the per-user runtime store."""
     with _lock:
         _data["teams_webhook"] = url.strip()
         _save()

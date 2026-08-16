@@ -9328,15 +9328,42 @@ async def reference_countries():
 async def get_all_tenants():
     """Return current tenant list and active selections (secrets redacted)."""
     def _redact(tenants: list) -> list:
-        HIDDEN = ("client_secret", "oct_client_secret", "osr_client_secret", "otp_client_secret", "api_key")
+        hidden_names = {"api_key", "token", "access_token", "refresh_token", "password", "authorization"}
+
+        def is_secret_key(key: object) -> bool:
+            normalized = str(key).lower()
+            return normalized in hidden_names or normalized.endswith("_secret")
+
+        def contains_secret(value: object) -> bool:
+            if isinstance(value, dict):
+                return any(
+                    (is_secret_key(key) and bool(item)) or contains_secret(item)
+                    for key, item in value.items()
+                )
+            if isinstance(value, list):
+                return any(contains_secret(item) for item in value)
+            return False
+
+        def redact_value(value: object) -> object:
+            if isinstance(value, dict):
+                return {
+                    key: redact_value(item)
+                    for key, item in value.items()
+                    if not is_secret_key(key)
+                }
+            if isinstance(value, list):
+                return [redact_value(item) for item in value]
+            return value
+
         out = []
         for t in tenants:
-            r = {k: v for k, v in t.items() if k not in HIDDEN}
-            r["has_secret"] = bool(any(t.get(h) for h in HIDDEN))
+            r = redact_value(t)
+            r["has_secret"] = contains_secret(t)
             out.append(r)
         return out
     raw = tenant_config.get_raw()
     return {
+        "configuration":              tenant_config.get_config_diagnostics(),
         "onesource":                  _redact(tenant_config.list_onesource_tenants()),
         "highq":                      _redact(tenant_config.list_highq_tenants()),
         "active_onesource":           tenant_config.get_onesource().get("id"),

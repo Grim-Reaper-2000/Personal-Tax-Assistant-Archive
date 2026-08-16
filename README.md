@@ -50,8 +50,8 @@ tax-assistant/
 
 ### 1b. Set up access
 
-An `.env` file is optional. Agent Josh can use `backend/tenants.json`, environment
-variables, or existing defaults. Start the backend, then use Agent Josh Settings
+An `.env` file is optional. Agent Josh uses a stable per-user application-data store
+(`%LOCALAPPDATA%\AgentJosh\tenants.json` on Windows), environment variables, or existing defaults. Start the backend, then use Agent Josh Settings
 to add ONESOURCE/HighQ tenants and paste your TR Open Arena bearer token. See
 `Agent-Josh-Setup-Guide.md` for the current setup process.
 
@@ -128,5 +128,5 @@ To connect a new data source (e.g. HMRC APIs, internal document stores):
 ## Security note
 
 Your `.env` file contains sensitive API keys. Never share it or put it on GitHub.
-The `.env` file is optional: Agent Josh can also use `tenants.json` and existing
+The `.env` file is optional: Agent Josh can also use its per-user `tenants.json` and existing
 defaults. The backend listens only on the local machine at `127.0.0.1`.
