@@ -1,3 +1,4 @@
+import httpx
 import pytest
 
 import request_context
@@ -40,7 +41,7 @@ def test_firm_oct_uses_documented_dataset_path_and_client_oauth_scope(monkeypatc
     assert onesource._oct_datasets_path() == "datasets"
     assert client_id == "cm-client-17"
     assert scope == (
-        "urn:tr:onesource:auth:api:corporatetax,"
+        "urn:tr:onesource:auth:api:corporatetax "
         "urn:tr:onesourcetax:auth:client:cm-client-17"
     )
 
@@ -193,3 +194,35 @@ async def test_explicit_read_only_diagnostic_client_context_reaches_normal_datas
         "client_id": "cm-client-17",
         "url": "https://api.example/corporate-tax/v1/datasets",
     }
+
+
+@pytest.mark.anyio
+async def test_token_failure_preserves_onesource_problem_detail(monkeypatch):
+    class Response:
+        status_code = 400
+        is_success = False
+        text = ""
+        request = httpx.Request("POST", "https://api.example/oauth2/v1/token")
+
+        @staticmethod
+        def json():
+            return {
+                "type": "https://developers.onesourcetax.com/errors/#invalid-api-scope",
+                "title": "One or more api scopes provided in the request is invalid.",
+                "status": 400,
+            }
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, *args, **kwargs):
+            return Response()
+
+    monkeypatch.setattr(onesource.httpx, "AsyncClient", Client)
+
+    with pytest.raises(httpx.HTTPStatusError, match="invalid-api-scope"):
+        await onesource._fetch_token("fake-id", "fake-secret", "fake-scope", base="https://api.example")

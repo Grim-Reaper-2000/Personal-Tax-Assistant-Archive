@@ -19,10 +19,10 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "GXJ OCT requires a selected Client Manager client. The client belongs in the OAuth client scope; authoritative OCT contracts retain the normal datasets path.",
       "required_context_identifiers": ["client_manager_client_id", "client_product_mapping_evidence", "dataset_id", "entity_id", "workbook_id", "template_id", "period_or_year"],
-      "current_agent_josh_behaviour": "Resolved CM client context now propagates into OCT OAuth, client-scoped tokens have separate cache keys, and missing context stops before authentication. Automatic client/product-mapping discovery is not yet wired into the resolver.",
+      "current_agent_josh_behaviour": "Resolved CM client context propagates into space-separated OCT OAuth scopes, client-scoped tokens have separate cache keys, and missing context stops before authentication. Live GXJ Client Manager listing/mapping succeeded, but both discovered clients received invalid-api-scope during token minting before datasets.",
       "nearest_current_tool_or_api": ["resolve_product_context", "onesource_get_client_mappings", "OCT OAuth client scope", "OCT dataset/template/entity tools"],
       "gap_type": "implementation",
-      "business_impact": "A surface must still provide or select the established CM client; the core will not silently choose among plausible clients."
+      "business_impact": "A surface must still provide or select the established CM client; the core will not silently choose among plausible clients. GXJ OCT dataset discovery remains blocked until the invalid-api-scope response is resolved with product/client enablement evidence."
     },
     {
       "id": "gxj-oct-client-template",
@@ -41,10 +41,10 @@
       "operating_model_relevance": ["firm", "corporate"],
       "client_manager_involvement": "GXJ-specific mode is not_used; other tenants remain configuration/discovery driven.",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id", "template_version"],
-      "current_agent_josh_behaviour": "Template discovery merges live templates and template-entities responses, identifies their API source, and returns an empty evidenced result rather than a static catalogue when calls fail.",
+      "current_agent_josh_behaviour": "Live GXJ discovery returns the organisational template from template-entities, identifies its API source, preserves UK IFRS / 35 parent evidence from the actual response shape, and never substitutes a static catalogue.",
       "nearest_current_tool_or_api": ["sr_list_available_templates", "template-entities API"],
-      "gap_type": "live validation",
-      "business_impact": "Static fallback ambiguity is fixed; GXJ still needs a credentialed API pass to prove the UI-observed template is returned."
+      "gap_type": "metadata reconciliation",
+      "business_impact": "The discovery path is integration-tested. The live API code/latestVersion fields differ from the supplied UI code/published-version tuple, so that metadata distinction still needs reconciliation."
     },
     {
       "id": "gxj-osr-organisational-template",
@@ -52,10 +52,10 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "not_used in GXJ at present",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id"],
-      "current_agent_josh_behaviour": "GXJ has the controlled published template OSRT1IFRS01 / OSR Test Template IFRS 01 (published version 1, parent UK IFRS version 35) visible in the OSR UI. Agent Josh now distinguishes live template-entities results from base/static catalogues, but GXJ API discovery remains unverified.",
+      "current_agent_josh_behaviour": "GXJ template-entities live discovery returned OSR Test Template IFRS 01 as OSRTTIFRS01 with latestVersion 35 and parent UK IFRS / 35. No fallback was used. The supplied UI code OSRT1IFRS01 and published version 1 are not present in the live response and remain unconfirmed.",
       "nearest_current_tool_or_api": ["template-entities API", "sr_list_available_templates", "sr_create_template_entity (write; authorization required)"],
-      "gap_type": "live validation",
-      "business_impact": "The previous missing-template environment blocker is removed for controlled GXJ testing; the remaining gap is proving Agent Josh discovers and presents the tenant template correctly rather than relying on fallback names."
+      "gap_type": "metadata reconciliation",
+      "business_impact": "The template-entities discovery path is integration-tested; UI-versus-API code and version semantics still need reconciliation before claiming the supplied tuple is exact."
     },
     {
       "id": "calendar-client-context-mapping",
@@ -118,10 +118,10 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "per product; GXJ OCT and Platform facts are user-confirmed, while live OCT and OSR API validation remain incomplete",
       "required_context_identifiers": ["GXJ tenant configured through Agent Josh Settings; credentials remain local outside Git"],
-      "current_agent_josh_behaviour": "GXJ was previously observed as the selected EMEA OCT tenant, but Task 4B's healthy backend resolved only an uncredentialed Default ONESOURCE placeholder. No GXJ call was attempted. OCT and OSR regression contracts remain deterministic and credential-free.",
+      "current_agent_josh_behaviour": "The stable runtime store now resolves GXJ for EMEA. Live Client Manager and mapping reads succeeded; OCT stopped at invalid-api-scope before datasets, while OSR template-entities discovery succeeded without fallback.",
       "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs", "OSR template-entities API"],
-      "gap_type": "tenant enablement",
-      "business_impact": "Restore the normal GXJ/6Y9 Settings routes, then complete the OCT and OSR read-only traces before upgrading either capability to integration-tested."
+      "gap_type": "product/client enablement and metadata reconciliation",
+      "business_impact": "Resolve GXJ OCT invalid-api-scope before retrying datasets; reconcile OSR UI/API metadata separately. Only OSR template-entities discovery is integration-tested."
     }
   ]
 }
