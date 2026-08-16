@@ -42,10 +42,20 @@ def test_dispatch_lambdas_resolve_to_real_implementation():
     assert target['endpoint_evidence']
 
 
+def test_oit_readiness_exports_composition_evidence():
+    data=build_export()
+    target=next(t for t in data['tools'] if t['name']=='oit_binder_readiness')
+    assert target['endpoint_evidence']==[]
+    assert set(target['called_tool_functions'])=={
+        'oit_get_binder','oit_get_chart_assignments','oit_get_preliminary_balances','oit_get_compute_status'
+    }
+    assert data['summary']['tools_with_multiple_internal_tool_calls']>=1
+
+
 def test_oit_tools_are_measurable_and_writes_export_local_path_evidence():
     data=build_export()
     oit=[t for t in data['tools'] if t['product_guess']=='oit']
-    assert len(oit)>=11
+    assert len(oit)>=12
     by_name={t['name']:t for t in oit}
     for name in ('oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute'):
         assert by_name[name]['endpoint_evidence'], name
