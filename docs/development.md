@@ -101,3 +101,5 @@ Automation may perform those GitHub operations when already authorised, but shou
 ## Remote/self-hosted runner target
 
 A future constrained Windows GitHub Actions runner on the ASUS will provide local integration capabilities that cloud CI cannot: PowerShell, launching the Agent Josh backend, loading/testing Chrome, and interacting with approved demo environments. It must be treated as a separate execution tier from ordinary cloud tests with explicit repository/workflow restrictions and no generic untrusted-code execution.
+
+See `docs/REMOTE-RUNNER.md` for the trust boundary, labels, activation checklist and workflow-design rules. Before registering or enabling a local runner, run `scripts/runner-self-check.ps1` from the repository root. The initial smoke tier is intentionally credential-free and read-only.
