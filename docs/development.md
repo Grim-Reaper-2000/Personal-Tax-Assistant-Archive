@@ -1,0 +1,90 @@
+# Agent Josh development
+
+This is the authoritative local development and testing workflow for the main repository.
+
+## Prerequisites
+
+- Windows for the current local desktop/Chrome runtime;
+- Python 3.10+ with the Windows `py` launcher;
+- Git;
+- Node.js for JavaScript syntax checks and the separate board-pack prototype.
+
+No live API credentials are required to import the backend or run the offline automated suite.
+
+## Backend environment
+
+Normal startup:
+
+```powershell
+cd backend
+.\start.bat
+```
+
+Development environment from repository root:
+
+```powershell
+py -3 -m venv backend\venv
+backend\venv\Scripts\python -m pip install -r backend\requirements.txt
+backend\venv\Scripts\python -m pip install -r backend\requirements-dev.txt
+```
+
+Runtime dependencies belong in `backend/requirements.txt`; test-only dependencies belong in `backend/requirements-dev.txt`.
+
+## Automated tests
+
+```powershell
+backend\venv\Scripts\python -m compileall -q backend
+backend\venv\Scripts\python -m pytest -q
+```
+
+The baseline suite must not require real credentials or call live ONESOURCE, HighQ, Companies House, HMRC, legislation, Teams or model services. GitHub Actions runs compilation, tests and tool-registry export for PRs/pushes to `main`.
+
+## Extension validation
+
+When extension files change:
+
+```powershell
+node --check extension\panel.js
+node --check extension\content.js
+node --check extension\background.js
+```
+
+Load `extension/` unpacked for focused Chrome-surface testing. The current local backend listens on loopback. Confirm the expected checkout/build is actually running before trusting a manual result because browser caching/stale local processes can hide changes.
+
+The Chrome extension is one surface. Shared business workflow behaviour should be covered independently of the extension wherever possible.
+
+## Validation discipline
+
+Also run:
+
+```powershell
+git diff --check
+git status --short
+```
+
+Choose additional validation according to the changed layer:
+- tool/API change -> contract/path/payload tests plus registry evidence;
+- shared workflow change -> deterministic workflow/evaluation tests;
+- surface change -> surface-contract/manual UX tests;
+- live/demo integration -> explicit scoped run with normal approvals and post-action verification.
+
+Never use automated tests to perform real product writes.
+
+## Configuration
+
+Use tracked example files only as configuration shapes. Do not copy personal credentials into tracked source. Changes to credentials, webhooks, tenant defaults, credential storage or write-confirmation policy require explicit task scope.
+
+## Git workflow
+
+1. Start from current `main` and a clean working tree.
+2. Create a focused branch.
+3. Make reviewable changes.
+4. Run relevant offline checks.
+5. Open a PR and require CI before merge.
+6. After merge, verify post-merge CI for substantive changes.
+
+Automation may perform those GitHub operations when already authorised, but should still use focused branches and retain CI as the merge gate.
+
+## Remote/self-hosted runner target
+
+A future constrained Windows GitHub Actions runner on the ASUS will provide local integration capabilities that cloud CI cannot: PowerShell, launching the Agent Josh backend, loading/testing Chrome, and interacting with approved demo environments. It must be treated as a separate execution tier from ordinary cloud tests with explicit repository/workflow restrictions and no generic untrusted-code execution.

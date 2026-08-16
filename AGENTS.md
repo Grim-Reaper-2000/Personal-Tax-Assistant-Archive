@@ -1,38 +1,55 @@
-# Agent Josh Development Guide
+# Agent Josh Coding-Agent Guide
 
-## Architecture
+This file is the operational authority for coding agents working in the main repository.
 
-- `extension/` is the Chrome Manifest V3 side-panel application. `panel.js` talks to the local backend and `content.js` supplies ONESOURCE/HighQ page context.
-- `backend/` is a local FastAPI service. `main.py` owns HTTP routes and the Open Arena agent loop; `tools/` contains external-product connectors and tool definitions; `tenant_config.py` manages local tenant configuration.
-- `board taxpack design/tax-board-pack/` is a separate Node.js board-report prototype with its own instructions.
+## Source of truth
 
-Before changing code, read the root `CLAUDE.md`, `README.md`, the relevant setup guide, and any closer project instructions such as `board taxpack design/tax-board-pack/CLAUDE.md`.
+Use the following hierarchy when documents overlap:
+
+1. **Repository operations, safety and validation:** this `AGENTS.md`.
+2. **Product architecture:** `docs/MULTI-SURFACE-ARCHITECTURE.md` and `docs/architecture.md`.
+3. **Development setup/commands:** `docs/development.md`.
+4. **Executable behaviour:** current source code and tests under `tests/` plus `.github/workflows/backend-tests.yml`.
+5. **Human product overview / installation:** `README.md` and installation/setup guides.
+6. **Product/API integration memory:** `CLAUDE.md`, `backend/reference_docs/`, audit/plan documents and lifecycle/use-case notes. These preserve valuable discoveries but historical status/version statements may be stale and do not override current source/tests.
+7. **Board-pack prototype:** instructions within `board taxpack design/tax-board-pack/` apply inside that separate subproject.
+
+Where a historical document conflicts with current executable behaviour or an authoritative architecture document, follow the current source of truth and update the stale document in a focused change when appropriate.
+
+## Architecture boundary
+
+Agent Josh is the shared agent/service, not the Chrome extension. Reusable reasoning, workflow orchestration, prerequisite/missing-information handling, approval rules, tool selection, validation, recovery and state belong in shared core/backend layers. The Chrome extension is one contextual client surface alongside planned responsive web/mobile, API/MCP and evaluation/automation surfaces.
+
+Do not implement reusable business workflow logic solely in the extension. Surface-specific code may collect context and render questions/approvals/results.
+
+The current runtime includes:
+- `backend/` — FastAPI service, agent loop, shared tools/connectors and orchestration;
+- `extension/` — Manifest V3 Chrome side-panel surface and page-context adapter;
+- `board taxpack design/tax-board-pack/` — separate Node.js prototype with its own instructions.
+
+See `docs/MULTI-SURFACE-ARCHITECTURE.md` for the target model and `docs/architecture.md` for current implementation detail.
 
 ## Working rules
 
-- Preserve existing product behavior unless the task explicitly authorizes a change.
+- Preserve product behaviour unless the task explicitly authorizes a change.
 - Make small, reviewable patches and avoid unrelated refactoring.
-- Do not change embedded credentials, public-read API credentials, webhook values, tenant defaults, or write-confirmation behavior without explicit user instruction.
-- Treat write-operation confirmation and dry-run behavior as safety controls.
-- Check `git status --short` before and after work. Start from a clean tree unless the user has known changes, and do not leave unrelated generated files behind.
+- Read relevant product/reference material before changing an integration whose behaviour it describes.
+- Do not alter credentials, public-read credentials, webhook values, tenant defaults or credential storage without explicit scope.
+- Treat write confirmations, dry-run behaviour and post-action verification as safety controls; do not weaken or bypass them.
+- Automated tests must not make live product writes. Live validation requires explicit test scope and normal confirmation controls.
+- Check `git status --short` before and after local work, preserve unrelated changes and leave no generated artifacts in source control.
+- Prefer focused branches/PRs and require CI before merging substantive changes.
 
-## Local commands
+## Development and validation
 
-```powershell
-cd backend
-.\start.bat
-```
-
-The batch file creates `backend\venv`, installs `requirements.txt`, and starts the service at `http://127.0.0.1:8000`. Load `extension/` unpacked from `chrome://extensions`.
-
-Safe basic checks:
+Use `docs/development.md` for the canonical environment and commands. At minimum run checks relevant to the change plus the offline backend suite when backend/tool behaviour changes:
 
 ```powershell
-py -3 -m compileall -q backend
-backend\venv\Scripts\python -m pip install -r backend\requirements-dev.txt
 backend\venv\Scripts\python -m pytest -q
-node --check extension\panel.js
-node --check extension\content.js
-node --check extension\background.js
 git diff --check
+git status --short
 ```
+
+When extension code changes also run the relevant JavaScript syntax checks and focused surface testing. When a change affects shared workflows, prefer core/workflow tests first and surface-specific tests second.
+
+Report failures and pre-existing limitations accurately. Do not treat an endpoint returning HTTP 200 as proof that a business workflow is correct; validate the resulting state/outcome where possible.

@@ -1,0 +1,87 @@
+# Agent Josh architecture
+
+This document describes the current implementation architecture. The target product architecture and surface boundaries are defined in `MULTI-SURFACE-ARCHITECTURE.md`.
+
+## Product model
+
+Agent Josh is the shared agent/service. The Chrome extension is one client surface, not the product core.
+
+Reusable intent handling, workflow orchestration, prerequisite/missing-information detection, approval rules, tool execution, validation, recovery and state should live in shared backend/core layers so the same business capability can be exposed through Chrome, responsive web/mobile, future embedded surfaces and API/MCP clients.
+
+## Current implementation
+
+```text
+Chrome side-panel surface
+  | page context + chat/workflow requests
+  v
+FastAPI backend
+  |-- agent loop / model gateway
+  |-- shared orchestration
+  |-- ONESOURCE and HighQ tool/connectors
+  |-- Companies House / HMRC / reference connectors
+  `-- local configuration, logs and runtime state
+```
+
+The current desktop development runtime binds the backend to loopback (`127.0.0.1`). That is an implementation/deployment choice for the existing Chrome surface, not a requirement that all future Agent Josh surfaces run locally.
+
+## Shared backend/core
+
+`backend/main.py` owns the FastAPI application, HTTP routes, agent loop and orchestration-facing endpoints.
+
+`backend/tools/` contains external-system clients plus model-callable tool schemas/handlers. `backend/tools/__init__.py` assembles the runtime catalogue. `backend/tenant_config.py` resolves tenant/product routing and local configuration.
+
+Business workflows should increasingly be explicit shared orchestrations rather than prompt-only behaviour or UI-specific sequences. Important workflows should define required context, missing-information questions, approvals, execution order, validation and recovery behaviour.
+
+## Chrome surface
+
+`extension/` is a Manifest V3 contextual surface:
+- `background.js` opens/manages the side panel;
+- `content.js` derives limited supported-page context;
+- `panel.js` manages chat streaming, structured cards, uploads, settings and surface-specific interaction;
+- `panel.html` and related assets render the UI.
+
+The extension may contribute useful context such as the active product/entity/page. It should not own reusable tax/finance business logic.
+
+## Planned/target surfaces
+
+See `MULTI-SURFACE-ARCHITECTURE.md`. The target includes:
+- Chrome contextual surface;
+- responsive web/mobile client for phone/tablet/desktop use without extensions;
+- future embedded product surfaces where appropriate;
+- API/MCP access for approved clients/agents;
+- separate engineering/evaluation interfaces.
+
+## Tool/capability model
+
+The runtime tool catalogue contains atomic endpoint wrappers, derived/local tools and composite orchestrations. The long-term hierarchy is:
+
+```text
+canonical APIs/data sources
+      -> atomic tools
+      -> verified business actions
+      -> workflows/skills
+      -> cross-solution orchestrations
+      -> stakeholder outcomes/insight
+```
+
+The machine-readable capability mapping and business workflow registry live in `Taxsource/tr-knowledge`.
+
+## Testing model
+
+Validation should occur at several levels:
+1. tool/API contract tests;
+2. shared core/business workflow tests independent of presentation surface;
+3. mocked/synthetic integration tests using deterministic Northstar data;
+4. surface-contract tests;
+5. focused end-to-end UX/integration testing for Chrome and future mobile/web surfaces;
+6. live/demo-environment validation where explicitly scoped and safe.
+
+An HTTP success response alone is not proof of a successful business action; where possible verify the post-action state and business outcome.
+
+## Configuration and local state
+
+Tracked examples define configuration shapes; real credentials and runtime logs/state remain untracked. Write confirmation, dry-run and post-action verification are safety controls governed by `AGENTS.md`.
+
+## Separate board-pack prototype
+
+`board taxpack design/tax-board-pack/` is a separate Node.js pipeline with its own local instructions and architecture. Do not treat it as part of the main Agent Josh extension/backend runtime unless a task explicitly integrates the two.
