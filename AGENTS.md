@@ -7,12 +7,13 @@ This file is the operational authority for coding agents working in the main rep
 Use the following hierarchy when documents overlap:
 
 1. **Repository operations, safety and validation:** this `AGENTS.md`.
-2. **Product architecture:** `docs/MULTI-SURFACE-ARCHITECTURE.md` and `docs/architecture.md`.
-3. **Development setup/commands:** `docs/development.md`.
-4. **Executable behaviour:** current source code and tests under `tests/` plus `.github/workflows/backend-tests.yml`.
-5. **Human product overview / installation:** `README.md` and installation/setup guides.
-6. **Product/API integration memory:** `CLAUDE.md`, `backend/reference_docs/`, audit/plan documents and lifecycle/use-case notes. These preserve valuable discoveries but historical status/version statements may be stale and do not override current source/tests.
-7. **Board-pack prototype:** instructions within `board taxpack design/tax-board-pack/` apply inside that separate subproject.
+2. **Cross-agent development, GitHub publication, sandbox and portability rules:** `docs/AI-DEVELOPMENT-RUNBOOK.md`.
+3. **Product architecture:** `docs/MULTI-SURFACE-ARCHITECTURE.md` and `docs/architecture.md`.
+4. **Development setup/commands:** `docs/development.md`.
+5. **Executable behaviour:** current source code and tests under `tests/` plus `.github/workflows/backend-tests.yml`.
+6. **Human product overview / installation:** `README.md` and installation/setup guides.
+7. **Product/API integration memory:** `CLAUDE.md`, `backend/reference_docs/`, audit/plan documents and lifecycle/use-case notes. These preserve valuable discoveries but historical status/version statements may be stale and do not override current source/tests.
+8. **Board-pack prototype:** instructions within `board taxpack design/tax-board-pack/` apply inside that separate subproject.
 
 Where a historical document conflicts with current executable behaviour or an authoritative architecture document, follow the current source of truth and update the stale document in a focused change when appropriate.
 
@@ -36,11 +37,15 @@ See `docs/MULTI-SURFACE-ARCHITECTURE.md` for the target model and `docs/architec
 - Preserve product behaviour unless the task explicitly authorizes a change.
 - Make small, reviewable patches and avoid unrelated refactoring.
 - Read relevant product/reference material before changing an integration whose behaviour it describes.
+- Read `docs/AI-DEVELOPMENT-RUNBOOK.md` before diagnosing sandbox/GitHub publication issues or starting work intended to be portable across machines/agents.
+- The standard Codex publication path is the connected GitHub integration. Local `.git` protection and host `gh` authentication failures do not by themselves block publication; do not repeatedly re-authenticate or request tokens when the connected integration works.
 - Do not alter credentials, public-read credentials, webhook values, tenant defaults or credential storage without explicit scope.
 - Treat write confirmations, dry-run behaviour and post-action verification as safety controls; do not weaken or bypass them.
 - Automated tests must not make live product writes. Live validation requires explicit test scope and normal confirmation controls.
 - Check `git status --short` before and after local work, preserve unrelated changes and leave no generated artifacts in source control.
 - Prefer focused branches/PRs and require CI before merging substantive changes.
+- Record reusable learnings in the appropriate tracked source when they are confirmed and likely to prevent repeated mistakes; do not create chronological AI-session logs.
+- Keep the repository sufficient for cross-machine continuation: implementation state, tests/evals, architecture, environment-variable names, priorities and blockers belong in Git; secrets do not.
 
 ## Development and validation
 
