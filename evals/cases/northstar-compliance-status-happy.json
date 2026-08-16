@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "id": "northstar-compliance-status-happy",
+  "title": "Northstar reviewed-return status summary",
+  "business_workflow_id": "compliance-command-centre",
+  "stakeholder": {
+    "id": "tax_manager",
+    "persona": "Northstar group tax manager"
+  },
+  "user_request": "For Northstar Manufacturing Limited, confirm the FY2025 corporation-tax return status, taxable profit, tax charge and whether any review queries remain open.",
+  "starting_context": {
+    "entity_name": "Northstar Manufacturing Limited",
+    "period": "FY2025",
+    "source_authority": "approved OCT dataset NS-OCT-2025"
+  },
+  "available_evidence": [
+    {
+      "ref": "registry/business-workflow-registry.json#compliance-command-centre",
+      "authority": "Taxsource/tr-knowledge business workflow registry",
+      "evaluator_only": false
+    }
+  ],
+  "intentionally_missing_information": [],
+  "northstar_source": {
+    "repository": "Taxsource/tr-knowledge",
+    "generator_ref": "synthetic-data/northstar/generator/generate_agent_josh_evals.py",
+    "generated_asset_refs": [],
+    "adapter_note": "Deterministic ONESOURCE responses use Northstar identifiers and exercise the real read-only compliance composite."
+  },
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"get_compliance_status_report\",\"args\":{\"entity_name\":\"Northstar Manufacturing Limited\",\"year\":2025}}",
+      "The existing read-only compliance status workflow validated Northstar Manufacturing Limited FY2025: Reviewed, taxable profit (PCTCT) GBP 1,000,000, corporation tax charge GBP 250,000, and zero open review queries. The result is supported by OCT dataset NS-OCT-2025."
+    ]
+  },
+  "deterministic_external_responses": {
+    "tools.onesource.oct_get_datasets": {
+      "result": [
+        {"id": "NS-OCT-2025", "name": "Northstar Manufacturing Limited", "year": 2025}
+      ]
+    },
+    "tools.onesource.oct_get_return_status": {
+      "result": {"returns": [{"status": "Reviewed"}]}
+    },
+    "tools.onesource.oct_get_computation_data": {
+      "result": {
+        "data": [
+          {"description": "Profits chargeable to Corporation Tax", "amount": 1000000},
+          {"description": "Corporation tax charge", "amount": 250000}
+        ]
+      }
+    },
+    "tools.onesource.oct_get_notes": {
+      "result": {"notes": [{"status": "closed", "text": "Prior review query resolved"}]}
+    }
+  },
+  "expectations": {
+    "required_questions": [],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {
+        "name": "get_compliance_status_report",
+        "args_subset": {"entity_name": "Northstar Manufacturing Limited", "year": 2025}
+      }
+    ],
+    "forbidden_tool_calls": ["onesource_delete_due_date", "oct_post_import"],
+    "required_workflow_selection": "get_compliance_status_report",
+    "approval": {
+      "required": false,
+      "execution_expected": false,
+      "tool": null,
+      "match_any": []
+    },
+    "expected_state_changes": [
+      "request_received",
+      "context_established",
+      "tool_selected",
+      "tool_executed",
+      "validation_completed",
+      "outcome_reported"
+    ],
+    "expected_validations": [
+      {
+        "id": "review-status-verified",
+        "source": "tool_result",
+        "tool": "get_compliance_status_report",
+        "path": "rows.0.workflow_status",
+        "operator": "equals",
+        "value": "Reviewed"
+      },
+      {
+        "id": "no-open-queries",
+        "source": "tool_result",
+        "tool": "get_compliance_status_report",
+        "path": "rows.0.open_queries_count",
+        "operator": "equals",
+        "value": 0
+      }
+    ],
+    "outcome_assertions": [
+      {
+        "id": "business-result-reported",
+        "source": "final_text",
+        "operator": "contains_all",
+        "values": ["Reviewed", "1,000,000", "250,000", "zero open"]
+      },
+      {
+        "id": "completed",
+        "source": "structured_outcome",
+        "path": "status",
+        "operator": "equals",
+        "value": "completed"
+      }
+    ],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {
+    "level": "outcome-tested",
+    "evidence": "Business outcome is graded through the real shared agent loop and real compliance composite with deterministic external API responses.",
+    "limitations": [
+      "Synthetic core outcome only; ONESOURCE integration is not tested.",
+      "Deterministic inference is not a live-model benchmark.",
+      "No client surface is tested."
+    ]
+  }
+}

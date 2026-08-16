@@ -9,7 +9,7 @@ import json
 import asyncio
 import os
 import logging
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Callable, Mapping
 
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile
@@ -25,7 +25,9 @@ tenant_config.load()
 
 from inference import (
     InferenceConfigurationError,
+    InferenceClient,
     InferenceProviderError,
+    InferenceRequest,
     complete_text,
     configured_provider,
     resolve_inference_config,
@@ -1342,6 +1344,7 @@ async def call_inference(
     system_prompt: str | None = None,
     effort: str = "low",
     extra_content: list[dict] | None = None,
+    inference_client: InferenceClient | None = None,
 ) -> str:
     """Request text through the shared provider-neutral inference boundary.
 
@@ -1349,9 +1352,20 @@ async def call_inference(
     classification workflows pass an explicit smaller prompt. Provider choice,
     credentials, response normalization, and safe metadata live in inference.py.
     """
+    resolved_system_prompt = system_prompt if system_prompt is not None else _build_system_prompt()
+    if inference_client is not None:
+        result = await inference_client.complete(
+            InferenceRequest(
+                prompt=prompt,
+                system_prompt=resolved_system_prompt,
+                effort=effort,
+                extra_content=extra_content or (),
+            )
+        )
+        return result.text
     return await complete_text(
         prompt,
-        system_prompt=system_prompt if system_prompt is not None else _build_system_prompt(),
+        system_prompt=resolved_system_prompt,
         effort=effort,
         extra_content=extra_content or (),
     )
@@ -1602,7 +1616,23 @@ async def _log_conversation_turn(
 
 
 # Ã¢"â‚¬Ã¢"â‚¬ Agentic loop Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
-async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
+async def run_agent(
+    request: ChatRequest,
+    *,
+    inference_client: InferenceClient | None = None,
+    tool_handlers: Mapping[str, Callable] | None = None,
+    trace_sink: Callable[[dict], None] | None = None,
+    enable_background_logging: bool = True,
+    stream_delay_seconds: float = 0.01,
+) -> AsyncGenerator[str, None]:
+    """Run the shared Agent Josh loop with optional external-boundary injection.
+
+    The defaults are the production runtime. Deterministic evaluators may inject an
+    inference client that implements ``inference.InferenceClient`` and substitute
+    selected tool/API handlers while retaining this decision/orchestration loop.
+    ``trace_sink`` receives in-process behavioural events; callers are responsible
+    for redacting/capping them before persistence.
+    """
     import request_context
     request_context.browser_session_cookie = request.onesource_session
     if request.onesource_session:
@@ -1613,12 +1643,31 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
     def sse(data: dict) -> str:
         return f"data: {json.dumps(data)}\n\n"
 
+    def trace(event_type: str, **data) -> None:
+        if trace_sink is not None:
+            trace_sink({"type": event_type, **data})
+
+    handlers = ALL_HANDLERS if tool_handlers is None else tool_handlers
+
     try:
-        inference_config = resolve_inference_config()
+        inference_config = (
+            inference_client.config
+            if inference_client is not None
+            else resolve_inference_config()
+        )
     except InferenceConfigurationError as e:
+        trace("error", stage="configuration", category="configuration", message=str(e))
         yield sse({"type": "error", "message": str(e)})
         yield "data: [DONE]\n\n"
         return
+
+    trace(
+        "run_started",
+        provider=inference_config.provider,
+        model=inference_config.model,
+        source=request.source,
+        has_page_context=bool(request.page_context),
+    )
 
     # Build message history
     messages = []
@@ -1654,6 +1703,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
     max_iterations = 12
     for iteration in range(max_iterations):
         query = build_query(messages)
+        trace("inference_requested", iteration=iteration, query_chars=len(query))
         import logging as _logging
         _logging.warning(
             "[LLM] provider=%s model=%s iter=%s query_chars=%s",
@@ -1664,7 +1714,8 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
         )
 
         try:
-            response_text = await call_inference(query)
+            response_text = await call_inference(query, inference_client=inference_client)
+            trace("inference_completed", iteration=iteration, response_chars=len(response_text))
         except InferenceProviderError as e:
             if e.category == "authentication":
                 message = (
@@ -1673,6 +1724,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
                 )
             else:
                 message = str(e)
+            trace("error", stage="inference", category=e.category, message=message)
             yield sse({"type": "error", "message": message})
             yield "data: [DONE]\n\n"
             return
@@ -1680,6 +1732,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             import traceback as _tb, logging as _log
             err_detail = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
             _log.warning(f"[LLM] exception iter={iteration}: {err_detail}\n{_tb.format_exc()[-800:]}")
+            trace("error", stage="inference", category=type(e).__name__, message=err_detail)
             yield sse({"type": "error", "message": err_detail})
             yield "data: [DONE]\n\n"
             return
@@ -1725,6 +1778,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
                 called_tools.add(_key)
                 fresh.append(_c)
                 turn_tools_called.append(_c.get("tool"))
+                trace("tool_call", name=_c.get("tool"), input=_c.get("args", {}) or {})
                 yield sse({"type": "tool_call", "name": _c.get("tool"), "input": _c.get("args", {}) or {}})
 
             if not fresh:
@@ -1735,7 +1789,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             async def _run_one(call: dict):
                 name = call.get("tool")
                 args = call.get("args", {}) or {}
-                handler = ALL_HANDLERS.get(name)
+                handler = handlers.get(name)
                 if not handler:
                     return name, {"error": f"Unknown tool: {name}"}
                 try:
@@ -1750,6 +1804,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             PER_RESULT_LIMIT = 6000
             parts = []
             for _name, _res in batch_results:
+                trace("tool_result", name=_name, result=_res)
                 if isinstance(_res, dict) and _res.get("error"):
                     turn_tool_errors.append(f"Tool {_name} error: {_res['error']}")
                 _txt = json.dumps(_res, indent=2)
@@ -1810,11 +1865,12 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
                 continue
             called_tools.add(tool_key)
 
+            trace("tool_call", name=tool_name, input=tool_args)
             yield sse({"type": "tool_call", "name": tool_name, "input": tool_args})
 
             turn_tools_called.append(tool_name)
 
-            handler = ALL_HANDLERS.get(tool_name)
+            handler = handlers.get(tool_name)
             if handler:
                 try:
                     result = await handler(tool_args)
@@ -1841,6 +1897,8 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             else:
                 result = {"error": f"Unknown tool: {tool_name}"}
                 turn_tool_errors.append(f"Unknown tool: {tool_name}")
+
+            trace("tool_result", name=tool_name, result=result)
 
             # Ã¢"â‚¬Ã¢"â‚¬ Dataset list - always render as a picker card, never as a text list Ã¢"â‚¬Ã¢"â‚¬
             # Fire whenever oct_get_datasets is called without a search filter.
@@ -1912,6 +1970,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             continue
 
         # No tool call - stream the final text response
+        trace("final_response", content=response_text)
 
         # Auto-capture: check for frustration signals in Josh's answer
         if _is_frustrated_response(response_text):
@@ -1934,18 +1993,21 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
         chunk_size = 40
         for i in range(0, len(response_text), chunk_size):
             yield sse({"type": "text", "content": response_text[i:i + chunk_size]})
-            await asyncio.sleep(0.01)
+            if stream_delay_seconds:
+                await asyncio.sleep(stream_delay_seconds)
 
         # Auto-log every turn to the conversation log
-        asyncio.create_task(_log_conversation_turn(
-            user_msg=raw_user_msg,
-            assistant_response=response_text,
-            tools_called=list(turn_tools_called),
-            tool_errors=list(turn_tool_errors),
-            tenant=tenant_config.get_onesource().get("label", ""),
-        ))
+        if enable_background_logging:
+            asyncio.create_task(_log_conversation_turn(
+                user_msg=raw_user_msg,
+                assistant_response=response_text,
+                tools_called=list(turn_tools_called),
+                tool_errors=list(turn_tool_errors),
+                tenant=tenant_config.get_onesource().get("label", ""),
+            ))
         break
 
+    trace("run_completed", tools_called=list(turn_tools_called), tool_errors=list(turn_tool_errors))
     yield "data: [DONE]\n\n"
 
 

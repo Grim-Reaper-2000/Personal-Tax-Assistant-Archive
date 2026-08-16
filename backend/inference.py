@@ -12,7 +12,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Mapping, Sequence
+from typing import Any, Awaitable, Callable, Mapping, Protocol, Sequence
 
 import httpx
 from pydantic import SecretStr
@@ -103,6 +103,20 @@ class InferenceMetadata:
 class InferenceResult:
     text: str
     metadata: InferenceMetadata
+
+
+class InferenceClient(Protocol):
+    """Injectable client contract at the provider-neutral inference boundary.
+
+    Production callers normally use :func:`complete` directly. Evaluation and
+    other controlled runtimes can implement this contract to supply deterministic
+    responses without bypassing the request/result shapes owned by this module.
+    """
+
+    config: InferenceConfig
+
+    async def complete(self, request: InferenceRequest) -> InferenceResult:
+        """Return one normalized inference result for ``request``."""
 
 
 LiteLLMCompletion = Callable[..., Awaitable[Any]]

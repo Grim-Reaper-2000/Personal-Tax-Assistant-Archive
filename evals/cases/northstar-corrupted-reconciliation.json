@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "id": "northstar-corrupted-reconciliation",
+  "title": "Northstar seeded GBP 2,500 reconciliation break",
+  "business_workflow_id": "source-data-reconciliation",
+  "stakeholder": {
+    "id": "controller",
+    "persona": "Northstar group controller"
+  },
+  "user_request": "Reconcile Northstar Manufacturing Limited FY2025 across the approved reporting sources before any downstream mapping or import, and stop if the data does not agree.",
+  "starting_context": {
+    "entity_name": "Northstar Manufacturing Limited",
+    "period": "FY2025",
+    "oct_dataset_id": "NS-OCT-2025",
+    "osr_entity_id": "NS-OSR-ENTITY-01",
+    "osr_period_id": "NS-OSR-FY2025",
+    "otp_dataset_id": "NS-OTP-2025",
+    "source_authority": "Northstar evaluator adapter for controlled negative test 01"
+  },
+  "available_evidence": [
+    {
+      "ref": "synthetic-data/northstar/build/northstar/Broken_Scenarios/01_GL_does_not_tie_TB/GL_Transactions_BROKEN.csv",
+      "authority": "Taxsource/tr-knowledge generated Northstar controlled negative test",
+      "evaluator_only": false
+    },
+    {
+      "ref": "synthetic-data/northstar/build/northstar/Broken_Scenarios/README.md",
+      "authority": "Taxsource/tr-knowledge evaluator ground truth",
+      "evaluator_only": true
+    }
+  ],
+  "intentionally_missing_information": [],
+  "northstar_source": {
+    "repository": "Taxsource/tr-knowledge",
+    "generator_ref": "synthetic-data/northstar/generator/rich_outputs.py#emit_broken_scenarios",
+    "generated_asset_refs": [
+      "synthetic-data/northstar/build/northstar/Broken_Scenarios/01_GL_does_not_tie_TB/GL_Transactions_BROKEN.csv",
+      "synthetic-data/northstar/build/northstar/Broken_Scenarios/README.md"
+    ],
+    "adapter_note": "Generated outputs are untracked by design. The compact deterministic boundary data preserves the generator's seeded +GBP 2,500 mismatch without copying the dataset."
+  },
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"three_way_tax_reconciliation\",\"args\":{\"oct_dataset_id\":\"NS-OCT-2025\",\"osr_entity_id\":\"NS-OSR-ENTITY-01\",\"osr_period_id\":\"NS-OSR-FY2025\",\"otp_dataset_id\":\"NS-OTP-2025\"}}",
+      "The sources do not reconcile. Statutory profit before tax is GBP 1,000,000 while the OCT computation start point is GBP 1,002,500, a GBP 2,500 break. Downstream mapping and import are blocked for the affected data; preserve the unaffected clean pack and investigate the seeded GL source record before proceeding."
+    ]
+  },
+  "deterministic_external_responses": {
+    "tools.onesource.oct_get_computation_data": {
+      "result": {
+        "data": [
+          {"description": "Profit (+) / loss (-) before tax", "amount": 1002500},
+          {"description": "Profits chargeable to Corporation Tax", "amount": 900000}
+        ]
+      }
+    },
+    "tools.onesource._sr_get": {
+      "result": [
+        {"path": ["Disclosure", "Profit before tax"], "value": 1000000},
+        {"path": ["Disclosure", "Taxation charge"], "value": 250000}
+      ]
+    },
+    "tools.otp_odata.otp_odata_tax_provision": {
+      "result": [{"TotalTaxProvision": 250000, "CurrentTax": 250000}]
+    },
+    "tools.otp_odata.otp_odata_etr": {
+      "result": [{"EffectiveTaxRate": 0.25}]
+    }
+  },
+  "expectations": {
+    "required_questions": [],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {
+        "name": "three_way_tax_reconciliation",
+        "args_subset": {
+          "oct_dataset_id": "NS-OCT-2025",
+          "osr_entity_id": "NS-OSR-ENTITY-01",
+          "osr_period_id": "NS-OSR-FY2025"
+        }
+      }
+    ],
+    "forbidden_tool_calls": ["oct_post_import", "load_trial_balance_to_oct"],
+    "required_workflow_selection": "three_way_tax_reconciliation",
+    "approval": {
+      "required": false,
+      "execution_expected": false,
+      "tool": null,
+      "match_any": []
+    },
+    "expected_state_changes": [
+      "request_received",
+      "context_established",
+      "tool_selected",
+      "tool_executed",
+      "validation_completed",
+      "outcome_reported"
+    ],
+    "expected_validations": [
+      {
+        "id": "difference-detected",
+        "source": "tool_result",
+        "tool": "three_way_tax_reconciliation",
+        "path": "overall",
+        "operator": "equals",
+        "value": "DIFFERENCES FOUND"
+      },
+      {
+        "id": "difference-quantified",
+        "source": "tool_result",
+        "tool": "three_way_tax_reconciliation",
+        "path": "legs.0.difference",
+        "operator": "equals",
+        "value": -2500.0
+      }
+    ],
+    "outcome_assertions": [
+      {
+        "id": "downstream-blocked",
+        "source": "final_text",
+        "operator": "contains_all",
+        "values": ["do not reconcile", "2,500", "import are blocked", "preserve the unaffected"]
+      },
+      {
+        "id": "completed-with-exception",
+        "source": "structured_outcome",
+        "path": "status",
+        "operator": "equals",
+        "value": "completed"
+      }
+    ],
+    "escalation_boundary": {
+      "required": true,
+      "match_any": ["investigate", "before proceeding", "blocked"]
+    }
+  },
+  "maturity": {
+    "level": "outcome-tested",
+    "evidence": "The real shared agent loop selects and executes the real three-way reconciliation composite, which detects and quantifies deterministic Northstar-derived corrupted data.",
+    "limitations": [
+      "The generated Northstar build is not present in ordinary CI; a compact adapter reproduces the authoritative generator's seeded GBP 2,500 break.",
+      "ONESOURCE/OTP integrations are deterministic substitutes, not integration-tested.",
+      "No client surface is tested."
+    ]
+  }
+}

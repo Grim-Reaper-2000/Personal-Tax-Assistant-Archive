@@ -36,6 +36,9 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      - name: Run deterministic behavioural evaluations
+        run: python evals/run_local.py --output build/agent-josh-eval-results.json
+
       - name: Export tool registry
         run: python backend/export_tool_registry.py --output build/agent-josh-tool-registry.json
 
@@ -44,4 +47,11 @@ jobs:
         with:
           name: agent-josh-tool-registry-current
           path: build/agent-josh-tool-registry.json
+          if-no-files-found: error
+
+      - name: Upload behavioural evaluation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-behavioural-eval-results
+          path: build/agent-josh-eval-results.json
           if-no-files-found: error

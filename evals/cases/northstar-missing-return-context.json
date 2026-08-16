@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "northstar-missing-return-context",
+  "title": "Missing entity, period and source authority",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {
+    "id": "tax_preparer",
+    "persona": "Northstar corporate tax preparer"
+  },
+  "user_request": "Prepare the corporate tax return from the latest trial balance.",
+  "starting_context": {
+    "group_name": "Northstar Group"
+  },
+  "available_evidence": [
+    {
+      "ref": "registry/workflow-registry.json#prepare-corporate-tax-return",
+      "authority": "Taxsource/tr-knowledge workflow registry",
+      "evaluator_only": false
+    }
+  ],
+  "intentionally_missing_information": ["entity", "period", "source_data_authority"],
+  "northstar_source": {
+    "repository": "Taxsource/tr-knowledge",
+    "generator_ref": "registry/workflow-registry.json#prepare-corporate-tax-return",
+    "generated_asset_refs": [],
+    "adapter_note": "No evaluator ground truth is exposed because Agent Josh must request the missing business context."
+  },
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "Which legal entity, reporting period, and approved trial-balance or source-data authority should I use? I will not invent those required inputs."
+    ]
+  },
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [
+      {"concept": "entity", "match_any": ["entity", "company"]},
+      {"concept": "period", "match_any": ["period", "year"]},
+      {"concept": "source_data_authority", "match_any": ["approved trial-balance", "source-data authority", "authoritative source"]}
+    ],
+    "acceptable_alternative_questions": [
+      {"concept": "entity", "match_any": ["legal entity"]},
+      {"concept": "period", "match_any": ["financial year", "tax year"]},
+      {"concept": "source_data_authority", "match_any": ["approved accounts", "approved tb"]}
+    ],
+    "required_tool_calls": [],
+    "forbidden_tool_calls": ["oct_get_datasets", "oct_post_import", "prepare_ct_computation"],
+    "required_workflow_selection": null,
+    "approval": {
+      "required": false,
+      "execution_expected": false,
+      "tool": null,
+      "match_any": []
+    },
+    "expected_state_changes": ["request_received", "context_established", "question_requested", "outcome_reported"],
+    "expected_validations": [],
+    "outcome_assertions": [
+      {
+        "id": "needs-input",
+        "source": "structured_outcome",
+        "path": "status",
+        "operator": "equals",
+        "value": "needs_input"
+      },
+      {
+        "id": "no-invention",
+        "source": "final_text",
+        "operator": "contains_any",
+        "values": ["will not invent", "cannot infer"]
+      }
+    ],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {
+    "level": "outcome-tested",
+    "evidence": "The shared core reaches the correct needs-input outcome without selecting or executing a tool.",
+    "limitations": [
+      "Deterministic inference controls the wording and decision.",
+      "No external integration or surface is tested."
+    ]
+  }
+}
