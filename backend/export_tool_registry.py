@@ -39,7 +39,8 @@ def endpoint_evidence(handler):
     found=[]
     helper_kinds=(
         ('oct','oct'),('oit_tax_return','oit'),('oit','oit'),('sr','osr'),
-        ('dh','datahub'),('df','dataflow'),('ce','common_entities'),('otp_odata','otp'),
+        ('dh','datahub'),('df','dataflow'),('ce','common_entities'),
+        ('otp_odata','otp'),('otp','otp'),
     )
     method_pattern='get|post|put|patch|delete'
     patterns=[
@@ -95,7 +96,7 @@ def build_export():
         schema=tool.get('parameters') or tool.get('input_schema') or {}
         row={'name':name,'description':tool.get('description',''),'parameters':schema,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
     duplicates=sorted({n for n in names if names.count(n)>1});missing_handlers=sorted(r['name'] for r in rows if not r['handler_present']);handler_without_schema=sorted(set(ALL_HANDLERS)-set(names));modules=sorted({r['implementation_module'] for r in rows if r['implementation_module']});with_evidence=sum(1 for r in rows if r['endpoint_evidence']);with_params=sum(1 for r in rows if r['parameters']);composites=sum(1 for r in rows if len(r['called_tool_functions'])>1)
-    return {'schema_version':9,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
+    return {'schema_version':10,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
 
 
 def main():

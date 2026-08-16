@@ -85,6 +85,8 @@ def test_shared_product_helpers_export_endpoint_evidence():
         'df_get_clients':('dataflow','GET','dataflow/app/v1/clients'),
         'ce_list_entities':('common_entities','GET','administration/v1/entities'),
         'otp_odata_tax_provision':('otp','GET','odata/v1/TaxProvision'),
+        'otp_list_roles':('otp','GET','classic-access/eap/access-management/roles'),
+        'otp_get_import_job_status':('otp','GET','classic-import-export/v1/import-jobs/{job_id}'),
     }
     for name,(kind,method,path) in expected.items():
         evidence=by_name[name]['endpoint_evidence']
@@ -94,4 +96,4 @@ def test_shared_product_helpers_export_endpoint_evidence():
 
 def test_registry_evidence_count_increases_beyond_old_helper_set():
     data=build_export()
-    assert data['summary']['tools_with_endpoint_evidence']>146
+    assert data['summary']['tools_with_endpoint_evidence']>265
