@@ -1,8 +1,8 @@
 ﻿"""
 Tax Research Assistant - Backend Server
 
-Uses the TR Open Arena inference API (aiopenarena.thomsonreuters.com).
-The token expires every ~24 hours - refresh it in .env when needed.
+Uses the provider-neutral inference boundary in inference.py.
+Open Arena remains the default provider for backward compatibility.
 """
 
 import json
@@ -23,6 +23,13 @@ load_dotenv()
 import tenant_config
 tenant_config.load()
 
+from inference import (
+    InferenceConfigurationError,
+    InferenceProviderError,
+    complete_text,
+    configured_provider,
+    resolve_inference_config,
+)
 from tools import ALL_TOOLS, ALL_HANDLERS
 
 # Ã¢"â‚¬Ã¢"â‚¬ App setup Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
@@ -38,22 +45,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Accept", "Content-Type"],
 )
-
-# Ã¢"â‚¬Ã¢"â‚¬ Open Arena config - read from tenant_config at request time Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
-def _oa_cfg() -> dict:
-    """Return current Open Arena config from tenant_config (may change after token refresh)."""
-    oa = tenant_config.get_open_arena()
-    # Fall back to .env if tenants.json token is blank
-    token = oa.get("token", "") or os.getenv("OPEN_ARENA_TOKEN", "")
-    return {
-        "url":         oa.get("url", "https://aiopenarena.thomsonreuters.com/v3/inference"),
-        "token":       token,
-        "workflow_id": oa.get("workflow_id", "1feaf54f-5fb6-4ff9-b627-d655a7433bae"),
-        "model_key":   oa.get("model_key", "anthropic_direct.claude-v5-sonnet"),
-    }
-
-OPEN_ARENA_URL   = "https://aiopenarena.thomsonreuters.com/v3/inference"   # kept for compat
-MODEL_KEY        = "anthropic_direct.claude-v5-sonnet"
 
 # Ã¢"â‚¬Ã¢"â‚¬ System prompt Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
 SYSTEM_PROMPT = """You are a specialist tax and accounting research assistant built for a professional tax team at Thomson Reuters.
@@ -1303,7 +1294,7 @@ def format_page_context(ctx: dict | None) -> str | None:
     parts = [f"The user is currently on a {platform} page."]
     if ctx.get("summary"):
         parts.append(f"Page: {ctx['summary']}")
-    # Surface key IDs explicitly so Claude can use them directly
+    # Surface key IDs explicitly so the configured model can use them directly.
     if structured.get("workbook_id"):
         parts.append(f"WORKBOOK_ID: {structured['workbook_id']}")
     if structured.get("dataset_id"):
@@ -1328,7 +1319,7 @@ def format_page_context(ctx: dict | None) -> str | None:
 _QUERY_CHAR_LIMIT = 180_000  # ~45k tokens; leave room for system prompt
 
 def build_query(messages: list[dict]) -> str:
-    """Flatten conversation history into a single query string for Open Arena.
+    """Flatten conversation history into a single inference query.
     Trims oldest turns first if the total would exceed the character limit."""
     parts = []
     for m in messages:
@@ -1346,59 +1337,24 @@ def build_query(messages: list[dict]) -> str:
     return "\n\n".join(parts)
 
 
-async def call_open_arena(query: str, token: str, system_prompt: str | None = None, effort: str = "low") -> str:
-    """Call the Open Arena inference API and return the text response.
-    system_prompt: if None, uses the full agent system prompt. Pass "" for a lightweight call
-    (classification pipelines etc.) that don't need tool descriptions.
-    effort: "low" (default) for the tool-dispatch loop — each hop is just "pick a tool or
-    answer," not a task that needs deep reasoning, and effort="high" was the dominant cause
-    of multi-minute waits on multi-step orchestrations (every one of up to 12 round-trips paid
-    the full extended-reasoning cost). Pass effort="high" explicitly only for genuinely complex
-    single-shot analysis that isn't part of the iteration loop.
-    """
-    oa = _oa_cfg()
-    sp = system_prompt if system_prompt is not None else _build_system_prompt()
-    payload = {
-        "query": query,
-        "workflow_id": oa["workflow_id"],
-        "is_persistence_allowed": False,
-        "modelparams": {
-            oa["model_key"]: {
-                "max_tokens": "8192",
-                "effort": effort,
-                "system_prompt": sp,
-                "output_schema": {},
-                "enable_reasoning": "False",
-                "enable_websearch": "False",
-            }
-        },
-        "input_variables": {}
-    }
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"bearer {token}",
-    }
-    # 300s: generous headroom for a single inference call within the tool-dispatch loop.
-    # A full multi-step orchestration (up to 12 iterations) can legitimately run several
-    # minutes end-to-end — this is a per-call ceiling, not a ceiling on the whole turn.
-    async with httpx.AsyncClient(timeout=300) as client:
-        resp = await client.post(oa["url"], json=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
+async def call_inference(
+    prompt: str,
+    system_prompt: str | None = None,
+    effort: str = "low",
+    extra_content: list[dict] | None = None,
+) -> str:
+    """Request text through the shared provider-neutral inference boundary.
 
-    # Extract the answer from Open Arena's response structure:
-    # data.result.answer["anthropic_direct.claude-v4-6-sonnet"]
-    try:
-        answer_block = data["result"]["answer"]
-        if isinstance(answer_block, dict):
-            # Return the first model's answer
-            return next(iter(answer_block.values()))
-        if isinstance(answer_block, str):
-            return answer_block
-    except (KeyError, TypeError, StopIteration):
-        pass
-    # Fallback: return raw JSON so we can debug
-    return json.dumps(data)
+    ``system_prompt=None`` retains the full Agent Josh prompt. Lightweight
+    classification workflows pass an explicit smaller prompt. Provider choice,
+    credentials, response normalization, and safe metadata live in inference.py.
+    """
+    return await complete_text(
+        prompt,
+        system_prompt=system_prompt if system_prompt is not None else _build_system_prompt(),
+        effort=effort,
+        extra_content=extra_content or (),
+    )
 
 
 # Ã¢"â‚¬Ã¢"â‚¬ Auto-capture helpers Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
@@ -1657,10 +1613,10 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
     def sse(data: dict) -> str:
         return f"data: {json.dumps(data)}\n\n"
 
-    # Read token from tenant_config (falls back to .env if blank in tenants.json)
-    token = _oa_cfg()["token"]
-    if not token:
-        yield sse({"type": "error", "message": "OPEN_ARENA_TOKEN not set. Update it in Settings or .env"})
+    try:
+        inference_config = resolve_inference_config()
+    except InferenceConfigurationError as e:
+        yield sse({"type": "error", "message": str(e)})
         yield "data: [DONE]\n\n"
         return
 
@@ -1699,23 +1655,31 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
     for iteration in range(max_iterations):
         query = build_query(messages)
         import logging as _logging
-        _logging.warning(f"[OA] iter={iteration} query_chars={len(query)}")
+        _logging.warning(
+            "[LLM] provider=%s model=%s iter=%s query_chars=%s",
+            inference_config.provider,
+            inference_config.model,
+            iteration,
+            len(query),
+        )
 
         try:
-            response_text = await call_open_arena(query, token)
-        except httpx.HTTPStatusError as e:
-            err_body = e.response.text[:400] if e.response.text else "(empty)"
-            import logging; logging.warning(f"Open Arena HTTP error {e.response.status_code}: {err_body}")
-            if e.response.status_code == 401:
-                yield sse({"type": "error", "message": "Token expired. Please refresh OPEN_ARENA_TOKEN in your .env file (see instructions in the file)."})
+            response_text = await call_inference(query)
+        except InferenceProviderError as e:
+            if e.category == "authentication":
+                message = (
+                    f"Inference authentication failed for {e.provider}. "
+                    f"Refresh the credential configured by {inference_config.credential_env}."
+                )
             else:
-                yield sse({"type": "error", "message": f"API error {e.response.status_code}: {err_body}"})
+                message = str(e)
+            yield sse({"type": "error", "message": message})
             yield "data: [DONE]\n\n"
             return
         except Exception as e:
             import traceback as _tb, logging as _log
             err_detail = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
-            _log.warning(f"[OA] exception iter={iteration}: {err_detail}\n{_tb.format_exc()[-800:]}")
+            _log.warning(f"[LLM] exception iter={iteration}: {err_detail}\n{_tb.format_exc()[-800:]}")
             yield sse({"type": "error", "message": err_detail})
             yield "data: [DONE]\n\n"
             return
@@ -1881,7 +1845,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             # Ã¢"â‚¬Ã¢"â‚¬ Dataset list - always render as a picker card, never as a text list Ã¢"â‚¬Ã¢"â‚¬
             # Fire whenever oct_get_datasets is called without a search filter.
             # This covers both "which dataset?" in conversation AND upload flows.
-            # With a search term, pass through to Claude (it's a lookup step, not user-facing).
+            # With a search term, pass through to the model (it's a lookup step, not user-facing).
             _is_dataset_list = (
                 tool_name == "oct_get_datasets"
                 and isinstance(result, list)
@@ -1926,7 +1890,7 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
             # Add tool result to history as a clean instruction - don't echo raw JSON
             messages.append({"role": "assistant", "content": f"I called the {tool_name} tool."})
 
-            # Check for empty/useless results and give Claude a clear signal
+            # Check for empty/useless results and give the model a clear signal.
             result_str = json.dumps(result, indent=2)
             if isinstance(result, dict):
                 matches = result.get("matches", None)
@@ -1989,13 +1953,21 @@ async def run_agent(request: ChatRequest) -> AsyncGenerator[str, None]:
 @app.get("/health")
 async def health():
     import base64, time as _time
-    # Always prefer tenants.json token (set via Settings UI) over .env
-    oa_token = tenant_config.get_open_arena().get("token", "")
-    env_token = os.getenv("OPEN_ARENA_TOKEN", "")
-    token = oa_token or env_token   # tenants.json wins
+    provider = configured_provider()
     token_status = "not set"
     token_expires_in = None
-    if token:
+    token = ""
+    if provider == "open_arena":
+        # Preserve the legacy expiry status used by the extension's Open Arena settings UI.
+        oa_token = tenant_config.get_open_arena().get("token", "")
+        token = oa_token or os.getenv("OPEN_ARENA_TOKEN", "")
+    else:
+        try:
+            resolve_inference_config()
+            token_status = "configured"
+        except InferenceConfigurationError:
+            pass
+    if provider == "open_arena" and token:
         try:
             payload_part = token.split(".")[1]
             payload_part += "=" * (4 - len(payload_part) % 4)
@@ -2014,7 +1986,7 @@ async def health():
             token_status = "unknown"
     return {
         "status": "ok",
-        "backend": "open-arena",
+        "backend": provider.replace("_", "-"),
         "token_status": token_status,
         "token_expires_in": token_expires_in,  # seconds remaining (negative = expired)
     }
@@ -4403,7 +4375,7 @@ async def get_import_contexts(dataset_id: str, import_type: str = "Trial balance
 @app.post("/resolve")
 async def resolve_slots(request: ResolveRequest):
     """
-    Pre-processes a question before sending to Claude.
+    Pre-processes a question before sending it to the configured model.
     Detects which product the question is about and returns appropriate context.
     Only shows OCT dataset picker for OCT/tax computation questions.
     OSR/statutory accounts questions are passed through without an OCT dataset picker.
@@ -4505,7 +4477,7 @@ class DirectImportRequest(BaseModel):
 @app.post("/import")
 async def direct_import(request: DirectImportRequest):
     """
-    Post import data directly to OneSource without going through Claude.
+    Post import data directly to OneSource without going through inference.
     Returns the operation ID and final status.
     """
     import asyncio
@@ -4808,9 +4780,9 @@ _upload_cache: dict = {}
 @app.post("/upload/preview")
 async def upload_preview(body: dict):
     """
-    Return all rows from a cached uploaded file as structured data for Claude to analyse.
+    Return all rows from a cached uploaded file as structured data for the model to analyse.
     Body: {file_key: str, max_rows: int (optional, default 500)}
-    Used by the CA analysis flow so Claude can classify each asset row.
+    Used by the CA analysis flow so the configured model can classify each asset row.
     """
     import io, csv as _csv
     file_key = body.get("file_key", "")
@@ -4873,7 +4845,7 @@ _CA_MANUAL_SECTIONS = [
 
 async def _fetch_ca_manual_context() -> str:
     """Fetch CA manual section titles for grounding. Returns compact reference only 
-    full body text is too large for Open Arena's context window."""
+    full body text is too large for the conservative inference context budget."""
     from tools.legislation import get_hmrc_section
     tasks = [get_hmrc_section(slug, sid) for slug, sid in _CA_MANUAL_SECTIONS]
     results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -4893,7 +4865,7 @@ async def upload_classify_fa(body: dict):
     """
     Server-side FA additions classification pipeline.
     1. Fetch HMRC CA manual sections (parallel)
-    2. Call Open Arena ONCE with all rows + manual context Ã¢â€ ' structured JSON
+    2. Call inference once with all rows + manual context Ã¢â€ ' structured JSON
     3. Directly POST to OCT import API
     4. Add sheet note to C1 Additions Analysis
     Streams SSE progress events.
@@ -4958,12 +4930,11 @@ async def upload_classify_fa(body: dict):
                 manual_context = "(HMRC manual unavailable — using training knowledge)"
                 yield sse(f"Warning: could not fetch HMRC manual ({e}), proceeding with training knowledge", 20)
 
-            # Ã¢"â‚¬Ã¢"â‚¬ Step 3: classify via Open Arena — chunked (25 rows per call) Ã¢"â‚¬Ã¢"â‚¬
-            # OA output token limit ~2000 tokens Ã¢â€°Ë† 25 rows of JSON. Chunk, collect all, import once.
-            oa_cfg = _oa_cfg()
-            oa_token = oa_cfg.get("token") or os.getenv("OPEN_ARENA_TOKEN", "")
-            if not oa_token:
-                yield f"data: {json.dumps({'type':'error','message':'Open Arena token not configured.'})}\n\n"
+            # Step 3: classify through inference, chunked to keep structured output bounded.
+            try:
+                resolve_inference_config()
+            except InferenceConfigurationError as e:
+                yield f"data: {json.dumps({'type':'error','message':str(e)})}\n\n"
                 return
 
             classify_system = "You are a UK corporate tax specialist. Return only valid JSON arrays. No markdown, no explanation, no preamble."
@@ -5001,12 +4972,12 @@ uncertain=true if description alone insufficient. Return ONLY the JSON array."""
 
             # Run all chunks in parallel for speed
             yield sse(f"Classifying {total} rows in {len(chunks)} parallel batches…", 25)
-            tasks = [call_open_arena(build_prompt(chunk, i), oa_token, system_prompt=classify_system)
+            tasks = [call_inference(build_prompt(chunk, i), system_prompt=classify_system)
                      for i, chunk in enumerate(chunks)]
             try:
                 raw_results = await asyncio.gather(*tasks)
             except Exception as e:
-                yield f"data: {json.dumps({'type':'error','message':f'Open Arena error: {e}'})}\n\n"
+                yield f"data: {json.dumps({'type':'error','message':f'Inference error: {e}'})}\n\n"
                 return
 
             classified = []
@@ -5262,7 +5233,7 @@ _EI_MANUAL_SECTIONS = [
 ]
 
 async def _fetch_ei_manual_context() -> str:
-    """Fetch BIM section titles for grounding — compact only, body too large for Open Arena."""
+    """Fetch BIM section titles for grounding — compact only for the inference context budget."""
     from tools.legislation import get_hmrc_section
     tasks = [get_hmrc_section(slug, sid) for slug, sid in _EI_MANUAL_SECTIONS]
     results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -6297,7 +6268,7 @@ async def upload_classify_ei(body: dict):
                 manual_context = "(HMRC manual unavailable)"
                 yield sse(f"Warning: HMRC manual unavailable ({e})", 20)
 
-            # Ã¢"â‚¬Ã¢"â‚¬ Step 3: classify via Open Arena Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
+            # Step 3: classify through the shared inference boundary.
             # For large files, send in chunks. (reduced 200 -> 40, live-caught 2026-08-10:
             # a 200-line chunk asks the model to return ~200 structured objects incl. free-text
             # "notes" in one response against a fixed max_tokens=8192 call -- it ran out of
@@ -6309,10 +6280,10 @@ async def upload_classify_ei(body: dict):
             all_classified = []
             chunks = [rows[i:i+CHUNK] for i in range(0, len(rows), CHUNK)]
 
-            oa_cfg = _oa_cfg()
-            oa_token = oa_cfg.get("token") or os.getenv("OPEN_ARENA_TOKEN", "")
-            if not oa_token:
-                yield f"data: {json.dumps({'type':'error','message':'Open Arena token not configured.'})}\n\n"
+            try:
+                resolve_inference_config()
+            except InferenceConfigurationError as e:
+                yield f"data: {json.dumps({'type':'error','message':str(e)})}\n\n"
                 return
 
             classify_system = "You are a UK corporate tax specialist. Return only valid JSON arrays. No markdown, no explanation, no preamble."
@@ -6362,13 +6333,13 @@ Rules:
 Return ONLY the JSON array."""
 
                 try:
-                    raw = await call_open_arena(classify_prompt, oa_token, system_prompt=classify_system)
+                    raw = await call_inference(classify_prompt, system_prompt=classify_system)
                 except Exception as e:
-                    yield f"data: {json.dumps({'type':'error','message':f'Open Arena error on chunk {chunk_idx+1}: {e}'})}\n\n"
+                    yield f"data: {json.dumps({'type':'error','message':f'Inference error on chunk {chunk_idx+1}: {e}'})}\n\n"
                     return
 
                 if not raw or not raw.strip():
-                    yield f"data: {json.dumps({'type':'error','message':f'Empty response from Open Arena on chunk {chunk_idx+1}.'})}\n\n"
+                    yield f"data: {json.dumps({'type':'error','message':f'Empty inference response on chunk {chunk_idx+1}.'})}\n\n"
                     return
 
                 try:
@@ -6439,7 +6410,7 @@ disallowable_amount rather than through analysed_as):
 Return ONLY the JSON array."""
 
             try:
-                raw_groups = await call_open_arena(group_prompt, oa_token, system_prompt=classify_system)
+                raw_groups = await call_inference(group_prompt, system_prompt=classify_system)
             except Exception as e:
                 yield f"data: {json.dumps({'type':'error','message':f'Grouping step failed: {e}'})}\n\n"
                 return
@@ -8213,7 +8184,7 @@ async def analyse_transactions(
 ):
     """
     Streaming endpoint that accepts a transaction extract (file or prior chat context),
-    uses the Open Arena / Claude to classify each transaction against UK tax rules with
+    uses the configured inference provider to classify each transaction against UK tax rules with
     HMRC citations, and returns a classified schedule ready to import.
     """
     import io
@@ -8253,9 +8224,10 @@ async def analyse_transactions(
         transactions_text = "\n".join(lines)
 
     async def stream():
-        token = _oa_cfg()["token"]
-        if not token:
-            yield f'data: {json.dumps({"type": "error", "message": "Open Arena token not set"})}\n\n'
+        try:
+            resolve_inference_config()
+        except InferenceConfigurationError as e:
+            yield f'data: {json.dumps({"type": "error", "message": str(e)})}\n\n'
             yield "data: [DONE]\n\n"
             return
 
@@ -8331,7 +8303,7 @@ LOW CONFIDENCE ITEMS
 ---"""
 
         try:
-            analysis_text = await call_open_arena(classification_prompt, token)
+            analysis_text = await call_inference(classification_prompt)
         except Exception as e:
             yield f'data: {json.dumps({"type": "error", "message": f"Analysis failed: {str(e)[:200]}"})}\n\n'
             yield "data: [DONE]\n\n"
@@ -8809,8 +8781,8 @@ async def ch_validate(number: str):
 
 @app.get("/ch/analyse-accounts")
 async def ch_analyse_accounts(doc_id: str):
-    """Download a Companies House accounts PDF and return a Claude-generated summary.
-    Handles both text-based PDFs (pdfplumber) and scanned/image-based PDFs (PyMuPDF → Claude vision).
+    """Download a Companies House accounts PDF and return an inference-generated summary.
+    Handles text-based PDFs and scanned/image-based PDFs when the provider supports vision.
     """
     from tools.companies_house import _ch_auth
     import httpx as _httpx, io as _io, base64 as _b64
@@ -8840,12 +8812,10 @@ async def ch_analyse_accounts(doc_id: str):
     except Exception:
         pass
 
-    from main import call_open_arena
-
     # 3a. Text-based PDF — summarise via text prompt
     if text.strip():
         MAX_CHARS = 12000
-        text_for_claude = text[:MAX_CHARS] + ("\n\n[truncated]" if len(text) > MAX_CHARS else "")
+        text_for_model = text[:MAX_CHARS] + ("\n\n[truncated]" if len(text) > MAX_CHARS else "")
         prompt = (
             "These are the text contents of a company's statutory accounts from Companies House.\n"
             "Provide a concise structured summary covering:\n"
@@ -8854,19 +8824,19 @@ async def ch_analyse_accounts(doc_id: str):
             "3. Revenue / Turnover\n4. Profit / Loss before tax\n"
             "5. Total assets and net assets / equity\n"
             "6. Key notes or disclosures\n7. Auditor name and audit opinion\n\n"
-            f"ACCOUNTS TEXT:\n{text_for_claude}"
+            f"ACCOUNTS TEXT:\n{text_for_model}"
         )
         try:
-            summary = await call_open_arena(
+            summary = await call_inference(
                 prompt=prompt,
                 system_prompt="You are a UK tax and accounting professional. Summarise statutory accounts concisely and accurately.",
                 effort="low",
             )
             return {"summary": summary, "method": "text", "pages": page_count}
         except Exception as e:
-            return {"error": f"Claude summarisation failed: {e}"}
+            return {"error": f"Inference summarisation failed: {e}"}
 
-    # 3b. Scanned/image-based PDF — render pages as images and send to Claude vision
+    # 3b. Scanned/image-based PDF — render pages for provider vision.
     try:
         import pymupdf as _fitz
     except ImportError:
@@ -8879,7 +8849,7 @@ async def ch_analyse_accounts(doc_id: str):
         doc = _fitz.open(stream=pdf_bytes, filetype="pdf")
         page_count = len(doc)
         images_b64 = []
-        # Render first 6 pages at 150 DPI — enough for accounts summary, not too large for Claude
+        # Render first 6 pages at 150 DPI — enough for a bounded accounts summary request.
         for i in range(min(6, page_count)):
             page = doc[i]
             mat = _fitz.Matrix(150 / 72, 150 / 72)  # 150 DPI
@@ -8893,7 +8863,7 @@ async def ch_analyse_accounts(doc_id: str):
     if not images_b64:
         return {"error": "No pages could be rendered from this PDF."}
 
-    # Build vision prompt — images passed as base64 to Claude
+    # Build a provider-neutral vision prompt; the inference layer normalizes images.
     vision_prompt = (
         "These are page images from a company's statutory accounts filed at Companies House (scanned document). "
         "Please read the pages carefully and provide a concise structured summary covering:\n"
@@ -8907,15 +8877,14 @@ async def ch_analyse_accounts(doc_id: str):
     )
 
     try:
-        # Build message with image content blocks for Claude
+        # Build provider-neutral image content blocks.
         image_blocks = [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": img}}
             for img in images_b64
         ]
         image_blocks.append({"type": "text", "text": vision_prompt})
 
-        # call_open_arena with vision content — pass as raw message content
-        summary = await call_open_arena(
+        summary = await call_inference(
             prompt=vision_prompt,
             system_prompt="You are a UK tax and accounting professional reading scanned statutory accounts. Extract and summarise key financial information accurately.",
             effort="low",
@@ -8923,9 +8892,9 @@ async def ch_analyse_accounts(doc_id: str):
         )
         return {"summary": summary, "method": "vision", "pages_rendered": len(images_b64)}
     except Exception as e:
-        # Fallback: tell user the accounts are scanned and Claude vision wasn't available
+        # Fallback: tell the user that provider vision was unavailable.
         return {
-            "summary": f"These accounts appear to be scanned (image-based). Claude vision analysis attempted but encountered an error: {e}\n\nYou can view the full PDF using the 'View PDF' button and manually review the key figures.",
+            "summary": f"These accounts appear to be scanned (image-based). Vision analysis attempted but encountered an error: {e}\n\nYou can view the full PDF using the 'View PDF' button and manually review the key figures.",
             "method": "vision_failed",
             "pages_rendered": len(images_b64),
         }
@@ -10370,7 +10339,7 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 8000))
     print(f"\nTax Research Assistant backend running on http://localhost:{port}")
-    print("Backend: TR Open Arena (aiopenarena.thomsonreuters.com)")
+    print(f"Inference provider: {configured_provider()}")
     print("Keep this window open while using the Chrome extension.\n")
     uvicorn.run("main:app", host="127.0.0.1", port=port, reload=True)
 

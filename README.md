@@ -1,13 +1,13 @@
 # Tax Research Assistant
 
-An AI chat panel for your browser that helps you research tax and accounting topics, and carry out actions in Thomson Reuters OneSource and HighQ.
+Agent Josh is a shared finance and tax agent platform. Its FastAPI core owns reasoning, orchestration, workflows, tools, state, approvals and validation. The Chrome side panel is the current contextual client for research and actions across Thomson Reuters OneSource, HighQ and other connected systems.
 
 ---
 
 ## What you get
 
 - A **chat panel** that opens on the right side of Chrome
-- AI powered by **Claude** (Anthropic) — expert in tax and accounting
+- Provider-neutral AI inference — Thomson Reuters Open Arena remains the default, with OpenAI and Anthropic configurable through LiteLLM
 - Connects to **OneSource** to pull entity data, filings, tax rates, deadlines
 - Connects to **HighQ** to read/create tasks and search documents
 - Automatically reads context from whichever OneSource or HighQ page you're on
@@ -26,8 +26,9 @@ tax-assistant/
 │   ├── content.js      ← Reads context from OneSource/HighQ pages
 │   └── background.js   ← Opens the panel when you click the icon
 │
-└── backend/            ← The Python server (the AI engine)
-    ├── main.py         ← Main server — receives questions, calls Claude
+└── backend/            ← The shared Python agent core
+    ├── main.py         ← FastAPI routes, workflows and agent loop
+    ├── inference.py    ← Provider-neutral LLM boundary
     ├── requirements.txt← List of Python packages needed
     ├── .env.example    ← Template for your API keys (copy to .env)
     ├── start.bat       ← Double-click to start the server (Windows)
@@ -98,7 +99,7 @@ to add ONESOURCE/HighQ tenants and paste your TR Open Arena bearer token. See
 
 ## Adding the extension to OneSource / HighQ pages
 
-When you're on a OneSource or HighQ page, the extension automatically detects where you are and passes that context to Claude. You'll see a green label appear at the top of the chat panel showing what it detected.
+When you're on a OneSource or HighQ page, the extension automatically detects where you are and passes that context to the shared core and configured model. You'll see a green label appear at the top of the chat panel showing what it detected.
 
 ---
 

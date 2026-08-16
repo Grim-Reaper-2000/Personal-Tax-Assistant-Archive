@@ -15,7 +15,9 @@ Chrome side-panel surface
   | page context + chat/workflow requests
   v
 FastAPI backend
-  |-- agent loop / model gateway
+  |-- agent loop / provider-neutral inference boundary
+  |     |-- Thomson Reuters Open Arena (default)
+  |     `-- LiteLLM providers (OpenAI and Anthropic)
   |-- shared orchestration
   |-- ONESOURCE and HighQ tool/connectors
   |-- Companies House / HMRC / reference connectors
@@ -27,6 +29,8 @@ The current desktop development runtime binds the backend to loopback (`127.0.0.
 ## Shared backend/core
 
 `backend/main.py` owns the FastAPI application, HTTP routes, agent loop and orchestration-facing endpoints.
+
+`backend/inference.py` is the single outbound natural-language inference boundary. It resolves the configured provider and model, validates the credential source, adapts Open Arena's proprietary request contract or dispatches through LiteLLM, and normalizes text plus safe run metadata before returning to business workflows. Open Arena remains supported, while OpenAI and Anthropic are configurable without workflow or client changes. There is no implicit cross-provider fallback.
 
 `backend/tools/` contains external-system clients plus model-callable tool schemas/handlers. `backend/tools/__init__.py` assembles the runtime catalogue. `backend/tenant_config.py` resolves tenant/product routing and local configuration.
 
@@ -80,7 +84,7 @@ An HTTP success response alone is not proof of a successful business action; whe
 
 ## Configuration and local state
 
-Tracked examples define configuration shapes; real credentials and runtime logs/state remain untracked. Write confirmation, dry-run and post-action verification are safety controls governed by `AGENTS.md`.
+Tracked examples define configuration shapes; real credentials and runtime logs/state remain untracked. LLM authentication is resolved only by the inference layer and remains separate from ONESOURCE tenant authentication. Provider/model selection and credential environment-variable names are documented in `development.md`. Write confirmation, dry-run and post-action verification are safety controls governed by `AGENTS.md`.
 
 ## Separate board-pack prototype
 

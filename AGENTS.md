@@ -22,8 +22,10 @@ Agent Josh is the shared agent/service, not the Chrome extension. Reusable reaso
 
 Do not implement reusable business workflow logic solely in the extension. Surface-specific code may collect context and render questions/approvals/results.
 
+`backend/inference.py` owns the provider-neutral LLM boundary. Business workflows and client surfaces call this shared boundary rather than provider SDKs or Open Arena request contracts.
+
 The current runtime includes:
-- `backend/` — FastAPI service, agent loop, shared tools/connectors and orchestration;
+- `backend/` — FastAPI service, agent loop, inference boundary, shared tools/connectors and orchestration;
 - `extension/` — Manifest V3 Chrome side-panel surface and page-context adapter;
 - `board taxpack design/tax-board-pack/` — separate Node.js prototype with its own instructions.
 

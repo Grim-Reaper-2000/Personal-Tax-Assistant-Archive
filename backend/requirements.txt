@@ -1,5 +1,6 @@
 fastapi
 httpx
+litellm
 openpyxl
 pdfplumber
 pydantic
