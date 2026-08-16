@@ -77,7 +77,14 @@ _INLINE_TOOLS = [{
 }]
 _INLINE_HANDLERS = {"record_product_issue": _record_product_issue}
 
-from tools.onesource import TOOLS as ONESOURCE_TOOLS, HANDLERS as ONESOURCE_HANDLERS
+# Apply the source-backed OAuth correction before exposing the legacy ONESOURCE handlers.
+# The canonical OAuth OpenAPI contract says Client Manager scopes are comma-separated.
+import tools.onesource as _onesource_module
+from tools.onesource_oauth_contract import install_oct_scope_contract
+install_oct_scope_contract(_onesource_module)
+ONESOURCE_TOOLS = _onesource_module.TOOLS
+ONESOURCE_HANDLERS = _onesource_module.HANDLERS
+
 from tools.onesource_platform import TOOLS as PLATFORM_TOOLS, HANDLERS as PLATFORM_HANDLERS
 from tools.oit import TOOLS as OIT_TOOLS, HANDLERS as OIT_HANDLERS
 from tools.highq import TOOLS as HIGHQ_TOOLS, HANDLERS as HIGHQ_HANDLERS

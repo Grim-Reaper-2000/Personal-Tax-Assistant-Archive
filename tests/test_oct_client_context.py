@@ -3,6 +3,7 @@ import pytest
 
 import request_context
 from tools import onesource
+from tools.onesource_oauth_contract import compose_scopes
 
 
 def _resolved_oct_context(client_id: str | None, *, mode: str = "required") -> dict:
@@ -41,9 +42,16 @@ def test_firm_oct_uses_documented_dataset_path_and_client_oauth_scope(monkeypatc
     assert onesource._oct_datasets_path() == "datasets"
     assert client_id == "cm-client-17"
     assert scope == (
-        "urn:tr:onesource:auth:api:corporatetax "
+        "urn:tr:onesource:auth:api:corporatetax,"
         "urn:tr:onesourcetax:auth:client:cm-client-17"
     )
+
+
+def test_scope_composer_matches_onesource_oauth_openapi_contract():
+    assert compose_scopes("product-scope", "1234") == (
+        "product-scope,urn:tr:onesourcetax:auth:client:1234"
+    )
+    assert compose_scopes("product-scope") == "product-scope"
 
 
 def test_oct_scope_does_not_substitute_product_mapping_identifier(monkeypatch):
