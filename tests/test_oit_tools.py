@@ -29,6 +29,21 @@ def test_oit_read_tools_use_canonical_binder_paths(monkeypatch):
     ]
 
 
+def test_oit_schedule_m3_reads_use_runtime_line_id_paths(monkeypatch):
+    calls=[]
+    async def fake_get(path,params=None):
+        calls.append((path,params or {}));return {'ok':True}
+    monkeypatch.setattr(oit,'_oit_get',fake_get)
+    async def run():
+        await oit.oit_get_schedule_m3_lines('BINDER123')
+        await oit.oit_get_schedule_m3_line_balances('BINDER123',335)
+    asyncio.run(run())
+    assert calls==[
+        ('v1/binders/BINDER123/schedule-m3-lines',{}),
+        ('v1/binders/BINDER123/schedule-m3-lines/335/balances',{}),
+    ]
+
+
 def test_oit_workarea_and_summary_reads(monkeypatch):
     calls=[]
     async def fake_get(path,params=None):calls.append((path,params or {}));return {'ok':True}
@@ -125,7 +140,8 @@ def test_oit_tools_registered_and_have_handlers():
     expected={
         'oit_get_binder','oit_get_binder_summaries','oit_list_workarea_entities','oit_get_entity',
         'oit_get_preliminary_balances','oit_get_adjustments','oit_get_compute_status','oit_get_chart_assignments',
-        'oit_binder_readiness','oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute',
+        'oit_get_schedule_m3_lines','oit_get_schedule_m3_line_balances','oit_binder_readiness',
+        'oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute',
     }
     assert expected<=names
     assert expected<=set(ALL_HANDLERS)

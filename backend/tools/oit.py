@@ -132,6 +132,20 @@ async def oit_get_chart_assignments(binder_id: str) -> dict:
     return await _oit_get(f"v1/binders/{binder_id}/chart-assignments")
 
 
+async def oit_get_schedule_m3_lines(binder_id: str) -> dict:
+    """List the binder-specific Schedule M-3 line codes.
+
+    Line IDs are runtime values for the binder and must be discovered before
+    requesting line balances rather than hardcoded across binders.
+    """
+    return await _oit_get(f"v1/binders/{binder_id}/schedule-m3-lines")
+
+
+async def oit_get_schedule_m3_line_balances(binder_id: str, line_id: int) -> dict:
+    """Read balances for one binder-specific Schedule M-3 line ID."""
+    return await _oit_get(f"v1/binders/{binder_id}/schedule-m3-lines/{line_id}/balances")
+
+
 def _read_ok(value: Any) -> bool:
     return not (isinstance(value, dict) and value.get("error"))
 
@@ -221,6 +235,8 @@ TOOLS = [
     {"name": "oit_get_adjustments", "description": "Read OIT binder Book/Reclass/Tax adjustments.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_compute_status", "description": "Read OIT binder compute status. WTB/Organiser data requires compute to refresh.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_chart_assignments", "description": "Read chart assignments for an OIT binder.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_schedule_m3_lines", "description": "List binder-specific OIT Schedule M-3 lines and runtime line IDs. Always query these IDs rather than hardcoding them.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_schedule_m3_line_balances", "description": "Read balances for one binder-specific OIT Schedule M-3 line. Get line_id from oit_get_schedule_m3_lines first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "line_id": {"type": "integer"}}, "required": ["binder_id", "line_id"]}},
     {"name": "oit_binder_readiness", "description": "Run the safe OIT pre-load read checks for a binder in parallel and return a readiness snapshot without claiming the binder is write-ready.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_post_preliminary_balances", "description": "Post raw GL preliminary balances to an OIT binder. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "balances": {"type": "array", "items": {"type": "object", "properties": {"accountNumber": {"type": "string"}, "balance": {"type": "string"}}, "required": ["accountNumber", "balance"]}}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id", "balances"]}},
     {"name": "oit_initialize_binder", "description": "Initialize/compute an OIT binder when required before import/export. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
@@ -236,6 +252,8 @@ HANDLERS = {
     "oit_get_adjustments": lambda args: oit_get_adjustments(**args),
     "oit_get_compute_status": lambda args: oit_get_compute_status(**args),
     "oit_get_chart_assignments": lambda args: oit_get_chart_assignments(**args),
+    "oit_get_schedule_m3_lines": lambda args: oit_get_schedule_m3_lines(**args),
+    "oit_get_schedule_m3_line_balances": lambda args: oit_get_schedule_m3_line_balances(**args),
     "oit_binder_readiness": lambda args: oit_binder_readiness(**args),
     "oit_post_preliminary_balances": lambda args: oit_post_preliminary_balances(**args),
     "oit_initialize_binder": lambda args: oit_initialize_binder(**args),
