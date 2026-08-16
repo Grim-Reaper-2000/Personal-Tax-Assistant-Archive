@@ -43,9 +43,9 @@
       "client_manager": {"mode": "not_used", "configured": false, "source": "user_supplied_environment_fact"},
       "prerequisites": [{
         "key": "organisational_template",
-        "status": "missing",
+        "status": "available",
         "source": "user_supplied_environment_fact",
-        "detail": "GXJ currently has no OSR organisational templates configured."
+        "detail": "GXJ now has a published organisational template visible in the OSR Templates UI: code OSRT1IFRS01, name OSR Test Template IFRS 01, latest published version 1, parent template UK IFRS, parent version 35. The user created it as a UK IFRS organisational template for controlled testing. API discovery/listing is still to be verified read-only; do not hard-code this fixture into generic workflow logic."
       }],
       "future_note": "Expected future Client Manager integration around the end of August is not current behaviour and must not be assumed until released and configured."
     },
