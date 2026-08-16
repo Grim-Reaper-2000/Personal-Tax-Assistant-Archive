@@ -57,6 +57,16 @@ ad hoc version of this fallback; all three products now go through the same reso
 **Next step: user should retest Test Connection on the AMER tenant they were setting up when this
 was found, and confirm OSR/OTP now pass with OCT correctly reported separately (AMER has no OCT).**
 
+**Firm/Client Manager OCT authentication:** the OCT resource contract does not introduce a
+`/clients/{id}` path. Dataset calls remain `/corporate-tax/v1/datasets`; client selection is added
+to the token request as `urn:tr:onesourcetax:auth:client:{client_id}` alongside the corporate-tax
+product scope, comma-separated. Keep the effective scope in the token-cache key or one Firm
+client can reuse another client's token. A Client Manager client ID and fields returned by
+`client-mappings` are distinct facts; do not substitute `accountNumber`, `subClientId`,
+`ssoAppId` or another mapping field for the OAuth client-scope suffix without runtime evidence.
+A downstream 403 alone does not prove that the client is missing from the Machine Application;
+first verify tenant routing, resolved client, effective scope and the normal OCT path.
+
 **AMER base API URL — already correctly known, not a gap:** `https://api.onesourcetax.com` (no
 region prefix, unlike `api-emea.onesourcetax.com`/`api-apac.onesourcetax.com`). Already coded in
 `extension/panel.js`'s `REGION_BASE_URLS.amer` and shown as a hint in the tenant form itself.
