@@ -98,9 +98,9 @@ direct error may prove a different permission issue, but a 403 by itself is not 
 
 ## GXJ evidence and maturity
 
-Tracked environment-specific facts are in `docs/environment-facts/gxj.json`. They are not automatically loaded as credentials or a runtime tenant profile. A running backend exposed GXJ as the selected OCT tenant during this correction, without revealing secrets, but it stopped before the read-only Client Manager/OCT trace completed. The repository checkout remains unconfigured for GXJ and no credentials were copied or inspected.
+Tracked environment-specific facts are in `docs/environment-facts/gxj.json`. They are not automatically loaded as credentials or a runtime tenant profile. GXJ is configured locally through Agent Josh Settings and was observed as the selected EMEA OCT tenant during this correction, without revealing secrets. The backend then stopped before the read-only Client Manager/OCT trace completed; credentials remain local and were not copied or inspected.
 
-**LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED**
+**LIVE OCT VALIDATION INCOMPLETE — BACKEND STOPPED BEFORE FULL TRACE**
 
 Task 4 maturity is `contract-tested`: unit tests exercise the core and API/tool contract, and deterministic behavioural evaluations exercise the real agent loop, registry and authorization dispatcher. It is not GXJ integration-tested, outcome-tested against GXJ, or surface-tested.
 
