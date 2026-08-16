@@ -13,6 +13,7 @@ import httpx
 
 _TOKEN: dict = {}
 _DEFAULT_API_BASE = "https://api.onesourcetax.com/income-tax/binders"
+_DEFAULT_TAX_RETURN_BASE = "https://api.onesourcetax.com/income-tax/tax-return"
 _FIRM_CLIENT_NUMBER = "SYS_FIRM"
 
 
@@ -21,9 +22,11 @@ def _cfg() -> dict:
     tenant = tc.get_product_tenant("oit")
     client_id, client_secret = tc.resolve_product_credentials(tenant, "oit")
     api_base = (tenant.get("oit_base_url") or _DEFAULT_API_BASE).rstrip("/")
+    tax_return_base = (tenant.get("oit_tax_return_base_url") or _DEFAULT_TAX_RETURN_BASE).rstrip("/")
     auth_base = (tenant.get("oit_auth_base_url") or tenant.get("base_url") or "https://api.onesourcetax.com").rstrip("/")
     return {
         "api_base": api_base,
+        "tax_return_base": tax_return_base,
         "auth_base": auth_base,
         "client_id": client_id,
         "client_secret": client_secret,
@@ -91,12 +94,47 @@ async def _oit_request(method: str, path: str, *, params: dict | None = None, bo
             return {"success": True, "status": resp.status_code, "text": resp.text}
 
 
+async def _oit_tax_return_request(method: str, path: str, *, params: dict | None = None) -> Any:
+    """Call the OIT Tax Return Live API using the configured OIT machine token."""
+    token = await _token()
+    cfg = _cfg()
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.request(
+            method,
+            f'{cfg["tax_return_base"]}/{path.lstrip("/")}',
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            params=params or {},
+        )
+    if resp.status_code in (401, 403):
+        return {
+            "error": "OIT tax-return permission denied",
+            "status_code": resp.status_code,
+            "action_required": "Check Machine Application OIT access, credentials and tax-return permissions.",
+        }
+    if not resp.is_success:
+        try:
+            detail = resp.json()
+        except Exception:
+            detail = resp.text
+        return {"error": f"HTTP {resp.status_code}", "detail": detail}
+    if resp.status_code == 204 or not resp.content:
+        return {"success": True, "status": resp.status_code}
+    try:
+        return resp.json()
+    except Exception:
+        return {"success": True, "status": resp.status_code, "text": resp.text}
+
+
 async def _oit_get(path: str, params: dict | None = None) -> Any:
     return await _oit_request("GET", path, params=params)
 
 
 async def _oit_post(path: str, body: Any = None) -> Any:
     return await _oit_request("POST", path, body=body)
+
+
+async def _oit_tax_return_get(path: str, params: dict | None = None) -> Any:
+    return await _oit_tax_return_request("GET", path, params=params)
 
 
 async def oit_get_binder(binder_id: str) -> dict:
@@ -144,6 +182,36 @@ async def oit_get_schedule_m3_lines(binder_id: str) -> dict:
 async def oit_get_schedule_m3_line_balances(binder_id: str, line_id: int) -> dict:
     """Read balances for one binder-specific Schedule M-3 line ID."""
     return await _oit_get(f"v1/binders/{binder_id}/schedule-m3-lines/{line_id}/balances")
+
+
+async def oit_get_tax_return_forms(tax_year: str, return_type: str) -> dict:
+    """List organizer form names available for a tax year and 1120/1065 return type.
+
+    The canonical Tax Return Live API describes this as a metadata-only lookup that
+    does not require an open tax-return session.
+    """
+    return_type = str(return_type).strip()
+    if return_type not in {"1120", "1065"}:
+        return {"error": "return_type must be '1120' or '1065'"}
+    return await _oit_tax_return_get(
+        "v1/forms",
+        {"taxYear": str(tax_year), "returnType": return_type},
+    )
+
+
+async def oit_get_tax_return_fields(tax_year: str, return_type: str) -> dict:
+    """List organizer field metadata for a tax year and 1120/1065 return type.
+
+    This is the canonical metadata-only field catalogue and does not require an open
+    tax-return session. It should be used to discover field IDs before live reads or writes.
+    """
+    return_type = str(return_type).strip()
+    if return_type not in {"1120", "1065"}:
+        return {"error": "return_type must be '1120' or '1065'"}
+    return await _oit_tax_return_get(
+        "v1/fields",
+        {"taxYear": str(tax_year), "returnType": return_type},
+    )
 
 
 def _read_ok(value: Any) -> bool:
@@ -237,6 +305,8 @@ TOOLS = [
     {"name": "oit_get_chart_assignments", "description": "Read chart assignments for an OIT binder.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_schedule_m3_lines", "description": "List binder-specific OIT Schedule M-3 lines and runtime line IDs. Always query these IDs rather than hardcoding them.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_get_schedule_m3_line_balances", "description": "Read balances for one binder-specific OIT Schedule M-3 line. Get line_id from oit_get_schedule_m3_lines first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "line_id": {"type": "integer"}}, "required": ["binder_id", "line_id"]}},
+    {"name": "oit_get_tax_return_forms", "description": "List OIT Tax Return organizer form names for a tax year and return type. Metadata-only; no open tax-return session is required.", "input_schema": {"type": "object", "properties": {"tax_year": {"type": "string"}, "return_type": {"type": "string", "enum": ["1120", "1065"]}}, "required": ["tax_year", "return_type"]}},
+    {"name": "oit_get_tax_return_fields", "description": "List OIT Tax Return organizer field metadata for a tax year and return type. Use this to discover canonical field IDs before live reads or writes; no open session is required.", "input_schema": {"type": "object", "properties": {"tax_year": {"type": "string"}, "return_type": {"type": "string", "enum": ["1120", "1065"]}}, "required": ["tax_year", "return_type"]}},
     {"name": "oit_binder_readiness", "description": "Run the safe OIT pre-load read checks for a binder in parallel and return a readiness snapshot without claiming the binder is write-ready.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
     {"name": "oit_post_preliminary_balances", "description": "Post raw GL preliminary balances to an OIT binder. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "balances": {"type": "array", "items": {"type": "object", "properties": {"accountNumber": {"type": "string"}, "balance": {"type": "string"}}, "required": ["accountNumber", "balance"]}}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id", "balances"]}},
     {"name": "oit_initialize_binder", "description": "Initialize/compute an OIT binder when required before import/export. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
@@ -254,6 +324,8 @@ HANDLERS = {
     "oit_get_chart_assignments": lambda args: oit_get_chart_assignments(**args),
     "oit_get_schedule_m3_lines": lambda args: oit_get_schedule_m3_lines(**args),
     "oit_get_schedule_m3_line_balances": lambda args: oit_get_schedule_m3_line_balances(**args),
+    "oit_get_tax_return_forms": lambda args: oit_get_tax_return_forms(**args),
+    "oit_get_tax_return_fields": lambda args: oit_get_tax_return_fields(**args),
     "oit_binder_readiness": lambda args: oit_binder_readiness(**args),
     "oit_post_preliminary_balances": lambda args: oit_post_preliminary_balances(**args),
     "oit_initialize_binder": lambda args: oit_initialize_binder(**args),

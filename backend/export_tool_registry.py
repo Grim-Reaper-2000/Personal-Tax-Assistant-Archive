@@ -39,6 +39,7 @@ def endpoint_evidence(handler):
     found=[]
     patterns=[
         (r'_oct_(get|post|put|delete)\(\s*f?["\']([^"\']+)', 'oct'),
+        (r'_oit_tax_return_(get|post|put|delete)\(\s*f?["\']([^"\']+)', 'oit'),
         (r'_oit_(get|post|put|delete)\(\s*f?["\']([^"\']+)', 'oit'),
         (r'_sr_(get|post|put|delete)\(\s*f?["\']([^"\']+)', 'osr'),
         (r'client\.(get|post|put|patch|delete)\(\s*f?["\']([^"\']+)', 'http'),
@@ -48,7 +49,7 @@ def endpoint_evidence(handler):
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
             if evidence not in found:found.append(evidence)
     assignments={name:path for name,path in re.findall(r'\b([A-Za-z_]\w*)\s*=\s*f?["\']([^"\']+)["\']',source)}
-    for helper,kind in (('oct','oct'),('oit','oit'),('sr','osr')):
+    for helper,kind in (('oct','oct'),('oit_tax_return','oit'),('oit','oit'),('sr','osr')):
         for method,var in re.findall(rf'_{helper}_(get|post|put|delete)\(\s*([A-Za-z_]\w*)\b',source,re.IGNORECASE):
             path=assignments.get(var)
             if not path:continue
@@ -91,7 +92,7 @@ def build_export():
         schema=tool.get('parameters') or tool.get('input_schema') or {}
         row={'name':name,'description':tool.get('description',''),'parameters':schema,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
     duplicates=sorted({n for n in names if names.count(n)>1});missing_handlers=sorted(r['name'] for r in rows if not r['handler_present']);handler_without_schema=sorted(set(ALL_HANDLERS)-set(names));modules=sorted({r['implementation_module'] for r in rows if r['implementation_module']});with_evidence=sum(1 for r in rows if r['endpoint_evidence']);with_params=sum(1 for r in rows if r['parameters']);composites=sum(1 for r in rows if len(r['called_tool_functions'])>1)
-    return {'schema_version':7,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
+    return {'schema_version':8,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
 
 
 def main():

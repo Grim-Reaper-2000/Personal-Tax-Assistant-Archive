@@ -52,10 +52,25 @@ def test_oit_readiness_exports_composition_evidence():
     assert data['summary']['tools_with_multiple_internal_tool_calls']>=1
 
 
+def test_oit_tax_return_metadata_exports_concrete_endpoint_evidence():
+    data=build_export()
+    by_name={t['name']:t for t in data['tools']}
+    expected={
+        'oit_get_tax_return_forms':'v1/forms',
+        'oit_get_tax_return_fields':'v1/fields',
+    }
+    for name,path in expected.items():
+        evidence=by_name[name]['endpoint_evidence']
+        assert evidence, name
+        assert evidence[0]['kind']=='oit'
+        assert evidence[0]['method']=='GET'
+        assert evidence[0]['path_template']==path
+
+
 def test_oit_tools_are_measurable_and_writes_export_local_path_evidence():
     data=build_export()
     oit=[t for t in data['tools'] if t['product_guess']=='oit']
-    assert len(oit)>=12
+    assert len(oit)>=16
     by_name={t['name']:t for t in oit}
     for name in ('oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute'):
         assert by_name[name]['endpoint_evidence'], name

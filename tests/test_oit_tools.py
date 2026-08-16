@@ -44,6 +44,31 @@ def test_oit_schedule_m3_reads_use_runtime_line_id_paths(monkeypatch):
     ]
 
 
+def test_oit_tax_return_metadata_reads_use_canonical_paths(monkeypatch):
+    calls=[]
+    async def fake_get(path,params=None):
+        calls.append((path,params or {}));return {'ok':True}
+    monkeypatch.setattr(oit,'_oit_tax_return_get',fake_get)
+    async def run():
+        await oit.oit_get_tax_return_forms('2025','1120')
+        await oit.oit_get_tax_return_fields('2024','1065')
+    asyncio.run(run())
+    assert calls==[
+        ('v1/forms',{'taxYear':'2025','returnType':'1120'}),
+        ('v1/fields',{'taxYear':'2024','returnType':'1065'}),
+    ]
+
+
+def test_oit_tax_return_metadata_rejects_unknown_return_type(monkeypatch):
+    calls=[]
+    async def fake_get(path,params=None):calls.append((path,params));return {'ok':True}
+    monkeypatch.setattr(oit,'_oit_tax_return_get',fake_get)
+    forms=asyncio.run(oit.oit_get_tax_return_forms('2025','1040'))
+    fields=asyncio.run(oit.oit_get_tax_return_fields('2025','1040'))
+    assert 'error' in forms and 'error' in fields
+    assert calls==[]
+
+
 def test_oit_workarea_and_summary_reads(monkeypatch):
     calls=[]
     async def fake_get(path,params=None):calls.append((path,params or {}));return {'ok':True}
@@ -140,7 +165,8 @@ def test_oit_tools_registered_and_have_handlers():
     expected={
         'oit_get_binder','oit_get_binder_summaries','oit_list_workarea_entities','oit_get_entity',
         'oit_get_preliminary_balances','oit_get_adjustments','oit_get_compute_status','oit_get_chart_assignments',
-        'oit_get_schedule_m3_lines','oit_get_schedule_m3_line_balances','oit_binder_readiness',
+        'oit_get_schedule_m3_lines','oit_get_schedule_m3_line_balances',
+        'oit_get_tax_return_forms','oit_get_tax_return_fields','oit_binder_readiness',
         'oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute',
     }
     assert expected<=names
