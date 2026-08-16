@@ -3812,34 +3812,45 @@ async def diagnostics_osr_disclosures(entity_search: str = "ACME", entity_id: st
 
 @app.get("/osr/templates")
 async def osr_templates_list():
-    """List available TR base templates for the Create Template picker."""
+    """List live base and organisational templates for the selected OSR tenant."""
     from tools.onesource import sr_list_available_templates
     data = await sr_list_available_templates()
     items = data.get("items", []) if isinstance(data, dict) else []
     source = data.get("source", "") if isinstance(data, dict) else ""
     note   = data.get("note", "") if isinstance(data, dict) else ""
-    # Deduplicate by name+version so fallback doesn't show duplicates
+    # Keep base and organisational templates distinct even when names/versions overlap.
     seen = set()
     deduped = []
     for t in items:
-        key = f"{t.get('name','')}|{t.get('latestVersion','')}"
+        key = (
+            t.get("catalogueKind", ""), t.get("code", ""),
+            t.get("name", ""), t.get("latestVersion"),
+        )
         if key not in seen:
             seen.add(key)
             deduped.append(t)
     return {
         "items": [
             {
-                "id":      f"{t.get('name','')}||{t.get('latestVersion','')}",  # synthetic id: name||version
+                "id":      t.get("code") or f"{t.get('name','')}||{t.get('latestVersion','')}",
+                "code":    t.get("code", ""),
                 "name":    t.get("name", ""),
                 "version": t.get("latestVersion"),
                 "label":   f"{t.get('name', '')} (Version {t.get('latestVersion', '?')})",
                 "description": t.get("description", ""),
+                "parentTemplate": t.get("parentTemplate"),
+                "parentVersion": t.get("parentVersion"),
+                "catalogueKind": t.get("catalogueKind"),
+                "apiSource": t.get("apiSource"),
             }
             for t in deduped
         ],
         "total": len(deduped),
         "source": source,
         "note": note,
+        "provisioningEvidence": data.get("provisioningEvidence", False),
+        "apiEndpoints": data.get("apiEndpoints", {}),
+        "fallbackUsed": data.get("fallbackUsed", False),
     }
 
 

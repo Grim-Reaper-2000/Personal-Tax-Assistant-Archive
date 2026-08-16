@@ -41,10 +41,10 @@
       "operating_model_relevance": ["firm", "corporate"],
       "client_manager_involvement": "GXJ-specific mode is not_used; other tenants remain configuration/discovery driven.",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id", "template_version"],
-      "current_agent_josh_behaviour": "Entity/period propagation exists, and GXJ now has a controlled published UK IFRS organisational template visible in the OSR UI. The template list can still fall back to GFN names when tenant endpoints fail, so API-backed tenant discovery must be distinguished from fallback data.",
+      "current_agent_josh_behaviour": "Template discovery merges live templates and template-entities responses, identifies their API source, and returns an empty evidenced result rather than a static catalogue when calls fail.",
       "nearest_current_tool_or_api": ["sr_list_available_templates", "template-entities API"],
-      "gap_type": "documentation/evidence",
-      "business_impact": "The GXJ fixture enables a real read-only template-selection test, but a fallback catalogue must not be mistaken for tenant-provisioned templates."
+      "gap_type": "live validation",
+      "business_impact": "Static fallback ambiguity is fixed; GXJ still needs a credentialed API pass to prove the UI-observed template is returned."
     },
     {
       "id": "gxj-osr-organisational-template",
@@ -52,9 +52,9 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "not_used in GXJ at present",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id"],
-      "current_agent_josh_behaviour": "GXJ now has the controlled published template OSRT1IFRS01 / OSR Test Template IFRS 01 (published version 1, parent UK IFRS version 35) visible in the OSR UI. API discovery/listing remains to be verified read-only before the workflow treats that selection path as integration-tested.",
+      "current_agent_josh_behaviour": "GXJ has the controlled published template OSRT1IFRS01 / OSR Test Template IFRS 01 (published version 1, parent UK IFRS version 35) visible in the OSR UI. Agent Josh now distinguishes live template-entities results from base/static catalogues, but GXJ API discovery remains unverified.",
       "nearest_current_tool_or_api": ["template-entities API", "sr_list_available_templates", "sr_create_template_entity (write; authorization required)"],
-      "gap_type": "documentation/evidence",
+      "gap_type": "live validation",
       "business_impact": "The previous missing-template environment blocker is removed for controlled GXJ testing; the remaining gap is proving Agent Josh discovers and presents the tenant template correctly rather than relying on fallback names."
     },
     {
@@ -118,10 +118,10 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "per product; GXJ OCT and Platform facts are user-confirmed, while live OCT and OSR API validation remain incomplete",
       "required_context_identifiers": ["GXJ tenant configured through Agent Josh Settings; credentials remain local outside Git"],
-      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. GXJ was observed as the selected EMEA OCT tenant; OSR now has a controlled published organisational template visible in the UI. The OCT client→mapping→client-scoped token→read trace and OSR API template discovery still require read-only validation.",
+      "current_agent_josh_behaviour": "GXJ was previously observed as the selected EMEA OCT tenant, but Task 4B's healthy backend resolved only an uncredentialed Default ONESOURCE placeholder. No GXJ call was attempted. OCT and OSR regression contracts remain deterministic and credential-free.",
       "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs", "OSR template-entities API"],
-      "gap_type": "documentation/evidence",
-      "business_impact": "GXJ-specific OCT/OSR maturity cannot be upgraded to integration-tested until the relevant read-only API traces succeed."
+      "gap_type": "tenant enablement",
+      "business_impact": "Restore the normal GXJ/6Y9 Settings routes, then complete the OCT and OSR read-only traces before upgrading either capability to integration-tested."
     }
   ]
 }

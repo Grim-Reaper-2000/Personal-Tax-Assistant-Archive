@@ -4005,63 +4005,82 @@ async def sr_update_regional_settings(entity_id: str, period_id: str, settings_i
 # ── Template Entities ──────────────────────────────────────────────────────────
 
 async def sr_list_available_templates() -> dict:
-    """List the TR base templates available on this OSR tenant (the dropdown in Add Template).
+    """Discover base and organisational templates actually returned by this OSR tenant.
 
-    Tries GET /templates first (global catalogue), then falls back to listing
-    existing template-entities so the caller can infer available templates.
-    Returns items: [{name, code, latestVersion, description}]
+    Both live endpoints are queried because ``templates`` can return a non-empty base catalogue
+    while ``template-entities`` independently contains tenant-provisioned organisational
+    templates. Static examples are never returned as provisioning evidence.
     """
-    try:
-        # Attempt 1: dedicated templates catalogue endpoint
-        try:
-            data = await _sr_get("templates")
-            items = data.get("items", data) if isinstance(data, dict) else data
-            if isinstance(items, list) and items:
-                normalised = []
-                for t in items:
-                    normalised.append({
-                        "name":          t.get("name") or t.get("templateName", ""),
-                        "code":          t.get("code", ""),
-                        "latestVersion": t.get("latestPublishedVersion") or t.get("version") or t.get("latestVersion"),
-                        "description":   t.get("description", ""),
-                    })
-                return {"items": normalised, "source": "templates"}
-        except Exception:
-            pass
 
-        # Attempt 2: template-entities catalogue (OSR exposes parent templates here)
-        try:
-            data = await _sr_get("template-entities")
-            items = data.get("items", data) if isinstance(data, dict) else data
-            if isinstance(items, list) and items:
-                normalised = []
-                for t in items:
-                    name = t.get("name") or t.get("templateName", "")
-                    ver  = t.get("latestPublishedVersion") or t.get("version") or t.get("templateVersion")
-                    normalised.append({
-                        "name":          name,
-                        "code":          t.get("code", ""),
-                        "latestVersion": ver,
-                        "description":   t.get("description", ""),
-                    })
-                return {"items": normalised, "source": "template-entities"}
-        except Exception:
-            pass
+    def _first(item: dict, *keys: str) -> Any:
+        for key in keys:
+            value: Any = item
+            for part in key.split("."):
+                value = value.get(part) if isinstance(value, dict) else None
+            if value not in (None, ""):
+                return value
+        return None
 
-        # Fallback: return well-known UK templates confirmed on GFN EMEA
+    def _normalise(item: dict, endpoint: str) -> dict:
         return {
-            "items": [
-                {"name": "UK IFRS",     "code": "UK_IFRS",    "latestVersion": 35, "description": "UK IFRS statutory accounts template"},
-                {"name": "UK FRS 102",  "code": "UK_FRS102",  "latestVersion": 32, "description": "UK FRS 102 statutory accounts template"},
-                {"name": "UK FRS 102",  "code": "UK_FRS102",  "latestVersion": 33, "description": "UK FRS 102 statutory accounts template (v33)"},
-            ],
-            "source": "fallback",
-            "note": "OSR templates API was not reachable — showing known UK templates. If your template is not listed, contact your ONESOURCE admin."
+            "name": _first(item, "name", "templateName") or "",
+            "code": _first(item, "code", "templateCode") or "",
+            "latestVersion": _first(
+                item, "latestPublishedVersion", "publishedVersion", "version", "latestVersion", "templateVersion"
+            ),
+            "description": _first(item, "description") or "",
+            "parentTemplate": _first(
+                item, "parentTemplate.name", "parentTemplateName", "baseTemplate.name", "baseTemplateName", "templateName"
+            ) if endpoint == "template-entities" else None,
+            "parentVersion": _first(
+                item, "parentTemplate.version", "parentTemplateVersion", "baseTemplate.version", "baseTemplateVersion", "templateVersion"
+            ) if endpoint == "template-entities" else None,
+            "catalogueKind": "organisational_template" if endpoint == "template-entities" else "base_template",
+            "apiSource": endpoint,
         }
-    except _PermDenied as e:
-        return e.payload
-    except Exception as e:
-        return {"error": str(e)}
+
+    discovered: list[dict] = []
+    endpoint_results: dict[str, dict] = {}
+    for endpoint in ("templates", "template-entities"):
+        try:
+            data = await _sr_get(endpoint)
+            raw_items = data.get("items", data) if isinstance(data, dict) else data
+            items = raw_items if isinstance(raw_items, list) else []
+            normalised = [_normalise(item, endpoint) for item in items if isinstance(item, dict)]
+            discovered.extend(normalised)
+            endpoint_results[endpoint] = {"status": "returned", "count": len(normalised)}
+        except _PermDenied as exc:
+            endpoint_results[endpoint] = {
+                "status": "permission_error",
+                "http_status": exc.payload.get("status_code"),
+                "error": exc.payload,
+            }
+        except Exception as exc:
+            endpoint_results[endpoint] = {"status": "error", "error": str(exc)}
+
+    unique: list[dict] = []
+    seen: set[tuple] = set()
+    for item in discovered:
+        key = (
+            item["catalogueKind"], str(item["code"]).casefold(),
+            str(item["name"]).casefold(), str(item["latestVersion"]),
+        )
+        if key not in seen:
+            unique.append(item)
+            seen.add(key)
+
+    return {
+        "items": unique,
+        "source": "live_osr_api",
+        "provisioningEvidence": bool(unique),
+        "apiEndpoints": endpoint_results,
+        "fallbackUsed": False,
+        "note": (
+            "Only templates returned by the selected tenant's OSR APIs are listed."
+            if unique else
+            "The live OSR APIs returned no templates; no static catalogue was substituted."
+        ),
+    }
 
 
 async def sr_create_template_entity(

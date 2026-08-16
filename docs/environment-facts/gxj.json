@@ -6,7 +6,7 @@
     "client_enabled": {"value": true, "source": "user_supplied_environment_fact"},
     "region": {"value": "emea", "source": "runtime_discovered"},
     "local_runtime_configured": true,
-    "local_runtime_note": "GXJ was configured through Agent Josh Settings and exposed as the selected EMEA OCT tenant during Task 4 correction work. The backend then stopped before the full read-only Client Manager/OCT trace completed. Credentials remain local and were not copied, inspected or committed."
+    "local_runtime_note": "GXJ was configured through Agent Josh Settings and exposed as the selected EMEA OCT tenant during Task 4 correction work. Task 4B later found only an uncredentialed placeholder in the healthy backend's normal resolver, so the current local runtime needs Settings restoration before another live pass. Credentials remain local and were not copied, inspected or committed."
   },
   "products": {
     "platform": {
@@ -45,7 +45,7 @@
         "key": "organisational_template",
         "status": "available",
         "source": "user_supplied_environment_fact",
-        "detail": "GXJ now has a published organisational template visible in the OSR Templates UI: code OSRT1IFRS01, name OSR Test Template IFRS 01, latest published version 1, parent template UK IFRS, parent version 35. The user created it as a UK IFRS organisational template for controlled testing. API discovery/listing is still to be verified read-only; do not hard-code this fixture into generic workflow logic."
+        "detail": "GXJ has a published organisational template visible in the OSR Templates UI: code OSRT1IFRS01, name OSR Test Template IFRS 01, latest published version 1, parent template UK IFRS, parent version 35. Task 4B could not verify it through the API because GXJ was absent from the normal local Settings resolver. Do not hard-code this fixture into generic workflow logic."
       }],
       "future_note": "Expected future Client Manager integration around the end of August is not current behaviour and must not be assumed until released and configured."
     },
@@ -61,8 +61,8 @@
     }
   },
   "validation": {
-    "status": "LIVE OCT VALIDATION INCOMPLETE — BACKEND STOPPED BEFORE FULL TRACE",
-    "reason": "GXJ is configured locally, but the backend stopped before the read-only client/mapping/token/dataset trace completed. Credentials remain local and were not copied, inspected or recovered.",
+    "status": "TASK 4B LIVE VALIDATION BLOCKED — GXJ NOT PRESENT IN NORMAL LOCAL SETTINGS RESOLVER",
+    "reason": "On 2026-08-16 the healthy backend resolved only an uncredentialed Default ONESOURCE tenant. No product call was attempted and OCT/OSR remain contract-tested, not GXJ integration-tested. Earlier GXJ configuration observations remain valid historical evidence but were not reproducible in this pass.",
     "prohibited_substitutions": ["GFN", "6Y9"]
   }
 }
