@@ -90,6 +90,26 @@ def test_firm_client_manager_context_resolves_confirmed_client():
     assert any(item["fact"] == "client_manager.client_id" for item in result["evidence"])
 
 
+def test_client_manager_id_and_product_mapping_are_retained_separately():
+    config = _config(_tenant("firm", region="emea", operating_model="firm", products={
+        "oct": _profile(cm_mode="required", cm_configured=True),
+    }))
+    request_context = {
+        "client_manager": {
+            "client_id": "cm-17",
+            "client_number": "100017",
+            "product_mapping": {"ssoAppId": "oct-app", "subClientId": "oct-native-92"},
+        },
+    }
+
+    result = context_resolution.resolve_product_context("oct", config=config, requested_context=request_context)
+
+    assert result["client_manager"]["client"]["id"] == "cm-17"
+    assert result["client_manager"]["product_mapping"] == {
+        "ssoAppId": "oct-app", "subClientId": "oct-native-92"
+    }
+
+
 def test_firm_missing_client_returns_question_instead_of_guessing():
     config = _config(_tenant("firm", region="emea", operating_model="firm", products={
         "oct": _profile(cm_mode="required", cm_configured=True),

@@ -17,12 +17,12 @@
       "id": "oct-cm-client-propagation",
       "product": "OCT",
       "operating_model_relevance": ["firm"],
-      "client_manager_involvement": "Client-scoped dataset path is supported where CM applies.",
+      "client_manager_involvement": "Firm client context is carried in the OCT OAuth CM-client scope, not the dataset resource path.",
       "required_context_identifiers": ["client_manager_client_id", "dataset_id", "entity_id", "workbook_id", "template_id", "period_or_year"],
-      "current_agent_josh_behaviour": "The path helper accepts a client ID, but OCT schemas and handlers call it without one.",
-      "nearest_current_tool_or_api": ["_oct_datasets_path", "OCT dataset/template/entity tools"],
-      "gap_type": "implementation",
-      "business_impact": "Firm client-scoped OCT operations cannot yet reliably propagate the resolved client."
+      "current_agent_josh_behaviour": "The complete resolved client context reaches OCT authentication; the effective scope and token cache are client-isolated while dataset calls use /corporate-tax/v1/datasets.",
+      "nearest_current_tool_or_api": ["_oct_effective_scope", "_get_oct_token", "OCT dataset/template/entity tools"],
+      "gap_type": "live validation",
+      "business_impact": "The offline contract is protected, but GXJ dataset/template discovery remains unproven until normal Settings routing is restored."
     },
     {
       "id": "gxj-oct-client-template",
@@ -41,10 +41,10 @@
       "operating_model_relevance": ["firm", "corporate"],
       "client_manager_involvement": "GXJ-specific mode is not_used; other tenants remain configuration/discovery driven.",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id", "template_version"],
-      "current_agent_josh_behaviour": "Entity/period propagation exists, but the template list can fall back to GFN names when tenant endpoints fail.",
+      "current_agent_josh_behaviour": "Template discovery merges live templates and template-entities responses, identifies their API source, and returns an empty evidenced result rather than a static catalogue when calls fail.",
       "nearest_current_tool_or_api": ["sr_list_available_templates", "template-entities API"],
-      "gap_type": "documentation/evidence",
-      "business_impact": "A fallback catalogue can be mistaken for a template actually provisioned in the selected tenant."
+      "gap_type": "live validation",
+      "business_impact": "Static fallback ambiguity is fixed; GXJ still needs a credentialed API pass to prove the UI-observed template is returned."
     },
     {
       "id": "gxj-osr-organisational-template",
@@ -52,10 +52,10 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "not_used in GXJ at present",
       "required_context_identifiers": ["reporting_entity_id", "financial_period_id", "organisational_template_id"],
-      "current_agent_josh_behaviour": "The resolver returns blocked from the tracked GXJ environment fact.",
+      "current_agent_josh_behaviour": "The stale missing-template fact was removed. The tracked fact records the published UI target as API-unverified, so the resolver must not represent it as live API proof.",
       "nearest_current_tool_or_api": ["template-entities API", "sr_create_template_entity (write; authorization required)"],
-      "gap_type": "environment configuration",
-      "business_impact": "GXJ statutory workflows are not ready even though OSR exists."
+      "gap_type": "tenant enablement",
+      "business_impact": "GXJ statutory readiness cannot be upgraded until the normal resolver can call template-entities and return the target."
     },
     {
       "id": "calendar-client-context-mapping",
@@ -118,7 +118,7 @@
       "operating_model_relevance": ["firm"],
       "client_manager_involvement": "per product; currently only environment facts are tracked",
       "required_context_identifiers": ["normally configured GXJ tenant credentials outside Git"],
-      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
+      "current_agent_josh_behaviour": "Task 4B started a healthy backend, but the normal resolver contained only an uncredentialed Default ONESOURCE tenant. No GXJ call was attempted. OCT and OSR regression contracts are deterministic and credential-free.",
       "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs"],
       "gap_type": "tenant enablement",
       "business_impact": "GXJ-specific maturity cannot be upgraded to integration-tested until the backend is restored and a read-only pass occurs."

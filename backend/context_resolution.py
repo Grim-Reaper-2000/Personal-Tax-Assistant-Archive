@@ -211,6 +211,7 @@ def resolve_product_context(
     )
 
     client = context.get("client") if isinstance(context.get("client"), Mapping) else {}
+    cm_context = context.get("client_manager") if isinstance(context.get("client_manager"), Mapping) else {}
     client_candidates = context.get("client_candidates") if isinstance(context.get("client_candidates"), list) else []
     cm_id, cm_id_source = _context_fact(context, "client_manager.client_id")
     cm_number, cm_number_source = _context_fact(context, "client_manager.client_number")
@@ -220,6 +221,12 @@ def resolve_product_context(
     if not cm_number and client:
         cm_number = client.get("client_manager_number")
         cm_number_source = _source(client.get("source"), "request_context") if cm_number else "unknown"
+    product_mapping = cm_context.get("product_mapping")
+    if not isinstance(product_mapping, Mapping):
+        product_mapping = client.get("product_mapping")
+    if not isinstance(product_mapping, Mapping):
+        product_mapping = context.get("product_mapping")
+    product_mapping = dict(product_mapping) if isinstance(product_mapping, Mapping) else None
 
     if cm_mode == "required":
         if cm_configured is False:
@@ -341,6 +348,12 @@ def resolve_product_context(
         evidence.append({"fact": "client_manager.client_id", "value": cm_id, "source": cm_id_source})
     if cm_mode != "not_used" and cm_number:
         evidence.append({"fact": "client_manager.client_number", "value": cm_number, "source": cm_number_source})
+    if cm_mode != "not_used" and product_mapping:
+        evidence.append({
+            "fact": "client_manager.product_mapping",
+            "value": product_mapping,
+            "source": "request_context",
+        })
 
     # Preserve order while removing duplicate questions raised by overlapping requirements.
     unique_questions: list[dict[str, Any]] = []
@@ -379,6 +392,7 @@ def resolve_product_context(
                 "number": cm_number,
                 "name": client.get("name") if client else None,
             } if cm_mode != "not_used" and (cm_id or cm_number or client) else None),
+            "product_mapping": product_mapping if cm_mode != "not_used" else None,
             "source": cm_mode_source,
         },
         "product_context": product_context,

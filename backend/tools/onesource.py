@@ -15,6 +15,20 @@ class _PermDenied(Exception):
         super().__init__(str(self.payload))
 
 
+class _ContextRequired(Exception):
+    """Raised before a Firm/client-scoped OCT call when client context is unresolved."""
+
+    def __init__(self, message: str):
+        self.payload = {
+            "error": "missing_product_context",
+            "product": "oct",
+            "field": "client_manager.client_id",
+            "message": message,
+            "action_required": "Resolve or select the Client Manager client before calling OCT.",
+        }
+        super().__init__(message)
+
+
 def _check_perm(resp: httpx.Response, tool_hint: str) -> None:
     """Call after a raw response to raise _PermDenied on 401/403."""
     if resp.status_code in (401, 403):
@@ -69,16 +83,64 @@ def _cfg(product: str = "oct") -> dict:
     }
 
 
-def _oct_datasets_path(client_id: str = "") -> str:
-    """Return OCT base path respecting client_manager_enabled.
-    If client_manager is enabled, paths go through /clients/{client_id}/datasets/.
-    If disabled (e.g. GFN), paths use /datasets/ directly.
+def _oct_datasets_path() -> str:
+    """Return the documented OCT datasets resource path.
+
+    Client Manager context belongs in OAuth scope, not in an OCT path segment.
     """
-    import tenant_config as _tc
-    t = _tc.get_product_tenant("oct")
-    if t.get("client_manager_enabled", False) and client_id:
-        return f"clients/{client_id}/datasets"
     return "datasets"
+
+
+def _oct_client_scope_id(explicit_client_id: str | None = None) -> str:
+    """Resolve the selected Client Manager client without using mapping identifiers."""
+    if explicit_client_id:
+        return str(explicit_client_id).strip()
+
+    import request_context as _request_context
+    import tenant_config as _tc
+
+    resolved = _request_context.get_resolved_product_context("oct")
+    if resolved:
+        cm = resolved.get("client_manager") or {}
+        mode = cm.get("mode", "unknown")
+        client = cm.get("client") or {}
+        client_id = client.get("id")
+        if client_id:
+            return str(client_id)
+        if mode == "required":
+            raise _ContextRequired(
+                "OCT uses Client Manager in this resolved context, but no client is selected."
+            )
+        if mode == "not_used":
+            return ""
+
+    surface = _request_context.get_structured_context()
+    surface_cm = surface.get("client_manager") if isinstance(surface.get("client_manager"), dict) else {}
+    surface_client = surface.get("client") if isinstance(surface.get("client"), dict) else {}
+    client_id = surface_cm.get("client_id") or surface_client.get("client_manager_id")
+    if client_id:
+        return str(client_id)
+
+    tenant = _tc.get_product_tenant("oct")
+    profile = (tenant.get("product_capabilities") or {}).get("oct") or {}
+    cm_profile = profile.get("client_manager") if isinstance(profile, dict) else {}
+    cm_mode = cm_profile.get("mode") if isinstance(cm_profile, dict) else None
+    legacy_cm_uncertain = cm_mode in {None, "unknown"} and tenant.get("client_manager_enabled", False)
+    if cm_mode == "required" or legacy_cm_uncertain:
+        raise _ContextRequired(
+            "The OCT tenant may use Client Manager, but the request did not resolve its client context."
+        )
+    return ""
+
+
+def _oct_effective_scope(explicit_client_id: str | None = None) -> tuple[str, str]:
+    """Return the non-secret OAuth scope string and its CM client cache identity."""
+    product_scope = _cfg()["oct_scope"]
+    client_id = _oct_client_scope_id(explicit_client_id)
+    if not client_id:
+        return product_scope, ""
+    client_scope = f"urn:tr:onesourcetax:auth:client:{client_id}"
+    return f"{product_scope},{client_scope}", client_id
 
 
 def _oct_report_params(
@@ -198,21 +260,27 @@ async def _fetch_token(client_id: str, client_secret: str, scope: str, base: str
     return result.get("token") or result.get("access_token")
 
 
-async def _get_oct_token() -> str:
+async def _get_oct_token(client_manager_client_id: str | None = None) -> str:
     now = time.time()
     cfg = _cfg()
+    effective_scope, resolved_client_id = _oct_effective_scope(client_manager_client_id)
     # Cache key includes the BASE as well as the client_id (2026-08-11): the same credentials
     # could legitimately be pointed at a different region after a tenant switch, and a cache
     # keyed on client_id alone would keep serving a token minted against the old host.
-    cache_key = (cfg["oct_id"], cfg["base"])
+    cache_key = (cfg["oct_id"], cfg["base"], effective_scope)
     if (
         _oct_token.get("value")
         and _oct_token.get("expires_at", 0) > now + 60
         and _oct_token.get("key") == cache_key
     ):
         return _oct_token["value"]
-    token = await _fetch_token(cfg["oct_id"], cfg["oct_secret"], cfg["oct_scope"], base=cfg["base"])
-    _oct_token.update({"value": token, "expires_at": now + 1799, "key": cache_key})
+    token = await _fetch_token(cfg["oct_id"], cfg["oct_secret"], effective_scope, base=cfg["base"])
+    _oct_token.update({
+        "value": token,
+        "expires_at": now + 1799,
+        "key": cache_key,
+        "client_manager_client_id": resolved_client_id or None,
+    })
     return token
 
 
@@ -231,8 +299,12 @@ async def _get_sr_token() -> str:
     return token
 
 
-async def _oct_get(path: str, params: dict | None = None) -> Any:
-    token = await _get_oct_token()
+async def _oct_get(
+    path: str,
+    params: dict | None = None,
+    client_manager_client_id: str | None = None,
+) -> Any:
+    token = await _get_oct_token(client_manager_client_id)
     base = _cfg()["base"]
     async with httpx.AsyncClient() as client:
         resp = await client.get(
@@ -470,16 +542,23 @@ async def _sr_get_with_accept(path: str, accept: str) -> Any:
 
 # -- Public functions ----------------------------------------------------------
 
-async def oct_get_datasets(search: str | None = None) -> dict:
+async def oct_get_datasets(
+    search: str | None = None,
+    client_manager_client_id: str | None = None,
+) -> dict:
     try:
         # Use the datasets endpoint which returns real entity/return data
-        result = await _oct_get(_oct_datasets_path())
+        result = await _oct_get(
+            _oct_datasets_path(), client_manager_client_id=client_manager_client_id
+        )
         items = result if isinstance(result, list) else result.get("items", [])
         if search:
             s = search.lower()
             items = [d for d in items if s in d.get("name", "").lower()]
         return items
     except _PermDenied as e:
+        return e.payload
+    except _ContextRequired as e:
         return e.payload
     except Exception as e:
         return {"error": str(e)}
@@ -3916,63 +3995,82 @@ async def sr_update_regional_settings(entity_id: str, period_id: str, settings_i
 # ── Template Entities ──────────────────────────────────────────────────────────
 
 async def sr_list_available_templates() -> dict:
-    """List the TR base templates available on this OSR tenant (the dropdown in Add Template).
+    """Discover base and organisational templates actually returned by this OSR tenant.
 
-    Tries GET /templates first (global catalogue), then falls back to listing
-    existing template-entities so the caller can infer available templates.
-    Returns items: [{name, code, latestVersion, description}]
+    Both live endpoints are queried because ``templates`` can return a non-empty base catalogue
+    while ``template-entities`` independently contains tenant-provisioned organisational
+    templates. Static examples are never returned as provisioning evidence.
     """
-    try:
-        # Attempt 1: dedicated templates catalogue endpoint
-        try:
-            data = await _sr_get("templates")
-            items = data.get("items", data) if isinstance(data, dict) else data
-            if isinstance(items, list) and items:
-                normalised = []
-                for t in items:
-                    normalised.append({
-                        "name":          t.get("name") or t.get("templateName", ""),
-                        "code":          t.get("code", ""),
-                        "latestVersion": t.get("latestPublishedVersion") or t.get("version") or t.get("latestVersion"),
-                        "description":   t.get("description", ""),
-                    })
-                return {"items": normalised, "source": "templates"}
-        except Exception:
-            pass
 
-        # Attempt 2: template-entities catalogue (OSR exposes parent templates here)
-        try:
-            data = await _sr_get("template-entities")
-            items = data.get("items", data) if isinstance(data, dict) else data
-            if isinstance(items, list) and items:
-                normalised = []
-                for t in items:
-                    name = t.get("name") or t.get("templateName", "")
-                    ver  = t.get("latestPublishedVersion") or t.get("version") or t.get("templateVersion")
-                    normalised.append({
-                        "name":          name,
-                        "code":          t.get("code", ""),
-                        "latestVersion": ver,
-                        "description":   t.get("description", ""),
-                    })
-                return {"items": normalised, "source": "template-entities"}
-        except Exception:
-            pass
+    def _first(item: dict, *keys: str) -> Any:
+        for key in keys:
+            value: Any = item
+            for part in key.split("."):
+                value = value.get(part) if isinstance(value, dict) else None
+            if value not in (None, ""):
+                return value
+        return None
 
-        # Fallback: return well-known UK templates confirmed on GFN EMEA
+    def _normalise(item: dict, endpoint: str) -> dict:
         return {
-            "items": [
-                {"name": "UK IFRS",     "code": "UK_IFRS",    "latestVersion": 35, "description": "UK IFRS statutory accounts template"},
-                {"name": "UK FRS 102",  "code": "UK_FRS102",  "latestVersion": 32, "description": "UK FRS 102 statutory accounts template"},
-                {"name": "UK FRS 102",  "code": "UK_FRS102",  "latestVersion": 33, "description": "UK FRS 102 statutory accounts template (v33)"},
-            ],
-            "source": "fallback",
-            "note": "OSR templates API was not reachable — showing known UK templates. If your template is not listed, contact your ONESOURCE admin."
+            "name": _first(item, "name", "templateName") or "",
+            "code": _first(item, "code", "templateCode") or "",
+            "latestVersion": _first(
+                item, "latestPublishedVersion", "publishedVersion", "version", "latestVersion", "templateVersion"
+            ),
+            "description": _first(item, "description") or "",
+            "parentTemplate": _first(
+                item, "parentTemplate.name", "parentTemplateName", "baseTemplate.name", "baseTemplateName", "templateName"
+            ) if endpoint == "template-entities" else None,
+            "parentVersion": _first(
+                item, "parentTemplate.version", "parentTemplateVersion", "baseTemplate.version", "baseTemplateVersion", "templateVersion"
+            ) if endpoint == "template-entities" else None,
+            "catalogueKind": "organisational_template" if endpoint == "template-entities" else "base_template",
+            "apiSource": endpoint,
         }
-    except _PermDenied as e:
-        return e.payload
-    except Exception as e:
-        return {"error": str(e)}
+
+    discovered: list[dict] = []
+    endpoint_results: dict[str, dict] = {}
+    for endpoint in ("templates", "template-entities"):
+        try:
+            data = await _sr_get(endpoint)
+            raw_items = data.get("items", data) if isinstance(data, dict) else data
+            items = raw_items if isinstance(raw_items, list) else []
+            normalised = [_normalise(item, endpoint) for item in items if isinstance(item, dict)]
+            discovered.extend(normalised)
+            endpoint_results[endpoint] = {"status": "returned", "count": len(normalised)}
+        except _PermDenied as exc:
+            endpoint_results[endpoint] = {
+                "status": "permission_error",
+                "http_status": exc.payload.get("status_code"),
+                "error": exc.payload,
+            }
+        except Exception as exc:
+            endpoint_results[endpoint] = {"status": "error", "error": str(exc)}
+
+    unique: list[dict] = []
+    seen: set[tuple] = set()
+    for item in discovered:
+        key = (
+            item["catalogueKind"], str(item["code"]).casefold(),
+            str(item["name"]).casefold(), str(item["latestVersion"]),
+        )
+        if key not in seen:
+            unique.append(item)
+            seen.add(key)
+
+    return {
+        "items": unique,
+        "source": "live_osr_api",
+        "provisioningEvidence": bool(unique),
+        "apiEndpoints": endpoint_results,
+        "fallbackUsed": False,
+        "note": (
+            "Only templates returned by the selected tenant's OSR APIs are listed."
+            if unique else
+            "The live OSR APIs returned no templates; no static catalogue was substituted."
+        ),
+    }
 
 
 async def sr_create_template_entity(

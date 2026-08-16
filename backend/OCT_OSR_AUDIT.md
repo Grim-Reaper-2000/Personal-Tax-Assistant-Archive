@@ -124,7 +124,7 @@ The helpers correctly construct URLs as `{base}/corporate-tax/v1/{path}` and `{b
 
 **Critical bug found and fixed:** The Imports API server base URL is `corporate-tax/v1/imports`. Therefore journal and import-type paths must be `imports/datasets/{id}/...`, NOT `imports/{_oct_datasets_path()}/{id}/...`.
 
-When `client_manager_enabled=True`, `_oct_datasets_path()` returns `clients/{client_id}/datasets`, which would have produced the invalid path `imports/clients/{id}/datasets/{dataset_id}/journals`. This would have caused 404 errors on journal operations for any tenant with Client Manager enabled.
+Task 4B corrected the broader Firm-context contract: `_oct_datasets_path()` always returns `datasets`. Client Manager client context belongs in the OCT OAuth scope and token-cache identity, not in an invented `clients/{id}` resource segment. Imports continue to use their separate documented `imports/datasets/{dataset_id}` paths.
 
 ### Specific Function Findings
 

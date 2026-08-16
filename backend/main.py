@@ -709,9 +709,10 @@ ADMIN TOOLS RULE: Before using any admin tool (create/update/delete user, create
 
 The active tenant is determined by Settings. ALWAYS use the active tenant - never switch tenants silently.
 
-Check client_manager_enabled on the active tenant:
-- If FALSE (e.g. GFN): OCT paths use /datasets/ directly - do NOT mention clients or ask about clients
-- If TRUE: OCT paths use /clients/{id}/datasets/ - if needed, call a list tool to get client IDs
+Client Manager participation is product-specific. Resolve OCT context before calling it:
+- If mode is not_used, do not ask for a client.
+- If mode is required, retain the Client Manager client ID separately from product-mapping IDs.
+- OCT always uses /corporate-tax/v1/datasets; Firm client context belongs in OAuth scope, never in an invented /clients/{id}/datasets path.
 
 The tenant's region (EMEA/AMER/APAC) is determined by base_url - this is handled automatically.
 Never hardcode a region or URL - the backend handles routing.
@@ -3809,34 +3810,45 @@ async def diagnostics_osr_disclosures(entity_search: str = "ACME", entity_id: st
 
 @app.get("/osr/templates")
 async def osr_templates_list():
-    """List available TR base templates for the Create Template picker."""
+    """List live base and organisational templates for the selected OSR tenant."""
     from tools.onesource import sr_list_available_templates
     data = await sr_list_available_templates()
     items = data.get("items", []) if isinstance(data, dict) else []
     source = data.get("source", "") if isinstance(data, dict) else ""
     note   = data.get("note", "") if isinstance(data, dict) else ""
-    # Deduplicate by name+version so fallback doesn't show duplicates
+    # Keep base and organisational templates distinct even when names/versions overlap.
     seen = set()
     deduped = []
     for t in items:
-        key = f"{t.get('name','')}|{t.get('latestVersion','')}"
+        key = (
+            t.get("catalogueKind", ""), t.get("code", ""),
+            t.get("name", ""), t.get("latestVersion"),
+        )
         if key not in seen:
             seen.add(key)
             deduped.append(t)
     return {
         "items": [
             {
-                "id":      f"{t.get('name','')}||{t.get('latestVersion','')}",  # synthetic id: name||version
+                "id":      t.get("code") or f"{t.get('name','')}||{t.get('latestVersion','')}",
+                "code":    t.get("code", ""),
                 "name":    t.get("name", ""),
                 "version": t.get("latestVersion"),
                 "label":   f"{t.get('name', '')} (Version {t.get('latestVersion', '?')})",
                 "description": t.get("description", ""),
+                "parentTemplate": t.get("parentTemplate"),
+                "parentVersion": t.get("parentVersion"),
+                "catalogueKind": t.get("catalogueKind"),
+                "apiSource": t.get("apiSource"),
             }
             for t in deduped
         ],
         "total": len(deduped),
         "source": source,
         "note": note,
+        "provisioningEvidence": data.get("provisioningEvidence", False),
+        "apiEndpoints": data.get("apiEndpoints", {}),
+        "fallbackUsed": data.get("fallbackUsed", False),
     }
 
 

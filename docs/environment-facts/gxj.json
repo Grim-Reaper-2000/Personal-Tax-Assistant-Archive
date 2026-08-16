@@ -5,7 +5,7 @@
     "operating_model": {"value": "firm", "source": "user_supplied_environment_fact"},
     "client_enabled": {"value": true, "source": "user_supplied_environment_fact"},
     "region": {"value": "unknown", "source": "unknown"},
-    "local_runtime_configured": false
+    "local_runtime_configured": {"value": false, "source": "runtime_discovered"}
   },
   "products": {
     "platform": {
@@ -13,7 +13,7 @@
       "note": "Platform / Client Manager is important to GXJ client context; participation still varies by downstream product."
     },
     "oct": {
-      "client_manager": {"mode": "unknown", "configured": null, "source": "unknown"},
+      "client_manager": {"mode": "required", "configured": true, "source": "user_supplied_environment_fact"},
       "prerequisites": [{
         "key": "northstar_client_templates",
         "status": "missing",
@@ -25,9 +25,9 @@
       "client_manager": {"mode": "not_used", "configured": false, "source": "user_supplied_environment_fact"},
       "prerequisites": [{
         "key": "organisational_template",
-        "status": "missing",
+        "status": "ui_observed_api_unverified",
         "source": "user_supplied_environment_fact",
-        "detail": "GXJ currently has no OSR organisational templates configured."
+        "detail": "The GXJ UI shows published organisational template OSRT1IFRS01 / OSR Test Template IFRS 01, version 1, based on UK IFRS version 35. Task 4B could not verify it through the API because GXJ was absent from the normal local Settings resolver."
       }],
       "future_note": "Expected future Client Manager integration around the end of August is not current behaviour and must not be assumed until released and configured."
     },
@@ -43,8 +43,8 @@
     }
   },
   "validation": {
-    "status": "LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
-    "reason": "The local Agent Josh backend/settings flow is unavailable and no GXJ credentials were used.",
+    "status": "TASK 4B LIVE VALIDATION BLOCKED — GXJ NOT PRESENT IN NORMAL LOCAL SETTINGS RESOLVER",
+    "reason": "On 2026-08-16 the healthy backend resolved only an uncredentialed Default ONESOURCE tenant. No product call was attempted and OCT/OSR remain contract-tested, not GXJ integration-tested.",
     "prohibited_substitutions": ["GFN", "6Y9"]
   }
 }
