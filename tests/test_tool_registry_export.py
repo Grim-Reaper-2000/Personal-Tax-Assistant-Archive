@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
 from export_tool_registry import build_export
+from tools import ALL_TOOLS, ALL_HANDLERS
 
 
 def test_export_has_tools_and_handlers():
@@ -11,6 +12,19 @@ def test_export_has_tools_and_handlers():
     assert data['summary']['tool_schemas']>0
     assert data['summary']['unique_tool_names']>0
     assert all(t['name'] for t in data['tools'])
+
+
+def test_runtime_tool_catalogue_has_unique_names():
+    names=[t['name'] for t in ALL_TOOLS]
+    assert len(names)==len(set(names))
+    assert len(ALL_TOOLS)==len(ALL_HANDLERS)
+
+
+def test_export_reports_no_duplicate_tool_names():
+    data=build_export()
+    assert data['summary']['duplicate_tool_names']==0
+    assert data['duplicate_tool_names']==[]
+    assert data['summary']['tool_schemas']==data['summary']['unique_tool_names']
 
 
 def test_every_schema_has_handler_or_is_reported():

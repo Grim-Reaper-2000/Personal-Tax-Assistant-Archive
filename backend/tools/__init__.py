@@ -88,10 +88,32 @@ from tools.glm import TOOLS as GLM_TOOLS, HANDLERS as GLM_HANDLERS
 from tools.otp_odata import TOOLS as OTP_ODATA_TOOLS, HANDLERS as OTP_ODATA_HANDLERS
 from tools.orchestration import TOOLS as ORCHESTRATION_TOOLS, HANDLERS as ORCHESTRATION_HANDLERS
 
-ALL_TOOLS = (
+
+def _dedupe_tools(tools: list[dict]) -> list[dict]:
+    """Return one schema per tool name, with the last definition winning.
+
+    Handler dictionaries already have normal Python last-write-wins semantics. Applying
+    the same rule to schemas prevents duplicate tool declarations being sent to the model
+    while preserving the newer/later definition from legacy modules that contain aliases
+    or an extended replacement schema.
+    """
+    by_name: dict[str, dict] = {}
+    order: list[str] = []
+    for tool in tools:
+        name = tool.get("name", "")
+        if not name:
+            continue
+        if name not in by_name:
+            order.append(name)
+        by_name[name] = tool
+    return [by_name[name] for name in order]
+
+
+_RAW_TOOLS = (
     ONESOURCE_TOOLS + PLATFORM_TOOLS + OIT_TOOLS + HIGHQ_TOOLS + CH_TOOLS + LEGISLATION_TOOLS + DOCS_TOOLS + ODMS_TOOLS
     + DATAFLOW_TOOLS + DATAHUB_TOOLS + CE_TOOLS + GLM_TOOLS + OTP_ODATA_TOOLS + ORCHESTRATION_TOOLS + _INLINE_TOOLS
 )
+ALL_TOOLS = _dedupe_tools(_RAW_TOOLS)
 ALL_HANDLERS: dict = {
     **ONESOURCE_HANDLERS, **PLATFORM_HANDLERS, **OIT_HANDLERS, **HIGHQ_HANDLERS, **CH_HANDLERS,
     **LEGISLATION_HANDLERS, **DOCS_HANDLERS, **ODMS_HANDLERS, **DATAFLOW_HANDLERS, **DATAHUB_HANDLERS,
