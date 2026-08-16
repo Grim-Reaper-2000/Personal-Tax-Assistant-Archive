@@ -124,7 +124,7 @@ The helpers correctly construct URLs as `{base}/corporate-tax/v1/{path}` and `{b
 
 **Critical bug found and fixed:** The Imports API server base URL is `corporate-tax/v1/imports`. Therefore journal and import-type paths must be `imports/datasets/{id}/...`, NOT `imports/{_oct_datasets_path()}/{id}/...`.
 
-Task 4B corrected the broader Firm-context contract: `_oct_datasets_path()` always returns `datasets`. Client Manager client context belongs in the OCT OAuth scope and token-cache identity, not in an invented `clients/{id}` resource segment. Imports continue to use their separate documented `imports/datasets/{dataset_id}` paths.
+Client Manager context is carried by the OAuth client scope, not by inserting a client segment into OCT resource paths. `_oct_datasets_path()` therefore remains `datasets`; imports remain `imports/datasets/{dataset_id}/...`. The earlier hypothetical `clients/{client_id}/datasets` form is not present in the authoritative OCT contracts and must not be treated as an established path.
 
 ### Specific Function Findings
 

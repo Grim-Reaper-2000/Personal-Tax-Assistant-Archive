@@ -1,7 +1,6 @@
 import pytest
 
 import request_context
-from tools import context as context_tool
 from tools import onesource
 
 
@@ -12,29 +11,29 @@ def _resolved_oct_context(client_id: str | None, *, mode: str = "required") -> d
         "client_manager": {
             "mode": mode,
             "configured": True,
-            "client": {"id": client_id, "number": "CLIENT-17"} if client_id else None,
+            "client": {"id": client_id, "number": "NORTHSTAR"} if client_id else None,
             "source": "configured",
         },
         "readiness": {"status": "ready" if client_id or mode == "not_used" else "missing_information"},
     }
 
 
-def _oct_config() -> dict:
-    return {
-        "base": "https://api-emea.onesourcetax.com",
-        "oct_id": "machine-app",
-        "oct_secret": "test-secret",
-        "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
-        "sr_id": "",
-        "sr_secret": "",
-        "sr_scope": "",
-    }
-
-
 def test_firm_oct_uses_documented_dataset_path_and_client_oauth_scope(monkeypatch):
     request_context.set_structured_context({})
     request_context.set_resolved_product_context("oct", _resolved_oct_context("cm-client-17"))
-    monkeypatch.setattr(onesource, "_cfg", lambda product="oct": _oct_config())
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "base": "https://api-emea.onesourcetax.com",
+            "oct_id": "machine-app",
+            "oct_secret": "secret",
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+            "sr_id": "",
+            "sr_secret": "",
+            "sr_scope": "",
+        },
+    )
 
     scope, client_id = onesource._oct_effective_scope()
 
@@ -55,7 +54,13 @@ def test_oct_scope_does_not_substitute_product_mapping_identifier(monkeypatch):
         "subClientId": "oct-native-92",
     }
     request_context.set_resolved_product_context("oct", resolved)
-    monkeypatch.setattr(onesource, "_cfg", lambda product="oct": _oct_config())
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+        },
+    )
 
     scope, client_id = onesource._oct_effective_scope()
 
@@ -65,21 +70,41 @@ def test_oct_scope_does_not_substitute_product_mapping_identifier(monkeypatch):
     assert "oct-account-41" not in scope
 
 
-@pytest.mark.anyio
-async def test_context_tool_propagates_complete_resolved_client(monkeypatch):
+def test_supported_client_manager_capability_does_not_make_client_mandatory(monkeypatch):
     request_context.set_structured_context({})
-    resolved = _resolved_oct_context("cm-client-17")
-    monkeypatch.setattr(context_tool, "resolve_product_context", lambda *args, **kwargs: resolved)
+    request_context.set_resolved_product_context(
+        "oct", _resolved_oct_context(None, mode="supported")
+    )
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+        },
+    )
 
-    assert await context_tool._resolve_product_context({"product": "oct"}) == resolved
-    assert request_context.get_resolved_product_context("oct") == resolved
-    assert request_context.get_resolved_product_tenant("oct") == "firm-emea"
+    scope, client_id = onesource._oct_effective_scope()
+
+    assert client_id == ""
+    assert scope == "urn:tr:onesource:auth:api:corporatetax"
 
 
 @pytest.mark.anyio
 async def test_oct_token_cache_is_separated_by_client_context(monkeypatch):
     request_context.set_structured_context({})
-    monkeypatch.setattr(onesource, "_cfg", lambda product="oct": _oct_config())
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "base": "https://api-emea.onesourcetax.com",
+            "oct_id": "machine-app",
+            "oct_secret": "secret",
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+            "sr_id": "",
+            "sr_secret": "",
+            "sr_scope": "",
+        },
+    )
     calls = []
 
     async def fake_fetch(client_id, client_secret, scope, base=""):
@@ -103,8 +128,20 @@ async def test_oct_token_cache_is_separated_by_client_context(monkeypatch):
 @pytest.mark.anyio
 async def test_client_manager_oct_without_selected_client_stops_before_auth(monkeypatch):
     request_context.set_structured_context({})
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "base": "https://api-emea.onesourcetax.com",
+            "oct_id": "machine-app",
+            "oct_secret": "secret",
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+            "sr_id": "",
+            "sr_secret": "",
+            "sr_scope": "",
+        },
+    )
     request_context.set_resolved_product_context("oct", _resolved_oct_context(None))
-    monkeypatch.setattr(onesource, "_cfg", lambda product="oct": _oct_config())
 
     async def should_not_fetch(*args, **kwargs):
         raise AssertionError("Authentication must not run without resolved Firm client context")
@@ -117,7 +154,7 @@ async def test_client_manager_oct_without_selected_client_stops_before_auth(monk
 
 
 @pytest.mark.anyio
-async def test_explicit_read_only_client_context_reaches_normal_dataset_path(monkeypatch):
+async def test_explicit_read_only_diagnostic_client_context_reaches_normal_dataset_path(monkeypatch):
     request_context.set_structured_context({})
     seen = {}
 

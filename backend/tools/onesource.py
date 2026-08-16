@@ -86,13 +86,21 @@ def _cfg(product: str = "oct") -> dict:
 def _oct_datasets_path() -> str:
     """Return the documented OCT datasets resource path.
 
-    Client Manager context belongs in OAuth scope, not in an OCT path segment.
+    Client Manager context belongs in the OAuth client scope, not in an invented
+    ``clients/{id}`` OCT path segment. Every authoritative OCT datasets server is rooted at
+    ``/corporate-tax/v1/datasets``.
     """
     return "datasets"
 
 
 def _oct_client_scope_id(explicit_client_id: str | None = None) -> str:
-    """Resolve the selected Client Manager client without using mapping identifiers."""
+    """Resolve the selected Client Manager client for OCT without guessing.
+
+    The shared resolver stores its complete result in request-local state. Direct diagnostic
+    callers may provide an explicit already-resolved Client Manager client ID. A legacy tenant
+    marked Client-Manager-enabled must not silently fall back to a corporate OCT token when the
+    resolver has not established a client.
+    """
     if explicit_client_id:
         return str(explicit_client_id).strip()
 
@@ -125,16 +133,18 @@ def _oct_client_scope_id(explicit_client_id: str | None = None) -> str:
     profile = (tenant.get("product_capabilities") or {}).get("oct") or {}
     cm_profile = profile.get("client_manager") if isinstance(profile, dict) else {}
     cm_mode = cm_profile.get("mode") if isinstance(cm_profile, dict) else None
-    legacy_cm_uncertain = cm_mode in {None, "unknown"} and tenant.get("client_manager_enabled", False)
+    legacy_cm_uncertain = (
+        cm_mode in {None, "unknown"} and tenant.get("client_manager_enabled", False)
+    )
     if cm_mode == "required" or legacy_cm_uncertain:
         raise _ContextRequired(
-            "The OCT tenant may use Client Manager, but the request did not resolve its client context."
+            "The OCT tenant may use Client Manager, but the request did not resolve its product capability and client context."
         )
     return ""
 
 
 def _oct_effective_scope(explicit_client_id: str | None = None) -> tuple[str, str]:
-    """Return the non-secret OAuth scope string and its CM client cache identity."""
+    """Return ``(scope, client_id)`` for the current OCT operation."""
     product_scope = _cfg()["oct_scope"]
     client_id = _oct_client_scope_id(explicit_client_id)
     if not client_id:

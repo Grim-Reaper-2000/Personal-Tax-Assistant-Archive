@@ -80,6 +80,13 @@ To get the full list for a specific dataset: `GET /datasets/{id}/import-types`
 **Auth:** Bearer token in `Authorization` header.  
 **Scope:** `urn:tr:onesource:auth:api:corporatetax`
 
+For a Client Manager client, the OAuth authentication contract additionally requires a client
+scope of the form `urn:tr:onesourcetax:auth:client:{client_id}`; multiple scopes are comma-
+separated in the token request. Client context does not change the documented OCT resource root:
+dataset calls remain under `/corporate-tax/v1/datasets`. Do not substitute a Client Manager
+product-mapping field for the client-scope identifier unless runtime evidence establishes that
+contract for the environment.
+
 All paths below are relative to the base URL (e.g. `https://api-emea.onesourcetax.com/corporate-tax/v1/`).
 
 ---

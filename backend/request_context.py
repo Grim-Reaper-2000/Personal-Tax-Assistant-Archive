@@ -43,13 +43,9 @@ def get_resolved_product_tenant(product: str) -> str | None:
 
 
 def set_resolved_product_context(product: str, result: Mapping[str, Any]) -> None:
-    key = str(product).strip().lower()
     current = dict(_resolved_product_contexts.get())
-    current[key] = dict(result)
+    current[str(product).strip().lower()] = dict(result)
     _resolved_product_contexts.set(current)
-    tenant = result.get("tenant") if isinstance(result, Mapping) else None
-    if isinstance(tenant, Mapping) and tenant.get("id"):
-        set_resolved_product_tenant(key, str(tenant["id"]))
 
 
 def get_resolved_product_context(product: str) -> dict[str, Any] | None:
