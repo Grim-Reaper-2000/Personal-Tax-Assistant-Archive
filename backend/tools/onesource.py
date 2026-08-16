@@ -150,7 +150,9 @@ def _oct_effective_scope(explicit_client_id: str | None = None) -> tuple[str, st
     if not client_id:
         return product_scope, ""
     client_scope = f"urn:tr:onesourcetax:auth:client:{client_id}"
-    return f"{product_scope},{client_scope}", client_id
+    # The token service accepts multiple scopes as a space-separated string.
+    # A comma produces its RFC 7807 ``invalid-scope`` response before OCT is reached.
+    return f"{product_scope} {client_scope}", client_id
 
 
 def _oct_report_params(
@@ -265,7 +267,7 @@ async def _fetch_token(client_id: str, client_secret: str, scope: str, base: str
             data={"grant_type": "client_credentials", "client_id": client_id, "client_secret": client_secret, "scopes": scope},
             timeout=15,
         )
-        resp.raise_for_status()
+        _raise_with_detail(resp)
         result = resp.json()
     return result.get("token") or result.get("access_token")
 
@@ -4030,10 +4032,12 @@ async def sr_list_available_templates() -> dict:
             ),
             "description": _first(item, "description") or "",
             "parentTemplate": _first(
-                item, "parentTemplate.name", "parentTemplateName", "baseTemplate.name", "baseTemplateName", "templateName"
+                item, "parentTemplate.name", "parentTemplateName", "baseTemplate.name", "baseTemplateName",
+                "latestTemplateName", "templateName"
             ) if endpoint == "template-entities" else None,
             "parentVersion": _first(
-                item, "parentTemplate.version", "parentTemplateVersion", "baseTemplate.version", "baseTemplateVersion", "templateVersion"
+                item, "parentTemplate.version", "parentTemplateVersion", "baseTemplate.version", "baseTemplateVersion",
+                "latestVersion", "templateVersion"
             ) if endpoint == "template-entities" else None,
             "catalogueKind": "organisational_template" if endpoint == "template-entities" else "base_template",
             "apiSource": endpoint,

@@ -59,6 +59,34 @@ async def test_osr_api_failures_never_substitute_static_catalogue(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_osr_live_template_entity_shape_preserves_parent_template(monkeypatch):
+    async def fake_get(path, params=None):
+        if path == "templates":
+            raise RuntimeError("not exposed by this tenant")
+        return {"items": [{
+            "id": "template-entity-1",
+            "code": "OSRTTIFRS01",
+            "name": "OSR Test Template IFRS 01",
+            "latestVersion": "35",
+            "latestTemplateName": "UK IFRS",
+            "draftVersion": 2,
+            "isTemplateEntity": True,
+        }]}
+
+    monkeypatch.setattr(onesource, "_sr_get", fake_get)
+
+    result = await onesource.sr_list_available_templates()
+
+    target = result["items"][0]
+    assert target["code"] == "OSRTTIFRS01"
+    assert target["latestVersion"] == "35"
+    assert target["parentTemplate"] == "UK IFRS"
+    assert target["parentVersion"] == "35"
+    assert target["apiSource"] == "template-entities"
+    assert result["fallbackUsed"] is False
+
+
+@pytest.mark.anyio
 async def test_osr_picker_preserves_live_organisational_template_evidence(monkeypatch):
     async def discovered():
         return {

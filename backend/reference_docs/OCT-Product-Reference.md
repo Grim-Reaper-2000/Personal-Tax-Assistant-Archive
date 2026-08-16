@@ -81,7 +81,7 @@ To get the full list for a specific dataset: `GET /datasets/{id}/import-types`
 **Scope:** `urn:tr:onesource:auth:api:corporatetax`
 
 For a Client Manager client, the OAuth authentication contract additionally requires a client
-scope of the form `urn:tr:onesourcetax:auth:client:{client_id}`; multiple scopes are comma-
+scope of the form `urn:tr:onesourcetax:auth:client:{client_id}`; multiple scopes are space-
 separated in the token request. Client context does not change the documented OCT resource root:
 dataset calls remain under `/corporate-tax/v1/datasets`. Do not substitute a Client Manager
 product-mapping field for the client-scope identifier unless runtime evidence establishes that

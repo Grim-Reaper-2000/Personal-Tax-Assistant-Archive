@@ -6,7 +6,7 @@
     "client_enabled": {"value": true, "source": "user_supplied_environment_fact"},
     "region": {"value": "emea", "source": "runtime_discovered"},
     "local_runtime_configured": true,
-    "local_runtime_note": "GXJ was configured through Agent Josh Settings and exposed as the selected EMEA OCT tenant during Task 4 correction work. Task 4B later found only an uncredentialed placeholder in the healthy backend's normal resolver, so the current local runtime needs Settings restoration before another live pass. Credentials remain local and were not copied, inspected or committed."
+    "local_runtime_note": "The Task 4C per-user runtime store was confirmed from the canonical checkout with GXJ active for EMEA and 6Y9 active for AMER; OTP and OIT remained routed to AMER. Task 4B then used the live GXJ configuration without printing, copying or inspecting credentials."
   },
   "products": {
     "platform": {
@@ -23,9 +23,9 @@
         "source": "user_supplied_environment_fact"
       },
       "current_read_status": {
-        "value": "implementation_or_context_regression_under_investigation",
-        "source": "user_supplied_environment_fact",
-        "detail": "A current 403 is not evidence that the client is absent from or unauthorised for the Machine Application."
+        "value": "client_scoped_oauth_rejected_before_dataset_read",
+        "source": "runtime_discovered",
+        "detail": "Client Manager listed two active clients and their mappings read successfully. Space-separated product/client scopes reached OAuth, which returned HTTP 400 invalid-api-scope for both client IDs. No /corporate-tax/v1/datasets request was made; this is not a 403 or inferred permission diagnosis."
       },
       "prerequisites": [{
         "key": "controlled_validation_client_template",
@@ -45,7 +45,7 @@
         "key": "organisational_template",
         "status": "available",
         "source": "user_supplied_environment_fact",
-        "detail": "GXJ has a published organisational template visible in the OSR Templates UI: code OSRT1IFRS01, name OSR Test Template IFRS 01, latest published version 1, parent template UK IFRS, parent version 35. Task 4B could not verify it through the API because GXJ was absent from the normal local Settings resolver. Do not hard-code this fixture into generic workflow logic."
+        "detail": "Live GXJ GET template-entities returned one organisational template named OSR Test Template IFRS 01 with code OSRTTIFRS01, latestVersion 35, latestTemplateName UK IFRS and draftVersion 2. Agent Josh preserves UK IFRS / 35 as parent evidence and uses no fallback. The supplied UI tuple OSRT1IFRS01 / published version 1 does not exactly match fields exposed by this API and remains unconfirmed rather than inferred. Do not hard-code this fixture into generic workflow logic."
       }],
       "future_note": "Expected future Client Manager integration around the end of August is not current behaviour and must not be assumed until released and configured."
     },
@@ -61,8 +61,8 @@
     }
   },
   "validation": {
-    "status": "TASK 4B LIVE VALIDATION BLOCKED — GXJ NOT PRESENT IN NORMAL LOCAL SETTINGS RESOLVER",
-    "reason": "On 2026-08-16 the healthy backend resolved only an uncredentialed Default ONESOURCE tenant. No product call was attempted and OCT/OSR remain contract-tested, not GXJ integration-tested. Earlier GXJ configuration observations remain valid historical evidence but were not reproducible in this pass.",
+    "status": "TASK 4B LIVE READ-ONLY VALIDATION COMPLETED WITH SPLIT RESULTS",
+    "reason": "GXJ Client Manager client/mapping discovery is live, but client-scoped OCT OAuth returns invalid-api-scope before /corporate-tax/v1/datasets, so OCT remains contract-tested and its controlled fixtures were not discovered. GXJ OSR template-entities discovery is integration-tested and fallback-free; the live API metadata differs from the previously supplied code/published-version tuple.",
     "prohibited_substitutions": ["GFN", "6Y9"]
   }
 }
