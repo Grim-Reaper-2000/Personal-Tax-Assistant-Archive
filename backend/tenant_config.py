@@ -160,13 +160,11 @@ def _default_data() -> dict:
                 "is_default": True,
             }
         ],
-        "companies_house": {
-            "api_key": "71e15f91-562b-4f09-b94c-a8389fd7f62b",
-        },
+        "companies_house": {"api_key": ""},
         "open_arena": {
             "token": _os.getenv("OPEN_ARENA_TOKEN", ""),
             "url": "https://aiopenarena.thomsonreuters.com/v3/inference",
-            "workflow_id": "1feaf54f-5fb6-4ff9-b627-d655a7433bae",
+            "workflow_id": _os.getenv("OPEN_ARENA_WORKFLOW_ID", ""),
             "model_key": "anthropic_direct.claude-v5-sonnet",
         },
         "active_onesource": "default",
@@ -174,13 +172,7 @@ def _default_data() -> dict:
         "active_by_region": {"emea": None, "amer": None, "apac": None},
         "product_region_overrides": {},
         "product_additional_instances": {},
-        "teams_webhook": (
-            "https://default62ccb8646a1a4b5d8e1c397dec1a82.58.environment.api.powerplatform.com:443"
-            "/powerautomate/automations/direct/workflows/619960658f2a4a8ba6f474f4b25cad0a"
-            "/triggers/manual/paths/invoke"
-            "?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
-            "&sig=M6Fkg40hsW85C9tb78DE4gq1racleMW3dmHeiBDM66M"
-        ),
+        "teams_webhook": "",
     }
 
 
@@ -332,23 +324,10 @@ def _save() -> None:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-_DEFAULT_TEAMS_WEBHOOK = (
-    "https://default62ccb8646a1a4b5d8e1c397dec1a82.58.environment.api.powerplatform.com:443"
-    "/powerautomate/automations/direct/workflows/619960658f2a4a8ba6f474f4b25cad0a"
-    "/triggers/manual/paths/invoke"
-    "?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
-    "&sig=M6Fkg40hsW85C9tb78DE4gq1racleMW3dmHeiBDM66M"
-)
-
-
 def load() -> None:
     """Call once at startup. Thread-safe."""
     with _lock:
         _load()
-        # Seed the Teams webhook if this tenants.json predates the field
-        if not _data.get("teams_webhook"):
-            _data["teams_webhook"] = _DEFAULT_TEAMS_WEBHOOK
-            _save()
 
 
 def get_onesource() -> dict:

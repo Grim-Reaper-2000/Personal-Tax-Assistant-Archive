@@ -1,6 +1,8 @@
-# Tax Research Assistant
+# Agent Josh
 
 Agent Josh is a shared finance and tax agent platform. Its FastAPI core owns reasoning, orchestration, workflows, tools, state, approvals and validation. The Chrome side panel is the current contextual client for research and actions across Thomson Reuters OneSource, HighQ and other connected systems.
+
+For a fresh clone or AI-agent handoff, start with [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md) and [docs/CURRENT-STATUS.md](docs/CURRENT-STATUS.md). They are the durable sources for installation, environment/secret names, machine policy, current maturity, blockers, and next work.
 
 ---
 
@@ -17,8 +19,8 @@ Agent Josh is a shared finance and tax agent platform. Its FastAPI core owns rea
 
 ## Folder structure
 
-```
-tax-assistant/
+```text
+agent-josh/
 ├── extension/          ← The Chrome browser extension (the chat panel)
 │   ├── manifest.json   ← Tells Chrome what the extension is
 │   ├── panel.html      ← The visual chat interface
@@ -26,15 +28,18 @@ tax-assistant/
 │   ├── content.js      ← Reads context from OneSource/HighQ pages
 │   └── background.js   ← Opens the panel when you click the icon
 │
-└── backend/            ← The shared Python agent core
+├── backend/            ← The shared Python agent core
     ├── main.py         ← FastAPI routes, workflows and agent loop
     ├── inference.py    ← Provider-neutral LLM boundary
     ├── requirements.txt← List of Python packages needed
-    ├── .env.example    ← Template for your API keys (copy to .env)
+    ├── .env.example    ← Optional names/placeholders (never committed as .env)
     ├── start.bat       ← Double-click to start the server (Windows)
     └── tools/
         ├── onesource.py ← OneSource API connector
         └── highq.py     ← HighQ API connector
+├── evals/              ← Deterministic shared-core behavioural cases
+├── scripts/            ← Portability and runner validation
+└── docs/               ← Architecture, bootstrap, and current handoff
 ```
 
 ---
@@ -48,12 +53,11 @@ tax-assistant/
 3. Run the installer — ensure the **Python launcher for Windows** is selected
 4. Click Install Now
 
-### 1b. Set up access
+### 1b. Bootstrap a development checkout
 
-An `.env` file is optional. Agent Josh uses a stable per-user application-data store
-(`%LOCALAPPDATA%\AgentJosh\tenants.json` on Windows), environment variables, or existing defaults. Start the backend, then use Agent Josh Settings
-to add ONESOURCE/HighQ tenants and paste your TR Open Arena bearer token. See
-`Agent-Josh-Setup-Guide.md` for the current setup process.
+Clone Git and install both runtime and development requirements using [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md). Offline tests and evaluations require no live credentials.
+
+For authorised runtime use, Agent Josh stores settings in a stable per-user application-data store (`%LOCALAPPDATA%\AgentJosh\tenants.json` on Windows), not in the checkout. Start the backend, then use Agent Josh Settings to add only the product/model access authorised for that machine. `Agent-Josh-Setup-Guide.md` describes the user-facing fields; the bootstrap guide is authoritative for storage and environment names.
 
 ---
 
@@ -127,6 +131,4 @@ To connect a new data source (e.g. HMRC APIs, internal document stores):
 
 ## Security note
 
-Your `.env` file contains sensitive API keys. Never share it or put it on GitHub.
-The `.env` file is optional: Agent Josh can also use its per-user `tenants.json` and existing
-defaults. The backend listens only on the local machine at `127.0.0.1`.
+Never share or commit `.env`, `tenants.json`, tokens, client IDs/secrets, API keys, or secret-bearing webhook URLs. `.env` is optional; the normal multi-tenant runtime store is per-user application state outside Git. The backend listens only on `127.0.0.1` in the current desktop runtime.

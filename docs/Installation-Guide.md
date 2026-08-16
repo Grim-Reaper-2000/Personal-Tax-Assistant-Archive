@@ -1,5 +1,7 @@
 # Installation Guide
 
+For a Git clone, developer dependencies, environment/secret matrix, machine policy, and credential-free validation, use [BOOTSTRAP.md](BOOTSTRAP.md). This page covers the current Windows/Chrome end-user surface.
+
 ## Before You Begin
 
 ### Prerequisites
@@ -45,7 +47,7 @@ The backend is a local service that handles all connections to ONESOURCE, HighQ,
 
 **Easiest method (Windows):**
 
-1. Open the `backend` folder in the package.
+1. Open the `backend` folder in the Git checkout.
 2. Double-click `start.bat`. It creates `venv` and installs `requirements.txt` as needed.
 3. A terminal window will open. Leave it running in the background.
 
@@ -94,6 +96,8 @@ If you see an error or a blank page, the backend is not running. Check the termi
 7. Click **Save**, then **Set as Default** if this is your primary tenant.
 
 Repeat for additional tenants as needed. There is no limit on the number of tenants you can configure.
+
+The saved settings live in `%LOCALAPPDATA%\AgentJosh\tenants.json` by default, outside the checkout. Never add that file, `.env`, or credential values to Git. Separate machines use separate locally authorised settings.
 
 ---
 

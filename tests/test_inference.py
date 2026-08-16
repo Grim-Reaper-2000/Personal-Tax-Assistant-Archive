@@ -91,6 +91,17 @@ def test_missing_credential_names_requirement_without_exposing_a_value():
     assert "test-provider-key" not in str(captured.value)
 
 
+def test_open_arena_requires_configured_workflow_identifier():
+    with pytest.raises(
+        inference.InferenceConfigurationError,
+        match="OPEN_ARENA_WORKFLOW_ID",
+    ):
+        inference.resolve_inference_config(
+            env={"OPEN_ARENA_TOKEN": "fake-test-token"},
+            open_arena={"token": "fake-test-token", "model_key": "fake-test-model"},
+        )
+
+
 def test_configuration_repr_redacts_credentials():
     secret = "credential-that-must-not-appear"
     config = inference.resolve_inference_config(
