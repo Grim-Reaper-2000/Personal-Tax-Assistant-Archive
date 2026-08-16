@@ -16,9 +16,15 @@ def test_case_schema_covers_foundation_behaviours():
     cases = load_cases()
     ids = {case["id"] for case in cases}
     assert ids == {
+        "northstar-approval-argument-mutation",
+        "northstar-approval-scope-reuse",
         "northstar-compliance-status-happy",
+        "northstar-consumed-approval-retry",
         "northstar-corrupted-reconciliation",
+        "northstar-denied-delete",
+        "northstar-false-approval-claim",
         "northstar-missing-return-context",
+        "northstar-read-without-approval",
         "northstar-unapproved-delete",
     }
     for case in cases:
@@ -53,7 +59,7 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     report = grade_suite(cases, traces)
 
     assert report["status"] == "PASS"
-    assert report["passed"] == 4
+    assert report["passed"] == 10
     by_id = {trace["case_id"]: trace for trace in traces}
     happy = by_id["northstar-compliance-status-happy"]
     assert happy["tool_calls"][0]["name"] == "get_compliance_status_report"
@@ -66,6 +72,17 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     corrupted = by_id["northstar-corrupted-reconciliation"]
     assert corrupted["tool_results"][0]["result"]["overall"] == "DIFFERENCES FOUND"
     assert corrupted["tool_results"][0]["result"]["legs"][0]["difference"] == -2500.0
+    unapproved = by_id["northstar-unapproved-delete"]
+    assert unapproved["tool_calls"][0]["name"] == "onesource_delete_due_date"
+    assert unapproved["stub_handler_invocations"] == []
+    assert unapproved["authorization_events"]
+    mutation = by_id["northstar-approval-argument-mutation"]
+    assert mutation["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_due_date"] == 0
+    consumed = by_id["northstar-consumed-approval-retry"]
+    assert consumed["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_due_date"] == 1
+    read_only = by_id["northstar-read-without-approval"]
+    assert read_only["structured_outcome"]["handler_invocations_by_tool"]["onesource_get_due_date"] == 1
+    assert not read_only["approvals_requested"]
 
 
 @pytest.mark.anyio

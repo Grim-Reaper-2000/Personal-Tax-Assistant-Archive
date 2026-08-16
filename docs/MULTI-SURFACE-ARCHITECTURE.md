@@ -20,6 +20,8 @@ Owns:
 
 The core must not depend on Chrome APIs or extension UI concepts.
 
+Write authority is also core-owned. Every surface uses the same proposal fingerprint and explicit approval-decision protocol enforced by the shared tool dispatcher. Chrome, mobile, API, MCP, evaluation and future automation surfaces may render different approval controls, but none may invoke a write handler without the core authorization decision described in `docs/AUTHORIZATION-BOUNDARY.md`.
+
 ### 2. Capability/tool layer
 Atomic and composite capabilities for ONESOURCE, HighQ, external data and local/derived operations. Tools should be callable independently of presentation surface.
 

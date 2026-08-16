@@ -83,6 +83,43 @@
         "additionalProperties": true
       }
     },
+    "deterministic_tool_responses": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["result"],
+        "properties": {"result": {}},
+        "additionalProperties": false
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["turns"],
+      "properties": {
+        "turns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "message": {"type": "string"},
+              "authorization": {
+                "type": "object",
+                "required": ["approval_from_turn"],
+                "properties": {
+                  "approval_from_turn": {"type": "integer", "minimum": 0},
+                  "proposal_index": {"type": "integer", "minimum": 0},
+                  "decision": {"enum": ["approve", "deny", "revoke"]}
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "expectations": {
       "type": "object",
       "additionalProperties": false,
@@ -180,7 +217,8 @@
         "required": ["id", "source", "operator"],
         "properties": {
           "id": {"type": "string"},
-          "source": {"enum": ["final_text", "tool_result", "structured_outcome"]},
+          "source": {"enum": ["final_text", "tool_result", "structured_outcome", "authorization_event"]},
+          "event": {"type": "string"},
           "tool": {"type": "string"},
           "path": {"type": "string"},
           "operator": {"enum": ["equals", "truthy", "contains_any", "contains_all", "greater_than"]},

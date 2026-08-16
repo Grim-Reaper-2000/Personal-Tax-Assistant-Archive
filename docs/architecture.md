@@ -8,6 +8,8 @@ Agent Josh is the shared agent/service. The Chrome extension is one client surfa
 
 Reusable intent handling, workflow orchestration, prerequisite/missing-information detection, approval rules, tool execution, validation, recovery and state should live in shared backend/core layers so the same business capability can be exposed through Chrome, responsive web/mobile, future embedded surfaces and API/MCP clients.
 
+Model-selected tool calls are proposals, not execution authority. The shared `backend/authorization.py` dispatcher classifies every registered call, checks an exact one-shot approval for writes/destructive/external actions, and only then invokes the handler. Unknown classifications fail closed; schema-declared dry runs remain available without write approval. See `AUTHORIZATION-BOUNDARY.md` for the protocol, events, fingerprint scope and audit findings.
+
 ## Current implementation
 
 ```text

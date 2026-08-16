@@ -591,6 +591,10 @@ TOOLS = [
         "name": "df_snapshot_request",
         "description": "Take a snapshot of a DataFlow request.",
         "input_schema": {"type": "object", "properties": {"request_id": {"type": "string"}}, "required": ["request_id"]},
+        "authorization": {
+            "risk": "write",
+            "classification_source": "explicit_post_snapshot_operation",
+        },
     },
     {
         "name": "df_get_request_snapshot",

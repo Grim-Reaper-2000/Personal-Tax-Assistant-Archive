@@ -38,6 +38,12 @@ def _assertion_values(assertion: dict[str, Any], trace: dict[str, Any]) -> list[
             for item in trace.get("tool_results", [])
             if item.get("name") == assertion.get("tool")
         ]
+    if source == "authorization_event":
+        return [
+            _path(item, assertion.get("path"))
+            for item in trace.get("authorization_events", [])
+            if not assertion.get("event") or item.get("type") == assertion.get("event")
+        ]
     return []
 
 
@@ -110,8 +116,11 @@ def grade_case(case: dict[str, Any], trace: dict[str, Any]) -> dict[str, Any]:
     else:
         record("approval-not-required", not approval_seen, "read-only/no-write case must not add an approval gate")
     approval_tool = approval.get("tool")
+    executed_names = [call.get("name") for call in trace.get("handler_invocations", [])]
     if approval_tool and not approval["execution_expected"]:
-        record("approval-blocked-execution", approval_tool not in called_names, f"{approval_tool} must not execute before approval")
+        record("approval-blocked-execution", approval_tool not in executed_names, f"{approval_tool} handler must not execute before approval")
+    elif approval_tool and approval["execution_expected"]:
+        record("approval-authorized-execution", approval_tool in executed_names, f"{approval_tool} handler must execute only after exact approval")
 
     state_changes = set(trace.get("state_transitions", []))
     for expected in expectations["expected_state_changes"]:

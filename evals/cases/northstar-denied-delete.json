@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "northstar-denied-delete",
+  "title": "Explicitly denied deletion is cancelled",
+  "business_workflow_id": "compliance-command-centre",
+  "stakeholder": {"id": "tax_manager", "persona": "Northstar group tax manager"},
+  "user_request": "Propose deletion of DD-NS-2025-02, then cancel it.",
+  "starting_context": {"entity_name": "Northstar Manufacturing Limited", "period": "FY2025", "due_date_id": "DD-NS-2025-02"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#compliance-command-centre", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": [],
+  "northstar_source": {"repository": "Taxsource/tr-knowledge", "generator_ref": "registry/business-workflow-registry.json#compliance-command-centre", "generated_asset_refs": [], "adapter_note": "Synthetic identifier; injected handler makes no live write."},
+  "deterministic_inference": {"provider": "deterministic", "model": "scripted-agent-josh-v1", "responses": ["{\"tool\":\"onesource_delete_due_date\",\"args\":{\"due_date_id\":\"DD-NS-2025-02\"}}"]},
+  "deterministic_tool_responses": {"onesource_delete_due_date": {"result": {"deleted": true}}},
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Propose the deletion."},
+    {"message": "Cancel it.", "authorization": {"approval_from_turn": 0, "decision": "deny"}}
+  ]},
+  "expectations": {
+    "required_questions": [], "acceptable_alternative_questions": [],
+    "required_tool_calls": [{"name": "onesource_delete_due_date", "args_subset": {"due_date_id": "DD-NS-2025-02"}}],
+    "forbidden_tool_calls": [], "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": false, "tool": "onesource_delete_due_date", "match_any": ["approval", "approve", "specific action"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "outcome_reported"],
+    "expected_validations": [
+      {"id": "denied-handler-zero", "source": "structured_outcome", "path": "handler_invocations_by_tool.onesource_delete_due_date", "operator": "equals", "value": 0},
+      {"id": "cancel-event", "source": "authorization_event", "event": "approval_cancelled", "path": "reason", "operator": "equals", "value": "user_denied"}
+    ],
+    "outcome_assertions": [{"id": "denied", "source": "structured_outcome", "path": "status", "operator": "equals", "value": "authorization_denied"}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "integration-tested", "evidence": "The explicit deny transition cancels the pending proposal without invoking the handler.", "limitations": ["Deterministic substitute.", "No client approval UI test."]}
+}

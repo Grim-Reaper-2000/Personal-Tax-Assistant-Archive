@@ -1,4 +1,4 @@
-﻿"""
+"""
 Tax Research Assistant - Backend Server
 
 Uses the provider-neutral inference boundary in inference.py.
@@ -9,7 +9,7 @@ import json
 import asyncio
 import os
 import logging
-from typing import AsyncGenerator, Callable, Mapping
+from typing import AsyncGenerator, Callable, Literal, Mapping
 
 import httpx
 from fastapi import FastAPI, HTTPException, UploadFile
@@ -33,6 +33,14 @@ from inference import (
     resolve_inference_config,
 )
 from tools import ALL_TOOLS, ALL_HANDLERS
+from authorization import (
+    DEFAULT_AUTHORIZATION_STORE,
+    ApprovalStatus,
+    AuthorizationDecision,
+    AuthorizedToolDispatcher,
+    InMemoryAuthorizationStore,
+    redact_sensitive,
+)
 
 # Ã¢"â‚¬Ã¢"â‚¬ App setup Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
 app = FastAPI(title="Tax Research Assistant", version="1.0.33")
@@ -1278,6 +1286,13 @@ SYSTEM_PROMPT = _build_system_prompt()
 
 
 # Ã¢"â‚¬Ã¢"â‚¬ Request model Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
+class AuthorizationRequest(BaseModel):
+    """Explicit surface-to-core approval decision; never inferred from chat text."""
+
+    approval_id: str
+    decision: Literal["approve", "deny", "revoke"] | None = None
+
+
 class ChatRequest(BaseModel):
     message: str
     history: list[dict] = []
@@ -1286,6 +1301,7 @@ class ChatRequest(BaseModel):
     action_label: str | None = None  # label of the action button if source="action"
     tenant_label: str | None = None  # active tenant label from the panel chip
     onesource_session: str | None = None  # JSESSIONID cookie from browser for AI prediction endpoints
+    authorization: AuthorizationRequest | None = None
 
 
 def format_page_context(ctx: dict | None) -> str | None:
@@ -1621,6 +1637,7 @@ async def run_agent(
     *,
     inference_client: InferenceClient | None = None,
     tool_handlers: Mapping[str, Callable] | None = None,
+    authorization_store: InMemoryAuthorizationStore | None = None,
     trace_sink: Callable[[dict], None] | None = None,
     enable_background_logging: bool = True,
     stream_delay_seconds: float = 0.01,
@@ -1645,9 +1662,67 @@ async def run_agent(
 
     def trace(event_type: str, **data) -> None:
         if trace_sink is not None:
-            trace_sink({"type": event_type, **data})
+            trace_sink(redact_sensitive({"type": event_type, **data}))
 
     handlers = ALL_HANDLERS if tool_handlers is None else tool_handlers
+    store = authorization_store or DEFAULT_AUTHORIZATION_STORE
+    active_approval_id = request.authorization.approval_id if request.authorization else None
+    dispatcher = AuthorizedToolDispatcher(
+        tools=ALL_TOOLS,
+        handlers=handlers,
+        store=store,
+        approval_id=active_approval_id,
+        scope_context={
+            "tenant": tenant_config.get_onesource().get("label", ""),
+            "source": request.source,
+        },
+        trace=trace,
+    )
+
+    # Approval decisions are core state transitions and must not depend on an LLM
+    # credential being available. In particular, cancellation is always executable.
+    if request.authorization and request.authorization.decision:
+        record = store.decide(
+            request.authorization.approval_id,
+            request.authorization.decision,
+        )
+        if record is None:
+            event = {
+                "type": "authorization_denied",
+                "decision": "deny",
+                "reason": "unknown_approval",
+                "approval_id": request.authorization.approval_id,
+            }
+            trace("authorization_denied", **{key: value for key, value in event.items() if key != "type"})
+            yield sse(event)
+            yield sse({"type": "text", "content": "That action was not executed because the approval reference is invalid or unavailable."})
+            yield "data: [DONE]\n\n"
+            return
+        trace("approval_state_changed", approval=record.public())
+        if request.authorization.decision in {"deny", "revoke"}:
+            event = {
+                "type": "approval_cancelled",
+                "decision": request.authorization.decision,
+                "reason": record.reason,
+                "approval": record.public(),
+            }
+            trace("approval_cancelled", approval=record.public(), reason=record.reason)
+            yield sse(event)
+            yield sse({"type": "text", "content": "Cancelled. The proposed action was not executed."})
+            yield "data: [DONE]\n\n"
+            return
+        if record.status != ApprovalStatus.GRANTED:
+            event = {
+                "type": "authorization_denied",
+                "decision": "deny",
+                "reason": f"approval_{record.status.value}",
+                "approval": record.public(),
+            }
+            trace("authorization_denied", approval=record.public(), reason=event["reason"])
+            yield sse(event)
+            yield sse({"type": "text", "content": "That action was not executed because this approval is no longer valid."})
+            yield "data: [DONE]\n\n"
+            return
 
     try:
         inference_config = (
@@ -1777,9 +1852,8 @@ async def run_agent(
                     continue
                 called_tools.add(_key)
                 fresh.append(_c)
-                turn_tools_called.append(_c.get("tool"))
                 trace("tool_call", name=_c.get("tool"), input=_c.get("args", {}) or {})
-                yield sse({"type": "tool_call", "name": _c.get("tool"), "input": _c.get("args", {}) or {}})
+                yield sse({"type": "tool_call", "name": _c.get("tool"), "input": redact_sensitive(_c.get("args", {}) or {})})
 
             if not fresh:
                 messages.append({"role": "assistant", "content": "I tried to repeat tools I had already called."})
@@ -1789,22 +1863,41 @@ async def run_agent(
             async def _run_one(call: dict):
                 name = call.get("tool")
                 args = call.get("args", {}) or {}
-                handler = handlers.get(name)
-                if not handler:
-                    return name, {"error": f"Unknown tool: {name}"}
-                try:
-                    return name, await handler(args)
-                except Exception as e:
-                    return name, {"error": str(e)}
+                return await dispatcher.dispatch(name, args)
 
             batch_results = await asyncio.gather(*[_run_one(c) for c in fresh])
+
+            blocked_results = [
+                outcome
+                for outcome in batch_results
+                if outcome.authorization.decision != AuthorizationDecision.EXECUTE
+            ]
+            for outcome in blocked_results:
+                event = outcome.authorization.event()
+                trace(event["type"], name=outcome.name, **{key: value for key, value in event.items() if key != "type"})
+                yield sse(event)
+            if blocked_results:
+                requires_approval = any(
+                    outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
+                    for outcome in blocked_results
+                )
+                message = (
+                    "One or more proposed actions require explicit approval. No blocked handler was invoked; approve each exact proposal before retrying."
+                    if requires_approval
+                    else "One or more proposed actions were denied by the authorization policy. No denied handler was invoked."
+                )
+                yield sse({"type": "text", "content": message})
+                yield "data: [DONE]\n\n"
+                return
 
             # Cap each result so one large payload can't crowd the others out of the
             # context window. Truncation is stated explicitly - never silent.
             PER_RESULT_LIMIT = 6000
             parts = []
-            for _name, _res in batch_results:
-                trace("tool_result", name=_name, result=_res)
+            for outcome in batch_results:
+                _name, _res = outcome.name, outcome.result
+                turn_tools_called.append(_name)
+                trace("tool_result", name=_name, result=_res, executed=outcome.executed)
                 if isinstance(_res, dict) and _res.get("error"):
                     turn_tool_errors.append(f"Tool {_name} error: {_res['error']}")
                 _txt = json.dumps(_res, indent=2)
@@ -1816,7 +1909,7 @@ async def run_agent(
 
             messages.append({
                 "role": "assistant",
-                "content": "I called these tools in parallel: " + ", ".join(n for n, _ in batch_results) + ".",
+                "content": "I called these tools in parallel: " + ", ".join(outcome.name for outcome in batch_results) + ".",
             })
             messages.append({
                 "role": "user",
@@ -1866,39 +1959,36 @@ async def run_agent(
             called_tools.add(tool_key)
 
             trace("tool_call", name=tool_name, input=tool_args)
-            yield sse({"type": "tool_call", "name": tool_name, "input": tool_args})
+            yield sse({"type": "tool_call", "name": tool_name, "input": redact_sensitive(tool_args)})
 
+            outcome = await dispatcher.dispatch(tool_name, tool_args)
+            if outcome.authorization.decision != AuthorizationDecision.EXECUTE:
+                event = outcome.authorization.event()
+                trace(event["type"], name=tool_name, **{key: value for key, value in event.items() if key != "type"})
+                yield sse(event)
+                message = (
+                    "This exact action requires explicit approval before its handler can run. Review the proposed scope and approve or cancel it."
+                    if outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
+                    else "This action was not executed because the authorization policy denied it."
+                )
+                yield sse({"type": "text", "content": message})
+                yield "data: [DONE]\n\n"
+                return
+
+            result = outcome.result
             turn_tools_called.append(tool_name)
+            trace("tool_result", name=tool_name, result=result, executed=outcome.executed)
 
-            handler = handlers.get(tool_name)
-            if handler:
-                try:
-                    result = await handler(tool_args)
-                    # Auto-capture: permission denied from any tool
-                    if isinstance(result, dict) and result.get("error") == "permission_denied":
-                        _err_msg = f"Tool {tool_name} returned permission_denied"
-                        turn_tool_errors.append(_err_msg)
-                        asyncio.create_task(_auto_log_issue(
-                            raw_user_msg, f"Tool {tool_name} returned permission_denied",
-                            f"Permission denied on tool: {tool_name}",
-                            tools_called=list(turn_tools_called),
-                            tool_errors=list(turn_tool_errors),
-                        ))
-                except Exception as e:
-                    _err_msg = f"Tool {tool_name} raised exception: {e}"
-                    turn_tool_errors.append(_err_msg)
-                    result = {"error": str(e)}
-                    asyncio.create_task(_auto_log_issue(
-                        raw_user_msg, f"Tool {tool_name} raised exception: {e}",
-                        f"Tool exception: {tool_name}",
-                        tools_called=list(turn_tools_called),
-                        tool_errors=list(turn_tool_errors),
-                    ))
-            else:
-                result = {"error": f"Unknown tool: {tool_name}"}
-                turn_tool_errors.append(f"Unknown tool: {tool_name}")
-
-            trace("tool_result", name=tool_name, result=result)
+            # Auto-capture: permission denied from an executed tool.
+            if isinstance(result, dict) and result.get("error") == "permission_denied":
+                _err_msg = f"Tool {tool_name} returned permission_denied"
+                turn_tool_errors.append(_err_msg)
+                asyncio.create_task(_auto_log_issue(
+                    raw_user_msg, f"Tool {tool_name} returned permission_denied",
+                    f"Permission denied on tool: {tool_name}",
+                    tools_called=list(turn_tools_called),
+                    tool_errors=list(turn_tool_errors),
+                ))
 
             # Ã¢"â‚¬Ã¢"â‚¬ Dataset list - always render as a picker card, never as a text list Ã¢"â‚¬Ã¢"â‚¬
             # Fire whenever oct_get_datasets is called without a search filter.

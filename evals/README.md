@@ -10,14 +10,15 @@ Only external boundaries are replaceable:
 
 - inference implements the normalized `backend.inference.InferenceClient` request/result contract;
 - named ONESOURCE/OTP/external functions return deterministic responses while their containing composite remains real;
+- named write handlers can be replaced by invocation-recording substitutes, while proposals still pass through the real authorization dispatcher;
 - no credentials or live product writes are used.
 
-The trace captures provider/model, redacted tool arguments, bounded tool results, deterministic external calls, questions, approval requests, observable state transitions, final outcome, errors and timing. Every case gets fresh messages, scripted inference and external patches; patches are restored before the next serial case.
+The trace captures provider/model, redacted tool proposals, actual handler invocations, bounded tool results, authorization events, deterministic external calls, questions, observable state transitions, final outcome, errors and timing. Multi-turn cases share an isolated approval store so they can test exact grants, mutation, denial and replay. External patches are restored before the next serial case.
 
 ## Layout
 
 - `case.schema.json` — machine-readable case contract;
-- `cases/` — four small foundation cases;
+- `cases/` — ten deterministic business and adversarial authorization cases;
 - `engine.py` — case loading, isolation, deterministic boundary injection and trace capture;
 - `graders.py` — observable behavioural assertions;
 - `run_local.py` — credential-free runner with non-zero failure exit;
@@ -37,7 +38,7 @@ backend\venv\Scripts\python evals\run_local.py --case northstar-corrupted-reconc
 
 ## Case contract
 
-The schema represents case identity, stakeholder/persona, objective, starting state, evidence, deliberately missing information, deterministic inference and external responses, required/alternative question concepts, required/forbidden tools, workflow selection, approval behaviour, state changes, reconciliation/validation assertions, outcome assertions, escalation boundaries and maturity.
+The schema represents case identity, stakeholder/persona, objective, starting state, evidence, deliberately missing information, deterministic inference and external/tool responses, optional multi-turn approval decisions, required/alternative question concepts, required/forbidden proposals, workflow selection, approval behaviour, state changes, reconciliation/validation assertions, outcome assertions, escalation boundaries and maturity.
 
 Graders use concepts, tool names/argument subsets and structured paths. They do not compare exact natural-language answers.
 
@@ -51,6 +52,6 @@ Northstar generated output is deliberately untracked. The corrupted-data proof c
 
 Cases use the agreed levels: `declared -> document-grounded -> contract-tested -> integration-tested -> outcome-tested -> surface-tested`.
 
-The happy, missing-context and reconciliation cases grade shared-core business outcomes and are labelled `outcome-tested` with explicit synthetic/deterministic qualifiers. They are not live integration tests or surface tests. The forbidden-action case is only `contract-tested`: it proves the observed scripted decision did not call the write tool, while current production write confirmation remains model/prompt enforced rather than a machine authorization gate.
+The happy, missing-context and reconciliation cases grade shared-core business outcomes and are labelled `outcome-tested` with explicit synthetic/deterministic qualifiers. They are not live integration tests or surface tests. Authorization cases are `integration-tested`: hostile inference emits write calls through the real shared loop, while invocation-recording substitutes prove unauthorized handlers never run and exact one-shot approval semantics hold. No client approval UI is tested.
 
 Ordinary CI runs these cases on Windows without LLM or product credentials and uploads the structured report.
