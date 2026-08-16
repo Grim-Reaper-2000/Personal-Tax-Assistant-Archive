@@ -249,7 +249,32 @@ async def test_tool_uses_contextvar_surface_context_and_is_registered_read_only(
     result = await handler({"product": "oct"})
 
     assert result["client_manager"]["client"]["id"] == "cm-from-surface"
+    assert request_context.get_resolved_product_context("oct") == result
     assert schema["authorization"]["risk"] == "read_only"
+
+
+@pytest.mark.anyio
+async def test_client_manager_id_and_product_mapping_remain_distinct_downstream_facts(monkeypatch):
+    config = _config(_tenant("firm", region="emea", operating_model="firm", products={
+        "oct": _profile(cm_mode="required", cm_configured=True),
+    }))
+    monkeypatch.setattr(context_resolution.tenant_config, "get_raw", lambda: deepcopy(config))
+    request_context.set_structured_context({
+        "client_manager": {
+            "client_id": "cm-client-17",
+            "product_mapping": {
+                "ssoAppId": "oct-product-app",
+                "accountNumber": "oct-account-41",
+                "subClientId": "oct-native-92",
+            },
+        },
+    })
+
+    result = await main.ALL_HANDLERS["resolve_product_context"]({"product": "oct"})
+
+    assert result["client_manager"]["client"]["id"] == "cm-client-17"
+    assert result["client_manager"]["product_mapping"]["subClientId"] == "oct-native-92"
+    assert request_context.get_resolved_product_context("oct")["client_manager"]["client"]["id"] == "cm-client-17"
 
 
 @pytest.mark.anyio

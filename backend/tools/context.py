@@ -54,6 +54,7 @@ async def _resolve_product_context(args: dict) -> dict:
     selected_tenant = result.get("tenant") or {}
     if selected_tenant.get("id"):
         request_context.set_resolved_product_tenant(args.get("product", ""), selected_tenant["id"])
+        request_context.set_resolved_product_context(args.get("product", ""), result)
     return result
 
 

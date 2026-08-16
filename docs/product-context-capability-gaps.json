@@ -14,26 +14,26 @@
       "business_impact": "Firm workflows may ask unnecessarily or route without a proven downstream client mapping."
     },
     {
-      "id": "oct-cm-client-propagation",
+      "id": "oct-cm-runtime-mapping-discovery",
       "product": "OCT",
       "operating_model_relevance": ["firm"],
-      "client_manager_involvement": "Client-scoped dataset path is supported where CM applies.",
-      "required_context_identifiers": ["client_manager_client_id", "dataset_id", "entity_id", "workbook_id", "template_id", "period_or_year"],
-      "current_agent_josh_behaviour": "The path helper accepts a client ID, but OCT schemas and handlers call it without one.",
-      "nearest_current_tool_or_api": ["_oct_datasets_path", "OCT dataset/template/entity tools"],
+      "client_manager_involvement": "GXJ OCT requires a selected Client Manager client. The client belongs in the OAuth client scope; authoritative OCT contracts retain the normal datasets path.",
+      "required_context_identifiers": ["client_manager_client_id", "client_product_mapping_evidence", "dataset_id", "entity_id", "workbook_id", "template_id", "period_or_year"],
+      "current_agent_josh_behaviour": "Resolved CM client context now propagates into OCT OAuth, client-scoped tokens have separate cache keys, and missing context stops before authentication. Automatic client/product-mapping discovery is not yet wired into the resolver.",
+      "nearest_current_tool_or_api": ["resolve_product_context", "onesource_get_client_mappings", "OCT OAuth client scope", "OCT dataset/template/entity tools"],
       "gap_type": "implementation",
-      "business_impact": "Firm client-scoped OCT operations cannot yet reliably propagate the resolved client."
+      "business_impact": "A surface must still provide or select the established CM client; the core will not silently choose among plausible clients."
     },
     {
       "id": "gxj-oct-client-template",
       "product": "OCT",
       "operating_model_relevance": ["firm"],
-      "client_manager_involvement": "unknown for GXJ OCT until configured/discovered",
+      "client_manager_involvement": "required and configured for GXJ OCT (environment-specific user-confirmed fact)",
       "required_context_identifiers": ["client", "client_template_id", "entity_id", "period_or_year"],
-      "current_agent_josh_behaviour": "GXJ is recorded as blocked for the future client workflow; no provisioning is attempted.",
+      "current_agent_josh_behaviour": "The controlled Trading Template/T1 validation fixture is recorded as available. Northstar onboarding readiness remains unknown and no provisioning is attempted.",
       "nearest_current_tool_or_api": ["oct_get_template_families", "oct_get_templates_in_family"],
-      "gap_type": "environment configuration",
-      "business_impact": "Future Northstar OCT onboarding cannot start until the required client template exists."
+      "gap_type": "documentation/evidence",
+      "business_impact": "The fixture permits a later read-only regression check but does not by itself establish Northstar onboarding readiness."
     },
     {
       "id": "osr-template-readiness-evidence",
@@ -116,12 +116,12 @@
       "id": "gxj-live-read-only-validation",
       "product": "Platform / Client Manager, OCT, OSR, Calendar, Workflow, DataFlow, DataHub, OTP",
       "operating_model_relevance": ["firm"],
-      "client_manager_involvement": "per product; currently only environment facts are tracked",
-      "required_context_identifiers": ["normally configured GXJ tenant credentials outside Git"],
-      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
+      "client_manager_involvement": "per product; GXJ OCT and Platform facts are user-confirmed, while the live mapping/token trace remains incomplete",
+      "required_context_identifiers": ["GXJ tenant configured through Agent Josh Settings; credentials remain local outside Git"],
+      "current_agent_josh_behaviour": "Contract tests use non-secret deterministic configuration. GXJ was observed as the selected EMEA OCT tenant, but the backend stopped before the full client→mapping→client-scoped token→OCT read trace completed.",
       "nearest_current_tool_or_api": ["normal Agent Josh Settings tenant flow", "read-only capability/product listing APIs"],
-      "gap_type": "tenant enablement",
-      "business_impact": "GXJ-specific maturity cannot be upgraded to integration-tested until the backend is restored and a read-only pass occurs."
+      "gap_type": "documentation/evidence",
+      "business_impact": "GXJ-specific OCT maturity cannot be upgraded to integration-tested until the backend is running and the client→mapping→client-scoped token→OCT read trace succeeds."
     }
   ]
 }

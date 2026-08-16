@@ -4,8 +4,9 @@
     "code": "GXJ",
     "operating_model": {"value": "firm", "source": "user_supplied_environment_fact"},
     "client_enabled": {"value": true, "source": "user_supplied_environment_fact"},
-    "region": {"value": "unknown", "source": "unknown"},
-    "local_runtime_configured": false
+    "region": {"value": "emea", "source": "runtime_discovered"},
+    "local_runtime_configured": true,
+    "local_runtime_note": "GXJ was configured through Agent Josh Settings and exposed as the selected EMEA OCT tenant during Task 4 correction work. The backend then stopped before the full read-only Client Manager/OCT trace completed. Credentials remain local and were not copied, inspected or committed."
   },
   "products": {
     "platform": {
@@ -13,12 +14,29 @@
       "note": "Platform / Client Manager is important to GXJ client context; participation still varies by downstream product."
     },
     "oct": {
-      "client_manager": {"mode": "unknown", "configured": null, "source": "unknown"},
-      "prerequisites": [{
-        "key": "northstar_client_templates",
-        "status": "missing",
+      "support_status": {"value": "supported", "source": "user_supplied_environment_fact"},
+      "tenant_status": {"value": "enabled", "source": "user_supplied_environment_fact"},
+      "client_manager": {"mode": "required", "configured": true, "source": "user_supplied_environment_fact"},
+      "existing_client": {
+        "status": "existing_and_previously_api_operable",
+        "machine_application_authorisation": "confirmed_by_user_not_missing",
+        "source": "user_supplied_environment_fact"
+      },
+      "current_read_status": {
+        "value": "implementation_or_context_regression_under_investigation",
         "source": "user_supplied_environment_fact",
-        "detail": "GXJ does not yet have the required OCT client templates for the future Northstar test client."
+        "detail": "A current 403 is not evidence that the client is absent from or unauthorised for the Machine Application."
+      },
+      "prerequisites": [{
+        "key": "controlled_validation_client_template",
+        "status": "available",
+        "source": "user_supplied_environment_fact",
+        "detail": "Trading Template, calculation year ended 31 December 2025, marked available to all clients; T1 Tax return - 31/12/2024 is the read-only validation target. These are environment fixtures, not product constants."
+      }, {
+        "key": "northstar_onboarding_template_readiness",
+        "status": "unknown",
+        "source": "unknown",
+        "detail": "Northstar onboarding has not started; suitability/provisioning for that later workflow is not established by the controlled fixture alone."
       }]
     },
     "osr": {
@@ -43,8 +61,8 @@
     }
   },
   "validation": {
-    "status": "LIVE VALIDATION PENDING — GXJ NOT LOCALLY CONFIGURED",
-    "reason": "The local Agent Josh backend/settings flow is unavailable and no GXJ credentials were used.",
+    "status": "LIVE OCT VALIDATION INCOMPLETE — BACKEND STOPPED BEFORE FULL TRACE",
+    "reason": "GXJ is configured locally, but the backend stopped before the read-only client/mapping/token/dataset trace completed. Credentials remain local and were not copied, inspected or recovered.",
     "prohibited_substitutions": ["GFN", "6Y9"]
   }
 }
