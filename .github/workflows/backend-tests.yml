@@ -35,3 +35,13 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+      - name: Export tool registry
+        run: python backend/export_tool_registry.py --output build/agent-josh-tool-registry.json
+
+      - name: Upload tool registry
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-tool-registry-current
+          path: build/agent-josh-tool-registry.json
+          if-no-files-found: error

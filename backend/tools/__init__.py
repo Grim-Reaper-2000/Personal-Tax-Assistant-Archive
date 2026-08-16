@@ -5,17 +5,7 @@
 import pathlib, datetime
 
 async def _post_issue_to_teams(title: str, description: str, endpoint: str, error: str, severity: str) -> None:
-    """Best-effort Teams notification for AI-initiated product issues.
-
-    (added 2026-08-07: this is the ONE feedback path that wasn't reaching Teams -
-    thumbs-up/down and auto-captured issues already post via main.py's _post_to_teams/
-    _post_thumbsup_to_teams, using the same tenant_config.get_teams_webhook() mechanism.
-    But when Claude itself calls the record_product_issue TOOL mid-conversation - which is
-    how most of the audit's most useful bug reports actually got logged (ISSUE-013,
-    ISSUE-014, etc.) - that path only wrote to the local file and never posted anywhere.
-    This closes that gap using the same webhook, so all four feedback paths are
-    consistent. Never raises - a Teams outage must never break the tool call itself.)
-    """
+    """Best-effort Teams notification for AI-initiated product issues."""
     try:
         import httpx
         import tenant_config as _tc
@@ -47,7 +37,7 @@ async def _post_issue_to_teams(title: str, description: str, endpoint: str, erro
         async with httpx.AsyncClient(timeout=10) as client:
             await client.post(webhook, json=payload)
     except Exception:
-        pass  # Never let Teams posting crash a tool call
+        pass
 
 
 async def _record_product_issue(args: dict) -> dict:
@@ -58,10 +48,6 @@ async def _record_product_issue(args: dict) -> dict:
     error = args.get("error", "")
     severity = args.get("severity", "Medium")
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    # Relative to this file's own location, not a hardcoded absolute path - so this
-    # survives the project being moved (fixed 2026-08-07 after the move to OneDrive
-    # Documents\Claude; the old hardcoded C:\Users\6069991\tax-assistant\... path would
-    # have silently failed every record_product_issue call once that folder was gone).
     log_path = pathlib.Path(__file__).resolve().parent.parent / "product-issues-log.md"
     entry = f"\n\n---\n**[{now}] {title}**\n- Severity: {severity}\n"
     if endpoint:
@@ -80,27 +66,16 @@ async def _record_product_issue(args: dict) -> dict:
     except Exception as e:
         return {"logged": False, "error": str(e)}
 
-_INLINE_TOOLS = [
-    {
-        "name": "record_product_issue",
-        "description": "Log a product issue (API bug, missing feature, platform gap) to the Agent Josh product issues log. Call this whenever an API returns an unexpected error or a task cannot be completed due to a platform limitation. Then continue trying to help the user.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "title":       {"type": "string", "description": "Short title e.g. 'oct_post_import returns 400 for FA import'"},
-                "description": {"type": "string", "description": "What was attempted, what failed, what the user was trying to do"},
-                "endpoint":    {"type": "string", "description": "API endpoint that failed e.g. POST /imports"},
-                "error":       {"type": "string", "description": "Exact error message or status code"},
-                "severity":    {"type": "string", "enum": ["Low", "Medium", "High", "Critical"], "description": "Impact severity"},
-            },
-            "required": ["title", "description"],
-        },
-    },
-]
+_INLINE_TOOLS = [{
+    "name": "record_product_issue",
+    "description": "Log a product issue (API bug, missing feature, platform gap) to the Agent Josh product issues log. Call this whenever an API returns an unexpected error or a task cannot be completed due to a platform limitation. Then continue trying to help the user.",
+    "parameters": {"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string"},"endpoint":{"type":"string"},"error":{"type":"string"},"severity":{"type":"string","enum":["Low","Medium","High","Critical"]}},"required":["title","description"]},
+}]
 _INLINE_HANDLERS = {"record_product_issue": _record_product_issue}
 
 from tools.onesource import TOOLS as ONESOURCE_TOOLS, HANDLERS as ONESOURCE_HANDLERS
 from tools.onesource_platform import TOOLS as PLATFORM_TOOLS, HANDLERS as PLATFORM_HANDLERS
+from tools.oit import TOOLS as OIT_TOOLS, HANDLERS as OIT_HANDLERS
 from tools.highq import TOOLS as HIGHQ_TOOLS, HANDLERS as HIGHQ_HANDLERS
 from tools.companies_house import TOOLS as CH_TOOLS, HANDLERS as CH_HANDLERS
 from tools.legislation import TOOLS as LEGISLATION_TOOLS, HANDLERS as LEGISLATION_HANDLERS
@@ -114,34 +89,11 @@ from tools.otp_odata import TOOLS as OTP_ODATA_TOOLS, HANDLERS as OTP_ODATA_HAND
 from tools.orchestration import TOOLS as ORCHESTRATION_TOOLS, HANDLERS as ORCHESTRATION_HANDLERS
 
 ALL_TOOLS = (
-    ONESOURCE_TOOLS
-    + PLATFORM_TOOLS
-    + HIGHQ_TOOLS
-    + CH_TOOLS
-    + LEGISLATION_TOOLS
-    + DOCS_TOOLS
-    + ODMS_TOOLS
-    + DATAFLOW_TOOLS
-    + DATAHUB_TOOLS
-    + CE_TOOLS
-    + GLM_TOOLS
-    + OTP_ODATA_TOOLS
-    + ORCHESTRATION_TOOLS
-    + _INLINE_TOOLS
+    ONESOURCE_TOOLS + PLATFORM_TOOLS + OIT_TOOLS + HIGHQ_TOOLS + CH_TOOLS + LEGISLATION_TOOLS + DOCS_TOOLS + ODMS_TOOLS
+    + DATAFLOW_TOOLS + DATAHUB_TOOLS + CE_TOOLS + GLM_TOOLS + OTP_ODATA_TOOLS + ORCHESTRATION_TOOLS + _INLINE_TOOLS
 )
 ALL_HANDLERS: dict = {
-    **ONESOURCE_HANDLERS,
-    **PLATFORM_HANDLERS,
-    **HIGHQ_HANDLERS,
-    **CH_HANDLERS,
-    **LEGISLATION_HANDLERS,
-    **DOCS_HANDLERS,
-    **ODMS_HANDLERS,
-    **DATAFLOW_HANDLERS,
-    **DATAHUB_HANDLERS,
-    **CE_HANDLERS,
-    **GLM_HANDLERS,
-    **OTP_ODATA_HANDLERS,
-    **ORCHESTRATION_HANDLERS,
-    **_INLINE_HANDLERS,
+    **ONESOURCE_HANDLERS, **PLATFORM_HANDLERS, **OIT_HANDLERS, **HIGHQ_HANDLERS, **CH_HANDLERS,
+    **LEGISLATION_HANDLERS, **DOCS_HANDLERS, **ODMS_HANDLERS, **DATAFLOW_HANDLERS, **DATAHUB_HANDLERS,
+    **CE_HANDLERS, **GLM_HANDLERS, **OTP_ODATA_HANDLERS, **ORCHESTRATION_HANDLERS, **_INLINE_HANDLERS,
 }

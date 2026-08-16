@@ -1,0 +1,39 @@
+import sys
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'backend'))
+from export_tool_registry import build_export
+
+
+def test_export_has_tools_and_handlers():
+    data=build_export()
+    assert data['summary']['tool_schemas']>0
+    assert data['summary']['unique_tool_names']>0
+    assert all(t['name'] for t in data['tools'])
+
+
+def test_every_schema_has_handler_or_is_reported():
+    data=build_export()
+    missing={t['name'] for t in data['tools'] if not t['handler_present']}
+    assert missing==set(data['missing_handlers'])
+
+
+def test_dispatch_lambdas_resolve_to_real_implementation():
+    data=build_export()
+    target=next(t for t in data['tools'] if t['name']=='oct_get_dataset')
+    assert target['handler_qualname']=='<lambda>'
+    assert 'oct_get_dataset' in target['implementation_qualname']
+    assert target['implementation_module']=='tools.onesource'
+    assert target['endpoint_evidence']
+
+
+def test_oit_tools_are_measurable_and_writes_export_local_path_evidence():
+    data=build_export()
+    oit=[t for t in data['tools'] if t['product_guess']=='oit']
+    assert len(oit)>=11
+    by_name={t['name']:t for t in oit}
+    for name in ('oit_post_preliminary_balances','oit_initialize_binder','oit_run_compute'):
+        assert by_name[name]['endpoint_evidence'], name
+        assert by_name[name]['endpoint_evidence'][0]['kind']=='oit'
+        assert by_name[name]['endpoint_evidence'][0]['method']=='POST'

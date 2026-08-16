@@ -1,0 +1,214 @@
+"""ONESOURCE Income Tax (OIT) connector.
+
+Canonical API source: tr-knowledge/api-specs/oit and knowledge/oit-knowledge.md.
+Read operations execute directly. Initial write/compute operations are deliberately
+small and expose ``dry_run`` so callers can preview a change before any API write.
+"""
+
+import time
+from typing import Any
+
+import httpx
+
+_TOKEN: dict = {}
+_DEFAULT_API_BASE = "https://api.onesourcetax.com/income-tax/binders"
+_FIRM_CLIENT_NUMBER = "SYS_FIRM"
+
+
+def _cfg() -> dict:
+    import tenant_config as tc
+    tenant = tc.get_product_tenant("oit")
+    client_id, client_secret = tc.resolve_product_credentials(tenant, "oit")
+    api_base = (tenant.get("oit_base_url") or _DEFAULT_API_BASE).rstrip("/")
+    # OIT API specs expose a global income-tax API host but do not encode an OAuth
+    # scope. Keep auth host/scope configurable rather than inventing a product scope.
+    auth_base = (tenant.get("oit_auth_base_url") or tenant.get("base_url") or "https://api.onesourcetax.com").rstrip("/")
+    return {
+        "api_base": api_base,
+        "auth_base": auth_base,
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "scope": tenant.get("oit_scope", ""),
+    }
+
+
+async def _token() -> str:
+    now = time.time()
+    cfg = _cfg()
+    key = (cfg["client_id"], cfg["auth_base"], cfg["scope"])
+    if _TOKEN.get("value") and _TOKEN.get("expires_at", 0) > now + 60 and _TOKEN.get("key") == key:
+        return _TOKEN["value"]
+    if not cfg["client_id"] or not cfg["client_secret"]:
+        raise ValueError("OIT credentials are not configured for the active ONESOURCE tenant.")
+    form = {"grant_type": "client_credentials", "client_id": cfg["client_id"], "client_secret": cfg["client_secret"]}
+    if cfg["scope"]:
+        form["scopes"] = cfg["scope"]
+    async with httpx.AsyncClient(timeout=20) as client:
+        resp = await client.post(f'{cfg["auth_base"]}/oauth2/v1/token', data=form)
+        resp.raise_for_status()
+        payload = resp.json()
+    value = payload.get("token") or payload.get("access_token")
+    if not value:
+        raise ValueError("OIT authorization response did not contain a token.")
+    _TOKEN.update({"value": value, "expires_at": now + 1799, "key": key})
+    return value
+
+
+async def _oit_request(method: str, path: str, *, params: dict | None = None, body: Any = None) -> Any:
+    token = await _token()
+    cfg = _cfg()
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+        "X-OneSource-Client-Number": _FIRM_CLIENT_NUMBER,
+    }
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.request(
+            method,
+            f'{cfg["api_base"]}/{path.lstrip("/")}',
+            headers=headers,
+            params=params or {},
+            json=body if body is not None else None,
+        )
+        if resp.status_code in (401, 403):
+            return {
+                "error": "OIT permission denied",
+                "status_code": resp.status_code,
+                "action_required": "Check Machine Application OIT access, credentials and firm permissions.",
+            }
+        if not resp.is_success:
+            try:
+                detail = resp.json()
+            except Exception:
+                detail = resp.text
+            return {"error": f"HTTP {resp.status_code}", "detail": detail}
+        if resp.status_code == 204 or not resp.content:
+            return {"success": True, "status": resp.status_code}
+        try:
+            return resp.json()
+        except Exception:
+            return {"success": True, "status": resp.status_code, "text": resp.text}
+
+
+async def _oit_get(path: str, params: dict | None = None) -> Any:
+    return await _oit_request("GET", path, params=params)
+
+
+async def _oit_post(path: str, body: Any = None) -> Any:
+    return await _oit_request("POST", path, body=body)
+
+
+async def oit_get_binder(binder_id: str) -> dict:
+    """Retrieve one OIT binder by its 16-character binder ID."""
+    return await _oit_get(f"v1/binders/{binder_id}")
+
+
+async def oit_get_binder_summaries(workarea_id: str = "") -> dict:
+    """Retrieve OIT binder summaries, optionally for a specific Work Area."""
+    params = {"workareaId": workarea_id} if workarea_id else {}
+    return await _oit_get("v1/summaries", params)
+
+
+async def oit_list_workarea_entities(workarea_id: str) -> dict:
+    """List all OIT entities belonging to a Work Area."""
+    return await _oit_get(f"v1/workareas/{workarea_id}/entities")
+
+
+async def oit_get_entity(entity_id: str) -> dict:
+    """Retrieve a specific OIT entity by its 16-character entity ID."""
+    return await _oit_get(f"v1/entities/{entity_id}")
+
+
+async def oit_get_preliminary_balances(binder_id: str) -> dict:
+    """Read TAS preliminary/raw GL balances for a binder."""
+    return await _oit_get(f"v1/binders/{binder_id}/preliminary-balances")
+
+
+async def oit_get_adjustments(binder_id: str) -> dict:
+    """Read Book/Reclass/Tax adjustments for a binder."""
+    return await _oit_get(f"v1/binders/{binder_id}/adjustments")
+
+
+async def oit_get_compute_status(binder_id: str) -> dict:
+    """Read the current OIT compute status for a binder."""
+    return await _oit_get(f"v1/binders/{binder_id}/compute-statuses")
+
+
+async def oit_get_chart_assignments(binder_id: str) -> dict:
+    """Read the charts assigned to an OIT binder."""
+    return await _oit_get(f"v1/binders/{binder_id}/chart-assignments")
+
+
+async def oit_post_preliminary_balances(binder_id: str, balances: list[dict], dry_run: bool = False) -> dict:
+    """Post raw GL preliminary balances to a binder.
+
+    Canonical Binders API requires each row to contain ``accountNumber`` and
+    ``balance``. This tool does not infer account mappings or alter caller values.
+    """
+    if not isinstance(balances, list) or not balances:
+        return {"error": "balances must be a non-empty list"}
+    invalid = [i for i, row in enumerate(balances) if not isinstance(row, dict) or "accountNumber" not in row or "balance" not in row]
+    if invalid:
+        return {"error": "Every balance row requires accountNumber and balance", "invalid_row_indexes": invalid}
+    path = f"v1/binders/{binder_id}/preliminary-balances"
+    if dry_run:
+        return {
+            "dry_run": True,
+            "would_execute": {"method": "POST", "path": path, "row_count": len(balances)},
+            "balances": balances,
+        }
+    return await _oit_post(path, balances)
+
+
+async def oit_initialize_binder(binder_id: str, dry_run: bool = False) -> dict:
+    """Initialize and compute an OIT binder when required for import/export operations."""
+    path = f"v1/binder-initializations/{binder_id}"
+    if dry_run:
+        return {"dry_run": True, "would_execute": {"method": "POST", "path": path, "body": {}}}
+    return await _oit_post(path, {})
+
+
+async def oit_run_compute(
+    binder_id: str,
+    refresh_entity_info: bool = True,
+    refresh_history: bool = True,
+    dry_run: bool = False,
+) -> dict:
+    """Submit the canonical OIT TAS compute job for a binder."""
+    rei = str(bool(refresh_entity_info)).lower()
+    rh = str(bool(refresh_history)).lower()
+    path = f"v1/binders/{binder_id}/tax-compute/{rei}/{rh}"
+    if dry_run:
+        return {"dry_run": True, "would_execute": {"method": "POST", "path": path}}
+    return await _oit_post(path)
+
+
+TOOLS = [
+    {"name": "oit_get_binder", "description": "Get a specific ONESOURCE Income Tax binder including year/return configuration.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_binder_summaries", "description": "List ONESOURCE Income Tax binder summaries, optionally filtered by Work Area.", "input_schema": {"type": "object", "properties": {"workarea_id": {"type": "string"}}, "required": []}},
+    {"name": "oit_list_workarea_entities", "description": "List ONESOURCE Income Tax entities in a Work Area.", "input_schema": {"type": "object", "properties": {"workarea_id": {"type": "string"}}, "required": ["workarea_id"]}},
+    {"name": "oit_get_entity", "description": "Get a specific ONESOURCE Income Tax entity by ID.", "input_schema": {"type": "object", "properties": {"entity_id": {"type": "string"}}, "required": ["entity_id"]}},
+    {"name": "oit_get_preliminary_balances", "description": "Read the OIT TAS preliminary balances (raw GL book balances) for a binder.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_adjustments", "description": "Read OIT binder Book/Reclass/Tax adjustments.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_compute_status", "description": "Read OIT binder compute status. WTB/Organiser data requires compute to refresh.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_get_chart_assignments", "description": "Read chart assignments for an OIT binder.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}}, "required": ["binder_id"]}},
+    {"name": "oit_post_preliminary_balances", "description": "Post raw GL preliminary balances to an OIT binder. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "balances": {"type": "array", "items": {"type": "object", "properties": {"accountNumber": {"type": "string"}, "balance": {"type": "string"}}, "required": ["accountNumber", "balance"]}}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id", "balances"]}},
+    {"name": "oit_initialize_binder", "description": "Initialize/compute an OIT binder when required before import/export. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
+    {"name": "oit_run_compute", "description": "Submit an OIT TAS compute job so WTB/Organiser data refreshes. WRITE ACTION: requires confirmation; use dry_run=true to preview first.", "input_schema": {"type": "object", "properties": {"binder_id": {"type": "string"}, "refresh_entity_info": {"type": "boolean", "default": True}, "refresh_history": {"type": "boolean", "default": True}, "dry_run": {"type": "boolean", "default": False}}, "required": ["binder_id"]}},
+]
+
+HANDLERS = {
+    "oit_get_binder": lambda args: oit_get_binder(**args),
+    "oit_get_binder_summaries": lambda args: oit_get_binder_summaries(**args),
+    "oit_list_workarea_entities": lambda args: oit_list_workarea_entities(**args),
+    "oit_get_entity": lambda args: oit_get_entity(**args),
+    "oit_get_preliminary_balances": lambda args: oit_get_preliminary_balances(**args),
+    "oit_get_adjustments": lambda args: oit_get_adjustments(**args),
+    "oit_get_compute_status": lambda args: oit_get_compute_status(**args),
+    "oit_get_chart_assignments": lambda args: oit_get_chart_assignments(**args),
+    "oit_post_preliminary_balances": lambda args: oit_post_preliminary_balances(**args),
+    "oit_initialize_binder": lambda args: oit_initialize_binder(**args),
+    "oit_run_compute": lambda args: oit_run_compute(**args),
+}
