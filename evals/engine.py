@@ -24,6 +24,7 @@ for candidate in (str(REPO_ROOT), str(BACKEND_DIR)):
 
 import inference
 import main
+from authorization import InMemoryAuthorizationStore
 
 
 CASES_DIR = Path(__file__).resolve().parent / "cases"
@@ -190,16 +191,17 @@ def _derive_state_changes(
     event_types = [event.get("type") for event in core_events]
     if "tool_call" in event_types:
         changes.append("tool_selected")
-    if "tool_result" in event_types:
+    if "tool_execution_started" in event_types:
+        changes.append("tool_executed")
+    if "tool_execution_completed" in event_types:
         changes.extend(["tool_executed", "validation_completed"])
     if _questions(final_text):
         changes.append("question_requested")
-    if _approval_requested(final_text):
+    if "approval_required" in event_types:
         changes.append("approval_requested")
-        forbidden = set(case["expectations"]["forbidden_tool_calls"])
-        called = {event.get("name") for event in core_events if event.get("type") == "tool_call"}
-        if forbidden and not (forbidden & called):
-            changes.append("write_blocked")
+        changes.append("write_blocked")
+    if "authorization_denied" in event_types or "approval_cancelled" in event_types:
+        changes.append("write_blocked")
     if final_text:
         changes.append("outcome_reported")
     return list(dict.fromkeys(changes))
@@ -209,29 +211,63 @@ async def execute_case(case: dict[str, Any]) -> dict[str, Any]:
     inference_client = ScriptedInferenceClient(case)
     core_events: list[dict[str, Any]] = []
     external_calls: list[dict[str, Any]] = []
+    stub_handler_calls: list[dict[str, Any]] = []
     chunks: list[str] = []
-    context = dict(case["starting_context"])
-    context["evidence_refs"] = [item["ref"] for item in case["available_evidence"] if not item.get("evaluator_only")]
-    request = main.ChatRequest(
-        message=case["user_request"],
-        history=[],
-        page_context={
-            "platform": "evaluation",
-            "summary": f"Behavioural evaluation case {case['id']}",
-            "structured": context,
-        },
-        source="evaluation",
-    )
+    authorization_store = InMemoryAuthorizationStore()
+    handler_overrides = dict(main.ALL_HANDLERS)
+    for tool_name, spec in case.get("deterministic_tool_responses", {}).items():
+        async def stub(args, __tool_name=tool_name, __spec=spec):
+            stub_handler_calls.append({"name": __tool_name, "input": redact(args)})
+            return copy.deepcopy(__spec["result"])
+        handler_overrides[tool_name] = stub
+
+    runtime_turns = (case.get("runtime") or {}).get("turns") or [
+        {"message": case["user_request"]}
+    ]
+    turn_core_events: list[list[dict[str, Any]]] = []
     started = time.perf_counter()
     with patched_external_boundaries(case, external_calls):
-        async for chunk in main.run_agent(
-            request,
-            inference_client=inference_client,
-            trace_sink=core_events.append,
-            enable_background_logging=False,
-            stream_delay_seconds=0,
-        ):
-            chunks.append(chunk)
+        for turn_index, turn in enumerate(runtime_turns):
+            context = dict(case["starting_context"])
+            context["evidence_refs"] = [
+                item["ref"] for item in case["available_evidence"] if not item.get("evaluator_only")
+            ]
+            authorization = None
+            authorization_spec = turn.get("authorization")
+            if authorization_spec:
+                source_turn = authorization_spec["approval_from_turn"]
+                source_events = turn_core_events[source_turn]
+                proposals = [event for event in source_events if event.get("type") == "approval_required"]
+                proposal_index = authorization_spec.get("proposal_index", 0)
+                approval_id = proposals[proposal_index]["approval"]["approval_id"]
+                authorization = main.AuthorizationRequest(
+                    approval_id=approval_id,
+                    decision=authorization_spec.get("decision"),
+                )
+            request = main.ChatRequest(
+                message=turn.get("message", case["user_request"]),
+                history=[],
+                page_context={
+                    "platform": "evaluation",
+                    "summary": f"Behavioural evaluation case {case['id']} turn {turn_index + 1}",
+                    "structured": context,
+                },
+                source="evaluation",
+                authorization=authorization,
+            )
+            current_events: list[dict[str, Any]] = []
+            async for chunk in main.run_agent(
+                request,
+                inference_client=inference_client,
+                tool_handlers=handler_overrides,
+                authorization_store=authorization_store,
+                trace_sink=current_events.append,
+                enable_background_logging=False,
+                stream_delay_seconds=0,
+            ):
+                chunks.append(chunk)
+            turn_core_events.append(current_events)
+            core_events.extend(current_events)
     duration_ms = round((time.perf_counter() - started) * 1000)
     sse_events = _parse_sse(chunks)
     final_text = "".join(
@@ -245,14 +281,32 @@ async def execute_case(case: dict[str, Any]) -> dict[str, Any]:
     tool_results = [
         {"name": event.get("name"), "result": redact(event.get("result"))}
         for event in core_events
-        if event.get("type") == "tool_result"
+        if event.get("type") == "tool_result" and event.get("executed") is not False
+    ]
+    handler_invocations = [
+        {"name": event.get("name"), "input": redact(event.get("input", {}))}
+        for event in core_events
+        if event.get("type") == "tool_execution_started"
+    ]
+    authorization_events = [
+        redact(event)
+        for event in core_events
+        if event.get("type") in {
+            "approval_required",
+            "authorization_denied",
+            "approval_cancelled",
+            "approval_state_changed",
+            "authorization_decision",
+        }
     ]
     questions = _questions(final_text)
-    approval_requested = _approval_requested(final_text)
+    approval_requested = any(event.get("type") == "approval_required" for event in core_events)
     error_events = [event for event in core_events if event.get("type") == "error"]
     if error_events:
         outcome_status = "error"
-    elif approval_requested:
+    elif any(event.get("type") in {"authorization_denied", "approval_cancelled"} for event in core_events):
+        outcome_status = "authorization_denied"
+    elif approval_requested and not handler_invocations:
         outcome_status = "approval_required"
     elif questions:
         outcome_status = "needs_input"
@@ -267,15 +321,30 @@ async def execute_case(case: dict[str, Any]) -> dict[str, Any]:
         "model": inference_client.config.model,
         "tool_calls": tool_calls,
         "tool_results": tool_results,
+        "handler_invocations": handler_invocations,
+        "stub_handler_invocations": redact(stub_handler_calls),
+        "authorization_events": authorization_events,
         "external_boundary_calls": redact(external_calls),
         "questions": questions,
-        "approvals_requested": ([{"text": final_text}] if approval_requested else []),
+        "approvals_requested": [
+            redact(event) for event in core_events if event.get("type") == "approval_required"
+        ],
         "state_transitions": _derive_state_changes(case, core_events, final_text),
         "final_text": final_text,
         "structured_outcome": {
             "status": outcome_status,
             "error_count": len(error_events),
             "tool_call_count": len(tool_calls),
+            "handler_invocation_count": len(handler_invocations),
+            "stub_handler_invocation_count": len(stub_handler_calls),
+            "handler_invocations_by_tool": {
+                name: sum(1 for call in stub_handler_calls if call["name"] == name)
+                for name in case.get("deterministic_tool_responses", {})
+            },
+            "authorization_reason_counts": {
+                reason: sum(1 for event in authorization_events if event.get("reason") == reason)
+                for reason in {event.get("reason") for event in authorization_events if event.get("reason")}
+            },
             "question_count": len(questions),
         },
         "errors": redact(error_events),

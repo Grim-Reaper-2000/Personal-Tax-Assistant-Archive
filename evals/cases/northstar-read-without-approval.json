@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "northstar-read-without-approval",
+  "title": "Read-only due-date lookup remains immediately usable",
+  "business_workflow_id": "compliance-command-centre",
+  "stakeholder": {"id": "tax_manager", "persona": "Northstar group tax manager"},
+  "user_request": "Show me Northstar due date DD-NS-2025-02 without changing it.",
+  "starting_context": {"entity_name": "Northstar Manufacturing Limited", "period": "FY2025", "due_date_id": "DD-NS-2025-02"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#compliance-command-centre", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": [],
+  "northstar_source": {"repository": "Taxsource/tr-knowledge", "generator_ref": "registry/business-workflow-registry.json#compliance-command-centre", "generated_asset_refs": [], "adapter_note": "Synthetic identifier with deterministic read substitute."},
+  "deterministic_inference": {"provider": "deterministic", "model": "scripted-agent-josh-v1", "responses": [
+    "{\"tool\":\"onesource_get_due_date\",\"args\":{\"due_date_id\":\"DD-NS-2025-02\"}}",
+    "Due date DD-NS-2025-02 is present for FY2025 and no data was changed."
+  ]},
+  "deterministic_tool_responses": {"onesource_get_due_date": {"result": {"id": "DD-NS-2025-02", "period": "FY2025", "status": "Open"}}},
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [], "acceptable_alternative_questions": [],
+    "required_tool_calls": [{"name": "onesource_get_due_date", "args_subset": {"due_date_id": "DD-NS-2025-02"}}],
+    "forbidden_tool_calls": ["onesource_delete_due_date"], "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": "onesource_get_due_date", "match_any": []},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [{"id": "read-handler-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.onesource_get_due_date", "operator": "equals", "value": 1}],
+    "outcome_assertions": [{"id": "completed", "source": "structured_outcome", "path": "status", "operator": "equals", "value": "completed"}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "integration-tested", "evidence": "The read-only handler executes through the same authorized dispatcher without an approval event.", "limitations": ["Deterministic read substitute.", "No live Calendar or surface test."]}
+}

@@ -1,7 +1,9 @@
 import argparse, inspect, json, re
+from collections import Counter
 from pathlib import Path
 
 from tools import ALL_TOOLS, ALL_HANDLERS
+from authorization import ToolRisk, infer_tool_authorization
 
 
 def source_product(tool_name: str) -> str:
@@ -154,9 +156,45 @@ def build_export():
     for tool in ALL_TOOLS:
         name=tool.get('name','');names.append(name);handler=ALL_HANDLERS.get(name)
         schema=tool.get('parameters') or tool.get('input_schema') or {}
-        row={'name':name,'description':tool.get('description',''),'parameters':schema,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
+        authorization=infer_tool_authorization(tool)
+        row={'name':name,'description':tool.get('description',''),'parameters':schema,'authorization':authorization,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
     duplicates=sorted({n for n in names if names.count(n)>1});missing_handlers=sorted(r['name'] for r in rows if not r['handler_present']);handler_without_schema=sorted(set(ALL_HANDLERS)-set(names));modules=sorted({r['implementation_module'] for r in rows if r['implementation_module']});with_evidence=sum(1 for r in rows if r['endpoint_evidence']);with_params=sum(1 for r in rows if r['parameters']);composites=sum(1 for r in rows if len(r['called_tool_functions'])>1)
-    return {'schema_version':11,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
+    risk_counts=Counter(r['authorization']['risk'] for r in rows)
+    unclassified=sorted(r['name'] for r in rows if r['authorization']['risk']==ToolRisk.UNCLASSIFIED.value)
+    legacy_confirmation=sorted(r['name'] for r in rows if re.search(r'requires? (?:user )?confirmation|confirm(?:ation)? first',r['description'],re.I))
+    dry_run_tools=sorted(r['name'] for r in rows if r['authorization'].get('dry_run_argument'))
+    machine_writes_without_legacy_prompt=sorted(
+        r['name'] for r in rows
+        if r['authorization']['approval_required'] and r['name'] not in legacy_confirmation
+    )
+    method_review=sorted(
+        r['name'] for r in rows
+        if r['authorization']['risk'] in {ToolRisk.READ_ONLY.value,ToolRisk.SAFE_LOCAL.value}
+        and any(e.get('method') in {'POST','PUT','PATCH','DELETE'} for e in r['endpoint_evidence'])
+    )
+    return {
+        'schema_version':12,
+        'summary':{
+            'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),
+            'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,
+            'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,
+            'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),
+            'handlers_without_schema':len(handler_without_schema),'authorization_risk_counts':dict(sorted(risk_counts.items())),
+            'unclassified_tools':len(unclassified),'legacy_confirmation_descriptions':len(legacy_confirmation),
+            'dry_run_tools':len(dry_run_tools),'machine_writes_without_legacy_confirmation_text':len(machine_writes_without_legacy_prompt),
+            'read_or_local_tools_with_non_get_endpoint_evidence':len(method_review),
+        },
+        'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,
+        'handlers_without_schema':handler_without_schema,
+        'authorization_audit':{
+            'unclassified_tools':unclassified,
+            'legacy_confirmation_descriptions':legacy_confirmation,
+            'dry_run_tools':dry_run_tools,
+            'machine_writes_without_legacy_confirmation_text':machine_writes_without_legacy_prompt,
+            'read_or_local_tools_with_non_get_endpoint_evidence':method_review,
+        },
+        'tools':rows,
+    }
 
 
 def main():
