@@ -25,6 +25,31 @@ Do not implement reusable business workflow logic solely in the extension. Surfa
 
 `backend/inference.py` owns the provider-neutral LLM boundary. Business workflows and client surfaces call this shared boundary rather than provider SDKs or Open Arena request contracts.
 
+When designing or changing tools, composites, workflows, skills, capability mappings or MCP/API exposure, preserve the cross-repository capability chain defined in `Taxsource/tr-knowledge`:
+
+```text
+canonical API operation
+        ↓
+Agent Josh atomic tool / verified composite capability
+        ↓
+reusable business skill or workflow
+        ↓
+approved API/MCP exposure
+        ↓
+Chrome / web / mobile / other approved AI clients
+```
+
+Before substantial design/planning or coding in those areas, consult the relevant `tr-knowledge` registry sources when that repository is available, especially:
+
+- `registry/README.md` — canonical operation/tool/skill/MCP relationship and maturity model;
+- `registry/skill-mcp-architecture.json` — shared-core, skill and MCP ownership/exposure rules;
+- `registry/business-workflow-registry.json` — business workflow contracts/priorities;
+- Agent Josh mapping/tool-audit registry outputs relevant to the change.
+
+Skills describe reusable business procedures and outcomes, not primitive endpoint aliases. MCP/API adapters expose approved shared capabilities; they must not duplicate workflow logic, invent required business context, bypass shared authorization, or automatically expose every tool. Context such as tenant, operating model, client, entity and period must be resolved through shared core capabilities rather than independently reimplemented by each skill or surface.
+
+If `tr-knowledge` is unavailable on a machine and the task materially depends on canonical capability/skill/MCP design, do not silently invent a substitute architecture; report the missing dependency or use the connected GitHub repository as the authoritative read source.
+
 The current runtime includes:
 - `backend/` — FastAPI service, agent loop, inference boundary, shared tools/connectors and orchestration;
 - `extension/` — Manifest V3 Chrome side-panel surface and page-context adapter;
