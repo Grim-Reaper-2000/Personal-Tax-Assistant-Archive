@@ -26,15 +26,17 @@ def implementation_callable(handler):
     return handler
 
 
-def implementation_source(handler):
-    target=implementation_callable(handler)
-    if target is None:return ''
-    try:return inspect.getsource(target)
+def function_source(fn):
+    if fn is None:return ''
+    try:return inspect.getsource(fn)
     except Exception:return ''
 
 
-def endpoint_evidence(handler):
-    source=implementation_source(handler)
+def implementation_source(handler):
+    return function_source(implementation_callable(handler))
+
+
+def direct_endpoint_evidence(source, default_kind='http'):
     if not source:return []
     found=[]
     helper_kinds=(
@@ -47,17 +49,75 @@ def endpoint_evidence(handler):
         (rf'_{helper}_({method_pattern})\(\s*f?["\']([^"\']+)',kind)
         for helper,kind in helper_kinds
     ]
-    patterns.append((rf'client\.({method_pattern})\(\s*f?["\']([^"\']+)', 'http'))
+    patterns.append((rf'client\.({method_pattern})\(\s*f?["\']([^"\']+)', default_kind))
     for pattern,kind in patterns:
         for method,path in re.findall(pattern,source,re.IGNORECASE):
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
             if evidence not in found:found.append(evidence)
     assignments={name:path for name,path in re.findall(r'\b([A-Za-z_]\w*)\s*=\s*f?["\']([^"\']+)["\']',source)}
+    # Also capture stable /api/... fragments from f-string assignments whose base expression
+    # contains nested quotes (e.g. f"{cfg['base']}/api/3/...").
+    for line in source.splitlines():
+        if '=' not in line or '/api/' not in line:continue
+        lhs=line.split('=',1)[0].strip()
+        if not re.fullmatch(r'[A-Za-z_]\w*',lhs):continue
+        match=re.search(r'(/api/\d+/[A-Za-z0-9_{}\-/\.]+)',line)
+        if match:assignments[lhs]=match.group(1)
     for helper,kind in helper_kinds:
         for method,var in re.findall(rf'_{helper}_({method_pattern})\(\s*([A-Za-z_]\w*)\b',source,re.IGNORECASE):
             path=assignments.get(var)
             if not path:continue
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
+            if evidence not in found:found.append(evidence)
+    # Some integrations (notably HighQ) call httpx directly with an f-string base expression,
+    # e.g. f"{cfg['base']}/api/3/isheet/{id}/items". Capture the stable path fragment.
+    for method,path in re.findall(
+        rf'client\.({method_pattern})\([\s\S]{{0,400}}?(/api/\d+/[A-Za-z0-9_{{}}/.-]+)',
+        source,re.IGNORECASE,
+    ):
+        evidence={'kind':default_kind,'method':method.upper(),'path_template':path}
+        if evidence not in found:found.append(evidence)
+    for method,var in re.findall(rf'client\.({method_pattern})\(\s*([A-Za-z_]\w*)\b',source,re.IGNORECASE):
+        path=assignments.get(var)
+        if path and path.startswith('/api/'):
+            evidence={'kind':default_kind,'method':method.upper(),'path_template':path}
+            if evidence not in found:found.append(evidence)
+    return found
+
+
+def helper_callables(handler,max_depth=3):
+    target=implementation_callable(handler)
+    if target is None:return []
+    module=getattr(target,'__module__','')
+    registered_impl_ids={id(implementation_callable(h)) for h in ALL_HANDLERS.values() if h is not None}
+    seen={id(target)}
+    frontier=[target]
+    helpers=[]
+    for _ in range(max_depth):
+        nxt=[]
+        for fn in frontier:
+            globs=getattr(fn,'__globals__',{}) or {}
+            for name in getattr(getattr(fn,'__code__',None),'co_names',()):
+                candidate=globs.get(name)
+                if not callable(candidate) or id(candidate) in seen:continue
+                if getattr(candidate,'__module__','')!=module:continue
+                if inspect.isclass(candidate):continue
+                # Registered tools are business composition, not private helper indirection.
+                # Their endpoints are represented through called_tool_functions instead.
+                if id(candidate) in registered_impl_ids:continue
+                seen.add(id(candidate));helpers.append(candidate);nxt.append(candidate)
+        frontier=nxt
+        if not frontier:break
+    return helpers
+
+
+def endpoint_evidence(handler):
+    target=implementation_callable(handler)
+    if target is None:return []
+    kind='highq' if getattr(target,'__module__','')=='tools.highq' else 'http'
+    found=direct_endpoint_evidence(function_source(target),kind)
+    for helper in helper_callables(handler):
+        for evidence in direct_endpoint_evidence(function_source(helper),kind):
             if evidence not in found:found.append(evidence)
     return found
 
@@ -96,10 +156,11 @@ def build_export():
         schema=tool.get('parameters') or tool.get('input_schema') or {}
         row={'name':name,'description':tool.get('description',''),'parameters':schema,'product_guess':source_product(name),'handler_present':handler is not None};row.update(handler_metadata(handler));rows.append(row)
     duplicates=sorted({n for n in names if names.count(n)>1});missing_handlers=sorted(r['name'] for r in rows if not r['handler_present']);handler_without_schema=sorted(set(ALL_HANDLERS)-set(names));modules=sorted({r['implementation_module'] for r in rows if r['implementation_module']});with_evidence=sum(1 for r in rows if r['endpoint_evidence']);with_params=sum(1 for r in rows if r['parameters']);composites=sum(1 for r in rows if len(r['called_tool_functions'])>1)
-    return {'schema_version':10,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
+    return {'schema_version':11,'summary':{'tool_schemas':len(rows),'unique_tool_names':len(set(names)),'handlers':len(ALL_HANDLERS),'implementation_modules':len(modules),'tools_with_endpoint_evidence':with_evidence,'tools_with_parameter_schema':with_params,'tools_with_multiple_internal_tool_calls':composites,'duplicate_tool_names':len(duplicates),'missing_handlers':len(missing_handlers),'handlers_without_schema':len(handler_without_schema)},'implementation_modules':modules,'duplicate_tool_names':duplicates,'missing_handlers':missing_handlers,'handlers_without_schema':handler_without_schema,'tools':rows}
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--output',default='build/agent-josh-tool-registry.json');a=p.parse_args();data=build_export();out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(data,indent=2,sort_keys=True));print(json.dumps(data['summary'],indent=2))
+
 
 if __name__=='__main__':main()

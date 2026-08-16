@@ -94,6 +94,14 @@ def test_shared_product_helpers_export_endpoint_evidence():
         assert any(e['kind']==kind and e['method']==method and e['path_template']==path for e in evidence), (name,evidence)
 
 
-def test_registry_evidence_count_increases_beyond_old_helper_set():
+def test_highq_helper_indirection_exports_endpoint_evidence():
+    data=build_export();by_name={t['name']:t for t in data['tools']}
+    read=by_name['highq_get_isheet_items']['endpoint_evidence']
+    write=by_name['highq_update_isheet_item']['endpoint_evidence']
+    assert any(e['kind']=='highq' and e['method']=='GET' and e['path_template']=='/api/3/isheet/{isheet_id}/items' for e in read), read
+    assert any(e['kind']=='highq' and e['method']=='PUT' and e['path_template']=='/api/3/isheet/{isheet_id}/items/{item_id}' for e in write), write
+
+
+def test_registry_evidence_count_increases_beyond_previous_300_tool_baseline():
     data=build_export()
-    assert data['summary']['tools_with_endpoint_evidence']>265
+    assert data['summary']['tools_with_endpoint_evidence']>300
