@@ -113,6 +113,40 @@ def install_datahub_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def dh_get_custom_view_results(
+        collection_id: int,
+        version: int,
+        custom_view_id: int,
+        offset: int = 0,
+        limit: int = 200,
+        all_columns: bool = False,
+    ) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/query/collections/{int(collection_id)}/versions/{int(version)}/custom-views/{int(custom_view_id)}/results",
+                params={
+                    "offset": max(0, int(offset)),
+                    "limit": max(1, int(limit)),
+                    "all_columns": bool(all_columns),
+                },
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_get_custom_view_results_download_url(
+        collection_id: int,
+        version: int,
+        custom_view_id: int,
+        all_columns: bool = False,
+    ) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/query/collections/{int(collection_id)}/versions/{int(version)}/custom-views/{int(custom_view_id)}/results/download",
+                params={"all_columns": bool(all_columns)},
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
     async def dh_list_collections(
         filter: str = "", sort: str = "", offset: int = 0, limit: int = 200
     ) -> dict:
@@ -161,6 +195,8 @@ def install_datahub_contract(module: Any) -> None:
     module.dh_get_collection_results = dh_get_collection_results
     module.dh_get_collection_records = dh_get_collection_records
     module.dh_get_results_download_url = dh_get_results_download_url
+    module.dh_get_custom_view_results = dh_get_custom_view_results
+    module.dh_get_custom_view_results_download_url = dh_get_custom_view_results_download_url
     module.dh_list_collections = dh_list_collections
     module.dh_list_collections_all = dh_list_collections_all
     module.dh_list_blueprints = dh_list_blueprints
@@ -226,6 +262,54 @@ def install_datahub_contract(module: Any) -> None:
             "required": ["collection_id", "version"],
         }
 
+    if "dh_get_custom_view_results" not in by_name:
+        module.TOOLS.append({
+            "name": "dh_get_custom_view_results",
+            "description": (
+                "Get aggregated DataHub Query results for a specific collection version through a "
+                "Blueprint Custom View. Supports canonical offset, limit and all_columns controls."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "collection_id": {"type": "integer"},
+                    "version": {"type": "integer"},
+                    "custom_view_id": {"type": "integer"},
+                    "offset": {"type": "integer", "minimum": 0, "default": 0},
+                    "limit": {"type": "integer", "minimum": 1, "default": 200},
+                    "all_columns": {"type": "boolean", "default": False},
+                },
+                "required": ["collection_id", "version", "custom_view_id"],
+            },
+            "authorization": {
+                "risk": "read_only",
+                "classification_source": "canonical_datahub_query_custom_view_results_get",
+            },
+        })
+
+    if "dh_get_custom_view_results_download_url" not in by_name:
+        module.TOOLS.append({
+            "name": "dh_get_custom_view_results_download_url",
+            "description": (
+                "Get the presigned download URL for DataHub Query results produced by a specific "
+                "Blueprint Custom View. Supports the canonical all_columns control."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "collection_id": {"type": "integer"},
+                    "version": {"type": "integer"},
+                    "custom_view_id": {"type": "integer"},
+                    "all_columns": {"type": "boolean", "default": False},
+                },
+                "required": ["collection_id", "version", "custom_view_id"],
+            },
+            "authorization": {
+                "risk": "read_only",
+                "classification_source": "canonical_datahub_query_custom_view_results_download_get",
+            },
+        })
+
     list_specs = {
         "dh_list_collections": (
             "List published DataHub collections using canonical filter, sort, offset and limit controls.",
@@ -264,6 +348,10 @@ def install_datahub_contract(module: Any) -> None:
     module.HANDLERS["dh_get_collection_results"] = lambda args: dh_get_collection_results(**args)
     module.HANDLERS["dh_get_collection_records"] = lambda args: dh_get_collection_records(**args)
     module.HANDLERS["dh_get_results_download_url"] = lambda args: dh_get_results_download_url(**args)
+    module.HANDLERS["dh_get_custom_view_results"] = lambda args: dh_get_custom_view_results(**args)
+    module.HANDLERS["dh_get_custom_view_results_download_url"] = (
+        lambda args: dh_get_custom_view_results_download_url(**args)
+    )
     module.HANDLERS["dh_list_collections"] = lambda args: dh_list_collections(**args)
     module.HANDLERS["dh_list_collections_all"] = lambda args: dh_list_collections_all(**args)
     module.HANDLERS["dh_list_blueprints"] = lambda args: dh_list_blueprints(**args)
