@@ -98,6 +98,7 @@ from tools.oct_reports_exports_contract import install_oct_reports_exports_contr
 from tools.oct_master_data_contract import install_oct_master_data_contract
 from tools.oct_tax_mapping_contract import install_oct_tax_mapping_contract
 from tools.oct_coa_contract import install_oct_coa_contract
+from tools.dataflow_contract import install_dataflow_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -112,6 +113,7 @@ install_shared_client_manager_contract(
     platform_module=_platform_module,
     glm_module=_glm_module,
 )
+install_dataflow_contract(_dataflow_module)
 install_calendar_contract(_platform_module)
 install_glm_contract(_glm_module)
 install_common_accounts_contract(_platform_module)
