@@ -44,6 +44,30 @@ def test_get_datasets_schema_exposes_server_pagination():
     assert "oct_get_datasets" in ALL_HANDLERS
 
 
+def test_create_dataset_schema_exposes_canonical_creation_controls():
+    schema = _tool("oct_create_dataset")["input_schema"]
+    props = schema["properties"]
+
+    assert set(props) == {
+        "name",
+        "year",
+        "start_date",
+        "end_date",
+        "purpose",
+        "entity_id",
+        "template_family",
+        "template_id",
+        "return_name",
+        "dataset_type",
+    }
+    assert "period_type" not in props
+    assert props["template_family"]["default"] == "United Kingdom Corporate Tax"
+    assert "oct_get_template_families" in props["template_family"]["description"]
+    assert "oct_get_templates_in_family" in props["template_id"]["description"]
+    assert "oct_get_dataset_purposes" in props["purpose"]["description"]
+    assert schema["required"] == ["name", "year", "start_date", "end_date", "purpose", "entity_id"]
+
+
 @pytest.mark.anyio
 async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
     calls = []
