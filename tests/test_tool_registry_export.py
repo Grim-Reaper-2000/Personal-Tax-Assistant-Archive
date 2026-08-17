@@ -67,6 +67,43 @@ def test_oit_tax_return_metadata_exports_concrete_endpoint_evidence():
         assert evidence[0]['path_template']==path
 
 
+def test_oit_workarea_chart_and_consolidation_reads_export_canonical_evidence():
+    data=build_export();by_name={t['name']:t for t in data['tools']}
+    expected={
+        'oit_list_workareas':('GET','v1/workareas'),
+        'oit_get_workarea':('GET','v1/workareas/{workarea_id}'),
+        'oit_list_federal_charts':('GET','v1/fcoa'),
+        'oit_get_federal_chart':('GET','v1/fcoa/{chart_id}'),
+        'oit_get_federal_chart_accounts':('GET','v1/fcoa/{chart_id}/accounts'),
+        'oit_get_applicable_members':('GET','v1/binders/{binder_id}/applicable-members'),
+        'oit_get_member_assignments':('GET','v1/binders/{binder_id}/member-assignments'),
+        'oit_get_consolidation_settings':('GET','v1/binders/{binder_id}/consolidation-settings'),
+        'oit_get_consolidation_statuses':('GET','v1/binders/{binder_id}/consolidation-statuses'),
+    }
+    for name,(method,path) in expected.items():
+        evidence=by_name[name]['endpoint_evidence']
+        assert any(e['kind']=='oit' and e['method']==method and e['path_template']==path for e in evidence), (name,evidence)
+
+
+def test_oit_business_intent_composites_export_tool_composition():
+    data=build_export();by_name={t['name']:t for t in data['tools']}
+    assert set(by_name['oit_search_returns']['called_tool_functions'])=={
+        'oit_list_workareas','oit_get_binder_summaries'
+    }
+    assert set(by_name['oit_check_return_readiness']['called_tool_functions'])=={
+        'oit_search_returns','oit_binder_readiness'
+    }
+    assert set(by_name['oit_check_trial_balance_load']['called_tool_functions'])=={
+        'oit_search_returns','oit_binder_readiness',
+        'oit_get_federal_chart','oit_get_federal_chart_accounts',
+    }
+    assert set(by_name['oit_check_consolidation']['called_tool_functions'])=={
+        'oit_search_returns','oit_get_member_assignments','oit_get_applicable_members',
+        'oit_get_consolidation_settings','oit_get_consolidation_statuses',
+        'oit_get_preliminary_balances',
+    }
+
+
 def test_oit_tools_are_measurable_and_writes_export_local_path_evidence():
     data=build_export()
     oit=[t for t in data['tools'] if t['product_guess']=='oit']

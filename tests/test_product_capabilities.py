@@ -32,6 +32,24 @@ async def test_otp_capabilities_include_classic_and_odata_tools():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("alias", ["OIT", "Income Tax", "ONESOURCE Income Tax", "US Income Tax"])
+async def test_oit_capabilities_and_aliases_include_discovery_and_journeys(alias):
+    result = await get_product_capabilities(alias)
+    names = {item["tool"] for item in result["capabilities"]}
+
+    assert result["category"] == "OIT"
+    assert {
+        "oit_list_workareas",
+        "oit_search_returns",
+        "oit_list_federal_charts",
+        "oit_get_federal_chart_accounts",
+        "oit_check_return_readiness",
+        "oit_check_trial_balance_load",
+    } <= names
+    assert names and all(name.startswith("oit_") for name in names)
+
+
+@pytest.mark.anyio
 async def test_suite_and_corporate_tax_aliases_are_distinct():
     suite = await get_product_capabilities("ONESOURCE")
     corporate_tax = await get_product_capabilities("Corporate Tax")

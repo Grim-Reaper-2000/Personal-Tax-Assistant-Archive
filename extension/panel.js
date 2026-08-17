@@ -3610,6 +3610,26 @@ const OTP_ACTIONS = [
   { group: "OData Analytics", label: "Trigger OTP sync", prompt: "Trigger an on-demand OTP datalake sync to refresh analytical data. Confirm before proceeding." }
 ];
 
+const OIT_ACTIONS = [
+  // OIT actions deliberately start from business context. Work Area, binder,
+  // chart, account, form, M-3, and tax-return IDs stay behind shared-core discovery.
+  { group: "Returns & Readiness", label: "Find Work Areas / returns", prompt: "Find my ONESOURCE Income Tax return from a recognizable entity or client name, company number, tax year, and return type. Call oit_search_returns. If more than one return matches, show a picker using entity, company number, year, return type, binder name, and Work Area name. Never show or ask me for Work Area, entity, binder, or tax-return IDs." },
+  { group: "Returns & Readiness", label: "Check return readiness", prompt: "Check readiness for an ONESOURCE Income Tax return. Ask only for recognizable entity/client, tax year, return type, and optional Work Area name, then call oit_check_return_readiness. Explain actual missing product/permission/chart prerequisites and do not claim the return is complete from successful reads." },
+
+  { group: "Trial Balance & Charts", label: "Review preliminary balances", prompt: "Review the current OIT TAS preliminary balances for a return. Resolve the return with oit_search_returns from entity, year, and return type; retain the selected binder internally; then call oit_get_preliminary_balances and summarize accounts/balances in business terms." },
+  { group: "Trial Balance & Charts", label: "Review chart of accounts", prompt: "Review the Federal Chart of Accounts for an OIT return. Resolve the return by entity/year/type, read oit_get_chart_assignments, then use oit_list_federal_charts and oit_get_federal_chart_accounts for the assigned recognizable chart. Show chart name, year, accounts, and TRC/TCC mapping gaps; never ask me for chart or account IDs." },
+  { group: "Trial Balance & Charts", label: "Preview balance load", prompt: "Prepare a read-only OIT trial-balance load preview. Ask for the recognizable entity/client, year, return type, and trial-balance rows or file, then call oit_check_trial_balance_load. Show the selected return label, chart name, row count, missing accounts, and TRC/TCC gaps. Do not write or compute." },
+  { group: "Trial Balance & Charts", label: "Load / update balances", prompt: "Load preliminary balances to an OIT return using the approval-gated journey. Resolve entity/year/return and call oit_check_trial_balance_load first. Show the exact return label, chart, row count, accounts, and values. Only after my exact approval call oit_post_preliminary_balances with the internally retained binder. Read back oit_get_preliminary_balances and validate every requested account/value. Do not run compute under this approval." },
+
+  { group: "Computation & Review", label: "Compute return", prompt: "Compute an OIT return as a separately approved action. Resolve the recognizable entity/year/return, check readiness and current compute status, explain what will refresh, and ask for exact approval for oit_run_compute. After submission, poll oit_get_compute_status and validate the resulting state. Do not treat request acceptance as completion." },
+  { group: "Computation & Review", label: "Review adjustments", prompt: "Review Book, Reclass, and Tax adjustments for an OIT return. Resolve the return by recognizable entity/year/type, retain the binder internally, call oit_get_adjustments, and summarize adjustment type, description, account, and business impact." },
+
+  { group: "Forms & Organiser", label: "Find forms / organiser fields", prompt: "Find an OIT organizer form or field by business label. Ask for tax year, 1120 or 1065 return type, and recognizable form/screen/field wording. Call oit_get_tax_return_forms and oit_get_tax_return_fields with the canonical formName, fieldType, or screenLongName filters. Present labels and retain exact field IDs internally; never ask me for a field ID." },
+
+  { group: "M-3 & Consolidation", label: "Review Schedule M-3", prompt: "Find and review a Schedule M-3 line by human description or line number for an OIT return. Call oit_search_schedule_m3_lines using entity/year/return context, let me choose by part/line/description if ambiguous, retain the runtime line ID internally, then call oit_get_schedule_m3_line_balances and explain book, temporary, and permanent amounts." },
+  { group: "M-3 & Consolidation", label: "Review consolidation", prompt: "Review an OIT consolidated return by recognizable parent entity/year/return. Call oit_check_consolidation so shared core resolves the parent and reads assigned/applicable members, settings, compute statuses, and parent-binder balance state. Present member entities and statuses by name, explain incomplete reads or compute state, keep every binder and Work Area ID internal, and do not propose a membership write." },
+];
+
 const PLATFORM_ACTIONS = [
   // ── Users & Groups ──
   { group: "Users & Groups", label: "List all users", prompt: "List all users in my ONESOURCE environment" },
@@ -4181,10 +4201,11 @@ const GLM_ACTIONS = [
 
 // ── Shared category builder ────────────────────────────────────────────────────
 function buildCategories() {
-  // Direct Tax: OCT + OTP combined, tagged with product for three-level rendering
+  // Direct Tax: OCT + OTP + OIT, tagged with product for three-level rendering
   const directTaxActions = [
     ...OCT_ACTIONS.map(a => ({ ...a, product: "Corporate Tax (OCT)", group: a.group || "General" })),
     ...OTP_ACTIONS.map(a => ({ ...a, product: "Tax Provision (OTP)", group: a.group || "General" })),
+    ...OIT_ACTIONS.map(a => ({ ...a, product: "Income Tax (OIT)", group: a.group || "General" })),
   ];
 
   // (dataActions defined below after platform split)
