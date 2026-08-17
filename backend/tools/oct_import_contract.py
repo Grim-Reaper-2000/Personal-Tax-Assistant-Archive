@@ -6,6 +6,11 @@ Canonical source:
 The legacy single-cell tool exposed an unused workbook_id and described line items as
 {rangeName, value}, even though the public Imports API requires entityId, sheetContext,
 cellContext, cellContextType and cellValue for every targeted cell.
+
+The block-import runtime function also already accepts an ``import_based_on`` argument,
+but the model-visible tool schema did not expose it. That prevented callers from
+explicitly requesting the API's mapping-based mode and hid an important distinction
+between Target routing and chart-of-accounts mapping.
 """
 
 from __future__ import annotations
@@ -29,7 +34,7 @@ _ALLOWED_LINE_ITEM_FIELDS = _REQUIRED_LINE_ITEM_FIELDS | {
 
 
 def install_oct_import_contract(module: Any) -> None:
-    """Install the documented OCT single-cell import request contract."""
+    """Install documented OCT import request/schema corrections."""
 
     async def oct_single_cell_import(
         dataset_id: str,
@@ -95,10 +100,9 @@ def install_oct_import_contract(module: Any) -> None:
 
     module.oct_single_cell_import = oct_single_cell_import
 
-    tool = next(
-        (tool for tool in module.TOOLS if tool.get("name") == "oct_single_cell_import"),
-        None,
-    )
+    by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    tool = by_name.get("oct_single_cell_import")
     if tool is not None:
         tool["description"] = (
             "Import values into individually identified OCT cells using the documented "
@@ -144,6 +148,41 @@ def install_oct_import_contract(module: Any) -> None:
                 "source_currency": {"type": "string"},
             },
             "required": ["dataset_id", "line_items"],
+        }
+
+    block_tool = by_name.get("oct_post_import")
+    if block_tool is not None:
+        block_tool["description"] = (
+            "Post block-based data into OCT. Target mode routes line items using "
+            "SheetContext/BlockContext and, where required, UniqueSheetId/RowColContext. "
+            "Mapping-based mode uses a pre-built chart-of-accounts mapping. Use "
+            "oct_get_import_metadata first to discover the exact fields for the chosen mode."
+        )
+        schema = block_tool.setdefault("input_schema", {"type": "object", "properties": {}})
+        properties = schema.setdefault("properties", {})
+        properties["import_based_on"] = {
+            "type": "string",
+            "default": "Target",
+            "description": (
+                "Import routing mode. Use 'Target' for direct SheetContext/BlockContext "
+                "targeting. Use the mapping-based value required by the tenant/import type "
+                "when importing through a pre-built chart-of-accounts mapping."
+            ),
+        }
+
+    metadata_tool = by_name.get("oct_get_import_metadata")
+    if metadata_tool is not None:
+        metadata_tool["description"] = (
+            "Get the field structure for an OCT import type and routing mode. Use this before "
+            "building line items so SheetContext, BlockContext, UniqueSheetId and RowColContext "
+            "are taken from the calculation/import metadata rather than guessed."
+        )
+        schema = metadata_tool.setdefault("input_schema", {"type": "object", "properties": {}})
+        properties = schema.setdefault("properties", {})
+        properties["import_based_on"] = {
+            "type": "string",
+            "default": "Target",
+            "description": "Routing mode whose metadata should be returned; defaults to Target.",
         }
 
     module.HANDLERS["oct_single_cell_import"] = lambda args: oct_single_cell_import(**args)
