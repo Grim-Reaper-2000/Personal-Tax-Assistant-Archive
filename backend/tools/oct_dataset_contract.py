@@ -8,7 +8,7 @@ Master Data API says `/dataset-purposes` returns all purposes available in the
 system, but live GXJ validation is still needed to determine whether Agent Josh
 is calling/interpreting that endpoint incorrectly or the service omits standard
 OCT purposes. Until that is proven, keep the existing purpose behaviour isolated
-from these exact dataset edit/delete corrections.
+from these exact dataset corrections.
 """
 
 from __future__ import annotations
@@ -17,7 +17,34 @@ from typing import Any
 
 
 def install_oct_dataset_contract(module: Any) -> None:
-    """Install corrected OCT dataset edit/delete contract behaviour."""
+    """Install corrected OCT dataset list/edit/delete contract behaviour."""
+
+    async def oct_get_datasets(
+        search: str | None = None,
+        offset: int = 0,
+        take: int = 100,
+        client_manager_client_id: str | None = None,
+    ) -> dict:
+        """List OCT datasets using the documented offset/take server pagination."""
+        try:
+            safe_offset = max(0, int(offset))
+            safe_take = max(1, int(take))
+            result = await module._oct_get(
+                module._oct_datasets_path(),
+                {"offset": safe_offset, "take": safe_take},
+                client_manager_client_id=client_manager_client_id,
+            )
+            items = result if isinstance(result, list) else result.get("items", [])
+            if search:
+                term = search.lower()
+                items = [item for item in items if term in item.get("name", "").lower()]
+            return items
+        except module._PermDenied as exc:
+            return exc.payload
+        except module._ContextRequired as exc:
+            return exc.payload
+        except Exception as exc:
+            return {"error": str(exc)}
 
     async def oct_update_dataset(
         dataset_id: str,
@@ -57,10 +84,27 @@ def install_oct_dataset_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.oct_get_datasets = oct_get_datasets
     module.oct_update_dataset = oct_update_dataset
     module.oct_delete_dataset = oct_delete_dataset
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    list_tool = by_name.get("oct_get_datasets")
+    if list_tool is not None:
+        list_tool["description"] = (
+            "List OCT datasets using the API's documented offset/take pagination. "
+            "Optionally filter the returned page by dataset name."
+        )
+        list_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "search": {"type": "string", "description": "Optional name filter applied to the returned page"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Number of datasets to skip server-side"},
+                "take": {"type": "integer", "minimum": 1, "default": 100, "description": "Maximum datasets to request from the API"},
+            },
+            "required": [],
+        }
 
     update_tool = by_name.get("oct_update_dataset")
     if update_tool is not None:
@@ -92,5 +136,6 @@ def install_oct_dataset_contract(module: Any) -> None:
             "instead of permanent deletion. REQUIRES user confirmation first."
         )
 
+    module.HANDLERS["oct_get_datasets"] = lambda args: oct_get_datasets(**args)
     module.HANDLERS["oct_update_dataset"] = lambda args: oct_update_dataset(**args)
     module.HANDLERS["oct_delete_dataset"] = lambda args: oct_delete_dataset(**args)
