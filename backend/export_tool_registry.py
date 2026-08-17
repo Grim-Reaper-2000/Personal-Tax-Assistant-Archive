@@ -25,6 +25,17 @@ def implementation_callable(handler):
     for name in getattr(getattr(handler,'__code__',None),'co_names',()):
         candidate=globs.get(name)
         if callable(candidate) and candidate is not handler:return candidate
+    # Source-backed contract installers commonly bind handlers as lambdas that
+    # close over a nested implementation. Inspect those closure cells as well so
+    # endpoint evidence follows the real implementation rather than stopping at
+    # an otherwise source-empty dispatch lambda.
+    try:
+        closure_vars=inspect.getclosurevars(handler)
+    except Exception:
+        closure_vars=None
+    if closure_vars is not None:
+        for candidate in closure_vars.nonlocals.values():
+            if callable(candidate) and candidate is not handler:return candidate
     return handler
 
 
