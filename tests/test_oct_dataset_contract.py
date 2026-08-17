@@ -69,6 +69,91 @@ def test_create_dataset_schema_exposes_canonical_creation_controls():
 
 
 @pytest.mark.anyio
+async def test_rollforward_sends_documented_purpose_and_return_details(monkeypatch):
+    calls = []
+
+    async def fake_post(path, body):
+        calls.append((path, body))
+        return {"id": "new-dataset"}
+
+    monkeypatch.setattr(oct_module, "_oct_post", fake_post)
+    monkeypatch.setattr(oct_module, "_oct_dataset_link", lambda dataset_id: f"link:{dataset_id}")
+
+    return_details = {
+        "ADD": [{
+            "ENTITYID": "entity-add",
+            "RETURNNAME": "New Co",
+            "TEMPLATEID": "template-1",
+            "TEMPLATEFAMILYNAME": "United Kingdom Corporate Tax",
+        }],
+        "REMOVE": [{"ENTITYID": "entity-remove"}],
+    }
+    result = await oct_module.oct_rollforward_dataset(
+        "old-dataset",
+        "FY2026",
+        "2026-01-01",
+        "2026-12-31",
+        purpose="Tax return",
+        return_details=return_details,
+    )
+
+    assert calls == [(
+        "datasets/rollforward/old-dataset",
+        {
+            "name": "FY2026",
+            "period": {"startDate": "2026-01-01", "endDate": "2026-12-31"},
+            "purpose": "Tax return",
+            "RETURNDETAILS": return_details,
+        },
+    )]
+    assert result["id"] == "new-dataset"
+    assert result["oct_link"] == "link:new-dataset"
+
+
+@pytest.mark.anyio
+async def test_rollforward_dry_run_does_not_write(monkeypatch):
+    called = False
+
+    async def fake_post(path, body):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(oct_module, "_oct_post", fake_post)
+
+    result = await oct_module.oct_rollforward_dataset(
+        "old-dataset",
+        "FY2026",
+        "2026-01-01",
+        "2026-12-31",
+        purpose="Other",
+        dry_run=True,
+    )
+
+    assert result["dry_run"] is True
+    assert result["body"]["purpose"] == "Other"
+    assert called is False
+
+
+def test_rollforward_schema_exposes_canonical_return_changes():
+    schema = _tool("oct_rollforward_dataset")["input_schema"]
+    props = schema["properties"]
+
+    assert set(props) == {
+        "dataset_id",
+        "new_name",
+        "start_date",
+        "end_date",
+        "purpose",
+        "return_details",
+        "dry_run",
+    }
+    assert set(props["return_details"]["properties"]) == {"ADD", "REMOVE", "UPDATE"}
+    assert "oct_get_dataset_purposes" in props["purpose"]["description"]
+    assert "oct_rollforward_dataset" in ALL_HANDLERS
+
+
+@pytest.mark.anyio
 async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
     calls = []
 
