@@ -1856,6 +1856,8 @@ HANDLERS = {
 import sys as _sys
 from tools.highq_contract import install_highq_contract as _install_highq_contract
 from tools.highq_provisioning import install_highq_provisioning as _install_highq_provisioning
+from tools.highq_reconciliation import install_highq_reconciliation as _install_highq_reconciliation
 
 _install_highq_contract(_sys.modules[__name__])
 _install_highq_provisioning(_sys.modules[__name__])
+_install_highq_reconciliation(_sys.modules[__name__])
