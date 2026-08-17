@@ -37,5 +37,7 @@ def test_chart_of_accounts_discovery_is_model_visible_and_read_only():
 
     assert tool["input_schema"]["required"] == []
     assert set(tool["input_schema"]["properties"]) == {"search"}
-    assert "locally" in tool["description"].lower()
+    description = tool["description"].lower()
+    assert "locally" in description
+    assert "no search query parameter" in description
     assert "oct_get_chart_of_accounts" in ALL_HANDLERS
