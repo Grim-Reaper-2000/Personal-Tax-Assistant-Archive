@@ -14,6 +14,22 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_get_collection_uses_canonical_integer_id(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"id": 123}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_collection(123)
+
+    assert result == {"id": 123}
+    assert calls == [("data-hub/v1/query/collections/123", None)]
+
+
+@pytest.mark.anyio
 async def test_collection_results_latest_sends_filter_offset_limit(monkeypatch):
     calls = []
 
@@ -24,7 +40,7 @@ async def test_collection_results_latest_sends_filter_offset_limit(monkeypatch):
     monkeypatch.setattr(dh_module, "_dh_get", fake_get)
 
     result = await dh_module.dh_get_collection_results(
-        "123",
+        123,
         filter="index[1] eq 'Revenue'",
         offset=20,
         limit=75,
@@ -38,7 +54,7 @@ async def test_collection_results_latest_sends_filter_offset_limit(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_collection_records_specific_version_sends_query_controls(monkeypatch):
+async def test_collection_records_specific_integer_version_sends_query_controls(monkeypatch):
     calls = []
 
     async def fake_get(path, params=None):
@@ -47,7 +63,7 @@ async def test_collection_records_specific_version_sends_query_controls(monkeypa
 
     monkeypatch.setattr(dh_module, "_dh_get", fake_get)
 
-    await dh_module.dh_get_collection_records("123", version="4", offset=5, limit=10)
+    await dh_module.dh_get_collection_records(123, version=4, offset=5, limit=10)
 
     assert calls == [(
         "data-hub/v1/query/collections/123/versions/4/records",
@@ -55,12 +71,68 @@ async def test_collection_records_specific_version_sends_query_controls(monkeypa
     )]
 
 
-def test_collection_result_and_record_schemas_expose_canonical_query_controls():
+@pytest.mark.anyio
+async def test_arbitrary_string_collection_version_fails_before_http(monkeypatch):
+    called = False
+
+    async def fake_get(path, params=None):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_collection_results(123, version="four")
+
+    assert result["error"] == "invalid_collection_version"
+    assert called is False
+
+
+@pytest.mark.anyio
+async def test_results_download_uses_integer_ids_and_optional_financial_hierarchy_filter(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"download_url": "https://example.test/results"}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_results_download_url(
+        123, 4, filter="index[1] eq 'Revenue'"
+    )
+
+    assert result["download_url"].endswith("/results")
+    assert calls == [(
+        "data-hub/v1/query/collections/123/versions/4/results/download",
+        {"filter": "index[1] eq 'Revenue'"},
+    )]
+
+
+def test_query_collection_schemas_use_canonical_integer_ids():
+    collection = _tool("dh_get_collection")
+    assert collection["input_schema"]["properties"]["collection_id"]["type"] == "integer"
+
     for name in ("dh_get_collection_results", "dh_get_collection_records"):
         tool = _tool(name)
         props = tool["input_schema"]["properties"]
         assert set(props) == {"collection_id", "version", "filter", "offset", "limit"}
         assert tool["input_schema"]["required"] == ["collection_id"]
+        assert props["collection_id"]["type"] == "integer"
+        assert props["version"]["oneOf"] == [
+            {"type": "string", "enum": ["latest"]},
+            {"type": "integer"},
+        ]
+        assert props["version"]["default"] == "latest"
         assert "trial balance" in tool["description"].lower()
         assert "financial hierarchy" in props["filter"]["description"].lower()
         assert name in ALL_HANDLERS
+
+    download = _tool("dh_get_results_download_url")
+    download_props = download["input_schema"]["properties"]
+    assert set(download_props) == {"collection_id", "version", "filter"}
+    assert download["input_schema"]["required"] == ["collection_id", "version"]
+    assert download_props["collection_id"]["type"] == "integer"
+    assert download_props["version"]["type"] == "integer"
+    assert "financial-hierarchy" in download_props["filter"]["description"].lower()
+    assert "dh_get_results_download_url" in ALL_HANDLERS
