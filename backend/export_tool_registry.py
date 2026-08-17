@@ -36,6 +36,11 @@ def implementation_callable(handler):
     if closure_vars is not None:
         for candidate in closure_vars.nonlocals.values():
             if callable(candidate) and candidate is not handler:return candidate
+    # Installer dispatch lambdas may bind the implementation as a default
+    # argument to avoid late-binding the loop variable. Defaults are not closure
+    # cells, so inspect them explicitly as another source-backed dispatch form.
+    for candidate in getattr(handler, '__defaults__', ()) or ():
+        if callable(candidate) and candidate is not handler:return candidate
     return handler
 
 
@@ -68,11 +73,27 @@ def direct_endpoint_evidence(source, default_kind='http'):
         (rf'_{helper}_({method_pattern})\(\s*f?["\']([^"\']+)',kind)
         for helper,kind in helper_kinds
     ]
+    # Source-backed installers may route several strongly typed picker functions
+    # through a local GET helper while retaining a literal canonical path at each
+    # call site. Preserve that path evidence instead of making the helper
+    # indirection appear unmapped.
     patterns.append((rf'client\.({method_pattern})\(\s*f?["\']([^"\']+)', default_kind))
     for pattern,kind in patterns:
         for method,path in re.findall(pattern,source,re.IGNORECASE):
+            if kind == 'http' and path.startswith('{'):
+                continue
             evidence={'kind':kind,'method':method.upper(),'path_template':path}
             if evidence not in found:found.append(evidence)
+    for path in re.findall(
+        r'_reference_get\(\s*f?["\']([^"\']+)', source, re.IGNORECASE
+    ):
+        evidence={'kind':'dataflow','method':'GET','path_template':path}
+        if evidence not in found:found.append(evidence)
+    for path in re.findall(
+        r'_download\(\s*f?["\'](dataflow/[^"\']+)', source, re.IGNORECASE
+    ):
+        evidence={'kind':'dataflow','method':'GET','path_template':path}
+        if evidence not in found:found.append(evidence)
     assignments={name:path for name,path in re.findall(r'\b([A-Za-z_]\w*)\s*=\s*f?["\']([^"\']+)["\']',source)}
     for line in source.splitlines():
         if '=' not in line or '/api/' not in line:continue
@@ -112,10 +133,20 @@ def helper_callables(handler,max_depth=3):
         nxt=[]
         for fn in frontier:
             globs=getattr(fn,'__globals__',{}) or {}
-            for name in getattr(getattr(fn,'__code__',None),'co_names',()):
-                candidate=globs.get(name)
+            candidates=[
+                (globs.get(name), False)
+                for name in getattr(getattr(fn,'__code__',None),'co_names',())
+            ]
+            try:
+                candidates.extend(
+                    (candidate, True)
+                    for candidate in inspect.getclosurevars(fn).nonlocals.values()
+                )
+            except Exception:
+                pass
+            for candidate, from_closure in candidates:
                 if not callable(candidate) or id(candidate) in seen:continue
-                if getattr(candidate,'__module__','')!=module:continue
+                if not from_closure and getattr(candidate,'__module__','')!=module:continue
                 if inspect.isclass(candidate):continue
                 if id(candidate) in registered_impl_ids:continue
                 seen.add(id(candidate));helpers.append(candidate);nxt.append(candidate)

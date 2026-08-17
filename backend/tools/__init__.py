@@ -101,6 +101,7 @@ from tools.oct_master_data_contract import install_oct_master_data_contract
 from tools.oct_tax_mapping_contract import install_oct_tax_mapping_contract
 from tools.oct_coa_contract import install_oct_coa_contract
 from tools.dataflow_contract import install_dataflow_contract
+from tools.dataflow_business_intent_contract import install_dataflow_business_intent_contract
 from tools.datahub_contract import install_datahub_contract
 from tools.datahub_ingest_contract import install_datahub_ingest_contract
 from tools.datahub_ingest_discovery_contract import install_datahub_ingest_discovery_contract
@@ -132,6 +133,7 @@ install_shared_client_manager_contract(
     glm_module=_glm_module,
 )
 install_dataflow_contract(_dataflow_module)
+install_dataflow_business_intent_contract(_dataflow_module)
 install_datahub_contract(_datahub_module)
 install_datahub_ingest_contract(_datahub_module)
 install_datahub_ingest_discovery_contract(_datahub_module)

@@ -479,28 +479,41 @@ DOCUMENT MANAGEMENT:
 - onesource_get_document_filters(product_id) - get available filter fields for document search on an ONESOURCE product
 
 DATAFLOW TOOLS:
-- df_get_templates() - list all DataFlow templates
+- df_get_templates(template_name?, offset?, limit?) - discover templates by recognizable name; retain ID/version internally
 - df_get_template(template_id) - get template details and structure
-- df_list_requests(entity_id?, period?, year?, status?) - list DataFlow data collection requests
-- df_create_request(template_id, entity_id, period, year, name?) - create a new DataFlow request [REQUIRES CONFIRMATION]
+- df_list_requests(client_name?, entity_name?, template_name?, tax_type?, assigned_to?, status_name?, due_date_from?, due_date_to?, period?, year?, offset?, limit?, sort_by?) - discover requests by business fields; retain IDs internally
+- df_create_request(template_name?, entity_name?, period, year, tax_type) - create from discovered template/entity metadata; tax type is an explicit Common Data business value [REQUIRES CONFIRMATION]
 - df_get_request(request_id) - get full details of a DataFlow request
 - df_get_request_history(request_id) - get audit history of changes to a request
 - df_checkout_request(request_id, login?) - check out a request for editing [REQUIRES CONFIRMATION]
 - df_recalculate_request(request_id) - recalculate all formulas in a request [REQUIRES CONFIRMATION]
 - df_snapshot_request(request_id) - take a snapshot of a request
 - df_query_requests(filters) - search requests with filters
-- df_get_request_values(request_id, range_names?) - get cell values from a request
-- df_get_request_ranges(request_id, range_names?) - get range values from a request
+- df_get_request_values(request_id, names?) - get named cell values selected through template metadata
+- df_get_request_ranges(request_id, range_name?) - get selected range values using its exact internally retained name
 - df_get_request_table(request_id, table_name) - get table values from a request
-- df_set_values_bulk(request_ids, values) - set cell values across multiple requests [REQUIRES CONFIRMATION]
-- df_set_range_bulk(request_ids, range_name, values) - set range values [REQUIRES CONFIRMATION]
-- df_set_table_bulk(request_ids, table_name, rows) - set table data [REQUIRES CONFIRMATION]
-- df_get_platform_templates() - list platform DataCollection templates
-- df_get_clients() - list DataFlow clients
-- df_get_entities() - list DataFlow entities
-- df_get_periods() - list available DataFlow periods
-- df_get_years() - list available DataFlow years
-- df_get_jurisdictions() - list DataFlow jurisdictions
+- df_set_values_bulk(request_ids, values) - native multi-request cell-value write; surface returned per-request outcomes [REQUIRES CONFIRMATION]
+- df_set_range_bulk(request_ids, range_name, values) - native multi-request range write [REQUIRES CONFIRMATION]
+- df_set_table_bulk(request_ids, table_name, rows) - native multi-request table write [REQUIRES CONFIRMATION]
+- df_get_platform_templates(template_name?) - discover platform DataCollection templates by recognizable name
+- df_get_platform_template(template_id) - get all named inputs, ranges, tables and add-row metadata
+- df_search_platform_template_fields(template_id, query?, kinds?) - locally match human text to exact template-defined names
+- df_download_request_loader(request_id, read_only?) - download selected request loader as base64-safe Excel
+- df_download_latest_request_snapshot(request_id) - download selected request's latest snapshot as base64-safe Excel
+- df_download_request_snapshot(request_id, file_id) - download a selected historical snapshot as base64-safe Excel
+- df_download_platform_template(template_id) - download selected platform template as base64-safe Excel
+- df_get_clients(client_name?, client_number?, offset?, limit?) - discover DataFlow clients with paging
+- df_get_entities(entity_name?, entity_short_name?, entity_number?, offset?, limit?) - discover DataFlow entities in resolved Client Manager context
+- df_get_periods(client_name?, client_number?, offset?, limit?) - discover available DataFlow periods with paging
+- df_get_years(year?, offset?, limit?) - discover available DataFlow years with paging
+- df_get_jurisdictions(name?, code?, located_in?, offset?, limit?) - discover DataFlow jurisdictions with paging
+
+DATAFLOW BUSINESS-INTENT RULES:
+Start from recognizable request, client, entity, template, provider and defined-name metadata. Never ask
+the user for request/template/entity/snapshot IDs or exact range/table/cell names; retain those internally.
+Use native multi-request bulk endpoints, not hidden loops. Common Data Domains routing/auth remains
+evidence-gated: do not add or guess taxType defaults. For request document uploads, discover the request
+here and carry its ID to onesource_upload_document_to_dataflow; do not create a duplicate upload action.
 
 DATAHUB & INGEST TOOLS:
 - dh_list_collections() - list published DataHub collections (query service)

@@ -58,7 +58,10 @@ async def test_df_get_entities_omits_cm_id_when_product_does_not_use_client_mana
 
     await df_module.df_get_entities(top=5)
 
-    assert calls == [("dataflow/app/v1/entities", {"$top": 5})]
+    assert calls == [(
+        "dataflow/app/v1/entities",
+        {"$orderby": "entityName asc", "$top": 5},
+    )]
 
 
 @pytest.mark.anyio
@@ -83,11 +86,12 @@ async def test_df_get_entities_fails_closed_when_required_cm_context_missing(mon
     assert called is False
 
 
-def test_df_get_entities_schema_exposes_odata_not_free_cm_id():
+def test_df_get_entities_schema_exposes_named_business_filters_not_free_cm_id():
     tool = _tool("df_get_entities")
     props = tool["input_schema"]["properties"]
 
-    assert set(props) == {"filter", "orderby", "skip", "top"}
+    assert {"entity_name", "entity_short_name", "entity_number", "status"} <= set(props)
+    assert {"filter", "orderby", "skip", "top"}.isdisjoint(props)
     assert "cmId" not in props
     assert "client manager" in tool["description"].lower()
     assert "df_get_entities" in ALL_HANDLERS
