@@ -454,7 +454,17 @@ async def _sr_post(path: str, body: Any) -> Any:
                 response=resp,
             )
         try:
-            return resp.json()
+            payload = resp.json()
+            # Canonical OSR bulk endpoints use 207 Multi-Status for mixed
+            # per-item outcomes. Preserve that transport fact without changing
+            # ordinary 2xx response shapes so capability wrappers can surface it.
+            if resp.status_code == 207:
+                if isinstance(payload, dict):
+                    payload = dict(payload)
+                    payload["_http_status"] = 207
+                    return payload
+                return {"_http_status": 207, "items": payload}
+            return payload
         except Exception:
             return {"success": True, "status": resp.status_code}
 

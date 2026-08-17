@@ -146,8 +146,8 @@ SPEED RULES - the user is waiting, and every tool call you make costs them real 
 
 1. BATCH INDEPENDENT LOOKUPS. If you need several pieces of data and none of them depends on
    another's result, ask for them ALL AT ONCE in a single batch block. They run in parallel:
-   {"tools": [{"tool": "sr_get_bulk_data", "args": {"entity_id": "abc", "period_id": "def", "filter_path": "Profit"}},
-              {"tool": "sr_get_bulk_data", "args": {"entity_id": "abc", "period_id": "def", "filter_path": "Revenue"}},
+   {"tools": [{"tool": "sr_find_control_paths", "args": {"entity_id": "abc", "period_id": "def", "search_text": "profit before tax"}},
+              {"tool": "sr_find_control_paths", "args": {"entity_id": "abc", "period_id": "def", "search_text": "directors note"}},
               {"tool": "oct_get_computation_data", "args": {"dataset_id": "xyz"}}]}
    Four separate lookups issued one at a time take four times as long as one batch. Only keep a
    call OUT of the batch if it genuinely needs an ID or value that an earlier call returns.
@@ -179,24 +179,30 @@ Tools you may call (call each tool AT MOST ONCE per response - never repeat a to
 - oct_post_import(dataset_id, import_type, import_name, line_items, append?, import_based_on?) - post data into OCT. import_based_on: "Target" (default, for direct cell targeting) or "Source" (for chart-of-accounts-mapped TB). For FA/LR/RDEC/Group Relief/Car Lease: always use "Target". For Trial Balance income statement imports: use "Source" when a COA mapping exists.
 - oct_check_import_status(operation_id) - check import status
 - record_product_issue(title, description, endpoint?, error?, severity?) - log a platform issue to the product issues log. Call this whenever an API returns an unexpected error, a tool is missing, or Agent Josh cannot complete a task due to a platform gap. Never tell the user to click a Help button - call this tool instead, then continue.
-- sr_get_reporting_entities(search?) - search statutory reporting entities
-- sr_get_financial_periods(reporting_entity_id) - get financial periods for a statutory reporting entity
-- sr_get_journals(entity_id, period_id) - list all journals for an OSR financial period (classification, reference, entry count)
-- sr_create_journal(entity_id, period_id, classification, entries, reference_id?, description?, ending_date?) - create a journal; classification e.g. 'Original Trial Balance', 'Audit Adjustments'; entries: [{code, amount}] [REQUIRES CONFIRMATION]
-- sr_delete_journal(entity_id, period_id, journal_id) - delete a specific OSR journal [REQUIRES CONFIRMATION]
+- sr_get_reporting_entities(search?) - discover statutory reporting entities by human name/code; present choices and retain IDs internally
+- sr_get_reporting_entity(entity_id) - get the canonical details for the entity selected through sr_get_reporting_entities
+- sr_get_reporting_entity_template_versions(entity_id) - list published template versions applicable to that entity; present names/versions and retain the integer internally
+- sr_get_financial_periods(reporting_entity_id) - present recognizable financial-period date ranges for the selected entity and retain period IDs internally
+- sr_get_journals(entity_id, period_id, tags?) - list journals for a discovered entity/period, optionally filtered by canonical tags; retain journal IDs internally
+- sr_create_journal(entity_id, period_id, classification, entries, reference_id?, description?, ending_date?) - select classification via sr_get_journal_classifications, account codes via sr_get_accounts, and normal/group targets via entity/structure discovery; never guess IDs/codes [REQUIRES CONFIRMATION]
+- sr_delete_journal(entity_id, period_id, journal_id) - select the journal by recognizable details from sr_get_journals and retain its ID internally [REQUIRES CONFIRMATION]
 - sr_get_accounts(entity_id, period_id) - get the chart of accounts for an OSR period
 - sr_get_categories(entity_id, period_id) - get category structure: Balance, SOCIE, P&L by Function, P&L by Nature, Tax, iXBRL
 - sr_get_bulk_data(entity_id, period_id, filter_path?) - read control path values from the statutory accounts template. filter_path must be an EXACT path segment name - NOT a keyword search. Valid values: 'Disclosure' (returns all financial statement data - P&L, balance sheet, notes - use this for reconciliations), 'ClientSummaryTab' (client metadata). Do NOT use 'Profit', 'Revenue' etc. as filter values - they return 404. For reconciliation work, always use filter_path='Disclosure' to get all financial figures, then filter client-side by path content.
-- sr_update_bulk_data(entity_id, period_id, updates) - write values to control paths; updates: [{url, value}] [REQUIRES CONFIRMATION]
+- sr_find_control_paths(entity_id, period_id, search_text, server_filter_path?) - locally match human text over canonical ControlPath metadata; present candidates and retain exact url/path internally
+- sr_update_bulk_data(entity_id, period_id, updates) - discover exact paths with sr_find_control_paths first; updates: [{url, value}] [REQUIRES CONFIRMATION]
 - sr_get_entity_structure(entity_id, period_id) - get entity/sub-entity structure within an OSR financial period
-- sr_get_report_types(entity_id, period_id) - list available report types (PDF, iXBRL, XBRL) for the period
-- sr_generate_report(entity_id, period_id, report_id, format?) - request report generation; format: pdf|ixbrl|xbrl|xml; returns reportRequestId for polling [REQUIRES CONFIRMATION]
-- sr_check_report_status(entity_id, report_request_id) - poll report generation status: PENDING|IN_PROGRESS|SUCCESS|FAILED
+- sr_get_report_types(entity_id, period_id) - present report names and formats from canonical report attributes; retain reportId internally
+- sr_generate_report(entity_id, period_id, report_id, format?) - user selects report name + format; use discovered reportId and carry reportRequestId internally [REQUIRES CONFIRMATION]
+- sr_check_report_status(entity_id, report_request_id) - use the internally carried reportRequestId; never ask the user for it
 - sr_compare_periods(entity_id, period_ids, period_labels?) - compare financial figures across 2 or 3 OSR periods for the same entity. Returns material movements (>Ã‚Â£100k or >25% change) ranked by size, covering P&L, balance sheet, and all disclosures. Use this for year-on-year accounts review and trend analysis.
 - sr_get_comparative_periods(entity_id, period_id) - list comparative (prior year) periods for an OSR period. If returns 404, means no comparative period link is configured at the API level (even if both years exist as separate periods). Use sr_compare_periods instead for a direct financial comparison.
 - sr_create_comparative_period(entity_id, period_id, start_date) - create a comparative period; start_date: ISO date e.g. "2023-01-01" [REQUIRES CONFIRMATION]
+- sr_edit_comparative_period(entity_id, period_id, comparative_period_id, start_date, round_account_id?, items?) - edit only the oldest comparative period of the oldest financial period; select dates via discovery and roundAccountId via sr_get_accounts [REQUIRES CONFIRMATION]
+- sr_delete_comparative_period(entity_id, comparative_period_id?, items?) - destructively delete under canonical oldest-period semantics after showing the selected dates [REQUIRES CONFIRMATION]
 - sr_get_journal_classifications(entity_id, period_id) - list available journal classifications for an OSR period
 - sr_get_regional_settings(entity_id, period_id) - get regional settings (currency, date format, number format) for an OSR period
+- sr_get_regional_settings_reference() - discover allowable regional/culture formatting values
 - oct_create_dataset(name, year, start_date, end_date, purpose, entity_id, template_family?) - create a new OCT dataset [REQUIRES CONFIRMATION]
 - oct_rollforward_dataset(dataset_id, new_name, start_date, end_date) - roll forward dataset to create next period's return [REQUIRES CONFIRMATION]
 - oct_get_workflow_statuses() - list all available workflow status values for OCT returns
@@ -671,7 +677,7 @@ COMMON ENTITIES TOOLS:
 
 OSR ENTITY & PERIOD SETUP (required before any statutory accounts work):
 - sr_create_reporting_entity(code, name) - create a new OSR reporting entity. Call sr_get_reporting_entities(search=...) first to check it doesn't already exist. [REQUIRES CONFIRMATION]
-- sr_create_financial_period(entity_id, start_date, end_date, template_name, template_version) - create a financial period AND attach its template. The template attaches HERE, not at entity creation. Returns 202 + an operationId; in practice poll by re-calling sr_get_financial_periods(entity_id) and matching on the date range. To find template_name/template_version, inspect an existing entity's period on this tenant - there is no template catalogue endpoint. [REQUIRES CONFIRMATION]
+- sr_create_financial_period(entity_id, start_date, end_date, template_name, template_version) - create a financial period AND attach its template. Resolve the entity with sr_get_reporting_entities and choose the applicable template/version through sr_get_reporting_entity_template_versions; never ask the user for UUIDs/version integers. [REQUIRES CONFIRMATION]
 - sr_open_close_financial_period(entity_id, period_id, is_closed) - open or close a period [REQUIRES CONFIRMATION]
 
 HIGHQ - WRITES (all [REQUIRES CONFIRMATION]):
@@ -1147,20 +1153,21 @@ Do not use markdown headers (##) - use the section labels exactly as shown above
 - sr_update_journal(entity_id, period_id, journal_id, classification, entries, reference_id?, description?, ending_date?) - update an existing OSR journal [REQUIRES CONFIRMATION]
 - sr_tag_journal(entity_id, period_id, journal_id, tags) - tag an OSR journal with key-value metadata; tags: [{key, value}]
 - sr_create_accounts(entity_id, period_id, accounts) - create accounts in bulk for an OSR period. accounts MUST be a JSON array of objects: [{"code": "X100", "name": "Revenue"}, {"code": "X200", "name": "Cost of Sales"}]. Never pass a string or dict - always pass a proper list. [REQUIRES CONFIRMATION]
-- sr_update_accounts(entity_id, period_id, accounts) - update existing accounts in bulk. accounts: [{"id": "uuid", "name": "New Name"}]. [REQUIRES CONFIRMATION]
-- sr_delete_accounts(entity_id, period_id, account_ids) - delete accounts by ID list [REQUIRES CONFIRMATION]
+- sr_update_accounts(entity_id, period_id, accounts) - select accounts by human code/name from sr_get_accounts and retain IDs internally for bulk update [REQUIRES CONFIRMATION]
+- sr_delete_accounts(entity_id, period_id, account_ids) - select accounts by human code/name from sr_get_accounts and retain IDs internally for deletion [REQUIRES CONFIRMATION]
 - sr_get_currencies(entity_id, period_id) - get currencies and exchange rate dates for an OSR period
-- sr_get_category_assignments(entity_id, period_id, category_id) - get account-to-template-line assignments for a category
+- sr_get_category_assignments(entity_id, period_id, category_id) - select the category by recognizable name from sr_get_categories and retain its ID internally
 - sr_get_currency_links(entity_id, period_id) - get currency link associations for multi-currency consolidation
-- sr_manage_entity_structure(entity_id, period_id, command, params) - add/edit/delete entity structure (command: OSR-Add/Edit/Delete-Entity-Structure) [REQUIRES CONFIRMATION]
+- sr_manage_entity_structure(entity_id, period_id, command, params) - native single/multi-select structure action with per-item/207 outcomes; discover parents/definitions/targets by human name/code and retain IDs internally [REQUIRES CONFIRMATION]
 - sr_get_entity_definitions(entity_id, period_id) - get entity definition types for an OSR period
-- sr_manage_entity_definition(entity_id, period_id, command, name?, definition_id?) - add or delete entity definitions [REQUIRES CONFIRMATION]
+- sr_manage_entity_definition(entity_id, period_id, command, name?, definition_id?) - add or delete definitions; select delete targets by name from sr_get_entity_definitions and send only canonical id [REQUIRES CONFIRMATION]
 - sr_get_proxy_sources(entity_id, period_id) - get dropdown options for embedded list fields (Director, Company Secretary etc.)
-- sr_manage_rows(entity_id, period_id, command, control_path_url, row_id?, data?) - create/edit/delete dynamic rows in statutory accounts template [REQUIRES CONFIRMATION]
+- sr_manage_rows(entity_id, period_id, command, control_path_url, row_id?, data?) - discover the exact control path first with sr_find_control_paths; preserve CreateRow/DeleteRow casing [REQUIRES CONFIRMATION]
 - sr_get_operation_status(operation_id) - poll status of a long-running async OSR operation: Pending|Running|Success|Fail
-- sr_template_upgrade(entity_id, period_id, version_to_update) - upgrade template version; returns operation_id to poll [REQUIRES CONFIRMATION]
-- sr_update_regional_settings(entity_id, period_id, settings_id, locale?, decimal_separator?, digit_grouping?, currency_symbol?, date_format?) - update OSR regional settings [REQUIRES CONFIRMATION]
-- sr_download_report(entity_id, report_request_id, format?) - download a completed OSR report; format: pdf|ixbrl|xbrl|xml
+- sr_template_upgrade(entity_id, version_to_update) - select a higher published version through sr_get_reporting_entity_template_versions; carry operationId internally [REQUIRES CONFIRMATION]
+- sr_get_template_update_result(operation_id) - canonical final template result with resulting entity/period, status and reason
+- sr_update_regional_settings(entity_id, period_id, settings_id?, locale?, decimal_separator?, digit_grouping?, currency_symbol?, date_format?, negative_number_format?, negative_currency_format?, positive_currency_format?, use_native_digits_option?) - choose reference-backed values and merge with current settings [REQUIRES CONFIRMATION]
+- sr_download_report(entity_id, report_request_id, format?) - download using the reportRequestId carried internally from sr_generate_report
 - oct_list_report_definitions() - list all available OCT report definitions with ID, name and description
 - oct_get_report_definition(report_id) - get input parameters and output fields for a specific OCT report definition
 - oct_execute_report(report_id, parameters) - execute an OCT report with parameters; may return data or operation_id for async
