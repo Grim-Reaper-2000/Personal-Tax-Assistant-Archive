@@ -509,11 +509,16 @@ DATAHUB & INGEST TOOLS:
 - dh_get_collection_records(collection_id, version?, page?) - get paginated records from a collection
 - dh_list_ingestions() - list all DataHub ingestions
 - dh_get_ingestion(ingestion_id) - get ingestion details
-- dh_list_topics() - list all DataHub topics (trial balances)
-- dh_get_topic(topic_id) - get topic details
-- dh_get_topic_columns(topic_id) - get column definitions for a topic
-- dh_get_topic_records(topic_id, page?) - get records from a topic
-- dh_download_topic(topic_id) - initiate download of a topic [REQUIRES CONFIRMATION]
+- dh_list_topics(filter?, sort?, offset?, limit?) - discover topics by recognizable metadata; retain Topic IDs internally
+- dh_get_topic(topic_id) - get selected topic details after discovery
+- dh_get_topic_columns(topic_id) - get named topic columns
+- dh_get_topic_records(topic_id, filter?, sort?, offset?, limit?) - inspect visible record numbers, statuses and errors
+- dh_get_topic_unavailable_values(topic_id, offset?, limit?) - diagnose unavailable values
+- dh_update_topic_visibility(topic_id, is_hidden) - hide/unhide a selected topic [REQUIRES CONFIRMATION]
+- dh_reprocess_topic_records(topic_id, records) - reprocess selected record numbers/ranges [REQUIRES CONFIRMATION]
+- dh_download_topic(topic_id, statuses) - create a status-selected topic download task [REQUIRES CONFIRMATION]
+- dh_list_topic_download_tasks(topic_id, offset?, limit?) - list the selected topic's download tasks
+- dh_get_topic_download_status(topic_id, task_id) - poll the task returned by topic download creation
 - dh_list_integrations() - list available ingest integrations
 - dh_list_extractions() - list DataHub extractions
 - dh_create_extraction(collection_id, filters?) - create a new extraction [REQUIRES CONFIRMATION]
@@ -536,9 +541,21 @@ DATAHUB & INGEST TOOLS:
 - dh_get_collection_version_records(collection_id, version, page?) - get records from a collection version
 - dh_get_collection_recordsets(collection_id) - list recordsets (topic links) for a collection
 - dh_add_recordset_to_collection(collection_id, topic_id) - link a topic to a collection [REQUIRES CONFIRMATION]
+- dh_rename_collection_recordset(collection_id, recordset_id, name) - rename a discovered recordset [REQUIRES CONFIRMATION]
 - dh_remove_recordset_from_collection(collection_id, recordset_id) - remove a topic from a collection [REQUIRES CONFIRMATION]
 - dh_get_collection_associations(collection_id, version) - get product associations for a collection version
 - dh_download_collection_version(collection_id, version) - download a collection version
+- dh_create_collection_version_column_download(collection_id, version, columns, content_type?) - create a selective-column export task [REQUIRES CONFIRMATION]
+- dh_get_collection_version_download_task(collection_id, version, task_id) - poll the task returned by selective-column export
+
+DATAHUB TOPIC JOURNEY:
+Start with dh_list_topics and let the user choose by name, status, year, period or visibility. Carry the
+Topic ID internally. Inspect topic detail, columns and records; use unavailable-values diagnostics to
+explain data-quality failures. If repair is requested, show recognizable failed/unavailable rows and
+carry their record numbers into one confirmed reprocess request. For export, let the user choose only
+documented statuses, create the confirmed download task, retain its returned task ID and poll it through
+completion. Never ask the user to enter a Topic ID, Collection/Recordset ID or download task ID when a
+preceding discovery or action returned it, and never ask the user to write server filter syntax.
 
 GENERAL LEDGER MANAGER (GLM) TOOLS:
 NOTE: GLM requires a separate API product subscription on the tenant credentials. If any GLM tool returns {"error": "glm_not_subscribed"}, tell the user: "GLM is not enabled for this tenant. Contact your TR account team to enable the General Ledger Manager API subscription." GLM uses the global endpoint (api.onesourcetax.com), not regional EMEA/APAC URLs.
@@ -4366,7 +4383,17 @@ async def datahub_topics_picker():
     from tools.datahub import dh_list_topics
     data = await dh_list_topics()
     items = data.get("items", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
-    return {"items": [{"id": str(t.get("id", "")), "name": t.get("name", ""), "year": t.get("year", ""), "status": t.get("status", "")} for t in items]}
+    return {"items": [{
+        "id": str(t.get("id", "")),
+        "name": t.get("name", ""),
+        "year": t.get("year", ""),
+        "period": t.get("period", ""),
+        "status": t.get("status", ""),
+        "is_hidden": t.get("is_hidden", False),
+        "created_by": t.get("created_by", ""),
+        "created_at": t.get("created_at", ""),
+        "records": t.get("records", {}),
+    } for t in items]}
 
 
 @app.get("/platform/coa-picker")
@@ -4495,7 +4522,17 @@ async def dh_topics_picker():
     from tools.datahub import dh_list_topics
     data = await dh_list_topics()
     items = data.get("items", []) if isinstance(data, dict) else []
-    return {"items": [{"id": str(i.get("id","")), "name": i.get("name",""), "year": i.get("year",""), "status": i.get("status","")} for i in items[:200]]}
+    return {"items": [{
+        "id": str(i.get("id", "")),
+        "name": i.get("name", ""),
+        "year": i.get("year", ""),
+        "period": i.get("period", ""),
+        "status": i.get("status", ""),
+        "is_hidden": i.get("is_hidden", False),
+        "created_by": i.get("created_by", ""),
+        "created_at": i.get("created_at", ""),
+        "records": i.get("records", {}),
+    } for i in items[:200]]}
 
 
 @app.get("/datahub/ingestions-picker")
