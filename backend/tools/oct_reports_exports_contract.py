@@ -100,7 +100,7 @@ def install_oct_reports_exports_contract(module: Any) -> None:
             "properties": {
                 "dataset_id": {"type": "string"},
                 "entity_id": {"type": "string"},
-                "sheet_name": {"type": "string", "description": "OCT sheet name, not sheet UUID"},
+                "sheet_name": {"type": "string", "description": "OCT sheet name, not a UUID"},
                 "status": {"type": "string"},
                 "page": {"type": "integer", "default": 1},
                 "page_size": {"type": "integer", "default": 50},
