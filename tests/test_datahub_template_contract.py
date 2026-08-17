@@ -86,6 +86,10 @@ def test_update_template_schema_removes_noncanonical_column_mappings():
     assert set(props) == {"template_id", "name", "pipeline", "source", "is_hidden"}
     assert "column_mappings" not in props
     assert tool["input_schema"]["required"] == ["template_id"]
+    source_props = props["source"]["properties"]
+    assert set(source_props) == {
+        "type", "delimiter", "named_range", "worksheet_name", "worksheet_index", "cell_range"
+    }
     assert "pipeline" in tool["description"].lower()
     assert "confirmation" in tool["description"].lower()
     assert "dh_update_template" in ALL_HANDLERS
