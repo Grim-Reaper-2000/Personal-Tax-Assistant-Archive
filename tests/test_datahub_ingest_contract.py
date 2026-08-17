@@ -14,6 +14,27 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_list_files_uses_canonical_query_controls(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": []}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_list_files(
+        filter="name eq 'FY25.csv'", sort="created_at desc", offset=25, limit=25
+    )
+
+    assert result == {"items": []}
+    assert calls == [(
+        "data-hub/v1/ingest/files",
+        {"offset": 25, "limit": 25, "filter": "name eq 'FY25.csv'", "sort": "created_at desc"},
+    )]
+
+
+@pytest.mark.anyio
 async def test_create_extraction_uses_canonical_post_extracts_request(monkeypatch):
     calls = []
 
@@ -54,10 +75,7 @@ async def test_create_extraction_omits_unsupplied_optional_fields(monkeypatch):
 
     monkeypatch.setattr(dh_module, "_dh_post", fake_post)
 
-    await dh_module.dh_create_extraction(
-        name="Minimal extract",
-        arguments={"companyCode": "1000"},
-    )
+    await dh_module.dh_create_extraction(name="Minimal extract", arguments={"companyCode": "1000"})
 
     assert calls == [(
         "data-hub/v1/ingest/extractions",
@@ -165,7 +183,6 @@ async def test_update_file_metadata_rejects_empty_or_invalid_delimiter_before_ht
 def test_create_extraction_schema_removes_phantom_collection_fields():
     tool = _tool("dh_create_extraction")
     props = tool["input_schema"]["properties"]
-
     assert set(props) == {"name", "arguments", "year", "period", "integration_id"}
     assert tool["input_schema"]["required"] == ["name", "arguments"]
     assert "collection_id" not in props
@@ -175,10 +192,19 @@ def test_create_extraction_schema_removes_phantom_collection_fields():
     assert "dh_create_extraction" in ALL_HANDLERS
 
 
+def test_file_discovery_schema_is_canonical_and_read_only():
+    tool = _tool("dh_list_files")
+    props = tool["input_schema"]["properties"]
+    assert set(props) == {"filter", "sort", "offset", "limit"}
+    assert props["offset"]["minimum"] == 0
+    assert props["limit"]["minimum"] == 1
+    assert tool.get("authorization", {}).get("risk") != "externally_consequential"
+    assert "dh_list_files" in ALL_HANDLERS
+
+
 def test_json_ingest_schema_is_canonical_and_consequential():
     tool = _tool("dh_upload_json_records")
     props = tool["input_schema"]["properties"]
-
     assert set(props) == {"file_id", "records"}
     assert tool["input_schema"]["required"] == ["file_id", "records"]
     assert props["file_id"]["type"] == "integer"
@@ -194,7 +220,6 @@ def test_json_ingest_schema_is_canonical_and_consequential():
 def test_file_metadata_schema_is_exact_and_consequential():
     tool = _tool("dh_update_file_metadata")
     props = tool["input_schema"]["properties"]
-
     assert set(props) == {"file_id", "name", "delimiter", "year", "period"}
     assert tool["input_schema"]["required"] == ["file_id"]
     assert props["file_id"]["type"] == "integer"

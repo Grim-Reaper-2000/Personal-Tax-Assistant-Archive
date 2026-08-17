@@ -4,6 +4,7 @@ Canonical source:
 - tr-knowledge/api-specs/datahub/ingest-service-10 (1).json
 
 Corrections/capabilities installed here:
+- GET /data-hub/v1/ingest/files supports canonical filter/sort/offset/limit.
 - POST /data-hub/v1/ingest/extractions accepts PostExtractsRequest with required
   `name` and `arguments`, plus optional `year`, `period`, and `integration_id`.
 - POST /data-hub/v1/ingest/files/{id}/json-save accepts a raw JSON array of
@@ -18,6 +19,22 @@ from typing import Any
 
 def install_datahub_ingest_contract(module: Any) -> None:
     """Install canonical DataHub extraction, file metadata and JSON ingestion contracts."""
+
+    async def dh_list_files(
+        filter: str = "",
+        sort: str = "",
+        offset: int = 0,
+        limit: int = 100,
+    ) -> dict:
+        try:
+            params: dict = {"offset": max(0, int(offset)), "limit": max(1, int(limit))}
+            if filter:
+                params["filter"] = filter
+            if sort:
+                params["sort"] = sort
+            return await module._dh_get("data-hub/v1/ingest/files", params=params)
+        except Exception as exc:
+            return {"error": str(exc)}
 
     async def dh_create_extraction(
         name: str,
@@ -115,11 +132,28 @@ def install_datahub_ingest_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.dh_list_files = dh_list_files
     module.dh_create_extraction = dh_create_extraction
     module.dh_upload_json_records = dh_upload_json_records
     module.dh_update_file_metadata = dh_update_file_metadata
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    list_tool = by_name.get("dh_list_files")
+    if list_tool is not None:
+        list_tool["description"] = (
+            "List DataHub ingest files using canonical filter, sort, offset and limit query controls."
+        )
+        list_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "filter": {"type": "string"},
+                "sort": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "default": 100},
+            },
+            "required": [],
+        }
 
     tool = by_name.get("dh_create_extraction")
     if tool is not None:
@@ -210,6 +244,7 @@ def install_datahub_ingest_contract(module: Any) -> None:
         }
         module.TOOLS.append(metadata_tool)
 
+    module.HANDLERS["dh_list_files"] = lambda args: dh_list_files(**args)
     module.HANDLERS["dh_create_extraction"] = lambda args: dh_create_extraction(**args)
     module.HANDLERS["dh_upload_json_records"] = lambda args: dh_upload_json_records(**args)
     module.HANDLERS["dh_update_file_metadata"] = lambda args: dh_update_file_metadata(**args)
