@@ -18,7 +18,7 @@ from typing import Any
 
 
 def install_datahub_ingest_contract(module: Any) -> None:
-    """Install canonical DataHub file discovery, extraction, metadata and JSON ingest contracts."""
+    """Install canonical DataHub extraction, file metadata and JSON ingestion contracts."""
 
     async def dh_list_files(
         filter: str = "",
@@ -44,7 +44,10 @@ def install_datahub_ingest_contract(module: Any) -> None:
         integration_id: int = 0,
     ) -> dict:
         try:
-            body: dict = {"name": name, "arguments": arguments}
+            body: dict = {
+                "name": name,
+                "arguments": arguments,
+            }
             if year:
                 body["year"] = int(year)
             if period:
@@ -56,12 +59,22 @@ def install_datahub_ingest_contract(module: Any) -> None:
             return {"error": str(exc)}
 
     async def dh_upload_json_records(file_id: int, records: list[dict]) -> dict:
+        """Upload structured records directly to an existing DataHub ingest file slot."""
         try:
             if not records:
-                return {"error": "empty_records", "message": "Provide at least one JSON record to upload."}
+                return {
+                    "error": "empty_records",
+                    "message": "Provide at least one JSON record to upload.",
+                }
             if not all(isinstance(record, dict) for record in records):
-                return {"error": "invalid_records", "message": "Every DataHub JSON record must be an object/dictionary."}
-            return await module._dh_post(f"data-hub/v1/ingest/files/{int(file_id)}/json-save", records)
+                return {
+                    "error": "invalid_records",
+                    "message": "Every DataHub JSON record must be an object/dictionary.",
+                }
+            return await module._dh_post(
+                f"data-hub/v1/ingest/files/{int(file_id)}/json-save",
+                records,
+            )
         except Exception as exc:
             return {"error": str(exc)}
 
@@ -72,34 +85,50 @@ def install_datahub_ingest_contract(module: Any) -> None:
         year: int = 0,
         period: int = 0,
     ) -> dict:
+        """Patch only canonical DataHub ingest-file metadata fields."""
         try:
             body: dict = {}
             if name:
                 body["name"] = name
             if delimiter:
                 if len(delimiter) > 3:
-                    return {"error": "invalid_delimiter", "message": "DataHub file delimiter may be at most 3 characters."}
+                    return {
+                        "error": "invalid_delimiter",
+                        "message": "DataHub file delimiter may be at most 3 characters.",
+                    }
                 body["delimiter"] = delimiter
             if year:
                 body["year"] = int(year)
             if period:
                 body["period"] = int(period)
             if not body:
-                return {"error": "no_file_metadata_fields", "message": "Provide at least one canonical file metadata field to update."}
+                return {
+                    "error": "no_file_metadata_fields",
+                    "message": "Provide at least one canonical file metadata field to update.",
+                }
+
             token = await module._get_dh_token()
             async with module.httpx.AsyncClient() as client:
                 resp = await client.patch(
                     f"{module._dh_base()}/data-hub/v1/ingest/files/{int(file_id)}",
-                    headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"},
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                    },
                     json=body,
                     timeout=20,
                 )
                 if not resp.is_success:
-                    try: detail = resp.json()
-                    except Exception: detail = resp.text[:200]
+                    try:
+                        detail = resp.json()
+                    except Exception:
+                        detail = resp.text[:200]
                     return {"error": f"HTTP {resp.status_code}: {detail}"}
-                try: return resp.json()
-                except Exception: return {"success": True, "status": resp.status_code}
+                try:
+                    return resp.json()
+                except Exception:
+                    return {"success": True, "status": resp.status_code}
         except Exception as exc:
             return {"error": str(exc)}
 
@@ -112,7 +141,9 @@ def install_datahub_ingest_contract(module: Any) -> None:
 
     list_tool = by_name.get("dh_list_files")
     if list_tool is not None:
-        list_tool["description"] = "List DataHub ingest files using canonical filter, sort, offset and limit query controls."
+        list_tool["description"] = (
+            "List DataHub ingest files using canonical filter, sort, offset and limit query controls."
+        )
         list_tool["input_schema"] = {
             "type": "object",
             "properties": {
@@ -136,10 +167,17 @@ def install_datahub_ingest_contract(module: Any) -> None:
             "type": "object",
             "properties": {
                 "name": {"type": "string", "description": "Extraction name/label"},
-                "arguments": {"type": "object", "description": "Integration-specific extraction arguments", "additionalProperties": True},
+                "arguments": {
+                    "type": "object",
+                    "description": "Integration-specific extraction arguments",
+                    "additionalProperties": True,
+                },
                 "year": {"type": "integer", "description": "Optional relevant year"},
                 "period": {"type": "integer", "description": "Optional numeric period"},
-                "integration_id": {"type": "integer", "description": "Optional DataHub integration ID; discover via dh_list_integrations"},
+                "integration_id": {
+                    "type": "integer",
+                    "description": "Optional DataHub integration ID; discover via dh_list_integrations",
+                },
             },
             "required": ["name", "arguments"],
         }
@@ -157,12 +195,26 @@ def install_datahub_ingest_contract(module: Any) -> None:
             "input_schema": {
                 "type": "object",
                 "properties": {
-                    "file_id": {"type": "integer", "description": "Existing DataHub ingest File ID"},
-                    "records": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": True}, "description": "Structured records sent as the raw JSON request array"},
+                    "file_id": {
+                        "type": "integer",
+                        "description": "Existing DataHub ingest File ID",
+                    },
+                    "records": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": True,
+                        },
+                        "description": "Structured records sent as the raw JSON request array",
+                    },
                 },
                 "required": ["file_id", "records"],
             },
-            "authorization": {"risk": "externally_consequential", "classification_source": "explicit_datahub_json_ingest_write"},
+            "authorization": {
+                "risk": "externally_consequential",
+                "classification_source": "explicit_datahub_json_ingest_write",
+            },
         }
         module.TOOLS.append(json_tool)
 
@@ -170,7 +222,10 @@ def install_datahub_ingest_contract(module: Any) -> None:
     if metadata_tool is None:
         metadata_tool = {
             "name": "dh_update_file_metadata",
-            "description": "Update canonical DataHub ingest-file metadata fields only: name, delimiter, year and period. REQUIRES user confirmation before calling.",
+            "description": (
+                "Update canonical DataHub ingest-file metadata fields only: name, delimiter, year and period. "
+                "REQUIRES user confirmation before calling."
+            ),
             "input_schema": {
                 "type": "object",
                 "properties": {
@@ -182,7 +237,10 @@ def install_datahub_ingest_contract(module: Any) -> None:
                 },
                 "required": ["file_id"],
             },
-            "authorization": {"risk": "externally_consequential", "classification_source": "explicit_datahub_file_metadata_write"},
+            "authorization": {
+                "risk": "externally_consequential",
+                "classification_source": "explicit_datahub_file_metadata_write",
+            },
         }
         module.TOOLS.append(metadata_tool)
 
