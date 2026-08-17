@@ -56,6 +56,61 @@ async def test_create_blueprint_includes_optional_type_id(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_update_blueprint_uses_patch_integer_id_and_name_body(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        is_success = True
+        status_code = 204
+        text = ""
+        def json(self):
+            raise ValueError("no body")
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def patch(self, url, headers, json, timeout):
+            captured.update({"url": url, "json": json})
+            return FakeResponse()
+
+    async def fake_token():
+        return "token"
+
+    monkeypatch.setattr(dh_module, "_get_dh_token", fake_token)
+    monkeypatch.setattr(dh_module, "_dh_base", lambda: "https://example.test")
+    monkeypatch.setattr(dh_module.httpx, "AsyncClient", lambda *args, **kwargs: FakeClient())
+
+    result = await dh_module.dh_update_blueprint(46, "Renamed")
+
+    assert result == {"success": True, "status": 204}
+    assert captured == {
+        "url": "https://example.test/data-hub/v1/blueprints/46",
+        "json": {"name": "Renamed"},
+    }
+
+
+@pytest.mark.anyio
+async def test_blueprint_type_columns_use_integer_id_and_pagination(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": []}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_blueprint_type_columns(2, offset=10, limit=50)
+
+    assert result == {"items": []}
+    assert calls == [(
+        "data-hub/v1/blueprint-types/2/columns",
+        {"offset": 10, "limit": 50},
+    )]
+
+
+@pytest.mark.anyio
 async def test_list_custom_views_uses_integer_blueprint_id_and_query_controls(monkeypatch):
     calls = []
 
@@ -115,7 +170,7 @@ async def test_get_custom_view_uses_integer_ids(monkeypatch):
     assert calls == [("data-hub/v1/blueprints/46/custom-views/6", None)]
 
 
-def test_blueprint_tool_schemas_match_canonical_required_fields():
+def test_blueprint_tool_schemas_match_operation_specific_contracts():
     create_tool = _tool("dh_create_blueprint")
     create_props = create_tool["input_schema"]["properties"]
     assert set(create_props) == {"name", "columns", "blueprint_type_id"}
@@ -124,6 +179,23 @@ def test_blueprint_tool_schemas_match_canonical_required_fields():
     assert set(column_props) == {"name", "type", "required", "index", "ontology_id"}
     assert column_props["type"]["enum"] == ["currency", "date", "number", "string"]
     assert "confirmation" in create_tool["description"].lower()
+
+    update_tool = _tool("dh_update_blueprint")
+    update_props = update_tool["input_schema"]["properties"]
+    assert set(update_props) == {"blueprint_id", "name"}
+    assert update_props["blueprint_id"]["type"] == "integer"
+    assert "get operation declares a string" in update_tool["description"].lower()
+
+    # The separate GET /blueprints/{id} contract declares a string path ID.
+    get_blueprint = _tool("dh_get_blueprint")
+    assert get_blueprint["input_schema"]["properties"]["blueprint_id"]["type"] == "string"
+
+    type_columns = _tool("dh_get_blueprint_type_columns")
+    type_props = type_columns["input_schema"]["properties"]
+    assert set(type_props) == {"type_id", "offset", "limit"}
+    assert type_props["type_id"]["type"] == "integer"
+    assert type_props["offset"]["default"] == 0
+    assert type_props["limit"]["default"] == 200
 
     list_tool = _tool("dh_get_blueprint_custom_views")
     list_props = list_tool["input_schema"]["properties"]
@@ -152,7 +224,12 @@ def test_blueprint_tool_schemas_match_canonical_required_fields():
     assert get_props["blueprint_id"]["type"] == "integer"
     assert get_props["custom_view_id"]["type"] == "integer"
 
-    assert "dh_create_blueprint" in ALL_HANDLERS
-    assert "dh_get_blueprint_custom_views" in ALL_HANDLERS
-    assert "dh_create_blueprint_custom_view" in ALL_HANDLERS
-    assert "dh_get_blueprint_custom_view" in ALL_HANDLERS
+    for name in (
+        "dh_create_blueprint",
+        "dh_update_blueprint",
+        "dh_get_blueprint_type_columns",
+        "dh_get_blueprint_custom_views",
+        "dh_create_blueprint_custom_view",
+        "dh_get_blueprint_custom_view",
+    ):
+        assert name in ALL_HANDLERS
