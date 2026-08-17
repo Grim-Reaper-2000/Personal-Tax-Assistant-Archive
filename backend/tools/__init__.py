@@ -100,6 +100,7 @@ from tools.oct_tax_mapping_contract import install_oct_tax_mapping_contract
 from tools.oct_coa_contract import install_oct_coa_contract
 from tools.dataflow_contract import install_dataflow_contract
 from tools.datahub_contract import install_datahub_contract
+from tools.datahub_ingest_contract import install_datahub_ingest_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -116,6 +117,7 @@ install_shared_client_manager_contract(
 )
 install_dataflow_contract(_dataflow_module)
 install_datahub_contract(_datahub_module)
+install_datahub_ingest_contract(_datahub_module)
 install_calendar_contract(_platform_module)
 install_glm_contract(_glm_module)
 install_common_accounts_contract(_platform_module)
