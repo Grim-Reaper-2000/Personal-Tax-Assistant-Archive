@@ -12,18 +12,26 @@ def _by_name():
     return data, {t["name"]: t for t in data["tools"]}
 
 
-def test_calendar_helpers_export_concrete_product_evidence():
+def test_calendar_helpers_export_only_documented_remote_operations():
     data, by_name = _by_name()
     expected = {
         "onesource_get_due_dates": ("calendar", "GET"),
-        "onesource_get_due_date": ("calendar", "GET"),
         "onesource_create_due_date": ("calendar", "POST"),
         "onesource_update_due_date": ("calendar", "PATCH"),
-        "onesource_delete_due_date": ("calendar", "DELETE"),
     }
     for name, (kind, method) in expected.items():
         evidence = by_name[name]["endpoint_evidence"]
         assert any(e["kind"] == kind and e["method"] == method for e in evidence), (name, evidence)
+
+    # The canonical Calendar spec has no DELETE due-date operation, so Agent Josh must not
+    # expose the legacy invented destructive action.
+    assert "onesource_delete_due_date" not in by_name
+
+    # Get-by-id remains useful UX, but is derived by paging the documented collection GET;
+    # it must not pretend GET /due-dates/v1/{id} exists.
+    derived = by_name["onesource_get_due_date"]
+    assert derived["endpoint_evidence"] == []
+    assert "onesource_get_due_dates" in derived["called_tool_functions"]
     assert data["schema_version"] >= 14
 
 

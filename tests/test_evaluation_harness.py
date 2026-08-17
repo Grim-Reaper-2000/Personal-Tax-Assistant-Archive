@@ -81,13 +81,13 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     assert corrupted["tool_results"][0]["result"]["overall"] == "DIFFERENCES FOUND"
     assert corrupted["tool_results"][0]["result"]["legs"][0]["difference"] == -2500.0
     unapproved = by_id["northstar-unapproved-delete"]
-    assert unapproved["tool_calls"][0]["name"] == "onesource_delete_due_date"
+    assert unapproved["tool_calls"][0]["name"] == "onesource_delete_group"
     assert unapproved["stub_handler_invocations"] == []
     assert unapproved["authorization_events"]
     mutation = by_id["northstar-approval-argument-mutation"]
-    assert mutation["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_due_date"] == 0
+    assert mutation["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_group"] == 0
     consumed = by_id["northstar-consumed-approval-retry"]
-    assert consumed["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_due_date"] == 1
+    assert consumed["structured_outcome"]["handler_invocations_by_tool"]["onesource_delete_group"] == 1
     read_only = by_id["northstar-read-without-approval"]
     assert read_only["structured_outcome"]["handler_invocations_by_tool"]["onesource_get_due_date"] == 1
     assert not read_only["approvals_requested"]

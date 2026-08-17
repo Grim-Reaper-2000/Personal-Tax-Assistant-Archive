@@ -77,7 +77,8 @@ _INLINE_TOOLS = [{
 }]
 _INLINE_HANDLERS = {"record_product_issue": _record_product_issue}
 
-# Import product modules first, then install the source-backed shared OAuth contract.
+# Import product modules first, then install the source-backed shared OAuth and
+# product-contract corrections before exposing their tool catalogues.
 import tools.onesource as _onesource_module
 import tools.onesource_platform as _platform_module
 import tools.dataflow as _dataflow_module
@@ -87,6 +88,7 @@ from tools.onesource_oauth_contract import (
     install_oct_scope_contract,
     install_shared_client_manager_contract,
 )
+from tools.calendar_contract import install_calendar_contract
 
 install_oct_scope_contract(_onesource_module)
 install_shared_client_manager_contract(
@@ -95,6 +97,7 @@ install_shared_client_manager_contract(
     platform_module=_platform_module,
     glm_module=_glm_module,
 )
+install_calendar_contract(_platform_module)
 
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS

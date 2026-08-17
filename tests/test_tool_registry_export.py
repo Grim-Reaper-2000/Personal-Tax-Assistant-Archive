@@ -113,7 +113,8 @@ def test_registry_exports_machine_authorization_audit():
     assert data['summary']['unclassified_tools']==0
     assert data['authorization_audit']['unclassified_tools']==[]
     assert by_name['onesource_get_due_date']['authorization']['risk']=='read_only'
-    assert by_name['onesource_delete_due_date']['authorization']['risk']=='destructive'
+    assert 'onesource_delete_due_date' not in by_name
+    assert by_name['onesource_delete_group']['authorization']['risk']=='destructive'
     assert by_name['df_snapshot_request']['authorization']['risk']=='write'
     assert by_name['oct_post_import']['authorization']['dry_run_argument']=='dry_run'
     assert by_name['resolve_product_context']['authorization']['risk']=='read_only'
