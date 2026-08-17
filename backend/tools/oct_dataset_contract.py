@@ -117,8 +117,8 @@ def install_oct_dataset_contract(module: Any) -> None:
             "properties": {
                 "name": {"type": "string"},
                 "year": {"type": "integer"},
-                "start_date": {"type": "string", "description": "Dataset start date in YYYY-MM-DD format"},
-                "end_date": {"type": "string", "description": "Dataset end date in YYYY-MM-DD format"},
+                "start_date": {"type": "string", "description": "Dataset start date; use the live-validated OCT date format for this tenant"},
+                "end_date": {"type": "string", "description": "Dataset end date; use the live-validated OCT date format for this tenant"},
                 "purpose": {"type": "string", "description": "OCT dataset purpose; prefer a value returned by oct_get_dataset_purposes"},
                 "entity_id": {"type": "string", "description": "OCT entity ID for the return"},
                 "template_family": {
@@ -131,7 +131,6 @@ def install_oct_dataset_contract(module: Any) -> None:
                     "description": "Optional exact template ID from oct_get_templates_in_family",
                 },
                 "return_name": {"type": "string", "description": "Optional return display name"},
-                "period_type": {"type": "string", "default": "Annual"},
                 "dataset_type": {"type": "string", "default": "Company"},
             },
             "required": ["name", "year", "start_date", "end_date", "purpose", "entity_id"],
