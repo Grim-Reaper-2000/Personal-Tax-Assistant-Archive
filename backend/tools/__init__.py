@@ -94,10 +94,12 @@ from tools.common_accounts_contract import install_common_accounts_contract
 from tools.client_mapping_contract import install_client_mapping_contract
 from tools.oct_dataset_contract import install_oct_dataset_contract
 from tools.oct_import_contract import install_oct_import_contract
+from tools.oct_reports_exports_contract import install_oct_reports_exports_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
 install_oct_import_contract(_onesource_module)
+install_oct_reports_exports_contract(_onesource_module)
 install_shared_client_manager_contract(
     dataflow_module=_dataflow_module,
     datahub_module=_datahub_module,
