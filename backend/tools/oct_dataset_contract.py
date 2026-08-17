@@ -17,7 +17,7 @@ from typing import Any
 
 
 def install_oct_dataset_contract(module: Any) -> None:
-    """Install corrected OCT dataset list/edit/delete contract behaviour."""
+    """Install corrected OCT dataset list/create/rollforward/edit/delete contract behaviour."""
 
     async def oct_get_datasets(
         search: str | None = None,
@@ -42,6 +42,45 @@ def install_oct_dataset_contract(module: Any) -> None:
         except module._PermDenied as exc:
             return exc.payload
         except module._ContextRequired as exc:
+            return exc.payload
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def oct_rollforward_dataset(
+        dataset_id: str,
+        new_name: str,
+        start_date: str,
+        end_date: str,
+        purpose: str = "",
+        return_details: dict | None = None,
+        dry_run: bool = False,
+    ) -> dict:
+        """Roll forward an OCT dataset using the documented RollforwardRequest fields."""
+        body: dict = {
+            "name": new_name,
+            "period": {"startDate": start_date, "endDate": end_date},
+        }
+        if purpose:
+            body["purpose"] = purpose
+        if return_details is not None:
+            body["RETURNDETAILS"] = return_details
+
+        if dry_run:
+            return {
+                "dry_run": True,
+                "would_call": f"POST /corporate-tax/v1/datasets/rollforward/{dataset_id}",
+                "body": body,
+                "message": "DRY RUN - no dataset was created. Call again with dry_run=False to execute.",
+            }
+
+        try:
+            data = await module._oct_post(f"{module._oct_datasets_path()}/rollforward/{dataset_id}", body)
+            result = dict(data) if isinstance(data, dict) else {"response": data}
+            result["message"] = f"Roll forward initiated. New dataset: {new_name}"
+            if isinstance(data, dict) and data.get("id"):
+                result["oct_link"] = module._oct_dataset_link(data["id"])
+            return result
+        except module._PermDenied as exc:
             return exc.payload
         except Exception as exc:
             return {"error": str(exc)}
@@ -85,6 +124,7 @@ def install_oct_dataset_contract(module: Any) -> None:
             return {"error": str(exc)}
 
     module.oct_get_datasets = oct_get_datasets
+    module.oct_rollforward_dataset = oct_rollforward_dataset
     module.oct_update_dataset = oct_update_dataset
     module.oct_delete_dataset = oct_delete_dataset
 
@@ -136,6 +176,50 @@ def install_oct_dataset_contract(module: Any) -> None:
             "required": ["name", "year", "start_date", "end_date", "purpose", "entity_id"],
         }
 
+    rollforward_tool = by_name.get("oct_rollforward_dataset")
+    if rollforward_tool is not None:
+        rollforward_tool["description"] = (
+            "Roll forward an OCT dataset. Optionally change purpose and add/remove/update returns "
+            "using the documented RETURNDETAILS structure. REQUIRES user confirmation unless dry_run=true."
+        )
+        rollforward_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "dataset_id": {"type": "string"},
+                "new_name": {"type": "string"},
+                "start_date": {"type": "string", "description": "New period start date; use the live-validated OCT date format for this tenant"},
+                "end_date": {"type": "string", "description": "New period end date; use the live-validated OCT date format for this tenant"},
+                "purpose": {
+                    "type": "string",
+                    "description": "Optional purpose for the rolled-forward dataset; prefer oct_get_dataset_purposes",
+                },
+                "return_details": {
+                    "type": "object",
+                    "description": "Optional canonical RollforwardRequest RETURNDETAILS object.",
+                    "properties": {
+                        "ADD": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "Returns to add; canonical fields include ENTITYID, RETURNNAME, TEMPLATEID, TEMPLATEFAMILYNAME.",
+                        },
+                        "REMOVE": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "Returns to remove; each item identifies the OCT ENTITYID.",
+                        },
+                        "UPDATE": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "Returns to update using canonical ReturnUpdate fields.",
+                        },
+                    },
+                    "additionalProperties": False,
+                },
+                "dry_run": {"type": "boolean", "default": False},
+            },
+            "required": ["dataset_id", "new_name", "start_date", "end_date"],
+        }
+
     update_tool = by_name.get("oct_update_dataset")
     if update_tool is not None:
         update_tool["description"] = (
@@ -167,5 +251,6 @@ def install_oct_dataset_contract(module: Any) -> None:
         )
 
     module.HANDLERS["oct_get_datasets"] = lambda args: oct_get_datasets(**args)
+    module.HANDLERS["oct_rollforward_dataset"] = lambda args: oct_rollforward_dataset(**args)
     module.HANDLERS["oct_update_dataset"] = lambda args: oct_update_dataset(**args)
     module.HANDLERS["oct_delete_dataset"] = lambda args: oct_delete_dataset(**args)
