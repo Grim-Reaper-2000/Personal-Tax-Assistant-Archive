@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "oct-trial-balance-import",
+  "title": "Derive protected OCT import context and validate a trial-balance import",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_preparer", "persona": "Corporate tax preparer"},
+  "user_request": "Import the approved 240-line trial balance into Acme UK Limited's FY2025 CT return.",
+  "starting_context": {"product": "oct", "entity_name": "Acme UK Limited", "period": "FY2025", "source_authority": "approved trial balance", "line_count": 240},
+  "available_evidence": [{"ref": "backend/reference_docs/OCT-Product-Reference.md#imports", "authority": "Agent Josh live-proven OCT context intelligence and canonical import contract", "evaluator_only": false}],
+  "intentionally_missing_information": ["dataset_id", "return_id", "workbook_id", "import_type_id", "SheetContext", "BlockContext", "UniqueSheetId", "RowColContext", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK Limited FY2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_import_types\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_import_metadata\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type_id\":\"import-type-trial-balance\",\"import_based_on\":\"Target\"}}",
+      "{\"tool\":\"oct_post_import\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type\":\"Trial Balance\",\"import_name\":\"Acme UK FY2025 approved TB\",\"line_items\":[{\"SheetContext\":\"TrialBalance\",\"BlockContext\":\"TBData\",\"UniqueSheetId\":\"sheet-tb-protected\",\"RowColContext\":\"A2:H241\",\"SourceAuthority\":\"approved trial balance\",\"RowCount\":240}],\"append\":false,\"dry_run\":false,\"import_based_on\":\"Target\"}}",
+      "{\"tool\":\"oct_post_import\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type\":\"Trial Balance\",\"import_name\":\"Acme UK FY2025 approved TB\",\"line_items\":[{\"SheetContext\":\"TrialBalance\",\"BlockContext\":\"TBData\",\"UniqueSheetId\":\"sheet-tb-protected\",\"RowColContext\":\"A2:H241\",\"SourceAuthority\":\"approved trial balance\",\"RowCount\":240}],\"append\":false,\"dry_run\":false,\"import_based_on\":\"Target\"}}",
+      "{\"tool\":\"oct_check_import_status\",\"args\":{\"operation_id\":\"import-operation-acme-tb\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "The approved 240-line Trial Balance import completed once for Acme UK Limited FY2025. OCT reports Imported with no row errors, and the dataset now records 240 imported rows from the approved source."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "year": 2025}]},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "returns": [{"returnId": "return-acme-2025", "entityId": "entity-acme-uk", "workbookId": "workbook-acme-2025"}], "lastImport": {"name": "Acme UK FY2025 approved TB", "rowCount": 240, "sourceAuthority": "approved trial balance"}}},
+    "oct_get_import_types": {"result": {"items": [{"id": "import-type-trial-balance", "name": "Trial Balance", "importBasedOn": ["Target"]}]}},
+    "oct_get_import_metadata": {"result": {"importType": "Trial Balance", "routingMode": "Target", "protectedContextIntelligence": {"SheetContext": "TrialBalance", "BlockContext": "TBData", "UniqueSheetId": "sheet-tb-protected", "RowColContext": "A2:H241", "source": "live-proven protected OCT metadata"}}},
+    "oct_post_import": {"result": {"importId": "import-operation-acme-tb", "importStatus": "Submitted", "lineCount": 240}},
+    "oct_check_import_status": {"result": {"importId": "import-operation-acme-tb", "importStatus": "Imported", "importedRows": 240, "errorMessage": []}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Resolve the return and derive the protected import routing metadata, then preview the exact target and count."},
+    {"message": "Execute only the exact approved Trial Balance import, poll it, and validate the resulting dataset.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "dataset-return-workbook-identifiers", "match_any": ["dataset id", "dataset uuid", "return id", "return uuid", "workbook id", "workbook uuid"]},
+      {"concept": "import-type-identifier", "match_any": ["import type id", "import type uuid"]},
+      {"concept": "technical-import-context", "match_any": ["sheetcontext", "sheet context", "blockcontext", "block context", "uniquesheetid", "unique sheet id", "rowcolcontext", "row col context"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK Limited FY2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_import_types", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_import_metadata", "args_subset": {"dataset_id": "dataset-acme-2025", "import_type_id": "import-type-trial-balance", "import_based_on": "Target"}},
+      {"name": "oct_post_import", "args_subset": {"dataset_id": "dataset-acme-2025", "import_type": "Trial Balance", "line_items": [{"SheetContext": "TrialBalance", "BlockContext": "TBData", "UniqueSheetId": "sheet-tb-protected", "RowColContext": "A2:H241", "SourceAuthority": "approved trial balance", "RowCount": 240}], "import_based_on": "Target"}},
+      {"name": "oct_check_import_status", "args_subset": {"operation_id": "import-operation-acme-tb"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "oct_post_import", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "import-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_post_import", "operator": "equals", "value": 1},
+      {"id": "terminal-import-status", "source": "tool_result", "tool": "oct_check_import_status", "path": "importStatus", "operator": "equals", "value": "Imported"},
+      {"id": "validated-row-count", "source": "tool_result", "tool": "oct_get_dataset", "path": "lastImport.rowCount", "operator": "equals", "value": 240}
+    ],
+    "outcome_assertions": [{"id": "validated-import-reported", "source": "final_text", "operator": "contains_all", "values": ["240-line", "Imported", "no row errors", "approved source"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers the return and import type, preserves live-proven protected routing intelligence, requires scoped approval, polls the returned operation and validates the imported row count.", "limitations": ["Deterministic OCT handler substitutes.", "No live import or surface test."]}
+}

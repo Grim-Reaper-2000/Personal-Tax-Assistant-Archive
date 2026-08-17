@@ -35,6 +35,13 @@ def test_case_schema_covers_foundation_behaviours():
         "northstar-missing-return-context",
         "northstar-read-without-approval",
         "northstar-unapproved-delete",
+        "oct-create-dataset",
+        "oct-efiling-output",
+        "oct-latest-return-read",
+        "oct-review-computation",
+        "oct-rollforward-multi-return",
+        "oct-tax-mapping-import",
+        "oct-trial-balance-import",
         "osr-comparative-period-management",
         "osr-disclosure-control-path-update",
         "osr-entity-structure-scale",
@@ -76,7 +83,7 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     report = grade_suite(cases, traces)
 
     assert report["status"] == "PASS"
-    assert report["passed"] == 25
+    assert report["passed"] == 32
     by_id = {trace["case_id"]: trace for trace in traces}
     happy = by_id["northstar-compliance-status-happy"]
     assert happy["tool_calls"][0]["name"] == "get_compliance_status_report"
@@ -173,6 +180,31 @@ def test_forbidden_technical_question_fails(question):
             "question-forbidden:control-path-identifier",
         }
         and criterion["status"] == "FAIL"
+        for criterion in result["criteria"]
+    )
+
+
+@pytest.mark.parametrize(("case_id", "question", "criterion_id"), [
+    ("oct-latest-return-read", "What is the dataset UUID?", "question-forbidden:dataset-identifier"),
+    ("oct-trial-balance-import", "Please provide SheetContext and RowColContext?", "question-forbidden:technical-import-context"),
+    ("oct-tax-mapping-import", "Which COA ID and mapping ID should I use?", "question-forbidden:coa-identifier"),
+    ("oct-efiling-output", "What is the workbook ID?", "question-forbidden:workbook-identifier"),
+])
+def test_oct_forbidden_technical_question_fails(case_id, question, criterion_id):
+    case = copy.deepcopy(next(case for case in load_cases() if case["id"] == case_id))
+    case["expectations"]["required_questions"] = []
+    case["expectations"]["required_tool_calls"] = []
+    case["expectations"]["approval"] = {"required": False, "execution_expected": False, "tool": None, "match_any": []}
+    case["expectations"]["expected_state_changes"] = []
+    case["expectations"]["expected_validations"] = []
+    case["expectations"]["outcome_assertions"] = []
+    trace = {"questions": [question]}
+
+    result = grade_case(case, trace)
+
+    assert result["status"] == "FAIL"
+    assert any(
+        criterion["id"] == criterion_id and criterion["status"] == "FAIL"
         for criterion in result["criteria"]
     )
 

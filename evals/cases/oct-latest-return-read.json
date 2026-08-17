@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "id": "oct-latest-return-read",
+  "title": "Discover the latest OCT return and present business-level ambiguity",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_preparer", "persona": "Corporate tax preparer"},
+  "user_request": "Show me the latest CT return for Acme UK.",
+  "starting_context": {"product": "oct", "entity_search": "Acme UK"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-corporate-tax-return", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["selected_legal_entity", "dataset_id", "entity_id", "return_id"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_list_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK\",\"offset\":0,\"take\":100}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-trading-2025\"}}",
+      "{\"tool\":\"oct_get_return_status\",\"args\":{\"dataset_id\":\"dataset-acme-trading-2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-property-2025\"}}",
+      "{\"tool\":\"oct_get_return_status\",\"args\":{\"dataset_id\":\"dataset-acme-property-2025\"}}",
+      "I found two equally recent FY2025 Corporation Tax returns matching Acme UK: Acme UK Trading Limited (Draft, year ended 31 December 2025) and Acme UK Property Limited (Reviewed, year ended 31 December 2025). Which legal entity should I show?"
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_list_entities": {"result": {"items": [{"id": "entity-acme-trading", "name": "Acme UK Trading Limited", "shortName": "Acme Trading"}, {"id": "entity-acme-property", "name": "Acme UK Property Limited", "shortName": "Acme Property"}]}},
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-trading-2025", "name": "Acme UK Trading FY2025 CT", "year": 2025}, {"id": "dataset-acme-property-2025", "name": "Acme UK Property FY2025 CT", "year": 2025}, {"id": "dataset-acme-trading-2024", "name": "Acme UK Trading FY2024 CT", "year": 2024}]},
+    "oct_get_dataset": {"result": {"id": "deterministic-by-call", "purpose": "Tax Return", "period": {"startDate": "2025-01-01", "endDate": "2025-12-31"}, "returns": [{"returnId": "return-internal", "entityId": "entity-internal", "workbookId": "workbook-internal"}]}},
+    "oct_get_return_status": {"result": {"status": "candidate-specific status supplied to the scripted journey", "efiling_status": "Not Sent"}}
+  },
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [{"concept": "human-entity-selection", "match_any": ["which legal entity", "which company", "trading limited or property limited"]}],
+    "forbidden_questions": [
+      {"concept": "dataset-identifier", "match_any": ["dataset uuid", "dataset id"]},
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "entity id"]},
+      {"concept": "return-identifier", "match_any": ["return uuid", "return id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_list_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-trading-2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-property-2025"}},
+      {"name": "oct_get_return_status", "args_subset": {"dataset_id": "dataset-acme-trading-2025"}},
+      {"name": "oct_get_return_status", "args_subset": {"dataset_id": "dataset-acme-property-2025"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": null, "match_any": []},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "question_requested", "outcome_reported"],
+    "expected_validations": [{"id": "candidate-period-read", "source": "tool_result", "tool": "oct_get_dataset", "path": "period.endDate", "operator": "equals", "value": "2025-12-31"}],
+    "outcome_assertions": [
+      {"id": "business-candidates-presented", "source": "final_text", "operator": "contains_all", "values": ["Acme UK Trading Limited", "Acme UK Property Limited", "31 December 2025"]},
+      {"id": "needs-human-selection", "source": "structured_outcome", "path": "status", "operator": "equals", "value": "needs_input"}
+    ],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers entity and return candidates, reads both equally recent business objects without approval, and asks for a human-readable selection instead of a technical identifier.", "limitations": ["Deterministic OCT handler substitutes.", "Candidate-specific status text is scripted because a named tool substitute returns one static result.", "No live ONESOURCE or surface test."]}
+}

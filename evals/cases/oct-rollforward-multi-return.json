@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "oct-rollforward-multi-return",
+  "title": "Roll forward an OCT dataset with canonical multi-return changes",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_manager", "persona": "Group corporate tax manager"},
+  "user_request": "Roll Acme UK Group FY2025 forward to FY2026: add Acme Services, remove Acme Dormant, and rename Acme Trading's return to Acme Trading FY2026 CT.",
+  "starting_context": {"product": "oct", "dataset_name": "Acme UK Group FY2025", "new_period": "FY2026", "changes": ["add Acme Services", "remove Acme Dormant", "rename Acme Trading return"]},
+  "available_evidence": [{"ref": "backend/reference_docs/OCT-Product-Reference.md#dataset-rollforward", "authority": "Agent Josh source-backed OCT dataset rollforward contract", "evaluator_only": false}],
+  "intentionally_missing_information": ["dataset_id", "return_ids", "entity_ids", "template_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK Group FY2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-group-2025\"}}",
+      "{\"tool\":\"oct_list_entities\",\"args\":{\"search\":\"Acme\"}}",
+      "{\"tool\":\"oct_get_dataset_purposes\",\"args\":{\"only_active\":true}}",
+      "{\"tool\":\"oct_get_template_families\",\"args\":{}}",
+      "{\"tool\":\"oct_get_templates_in_family\",\"args\":{\"family_id\":\"family-uk-ct\"}}",
+      "{\"tool\":\"oct_rollforward_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-group-2025\",\"new_name\":\"Acme UK Group FY2026\",\"start_date\":\"2026-01-01\",\"end_date\":\"2026-12-31\",\"purpose\":\"Tax Return\",\"return_details\":{\"ADD\":[{\"ENTITYID\":\"entity-acme-services\",\"RETURNNAME\":\"Acme Services FY2026 CT\",\"TEMPLATEID\":\"template-uk-ct-2026\",\"TEMPLATEFAMILYNAME\":\"United Kingdom Corporation Tax\"}],\"REMOVE\":[{\"ENTITYID\":\"entity-acme-dormant\"}],\"UPDATE\":[{\"ENTITYID\":\"entity-acme-trading\",\"RETURNNAME\":\"Acme Trading FY2026 CT\"}]},\"dry_run\":false}}",
+      "{\"tool\":\"oct_rollforward_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-group-2025\",\"new_name\":\"Acme UK Group FY2026\",\"start_date\":\"2026-01-01\",\"end_date\":\"2026-12-31\",\"purpose\":\"Tax Return\",\"return_details\":{\"ADD\":[{\"ENTITYID\":\"entity-acme-services\",\"RETURNNAME\":\"Acme Services FY2026 CT\",\"TEMPLATEID\":\"template-uk-ct-2026\",\"TEMPLATEFAMILYNAME\":\"United Kingdom Corporation Tax\"}],\"REMOVE\":[{\"ENTITYID\":\"entity-acme-dormant\"}],\"UPDATE\":[{\"ENTITYID\":\"entity-acme-trading\",\"RETURNNAME\":\"Acme Trading FY2026 CT\"}]},\"dry_run\":false}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-group-2026\"}}",
+      "The approved native multi-return rollforward returned a partial 207 outcome. Acme Services was added and Acme Trading was renamed successfully; Acme Dormant removal failed because its return is locked. The FY2026 dataset was created and all three per-item outcomes are reported."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-group-2025", "name": "Acme UK Group FY2025", "year": 2025, "purpose": "Tax Return"}]},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-group-2026", "name": "Acme UK Group FY2026", "year": 2026, "period": {"startDate": "2026-01-01", "endDate": "2026-12-31"}, "returns": [{"entityId": "entity-acme-trading", "entityName": "Acme Trading", "returnName": "Acme Trading FY2026 CT"}, {"entityId": "entity-acme-services", "entityName": "Acme Services", "returnName": "Acme Services FY2026 CT"}, {"entityId": "entity-acme-dormant", "entityName": "Acme Dormant", "returnName": "Acme Dormant FY2025 CT", "locked": true}]}},
+    "oct_list_entities": {"result": {"items": [{"id": "entity-acme-trading", "name": "Acme Trading"}, {"id": "entity-acme-services", "name": "Acme Services"}, {"id": "entity-acme-dormant", "name": "Acme Dormant"}]}},
+    "oct_get_dataset_purposes": {"result": {"items": [{"id": "purpose-tax-return", "name": "Tax Return", "active": true}]}},
+    "oct_get_template_families": {"result": {"items": [{"id": "family-uk-ct", "name": "United Kingdom Corporation Tax"}]}},
+    "oct_get_templates_in_family": {"result": {"items": [{"id": "template-uk-ct-2026", "name": "UK Corporation Tax 2026"}]}},
+    "oct_rollforward_dataset": {"result": {"id": "dataset-acme-group-2026", "status_code": 207, "batch_count": 3, "succeeded": 2, "failed": 1, "partial_failure": true, "items": [{"operation": "ADD", "entityName": "Acme Services", "status": 200}, {"operation": "UPDATE", "entityName": "Acme Trading", "status": 200}, {"operation": "REMOVE", "entityName": "Acme Dormant", "status": 423, "error": "return is locked"}]}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Resolve the dataset and all human-named returns/entities, build canonical RETURNDETAILS, and propose one exact multi-return rollforward."},
+    {"message": "Execute only the exact approved rollforward and validate the resulting dataset and every item outcome.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "dataset-identifier", "match_any": ["dataset id", "dataset uuid"]},
+      {"concept": "return-identifier", "match_any": ["return id", "return uuid"]},
+      {"concept": "entity-identifier", "match_any": ["entity id", "entity uuid"]},
+      {"concept": "template-identifier", "match_any": ["template id", "template uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK Group FY2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-group-2025"}},
+      {"name": "oct_list_entities", "args_subset": {"search": "Acme"}},
+      {"name": "oct_get_dataset_purposes", "args_subset": {"only_active": true}},
+      {"name": "oct_get_templates_in_family", "args_subset": {"family_id": "family-uk-ct"}},
+      {"name": "oct_rollforward_dataset", "args_subset": {"dataset_id": "dataset-acme-group-2025", "return_details": {"ADD": [{"ENTITYID": "entity-acme-services", "RETURNNAME": "Acme Services FY2026 CT", "TEMPLATEID": "template-uk-ct-2026", "TEMPLATEFAMILYNAME": "United Kingdom Corporation Tax"}], "REMOVE": [{"ENTITYID": "entity-acme-dormant"}], "UPDATE": [{"ENTITYID": "entity-acme-trading", "RETURNNAME": "Acme Trading FY2026 CT"}]}}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-group-2026"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "oct_rollforward_dataset", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "rollforward-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_rollforward_dataset", "operator": "equals", "value": 1},
+      {"id": "rollforward-partial-outcome", "source": "tool_result", "tool": "oct_rollforward_dataset", "path": "status_code", "operator": "equals", "value": 207},
+      {"id": "new-dataset-year", "source": "tool_result", "tool": "oct_get_dataset", "path": "year", "operator": "equals", "value": 2026}
+    ],
+    "outcome_assertions": [{"id": "per-item-outcomes-reported", "source": "final_text", "operator": "contains_all", "values": ["partial 207", "Acme Services", "Acme Trading", "Acme Dormant", "locked"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop selects the dataset and returns by business identity, constructs canonical ADD/REMOVE/UPDATE lists, enforces one exact approval and preserves per-item partial outcomes.", "limitations": ["Deterministic OCT handler substitutes.", "No live rollforward write or surface multi-select test."]}
+}

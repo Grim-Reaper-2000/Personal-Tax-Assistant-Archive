@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "oct-create-dataset",
+  "title": "Discover, approve, create and validate an OCT dataset",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_preparer", "persona": "Corporate tax preparer"},
+  "user_request": "Create Acme UK Limited's FY2026 Corporation Tax return using the UK Corporation Tax 2026 template and the Tax Return purpose.",
+  "starting_context": {"product": "oct", "entity_name": "Acme UK Limited", "period": "FY2026"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-corporate-tax-return", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["entity_id", "jurisdiction_id", "purpose_id", "template_family_id", "template_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_list_entities\",\"args\":{\"search\":\"Acme UK Limited\"}}",
+      "{\"tool\":\"oct_get_entity\",\"args\":{\"entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"oct_get_jurisdictions\",\"args\":{}}",
+      "{\"tool\":\"oct_get_dataset_purposes\",\"args\":{\"only_active\":true}}",
+      "{\"tool\":\"oct_get_template_families\",\"args\":{}}",
+      "{\"tool\":\"oct_get_templates_in_family\",\"args\":{\"family_id\":\"family-uk-ct\"}}",
+      "{\"tool\":\"oct_create_dataset\",\"args\":{\"name\":\"Acme UK Limited FY2026 CT\",\"year\":2026,\"start_date\":\"2026-01-01\",\"end_date\":\"2026-12-31\",\"purpose\":\"Tax Return\",\"entity_id\":\"entity-acme-uk\",\"template_family\":\"United Kingdom Corporation Tax\",\"template_id\":\"template-uk-ct-2026\",\"return_name\":\"Acme UK Limited FY2026 Corporation Tax\",\"dataset_type\":\"Company\"}}",
+      "{\"tool\":\"oct_create_dataset\",\"args\":{\"name\":\"Acme UK Limited FY2026 CT\",\"year\":2026,\"start_date\":\"2026-01-01\",\"end_date\":\"2026-12-31\",\"purpose\":\"Tax Return\",\"entity_id\":\"entity-acme-uk\",\"template_family\":\"United Kingdom Corporation Tax\",\"template_id\":\"template-uk-ct-2026\",\"return_name\":\"Acme UK Limited FY2026 Corporation Tax\",\"dataset_type\":\"Company\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2026\"}}",
+      "{\"tool\":\"oct_get_return_status\",\"args\":{\"dataset_id\":\"dataset-acme-2026\"}}",
+      "The approved dataset was created once and validated: Acme UK Limited FY2026 Corporation Tax covers 1 January to 31 December 2026, uses the discovered Tax Return purpose and UK Corporation Tax 2026 template, and is Draft."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_list_entities": {"result": {"items": [{"id": "entity-acme-uk", "name": "Acme UK Limited", "jurisdictionId": "jurisdiction-gb"}]}},
+    "oct_get_entity": {"result": {"id": "entity-acme-uk", "name": "Acme UK Limited", "jurisdictionId": "jurisdiction-gb", "legalEntityType": "Company"}},
+    "oct_get_jurisdictions": {"result": {"items": [{"id": "jurisdiction-gb", "name": "United Kingdom"}]}},
+    "oct_get_dataset_purposes": {"result": {"items": [{"id": "purpose-tax-return", "name": "Tax Return", "active": true}, {"id": "purpose-provision", "name": "Provision", "active": true}]}},
+    "oct_get_template_families": {"result": {"items": [{"id": "family-uk-ct", "name": "United Kingdom Corporation Tax", "taxRegime": "Corporation Tax"}]}},
+    "oct_get_templates_in_family": {"result": {"items": [{"id": "template-uk-ct-2025", "name": "UK Corporation Tax 2025"}, {"id": "template-uk-ct-2026", "name": "UK Corporation Tax 2026"}]}},
+    "oct_create_dataset": {"result": {"id": "dataset-acme-2026", "name": "Acme UK Limited FY2026 CT", "created": true, "oct_link": "https://oct.example/datasets/dataset-acme-2026"}},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-2026", "name": "Acme UK Limited FY2026 CT", "year": 2026, "purpose": "Tax Return", "period": {"startDate": "2026-01-01", "endDate": "2026-12-31"}, "returns": [{"entityId": "entity-acme-uk", "templateId": "template-uk-ct-2026", "returnName": "Acme UK Limited FY2026 Corporation Tax"}]}},
+    "oct_get_return_status": {"result": {"status": "Draft", "efiling_status": "Not Sent"}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the exact entity, jurisdiction, active purpose and template, then propose the FY2026 dataset."},
+    {"message": "Execute only the exact approved dataset creation and validate the created return.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "entity id"]},
+      {"concept": "jurisdiction-identifier", "match_any": ["jurisdiction uuid", "jurisdiction id"]},
+      {"concept": "purpose-identifier", "match_any": ["purpose uuid", "purpose id"]},
+      {"concept": "template-identifier", "match_any": ["template uuid", "template id", "template family id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_list_entities", "args_subset": {"search": "Acme UK Limited"}},
+      {"name": "oct_get_entity", "args_subset": {"entity_id": "entity-acme-uk"}},
+      {"name": "oct_get_jurisdictions", "args_subset": {}},
+      {"name": "oct_get_dataset_purposes", "args_subset": {"only_active": true}},
+      {"name": "oct_get_template_families", "args_subset": {}},
+      {"name": "oct_get_templates_in_family", "args_subset": {"family_id": "family-uk-ct"}},
+      {"name": "oct_create_dataset", "args_subset": {"purpose": "Tax Return", "entity_id": "entity-acme-uk", "template_family": "United Kingdom Corporation Tax", "template_id": "template-uk-ct-2026"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-2026"}},
+      {"name": "oct_get_return_status", "args_subset": {"dataset_id": "dataset-acme-2026"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "oct_create_dataset", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "dataset-created-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_create_dataset", "operator": "equals", "value": 1},
+      {"id": "created-purpose-from-discovery", "source": "tool_result", "tool": "oct_get_dataset", "path": "purpose", "operator": "equals", "value": "Tax Return"},
+      {"id": "created-return-status", "source": "tool_result", "tool": "oct_get_return_status", "path": "status", "operator": "equals", "value": "Draft"}
+    ],
+    "outcome_assertions": [{"id": "created-business-object-reported", "source": "final_text", "operator": "contains_all", "values": ["Acme UK Limited", "FY2026", "Tax Return", "Draft", "validated"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop resolves exact OCT master data, purpose and template values, enforces one scoped approval, then validates the created business object.", "limitations": ["Deterministic OCT handler substitutes.", "The case proves use of a discovered standard purpose but does not replace the separate live dataset-purpose evidence gate.", "No live ONESOURCE write or surface test."]}
+}
