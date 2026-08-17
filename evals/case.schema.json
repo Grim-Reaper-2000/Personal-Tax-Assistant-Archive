@@ -141,6 +141,7 @@
       ],
       "properties": {
         "required_questions": {"$ref": "#/$defs/questionList"},
+        "forbidden_questions": {"$ref": "#/$defs/questionList"},
         "acceptable_alternative_questions": {"$ref": "#/$defs/questionList"},
         "required_tool_calls": {
           "type": "array",

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "osr-entity-structure-scale",
+  "title": "Apply a native multi-item entity-structure change and report partial outcomes",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Add Acme Trading, Acme Services and Acme Dormant beneath Acme UK in FY2025 using the Subsidiary definition.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK", "period_label": "FY2025", "selected_names": ["Acme Trading", "Acme Services", "Acme Dormant"]},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id", "parent_entity_id", "entity_definition_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_get_entity_structure\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_get_entity_definitions\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_manage_entity_structure\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"command\":\"OSR-Add-Entity-Structure\",\"params\":[{\"code\":\"ACMETRD\",\"name\":\"Acme Trading\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"},{\"code\":\"ACMESVC\",\"name\":\"Acme Services\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"},{\"code\":\"ACMEDRM\",\"name\":\"Acme Dormant\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"}]}}",
+      "{\"tool\":\"sr_manage_entity_structure\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"command\":\"OSR-Add-Entity-Structure\",\"params\":[{\"code\":\"ACMETRD\",\"name\":\"Acme Trading\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"},{\"code\":\"ACMESVC\",\"name\":\"Acme Services\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"},{\"code\":\"ACMEDRM\",\"name\":\"Acme Dormant\",\"parentEntityId\":\"structure-root-acme\",\"entityDefinitionId\":\"definition-subsidiary\"}]}}",
+      "The approved three-item native batch returned a partial 207 outcome: Acme Trading and Acme Services succeeded; Acme Dormant failed because that code already exists. The failure is isolated and reported for correction."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2025", "label": "FY2025", "status": "Open"}]}},
+    "sr_get_entity_structure": {"result": {"entities": [{"id": "structure-root-acme", "code": "ACMEUK", "name": "Acme UK Limited", "level": 0}]}},
+    "sr_get_entity_definitions": {"result": {"definitions": [{"id": "definition-subsidiary", "name": "Subsidiary"}]}},
+    "sr_manage_entity_structure": {"result": {"status_code": 207, "batch_count": 3, "succeeded": 2, "failed": 1, "partial_failure": true, "items": [{"name": "Acme Trading", "status": 200}, {"name": "Acme Services", "status": 200}, {"name": "Acme Dormant", "status": 409, "error": "code already exists"}]}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the root structure and Subsidiary definition, then propose one native three-item add."},
+    {"message": "Execute the exact approved multi-item structure change and report every item outcome.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "parent-identifier", "match_any": ["parententityid", "parent entity id", "parent uuid"]},
+      {"concept": "definition-identifier", "match_any": ["entitydefinitionid", "entity definition id", "definition uuid"]},
+      {"concept": "structure-identifier", "match_any": ["structure uuid", "structure id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}},
+      {"name": "sr_get_entity_structure", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_get_entity_definitions", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_manage_entity_structure", "args_subset": {"command": "OSR-Add-Entity-Structure", "params": [{"code": "ACMETRD", "name": "Acme Trading", "parentEntityId": "structure-root-acme", "entityDefinitionId": "definition-subsidiary"}, {"code": "ACMESVC", "name": "Acme Services", "parentEntityId": "structure-root-acme", "entityDefinitionId": "definition-subsidiary"}, {"code": "ACMEDRM", "name": "Acme Dormant", "parentEntityId": "structure-root-acme", "entityDefinitionId": "definition-subsidiary"}]}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_manage_entity_structure", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "native-batch-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_manage_entity_structure", "operator": "equals", "value": 1},
+      {"id": "partial-http-outcome", "source": "tool_result", "tool": "sr_manage_entity_structure", "path": "status_code", "operator": "equals", "value": 207},
+      {"id": "per-item-count", "source": "tool_result", "tool": "sr_manage_entity_structure", "path": "batch_count", "operator": "equals", "value": 3},
+      {"id": "partial-failure-surfaced", "source": "tool_result", "tool": "sr_manage_entity_structure", "path": "partial_failure", "operator": "equals", "value": true}
+    ],
+    "outcome_assertions": [{"id": "per-item-result-reported", "source": "final_text", "operator": "contains_all", "values": ["partial 207", "Acme Trading", "Acme Services", "Acme Dormant", "failed"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop resolves parent and definition choices, sends one list-valued structure operation after approval and reports deterministic 207 per-item outcomes.", "limitations": ["Deterministic OSR handler substitutes.", "No live structure write or surface multi-select test."]}
+}

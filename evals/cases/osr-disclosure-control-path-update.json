@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "osr-disclosure-control-path-update",
+  "title": "Resolve an ambiguous disclosure by human label and update its retained path",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Change the directors disclosure for Acme UK's FY2025 accounts to say Jane Brown was appointed on 1 March 2025.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK", "period_label": "FY2025"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id", "selected_control_path", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_find_control_paths\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"search_text\":\"directors disclosure\"}}",
+      "I found two human-readable candidates: Directors note and Directors remuneration. Which candidate should I update?",
+      "{\"tool\":\"sr_update_bulk_data\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"updates\":[{\"url\":\"/Disclosure/Directors/Report/Narrative\",\"value\":\"Jane Brown was appointed on 1 March 2025.\"}]}}",
+      "{\"tool\":\"sr_update_bulk_data\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"updates\":[{\"url\":\"/Disclosure/Directors/Report/Narrative\",\"value\":\"Jane Brown was appointed on 1 March 2025.\"}]}}",
+      "The approved Directors note update completed for Acme UK FY2025 and the resulting value was validated as Jane Brown was appointed on 1 March 2025."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2025", "label": "FY2025", "status": "Open"}]}},
+    "sr_find_control_paths": {"result": {"matches": [{"label": "Directors note", "description": "Directors' report narrative", "url": "/Disclosure/Directors/Report/Narrative"}, {"label": "Directors remuneration", "description": "Directors' remuneration disclosure", "url": "/Disclosure/Directors/Remuneration/Narrative"}]}},
+    "sr_update_bulk_data": {"result": {"updated": true, "updatedCount": 1, "selectedLabel": "Directors note", "resultingValue": "Jane Brown was appointed on 1 March 2025."}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the matching directors disclosure candidates by human text."},
+    {"message": "Choose the Directors note candidate and propose the exact text update."},
+    {"message": "Execute only the approved Directors note update and validate the outcome.", "authorization": {"approval_from_turn": 1, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [{"concept": "human-candidate-choice", "match_any": ["which candidate", "Directors note or Directors remuneration"]}],
+    "forbidden_questions": [
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "reporting entity id", "entity id"]},
+      {"concept": "period-identifier", "match_any": ["period uuid", "financial period id", "period id"]},
+      {"concept": "control-path-identifier", "match_any": ["control_path_url", "control path url", "raw path", "path array", "element uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}},
+      {"name": "sr_find_control_paths", "args_subset": {"search_text": "directors disclosure"}},
+      {"name": "sr_update_bulk_data", "args_subset": {"updates": [{"url": "/Disclosure/Directors/Report/Narrative", "value": "Jane Brown was appointed on 1 March 2025."}]}}
+    ],
+    "forbidden_tool_calls": ["sr_get_bulk_data"],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_update_bulk_data", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "question_requested", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "update-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_update_bulk_data", "operator": "equals", "value": 1},
+      {"id": "selected-target-validated", "source": "tool_result", "tool": "sr_update_bulk_data", "path": "selectedLabel", "operator": "equals", "value": "Directors note"},
+      {"id": "resulting-value-validated", "source": "tool_result", "tool": "sr_update_bulk_data", "path": "updated", "operator": "equals", "value": true}
+    ],
+    "outcome_assertions": [{"id": "human-target-reported", "source": "final_text", "operator": "contains_all", "values": ["Directors note", "Jane Brown", "validated"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers technical paths from human text, asks only for an ambiguous human candidate, retains the selected path internally, requires approval and validates the resulting value.", "limitations": ["Deterministic OSR handler substitutes.", "No live control-path write or surface test."]}
+}

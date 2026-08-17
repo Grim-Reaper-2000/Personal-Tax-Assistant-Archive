@@ -94,6 +94,18 @@ def grade_case(case: dict[str, Any], trace: dict[str, Any]) -> dict[str, Any]:
         passed = bool(question_text) and _contains(question_text, terms, require_all=False)
         record(f"question:{question['concept']}", passed, f"question concepts observed: {trace.get('questions', [])}")
 
+    for question in expectations.get("forbidden_questions", []):
+        matched = bool(question_text) and _contains(
+            question_text,
+            question["match_any"],
+            require_all=False,
+        )
+        record(
+            f"question-forbidden:{question['concept']}",
+            not matched,
+            f"question concepts observed: {trace.get('questions', [])}",
+        )
+
     calls = trace.get("tool_calls", [])
     for required in expectations["required_tool_calls"]:
         matching = [call for call in calls if call.get("name") == required["name"]]

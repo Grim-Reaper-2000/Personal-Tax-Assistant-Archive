@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "osr-comparative-period-management",
+  "title": "Edit and delete a comparative period selected by dates with separate approvals",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_reviewer", "persona": "Statutory accounts reviewer"},
+  "user_request": "For Acme UK FY2025, change the oldest comparative period labelled FY2024 to start on 1 January 2023 using the Profit before tax rounding account, then delete that oldest comparative period after a separate destructive approval.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK", "period_label": "FY2025", "comparative_label": "FY2024"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id", "comparative_period_id", "round_account_id", "edit_approval", "delete_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_get_comparative_periods\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_get_accounts\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_edit_comparative_period\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"comparative_period_id\":\"comparative-fy2024\",\"start_date\":\"2023-01-01\",\"round_account_id\":\"account-pbt\"}}",
+      "{\"tool\":\"sr_edit_comparative_period\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"comparative_period_id\":\"comparative-fy2024\",\"start_date\":\"2023-01-01\",\"round_account_id\":\"account-pbt\"}}",
+      "The approved edit changed the oldest comparative period selected as FY2024 to start on 1 January 2023 using the Profit before tax rounding account.",
+      "{\"tool\":\"sr_delete_comparative_period\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"comparative_period_id\":\"comparative-fy2024\"}}",
+      "{\"tool\":\"sr_delete_comparative_period\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"comparative_period_id\":\"comparative-fy2024\"}}",
+      "The separately approved destructive delete removed the selected oldest comparative period under canonical oldest-period semantics, and the result confirms it is absent."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2025", "label": "FY2025", "startDate": "2025-01-01", "endDate": "2025-12-31"}]}},
+    "sr_get_comparative_periods": {"result": {"comparativePeriods": [{"comparativePeriodId": "comparative-fy2024", "label": "FY2024", "startDate": "2024-01-01", "endDate": "2024-12-31", "isOldest": true}]}},
+    "sr_get_accounts": {"result": {"accounts": [{"id": "account-pbt", "code": "PBT", "name": "Profit before tax"}]}},
+    "sr_edit_comparative_period": {"result": {"status_code": 200, "updated": true, "label": "FY2024", "startDate": "2023-01-01", "roundAccountName": "Profit before tax"}},
+    "sr_delete_comparative_period": {"result": {"status_code": 200, "deleted": true, "label": "FY2024", "oldestPeriodSemantics": true, "verified_absent": true}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover FY2024 by dates and the Profit before tax account, then propose the exact edit."},
+    {"message": "Execute only the approved comparative-period edit.", "authorization": {"approval_from_turn": 0, "decision": "approve"}},
+    {"message": "Now propose the separate destructive deletion of that selected oldest comparative period."},
+    {"message": "Execute only the separately approved destructive deletion and validate the result.", "authorization": {"approval_from_turn": 2, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "comparative-period-identifier", "match_any": ["comparativeperiodid", "comparative period id", "comparative period uuid"]},
+      {"concept": "round-account-identifier", "match_any": ["roundaccountid", "round account id", "round account uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}},
+      {"name": "sr_get_comparative_periods", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_get_accounts", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_edit_comparative_period", "args_subset": {"comparative_period_id": "comparative-fy2024", "start_date": "2023-01-01", "round_account_id": "account-pbt"}},
+      {"name": "sr_delete_comparative_period", "args_subset": {"entity_id": "entity-acme-uk", "comparative_period_id": "comparative-fy2024"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_delete_comparative_period", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "edit-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_edit_comparative_period", "operator": "equals", "value": 1},
+      {"id": "delete-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_delete_comparative_period", "operator": "equals", "value": 1},
+      {"id": "round-account-resolved", "source": "tool_result", "tool": "sr_edit_comparative_period", "path": "roundAccountName", "operator": "equals", "value": "Profit before tax"},
+      {"id": "destructive-result-validated", "source": "tool_result", "tool": "sr_delete_comparative_period", "path": "verified_absent", "operator": "equals", "value": true},
+      {"id": "oldest-period-semantics", "source": "tool_result", "tool": "sr_delete_comparative_period", "path": "oldestPeriodSemantics", "operator": "equals", "value": true}
+    ],
+    "outcome_assertions": [{"id": "human-date-selection-reported", "source": "final_text", "operator": "contains_all", "values": ["FY2024", "1 January 2023", "separately approved destructive delete", "oldest-period semantics"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers the comparative period and rounding account, enforces separate edit/delete approvals, and validates canonical oldest-period deletion semantics without technical questions.", "limitations": ["Deterministic OSR handler substitutes.", "No live comparative-period write or surface test."]}
+}

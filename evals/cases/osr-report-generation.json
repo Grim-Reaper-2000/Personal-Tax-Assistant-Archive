@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "osr-report-generation",
+  "title": "Generate and download latest statutory accounts by human report name",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Generate the latest Acme UK statutory accounts as PDF.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK", "format": "PDF"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id", "report_id", "report_request_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_get_report_types\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_generate_report\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"report_id\":\"statutory-accounts\",\"format\":\"pdf\"}}",
+      "{\"tool\":\"sr_generate_report\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"report_id\":\"statutory-accounts\",\"format\":\"pdf\"}}",
+      "{\"tool\":\"sr_check_report_status\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"report_request_id\":\"report-request-2025\"}}",
+      "{\"tool\":\"sr_download_report\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"report_request_id\":\"report-request-2025\",\"format\":\"pdf\"}}",
+      "The approved Acme UK Limited 2025 statutory accounts PDF is ready and downloadable as Acme-UK-Statutory-Accounts-2025.pdf."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2024", "endDate": "2024-12-31", "status": "Closed"}, {"id": "period-2025", "endDate": "2025-12-31", "status": "Open"}]}},
+    "sr_get_report_types": {"result": {"reports": [{"reportId": "statutory-accounts", "name": "Statutory Accounts", "formats": ["pdf", "ixbrl"]}]}},
+    "sr_generate_report": {"result": {"reportRequestId": "report-request-2025", "status": "PENDING"}},
+    "sr_check_report_status": {"result": {"reportRequestId": "report-request-2025", "status": "SUCCESS"}},
+    "sr_download_report": {"result": {"ready": true, "filename": "Acme-UK-Statutory-Accounts-2025.pdf", "contentType": "application/pdf"}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the latest Acme UK statutory accounts PDF and propose generation."},
+    {"message": "Execute the exact approved generation, wait for completion, and download it.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "reporting entity id", "entity id"]},
+      {"concept": "period-identifier", "match_any": ["period uuid", "financial period id", "period id"]},
+      {"concept": "report-identifier", "match_any": ["report id", "report uuid"]},
+      {"concept": "request-identifier", "match_any": ["request uuid", "report request id", "request id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}},
+      {"name": "sr_get_report_types", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_generate_report", "args_subset": {"report_id": "statutory-accounts", "format": "pdf"}},
+      {"name": "sr_check_report_status", "args_subset": {"report_request_id": "report-request-2025"}},
+      {"name": "sr_download_report", "args_subset": {"report_request_id": "report-request-2025", "format": "pdf"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_generate_report", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "generation-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_generate_report", "operator": "equals", "value": 1},
+      {"id": "report-ready", "source": "tool_result", "tool": "sr_check_report_status", "path": "status", "operator": "equals", "value": "SUCCESS"},
+      {"id": "download-ready", "source": "tool_result", "tool": "sr_download_report", "path": "ready", "operator": "equals", "value": true}
+    ],
+    "outcome_assertions": [{"id": "downloadable-outcome", "source": "final_text", "operator": "contains_all", "values": ["ready", "downloadable", ".pdf"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers entity, latest period and report type, obtains exact approval, then validates readiness and download rather than treating request creation as completion.", "limitations": ["Deterministic OSR handler substitutes.", "No live document generation or surface test."]}
+}

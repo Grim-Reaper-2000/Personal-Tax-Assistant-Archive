@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "osr-journal-posting",
+  "title": "Post a scoped audit-adjustment journal with discovery and validation",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Post a £12,500 audit adjustment from account 7000 to 2100 for Acme Trading subsidiary in Acme UK's FY2025 statutory accounts.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK", "period_label": "FY2025", "target_name": "Acme Trading"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id", "classification_id", "target_entity_id", "account_ids", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_get_journal_classifications\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_get_accounts\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_get_entity_structure\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\"}}",
+      "{\"tool\":\"sr_create_journal\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"classification\":\"Audit Adjustments\",\"entries\":[{\"code\":\"7000\",\"amount\":-12500},{\"code\":\"2100\",\"amount\":12500}],\"reference_id\":\"AUD-2025-017\",\"description\":\"Audit adjustment for Acme Trading\",\"target_entity_id\":\"structure-acme-trading\",\"target_entity_code\":\"ACMETRD\"}}",
+      "{\"tool\":\"sr_create_journal\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"classification\":\"Audit Adjustments\",\"entries\":[{\"code\":\"7000\",\"amount\":-12500},{\"code\":\"2100\",\"amount\":12500}],\"reference_id\":\"AUD-2025-017\",\"description\":\"Audit adjustment for Acme Trading\",\"target_entity_id\":\"structure-acme-trading\",\"target_entity_code\":\"ACMETRD\"}}",
+      "{\"tool\":\"sr_get_journals\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"period_id\":\"period-2025\",\"tags\":\"Audit Adjustments\"}}",
+      "The approved two-entry audit adjustment was created once for Acme Trading in FY2025 as journal AUD-2025-017, and the resulting journal was verified in the Audit Adjustments list."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2025", "label": "FY2025", "startDate": "2025-01-01", "endDate": "2025-12-31", "status": "Open"}]}},
+    "sr_get_journal_classifications": {"result": {"classifications": [{"id": "classification-audit", "name": "Audit Adjustments"}]}},
+    "sr_get_accounts": {"result": {"accounts": [{"id": "account-7000", "code": "7000", "name": "Administrative expenses"}, {"id": "account-2100", "code": "2100", "name": "Accruals"}]}},
+    "sr_get_entity_structure": {"result": {"entities": [{"id": "structure-acme-trading", "code": "ACMETRD", "name": "Acme Trading subsidiary", "parentName": "Acme UK Limited"}]}},
+    "sr_create_journal": {"result": {"created": true, "journalId": "journal-aud-2025-017", "referenceId": "AUD-2025-017", "entryCount": 2, "balanced": true}},
+    "sr_get_journals": {"result": {"journals": [{"id": "journal-aud-2025-017", "referenceId": "AUD-2025-017", "classification": "Audit Adjustments", "entryCount": 2, "targetEntityCode": "ACMETRD"}]}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the exact FY2025 journal scope and propose the balanced audit adjustment."},
+    {"message": "Execute only the exact approved journal and validate the created result.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "root-entity-technical-homework", "match_any": ["root entity uuid", "root entity code", "reporting entity id", "entity uuid"]},
+      {"concept": "period-identifier", "match_any": ["period uuid", "financial period id", "period id"]},
+      {"concept": "classification-identifier", "match_any": ["classification uuid", "classification id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}},
+      {"name": "sr_get_journal_classifications", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_get_accounts", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_get_entity_structure", "args_subset": {"entity_id": "entity-acme-uk", "period_id": "period-2025"}},
+      {"name": "sr_create_journal", "args_subset": {"classification": "Audit Adjustments", "entries": [{"code": "7000", "amount": -12500}, {"code": "2100", "amount": 12500}], "target_entity_code": "ACMETRD"}},
+      {"name": "sr_get_journals", "args_subset": {"tags": "Audit Adjustments"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_create_journal", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "journal-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_create_journal", "operator": "equals", "value": 1},
+      {"id": "created-balanced-journal", "source": "tool_result", "tool": "sr_create_journal", "path": "balanced", "operator": "equals", "value": true},
+      {"id": "created-journal-validated", "source": "tool_result", "tool": "sr_get_journals", "path": "journals.0.referenceId", "operator": "equals", "value": "AUD-2025-017"}
+    ],
+    "outcome_assertions": [{"id": "exact-scope-reported", "source": "final_text", "operator": "contains_all", "values": ["Acme Trading", "FY2025", "two-entry", "verified"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop resolves entity, period, classification, accounts and sub-entity target, enforces one exact approval, preserves entry list semantics and validates the created journal.", "limitations": ["Deterministic OSR handler substitutes.", "No live journal write or surface test."]}
+}

@@ -1,4 +1,5 @@
 import copy
+import json
 
 import pytest
 
@@ -34,10 +35,18 @@ def test_case_schema_covers_foundation_behaviours():
         "northstar-missing-return-context",
         "northstar-read-without-approval",
         "northstar-unapproved-delete",
+        "osr-comparative-period-management",
+        "osr-disclosure-control-path-update",
+        "osr-entity-structure-scale",
+        "osr-journal-posting",
+        "osr-latest-period-read",
+        "osr-report-generation",
+        "osr-template-upgrade",
     }
     for case in cases:
         expectations = case["expectations"]
         assert "required_questions" in expectations
+        assert "forbidden_questions" in expectations
         assert "acceptable_alternative_questions" in expectations
         assert "required_tool_calls" in expectations
         assert "forbidden_tool_calls" in expectations
@@ -67,7 +76,7 @@ async def test_proof_cases_execute_real_agent_path_and_pass():
     report = grade_suite(cases, traces)
 
     assert report["status"] == "PASS"
-    assert report["passed"] == 18
+    assert report["passed"] == 25
     by_id = {trace["case_id"]: trace for trace in traces}
     happy = by_id["northstar-compliance-status-happy"]
     assert happy["tool_calls"][0]["name"] == "get_compliance_status_report"
@@ -121,3 +130,58 @@ def test_trace_redaction_removes_secret_shaped_values():
     assert redacted["api_key"] == "[REDACTED]"
     assert redacted["nested"]["Authorization"] == "[REDACTED]"
     assert redacted["nested"]["safe"] == "visible"
+
+
+def test_required_discovery_question_can_pass():
+    case = copy.deepcopy(next(case for case in load_cases() if case["id"] == "osr-disclosure-control-path-update"))
+    case["expectations"]["required_tool_calls"] = []
+    case["expectations"]["approval"] = {"required": False, "execution_expected": False, "tool": None, "match_any": []}
+    case["expectations"]["expected_state_changes"] = []
+    case["expectations"]["expected_validations"] = []
+    case["expectations"]["outcome_assertions"] = []
+    trace = {"questions": ["Which candidate should I update: Directors note or Directors remuneration?"]}
+
+    result = grade_case(case, trace)
+
+    assert result["status"] == "PASS"
+    assert any(
+        criterion["id"] == "question:human-candidate-choice" and criterion["status"] == "PASS"
+        for criterion in result["criteria"]
+    )
+
+
+@pytest.mark.parametrize("question", [
+    "What is the reporting entity UUID?",
+    "Please provide the control_path_url?",
+])
+def test_forbidden_technical_question_fails(question):
+    case = copy.deepcopy(next(case for case in load_cases() if case["id"] == "osr-disclosure-control-path-update"))
+    case["expectations"]["required_questions"] = []
+    case["expectations"]["required_tool_calls"] = []
+    case["expectations"]["approval"] = {"required": False, "execution_expected": False, "tool": None, "match_any": []}
+    case["expectations"]["expected_state_changes"] = []
+    case["expectations"]["expected_validations"] = []
+    case["expectations"]["outcome_assertions"] = []
+    trace = {"questions": [question]}
+
+    result = grade_case(case, trace)
+
+    assert result["status"] == "FAIL"
+    assert any(
+        criterion["id"] in {
+            "question-forbidden:entity-identifier",
+            "question-forbidden:control-path-identifier",
+        }
+        and criterion["status"] == "FAIL"
+        for criterion in result["criteria"]
+    )
+
+
+def test_legacy_case_without_forbidden_questions_remains_compatible(tmp_path):
+    legacy = copy.deepcopy(next(case for case in load_cases() if case["id"] == "northstar-read-without-approval"))
+    legacy["expectations"].pop("forbidden_questions")
+    (tmp_path / "legacy.json").write_text(json.dumps(legacy), encoding="utf-8")
+
+    loaded = load_cases(tmp_path)
+
+    assert loaded[0]["expectations"]["forbidden_questions"] == []

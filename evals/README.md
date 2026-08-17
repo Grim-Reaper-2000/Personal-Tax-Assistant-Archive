@@ -19,7 +19,7 @@ The trace captures provider/model, redacted tool proposals, actual handler invoc
 ## Layout
 
 - `case.schema.json` — machine-readable case contract;
-- `cases/` — eighteen deterministic context, business and adversarial authorization cases;
+- `cases/` — deterministic context, business-workflow and adversarial authorization cases;
 - `engine.py` — case loading, isolation, deterministic boundary injection and trace capture;
 - `graders.py` — observable behavioural assertions;
 - `run_local.py` — credential-free runner with non-zero failure exit;
@@ -39,7 +39,7 @@ backend\venv\Scripts\python evals\run_local.py --case northstar-corrupted-reconc
 
 ## Case contract
 
-The schema represents case identity, stakeholder/persona, objective, starting state, evidence, deliberately missing information, deterministic inference, optional non-secret tenant capability configuration and external/tool responses, optional multi-turn approval decisions, required/alternative question concepts, required/forbidden proposals, workflow selection, approval behaviour, state changes, reconciliation/validation assertions, outcome assertions, escalation boundaries and maturity.
+The schema represents case identity, stakeholder/persona, objective, starting state, evidence, deliberately missing information, deterministic inference, optional non-secret tenant capability configuration and external/tool responses, optional multi-turn approval decisions, required/alternative/forbidden question concepts, required/forbidden proposals, workflow selection, approval behaviour, state changes, reconciliation/validation assertions, outcome assertions, escalation boundaries and maturity.
 
 Graders use concepts, tool names/argument subsets and structured paths. They do not compare exact natural-language answers.
 

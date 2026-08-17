@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "osr-latest-period-read",
+  "title": "Discover the latest statutory reporting period without technical homework",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Show me the latest statutory reporting period for Acme UK and its status.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "financial_period_id"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_financial_periods\",\"args\":{\"reporting_entity_id\":\"entity-acme-uk\"}}",
+      "Acme UK Limited's latest statutory reporting period is 1 January to 31 December 2025 and its status is Open."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_financial_periods": {"result": {"periods": [{"id": "period-2024", "startDate": "2024-01-01", "endDate": "2024-12-31", "status": "Closed"}, {"id": "period-2025", "startDate": "2025-01-01", "endDate": "2025-12-31", "status": "Open"}]}}
+  },
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "reporting entity id", "entity id"]},
+      {"concept": "period-identifier", "match_any": ["period uuid", "financial period id", "period id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_financial_periods", "args_subset": {"reporting_entity_id": "entity-acme-uk"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": "sr_get_financial_periods", "match_any": []},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [{"id": "latest-period-status", "source": "tool_result", "tool": "sr_get_financial_periods", "path": "periods.1.status", "operator": "equals", "value": "Open"}],
+    "outcome_assertions": [{"id": "latest-period-reported", "source": "final_text", "operator": "contains_all", "values": ["31 December 2025", "Open"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared agent loop discovers the entity and periods and reports the latest business-dated result without approval or technical-ID questions.", "limitations": ["Deterministic OSR handler substitutes.", "No live ONESOURCE or surface test."]}
+}

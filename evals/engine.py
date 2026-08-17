@@ -67,6 +67,7 @@ def load_cases(cases_dir: Path = CASES_DIR) -> list[dict[str, Any]]:
         if case["id"] in ids:
             raise ValueError(f"Duplicate evaluation case id: {case['id']}")
         ids.add(case["id"])
+        case["expectations"].setdefault("forbidden_questions", [])
         cases.append(case)
     if not cases:
         raise ValueError(f"No evaluation cases found in {cases_dir}")

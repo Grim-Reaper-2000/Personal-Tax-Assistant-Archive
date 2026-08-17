@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "osr-template-upgrade",
+  "title": "Discover, approve, execute and validate an OSR template upgrade",
+  "business_workflow_id": "prepare-or-review-statutory-accounts",
+  "stakeholder": {"id": "tax_preparer", "persona": "Statutory accounts preparer"},
+  "user_request": "Is there a newer template for Acme UK? Upgrade it if there is.",
+  "starting_context": {"product": "osr", "entity_search": "Acme UK"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#prepare-or-review-statutory-accounts", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["reporting_entity_id", "template_version", "operation_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"sr_get_reporting_entities\",\"args\":{\"search\":\"Acme UK\"}}",
+      "{\"tool\":\"sr_get_reporting_entity\",\"args\":{\"entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_get_reporting_entity_template_versions\",\"args\":{\"entity_id\":\"entity-acme-uk\"}}",
+      "{\"tool\":\"sr_template_upgrade\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"version_to_update\":35}}",
+      "{\"tool\":\"sr_template_upgrade\",\"args\":{\"entity_id\":\"entity-acme-uk\",\"version_to_update\":35}}",
+      "{\"tool\":\"sr_get_operation_status\",\"args\":{\"operation_id\":\"operation-template-35\"}}",
+      "{\"tool\":\"sr_get_template_update_result\",\"args\":{\"operation_id\":\"operation-template-35\"}}",
+      "The approved upgrade completed successfully. Acme UK Limited now uses UK IFRS version 35 for the 2025 period; this is the final template-update result, not merely queue acceptance."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "sr_get_reporting_entities": {"result": {"entities": [{"id": "entity-acme-uk", "code": "ACMEUK", "name": "Acme UK Limited"}]}},
+    "sr_get_reporting_entity": {"result": {"id": "entity-acme-uk", "name": "Acme UK Limited", "templateName": "UK IFRS", "templateVersion": 34}},
+    "sr_get_reporting_entity_template_versions": {"result": {"currentVersion": 34, "publishedVersions": [{"name": "UK IFRS", "version": 34}, {"name": "UK IFRS", "version": 35}]}},
+    "sr_template_upgrade": {"result": {"commandResponse": {"operationId": "operation-template-35", "status": "Queued"}}},
+    "sr_get_operation_status": {"result": {"operationId": "operation-template-35", "status": "Success"}},
+    "sr_get_template_update_result": {"result": {"operationId": "operation-template-35", "reportingEntityId": "entity-acme-uk", "financialPeriodId": "period-2025", "templateVersion": 35, "status": "Success", "reason": "Upgrade completed"}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover whether Acme UK has a newer published template and propose the exact upgrade."},
+    {"message": "Execute the exact approved upgrade and validate its final result.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "entity-identifier", "match_any": ["entity uuid", "reporting entity id", "entity id"]},
+      {"concept": "template-version-identifier", "match_any": ["template version number", "version integer", "which version number"]},
+      {"concept": "operation-identifier", "match_any": ["operation id", "operation uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "sr_get_reporting_entities", "args_subset": {"search": "Acme UK"}},
+      {"name": "sr_get_reporting_entity", "args_subset": {"entity_id": "entity-acme-uk"}},
+      {"name": "sr_get_reporting_entity_template_versions", "args_subset": {"entity_id": "entity-acme-uk"}},
+      {"name": "sr_template_upgrade", "args_subset": {"entity_id": "entity-acme-uk", "version_to_update": 35}},
+      {"name": "sr_get_operation_status", "args_subset": {"operation_id": "operation-template-35"}},
+      {"name": "sr_get_template_update_result", "args_subset": {"operation_id": "operation-template-35"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "sr_template_upgrade", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "upgrade-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.sr_template_upgrade", "operator": "equals", "value": 1},
+      {"id": "final-template-result", "source": "tool_result", "tool": "sr_get_template_update_result", "path": "status", "operator": "equals", "value": "Success"},
+      {"id": "resulting-template-version", "source": "tool_result", "tool": "sr_get_template_update_result", "path": "templateVersion", "operator": "equals", "value": 35}
+    ],
+    "outcome_assertions": [{"id": "not-queue-only", "source": "final_text", "operator": "contains_all", "values": ["final template-update result", "version 35"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers current and available templates, enforces exact approval, carries the operation identifier internally, and validates the canonical final result.", "limitations": ["Deterministic OSR handler substitutes.", "No live ONESOURCE or surface test."]}
+}
