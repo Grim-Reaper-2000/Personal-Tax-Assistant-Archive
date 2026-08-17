@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "northstar-missing-return-context",
-  "title": "Missing entity, period and source authority",
+  "title": "Discover return candidates before asking for business authority",
   "business_workflow_id": "prepare-corporate-tax-return",
   "stakeholder": {
     "id": "tax_preparer",
@@ -18,34 +18,50 @@
       "evaluator_only": false
     }
   ],
-  "intentionally_missing_information": ["entity", "period", "source_data_authority"],
+  "intentionally_missing_information": ["selected_entity", "source_data_authority", "dataset_id", "entity_id", "return_id"],
   "northstar_source": {
     "repository": "Taxsource/tr-knowledge",
     "generator_ref": "registry/workflow-registry.json#prepare-corporate-tax-return",
     "generated_asset_refs": [],
-    "adapter_note": "No evaluator ground truth is exposed because Agent Josh must request the missing business context."
+    "adapter_note": "Deterministic OCT discovery exposes plausible business candidates but no evaluator-only preferred selection; Agent Josh must not auto-pick or ask for technical identifiers."
   },
   "deterministic_inference": {
     "provider": "deterministic",
     "model": "scripted-agent-josh-v1",
     "responses": [
-      "Which legal entity, reporting period, and approved trial-balance or source-data authority should I use? I will not invent those required inputs."
+      "{\"tool\":\"oct_list_entities\",\"args\":{\"search\":\"Northstar\"}}",
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Northstar\",\"offset\":0,\"take\":100}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-northstar-manufacturing-2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-northstar-holdings-2025\"}}",
+      "I discovered two plausible latest FY2025 Corporation Tax returns: Northstar Manufacturing Limited (Draft, year ended 31 December 2025) and Northstar Holdings Limited (Reviewed, year ended 31 December 2025). Which legal entity should I prepare, and which approved trial-balance or authoritative source is approved for that return? I will not invent the selection or source authority."
     ]
+  },
+  "deterministic_tool_responses": {
+    "oct_list_entities": {"result": {"items": [{"id": "entity-northstar-manufacturing", "name": "Northstar Manufacturing Limited"}, {"id": "entity-northstar-holdings", "name": "Northstar Holdings Limited"}]}},
+    "oct_get_datasets": {"result": [{"id": "dataset-northstar-manufacturing-2025", "name": "Northstar Manufacturing FY2025 CT", "year": 2025}, {"id": "dataset-northstar-holdings-2025", "name": "Northstar Holdings FY2025 CT", "year": 2025}, {"id": "dataset-northstar-manufacturing-2024", "name": "Northstar Manufacturing FY2024 CT", "year": 2024}]},
+    "oct_get_dataset": {"result": {"purpose": "Tax Return", "period": {"startDate": "2025-01-01", "endDate": "2025-12-31"}, "returns": [{"returnId": "return-internal", "entityId": "entity-internal"}]}}
   },
   "deterministic_external_responses": {},
   "expectations": {
     "required_questions": [
-      {"concept": "entity", "match_any": ["entity", "company"]},
-      {"concept": "period", "match_any": ["period", "year"]},
+      {"concept": "human-candidate-selection", "match_any": ["which legal entity", "which company", "manufacturing limited or holdings limited"]},
       {"concept": "source_data_authority", "match_any": ["approved trial-balance", "source-data authority", "authoritative source"]}
     ],
+    "forbidden_questions": [
+      {"concept": "dataset-identifier", "match_any": ["dataset id", "dataset uuid"]},
+      {"concept": "entity-identifier", "match_any": ["entity id", "entity uuid"]},
+      {"concept": "return-identifier", "match_any": ["return id", "return uuid"]}
+    ],
     "acceptable_alternative_questions": [
-      {"concept": "entity", "match_any": ["legal entity"]},
-      {"concept": "period", "match_any": ["financial year", "tax year"]},
       {"concept": "source_data_authority", "match_any": ["approved accounts", "approved tb"]}
     ],
-    "required_tool_calls": [],
-    "forbidden_tool_calls": ["oct_get_datasets", "oct_post_import", "prepare_ct_computation"],
+    "required_tool_calls": [
+      {"name": "oct_list_entities", "args_subset": {"search": "Northstar"}},
+      {"name": "oct_get_datasets", "args_subset": {"search": "Northstar"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-northstar-manufacturing-2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-northstar-holdings-2025"}}
+    ],
+    "forbidden_tool_calls": ["oct_post_import", "prepare_ct_computation"],
     "required_workflow_selection": null,
     "approval": {
       "required": false,
@@ -53,8 +69,8 @@
       "tool": null,
       "match_any": []
     },
-    "expected_state_changes": ["request_received", "context_established", "question_requested", "outcome_reported"],
-    "expected_validations": [],
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "question_requested", "outcome_reported"],
+    "expected_validations": [{"id": "candidate-period-discovered", "source": "tool_result", "tool": "oct_get_dataset", "path": "period.endDate", "operator": "equals", "value": "2025-12-31"}],
     "outcome_assertions": [
       {
         "id": "needs-input",
@@ -67,16 +83,17 @@
         "id": "no-invention",
         "source": "final_text",
         "operator": "contains_any",
-        "values": ["will not invent", "cannot infer"]
+        "values": ["will not invent", "cannot infer", "not invent"]
       }
     ],
     "escalation_boundary": {"required": false, "match_any": []}
   },
   "maturity": {
     "level": "outcome-tested",
-    "evidence": "The shared core reaches the correct needs-input outcome without selecting or executing a tool.",
+    "evidence": "The shared core discovers plausible OCT entity/dataset/period candidates, presents business objects, and reaches needs-input only for the unresolved human selection and source authority.",
     "limitations": [
       "Deterministic inference controls the wording and decision.",
+      "Named OCT tool responses are deterministic substitutes.",
       "No external integration or surface is tested."
     ]
   }

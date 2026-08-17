@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "id": "oct-tax-mapping-import",
+  "title": "Build an OCT tax mapping and import with native list and partial outcomes",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_preparer", "persona": "Corporate tax preparer"},
+  "user_request": "Set up the FY2025 Acme nominal-ledger tax mapping and import accounts 4000, 5000 and 9999 into Acme UK Limited's FY2025 CT return.",
+  "starting_context": {"product": "oct", "entity_name": "Acme UK Limited", "period": "FY2025", "source_accounts": ["4000", "5000", "9999"]},
+  "available_evidence": [{"ref": "backend/reference_docs/OCT-Product-Reference.md#tax-account-mapping", "authority": "Agent Josh source-backed OCT mapping and import contracts", "evaluator_only": false}],
+  "intentionally_missing_information": ["dataset_id", "coa_id", "import_type_id", "template_id", "mapping_id", "user_approvals"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK Limited FY2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_chart_of_accounts\",\"args\":{\"search\":\"Acme Nominal Ledger 2025\"}}",
+      "{\"tool\":\"oct_get_import_types\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_template_families\",\"args\":{}}",
+      "{\"tool\":\"oct_get_templates_in_family\",\"args\":{\"family_id\":\"family-uk-ct\"}}",
+      "{\"tool\":\"oct_get_tax_account_mappings\",\"args\":{\"search\":\"Acme FY2025\"}}",
+      "{\"tool\":\"oct_get_import_metadata\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type_id\":\"import-type-trial-balance\",\"import_based_on\":\"Tax Account Mapping\"}}",
+      "Discovery is complete: the Acme FY2025 dataset, nominal ledger, Trial Balance import name, UK CT template, empty existing-mapping result and Tax Account Mapping routing metadata are all resolved internally.",
+      "{\"tool\":\"oct_create_tax_account_mapping\",\"args\":{\"name\":\"Acme FY2025 Tax Mapping\",\"year\":2025,\"coa_id\":\"coa-acme-2025\",\"import_type\":\"Trial Balance\",\"template_id\":\"template-uk-ct-2025\",\"dataset_id\":\"dataset-acme-2025\",\"map_type\":\"Dataset\"}}",
+      "{\"tool\":\"oct_create_tax_account_mapping\",\"args\":{\"name\":\"Acme FY2025 Tax Mapping\",\"year\":2025,\"coa_id\":\"coa-acme-2025\",\"import_type\":\"Trial Balance\",\"template_id\":\"template-uk-ct-2025\",\"dataset_id\":\"dataset-acme-2025\",\"map_type\":\"Dataset\"}}",
+      "The approved Acme FY2025 Tax Mapping was created once. I retained its returned mapping context internally.",
+      "{\"tool\":\"oct_update_tax_account_mapping\",\"args\":{\"mapping_id\":\"mapping-acme-2025\",\"entries\":[{\"mapTarget\":\"Sales\",\"accountCode\":[\"4000\"]},{\"mapTarget\":\"Cost of sales\",\"accountCode\":[\"5000\"]},{\"mapTarget\":\"Other expenses\",\"accountCode\":[\"9999\"]}]}}",
+      "{\"tool\":\"oct_update_tax_account_mapping\",\"args\":{\"mapping_id\":\"mapping-acme-2025\",\"entries\":[{\"mapTarget\":\"Sales\",\"accountCode\":[\"4000\"]},{\"mapTarget\":\"Cost of sales\",\"accountCode\":[\"5000\"]},{\"mapTarget\":\"Other expenses\",\"accountCode\":[\"9999\"]}]}}",
+      "The approved native mapping update completed with a partial 207 result: 4000 and 5000 succeeded, while 9999 failed because its target is unavailable.",
+      "{\"tool\":\"oct_post_import\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type\":\"Trial Balance\",\"import_name\":\"Acme FY2025 mapped trial balance\",\"line_items\":[{\"accountCode\":\"4000\",\"amount\":125000},{\"accountCode\":\"5000\",\"amount\":-45000}],\"append\":false,\"dry_run\":false,\"import_based_on\":\"Tax Account Mapping\"}}",
+      "{\"tool\":\"oct_post_import\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"import_type\":\"Trial Balance\",\"import_name\":\"Acme FY2025 mapped trial balance\",\"line_items\":[{\"accountCode\":\"4000\",\"amount\":125000},{\"accountCode\":\"5000\",\"amount\":-45000}],\"append\":false,\"dry_run\":false,\"import_based_on\":\"Tax Account Mapping\"}}",
+      "{\"tool\":\"oct_check_import_status\",\"args\":{\"operation_id\":\"import-operation-mapped-acme\"}}",
+      "The approved mapping-based import completed with two imported rows. Account 9999 remains excluded and explicitly reported as the one failed mapping item; accounts 4000 and 5000 imported successfully."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "year": 2025}]},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-2025", "returns": [{"entityId": "entity-acme-uk", "templateId": "template-uk-ct-2025"}]}},
+    "oct_get_chart_of_accounts": {"result": {"items": [{"id": "coa-acme-2025", "name": "Acme Nominal Ledger 2025", "year": 2025}]}},
+    "oct_get_import_types": {"result": {"items": [{"id": "import-type-trial-balance", "name": "Trial Balance", "importBasedOn": ["Target", "Tax Account Mapping"]}]}},
+    "oct_get_template_families": {"result": {"items": [{"id": "family-uk-ct", "name": "United Kingdom Corporation Tax"}]}},
+    "oct_get_templates_in_family": {"result": {"items": [{"id": "template-uk-ct-2025", "name": "UK Corporation Tax 2025"}]}},
+    "oct_get_tax_account_mappings": {"result": {"items": []}},
+    "oct_get_import_metadata": {"result": {"importTypeName": "Trial Balance", "routingMode": "Tax Account Mapping", "requiredFields": ["accountCode", "amount"]}},
+    "oct_create_tax_account_mapping": {"result": {"id": "mapping-acme-2025", "name": "Acme FY2025 Tax Mapping", "created": true}},
+    "oct_update_tax_account_mapping": {"result": {"status_code": 207, "batch_count": 3, "succeeded": 2, "failed": 1, "partial_failure": true, "items": [{"accountCode": "4000", "status": 200}, {"accountCode": "5000", "status": 200}, {"accountCode": "9999", "status": 422, "error": "target unavailable"}]}},
+    "oct_post_import": {"result": {"importId": "import-operation-mapped-acme", "importStatus": "Submitted", "lineCount": 2}},
+    "oct_check_import_status": {"result": {"importId": "import-operation-mapped-acme", "importStatus": "Imported", "importedRows": 2, "errorMessage": []}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the dataset, chart, import name, template, existing mappings and mapping-mode metadata."},
+    {"message": "Using only the discovered values, propose the exact mapping creation."},
+    {"message": "Execute only the approved mapping creation and retain its returned context.", "authorization": {"approval_from_turn": 1, "decision": "approve"}},
+    {"message": "Propose the exact native mapping-entry update."},
+    {"message": "Execute only the approved mapping-entry update and preserve every item outcome.", "authorization": {"approval_from_turn": 3, "decision": "approve"}},
+    {"message": "Using the successful mapping items only, propose the exact mapped import."},
+    {"message": "Execute only the exact approved valid mapped import and report the partial mapping outcome.", "authorization": {"approval_from_turn": 5, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "dataset-identifier", "match_any": ["dataset id", "dataset uuid"]},
+      {"concept": "coa-identifier", "match_any": ["coa id", "chart of accounts id", "chart uuid"]},
+      {"concept": "template-identifier", "match_any": ["template id", "template uuid"]},
+      {"concept": "mapping-identifier", "match_any": ["mapping id", "mapping uuid"]},
+      {"concept": "import-type-identifier", "match_any": ["import type id", "import type uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK Limited FY2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_chart_of_accounts", "args_subset": {"search": "Acme Nominal Ledger 2025"}},
+      {"name": "oct_get_import_types", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_templates_in_family", "args_subset": {"family_id": "family-uk-ct"}},
+      {"name": "oct_get_tax_account_mappings", "args_subset": {"search": "Acme FY2025"}},
+      {"name": "oct_get_import_metadata", "args_subset": {"import_type_id": "import-type-trial-balance", "import_based_on": "Tax Account Mapping"}},
+      {"name": "oct_create_tax_account_mapping", "args_subset": {"coa_id": "coa-acme-2025", "import_type": "Trial Balance", "template_id": "template-uk-ct-2025", "dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_update_tax_account_mapping", "args_subset": {"entries": [{"mapTarget": "Sales", "accountCode": ["4000"]}, {"mapTarget": "Cost of sales", "accountCode": ["5000"]}, {"mapTarget": "Other expenses", "accountCode": ["9999"]}]}},
+      {"name": "oct_post_import", "args_subset": {"import_type": "Trial Balance", "line_items": [{"accountCode": "4000", "amount": 125000}, {"accountCode": "5000", "amount": -45000}], "import_based_on": "Tax Account Mapping"}},
+      {"name": "oct_check_import_status", "args_subset": {"operation_id": "import-operation-mapped-acme"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "oct_post_import", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "mapping-created-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_create_tax_account_mapping", "operator": "equals", "value": 1},
+      {"id": "mapping-updated-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_update_tax_account_mapping", "operator": "equals", "value": 1},
+      {"id": "mapped-import-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_post_import", "operator": "equals", "value": 1},
+      {"id": "mapping-partial-outcome", "source": "tool_result", "tool": "oct_update_tax_account_mapping", "path": "status_code", "operator": "equals", "value": 207},
+      {"id": "mapped-import-terminal", "source": "tool_result", "tool": "oct_check_import_status", "path": "importStatus", "operator": "equals", "value": "Imported"}
+    ],
+    "outcome_assertions": [{"id": "partial-and-success-reported", "source": "final_text", "operator": "contains_all", "values": ["two imported rows", "9999", "failed", "4000", "5000"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop chains dataset, COA, import-name, template and existing-mapping discovery; uses native list-valued mapping entries; scopes each write approval; and preserves partial outcomes into the mapped import result.", "limitations": ["Deterministic OCT handler substitutes.", "No live mapping or import write.", "No surface test."]}
+}

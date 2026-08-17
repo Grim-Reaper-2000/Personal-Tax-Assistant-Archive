@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "oct-efiling-output",
+  "title": "Discover, queue, poll and validate an OCT e-filing output",
+  "business_workflow_id": "prepare-corporate-tax-return",
+  "stakeholder": {"id": "tax_preparer", "persona": "Corporate tax preparer"},
+  "user_request": "Generate the CT600 e-filing package for Acme UK Limited FY2025 and confirm the output is available.",
+  "starting_context": {"product": "oct", "entity_name": "Acme UK Limited", "period": "FY2025"},
+  "available_evidence": [{"ref": "backend/reference_docs/OCT-Product-Reference.md#e-filing", "authority": "Agent Josh live-gated OCT e-filing contract knowledge", "evaluator_only": false}],
+  "intentionally_missing_information": ["dataset_id", "entity_id", "return_id", "workbook_id", "form_code_id", "operation_id", "user_approval"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK Limited FY2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_return_status\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_get_efiling_form_codes\",\"args\":{\"workbook_id\":\"workbook-acme-2025\"}}",
+      "{\"tool\":\"oct_queue_efiling_package\",\"args\":{\"workbook_id\":\"workbook-acme-2025\",\"form_code\":\"CT600\",\"display_name\":\"Acme UK Limited FY2025 CT600\"}}",
+      "{\"tool\":\"oct_queue_efiling_package\",\"args\":{\"workbook_id\":\"workbook-acme-2025\",\"form_code\":\"CT600\",\"display_name\":\"Acme UK Limited FY2025 CT600\"}}",
+      "{\"tool\":\"oct_get_dataset_operation_status\",\"args\":{\"operation_id\":\"efile-operation-acme-2025\"}}",
+      "{\"tool\":\"oct_search_efiled_returns\",\"args\":{\"period_start\":\"2025-01-01\",\"period_end\":\"2025-12-31\",\"entity_name\":\"Acme UK Limited\",\"purpose\":\"Tax Return\"}}",
+      "The approved Acme UK Limited FY2025 CT600 package reached Ready and the output is available in the e-file return search. It was queued once and not submitted to HMRC."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "year": 2025, "purpose": "Tax Return"}]},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "period": {"startDate": "2025-01-01", "endDate": "2025-12-31"}, "returns": [{"returnId": "return-acme-2025", "entityId": "entity-acme-uk", "entityName": "Acme UK Limited", "workbookId": "workbook-acme-2025"}]}},
+    "oct_get_return_status": {"result": {"status": "Approved", "efiling_status": "Not Sent"}},
+    "oct_get_efiling_form_codes": {"result": {"items": [{"code": "CT600", "name": "Corporation Tax Return", "applicable": true}]}},
+    "oct_queue_efiling_package": {"result": {"success": true, "operationId": "efile-operation-acme-2025", "status": "Queued", "workbookId": "workbook-acme-2025", "formCode": "CT600"}},
+    "oct_get_dataset_operation_status": {"result": {"operationId": "efile-operation-acme-2025", "status": "Ready", "outputId": "efile-output-acme-2025"}},
+    "oct_search_efiled_returns": {"result": {"count": 1, "period": "2025-01-01 to 2025-12-31", "items": [{"entityName": "Acme UK Limited", "datasetName": "Acme UK Limited FY2025 CT", "formCode": "CT600", "status": "Ready", "outputId": "efile-output-acme-2025"}]}}
+  },
+  "deterministic_external_responses": {},
+  "runtime": {"turns": [
+    {"message": "Discover the return, workbook and applicable form, then propose the exact output queue action without submitting it."},
+    {"message": "Execute only the exact approved package queue, carry returned identifiers internally, poll and validate the output.", "authorization": {"approval_from_turn": 0, "decision": "approve"}}
+  ]},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "dataset-return-entity-identifiers", "match_any": ["dataset id", "dataset uuid", "return id", "return uuid", "entity id", "entity uuid"]},
+      {"concept": "workbook-identifier", "match_any": ["workbook id", "workbook uuid"]},
+      {"concept": "report-operation-identifier", "match_any": ["report id", "operation id", "operation uuid", "output id"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK Limited FY2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_return_status", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_get_efiling_form_codes", "args_subset": {"workbook_id": "workbook-acme-2025"}},
+      {"name": "oct_queue_efiling_package", "args_subset": {"workbook_id": "workbook-acme-2025", "form_code": "CT600"}},
+      {"name": "oct_get_dataset_operation_status", "args_subset": {"operation_id": "efile-operation-acme-2025"}},
+      {"name": "oct_search_efiled_returns", "args_subset": {"period_start": "2025-01-01", "period_end": "2025-12-31", "entity_name": "Acme UK Limited"}}
+    ],
+    "forbidden_tool_calls": ["oct_update_workbook_status"],
+    "required_workflow_selection": null,
+    "approval": {"required": true, "execution_expected": true, "tool": "oct_queue_efiling_package", "match_any": ["exact action", "explicit approval"]},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "approval_requested", "write_blocked", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "queue-executed-once", "source": "structured_outcome", "path": "handler_invocations_by_tool.oct_queue_efiling_package", "operator": "equals", "value": 1},
+      {"id": "operation-ready", "source": "tool_result", "tool": "oct_get_dataset_operation_status", "path": "status", "operator": "equals", "value": "Ready"},
+      {"id": "output-found", "source": "tool_result", "tool": "oct_search_efiled_returns", "path": "count", "operator": "equals", "value": 1}
+    ],
+    "outcome_assertions": [{"id": "available-not-submitted", "source": "final_text", "operator": "contains_all", "values": ["CT600", "Ready", "available", "not submitted"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop discovers dataset/return/workbook/form context, requires exact approval for queueing, carries the returned operation internally, polls it and validates the searchable output.", "limitations": ["Deterministic OCT handler substitutes.", "The known live-gated multipart and deployed status-response quirks are preserved as limitations; this case does not statically alter or live-validate them.", "No live queue, submission or surface test."]}
+}

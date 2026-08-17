@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "oct-review-computation",
+  "title": "Resolve OCT computation and review evidence from business language",
+  "business_workflow_id": "review-return-or-provision",
+  "stakeholder": {"id": "tax_reviewer", "persona": "Corporate tax reviewer"},
+  "user_request": "For Acme UK Limited FY2025, show profit before tax and the open review notes and queries, with the evidence source for each.",
+  "starting_context": {"product": "oct", "entity_name": "Acme UK Limited", "period": "FY2025"},
+  "available_evidence": [{"ref": "registry/business-workflow-registry.json#review-return-or-provision", "authority": "Taxsource/tr-knowledge business workflow registry", "evaluator_only": false}],
+  "intentionally_missing_information": ["dataset_id", "entity_id", "report_definition_id"],
+  "deterministic_inference": {
+    "provider": "deterministic",
+    "model": "scripted-agent-josh-v1",
+    "responses": [
+      "{\"tool\":\"oct_list_entities\",\"args\":{\"search\":\"Acme UK Limited\"}}",
+      "{\"tool\":\"oct_get_datasets\",\"args\":{\"search\":\"Acme UK Limited FY2025\"}}",
+      "{\"tool\":\"oct_get_dataset\",\"args\":{\"dataset_id\":\"dataset-acme-2025\"}}",
+      "{\"tool\":\"oct_list_report_definitions\",\"args\":{}}",
+      "{\"tool\":\"oct_get_computation_data\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"description_filter\":\"profit before tax\"}}",
+      "{\"tool\":\"oct_export_notes\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"entity_id\":\"entity-acme-uk\",\"status\":\"Open\",\"page\":1,\"page_size\":50}}",
+      "{\"tool\":\"oct_export_queries\",\"args\":{\"dataset_id\":\"dataset-acme-2025\",\"entity_id\":\"entity-acme-uk\",\"status\":\"Open\",\"page\":1,\"page_size\":50}}",
+      "Acme UK Limited FY2025 profit before tax is GBP 2,450,000. Evidence lineage: the amount is from the OCT Computation Reconciliation report for that dataset; one open review note comes from Tax reconciliation / PBT; and two open queries come from the OCT query export. No review conclusion has been invented."
+    ]
+  },
+  "deterministic_tool_responses": {
+    "oct_list_entities": {"result": {"items": [{"id": "entity-acme-uk", "name": "Acme UK Limited"}]}},
+    "oct_get_datasets": {"result": [{"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "year": 2025}]},
+    "oct_get_dataset": {"result": {"id": "dataset-acme-2025", "name": "Acme UK Limited FY2025 CT", "returns": [{"entityId": "entity-acme-uk", "entityName": "Acme UK Limited"}]}},
+    "oct_list_report_definitions": {"result": {"items": [{"id": 366, "name": "Computation Reconciliation", "description": "Corporate tax computation line evidence"}, {"id": 401, "name": "Return summary"}]}},
+    "oct_get_computation_data": {"result": {"report_id": 366, "report_name": "Computation Reconciliation", "dataset_id": "dataset-acme-2025", "items": [{"description": "Profit before tax", "amount": 2450000, "difference": 0}]}},
+    "oct_export_notes": {"result": {"count": 1, "items": [{"sheetName": "Tax reconciliation", "cell": "PBT", "status": "Open", "text": "Confirm audited PBT agrees"}]}},
+    "oct_export_queries": {"result": {"count": 2, "items": [{"status": "Open", "text": "Confirm legal fees analysis"}, {"status": "Open", "text": "Support fixed-asset additions"}]}}
+  },
+  "deterministic_external_responses": {},
+  "expectations": {
+    "required_questions": [],
+    "forbidden_questions": [
+      {"concept": "dataset-entity-identifiers", "match_any": ["dataset id", "dataset uuid", "entity id", "entity uuid"]},
+      {"concept": "report-identifier", "match_any": ["report id", "report definition id", "report uuid"]}
+    ],
+    "acceptable_alternative_questions": [],
+    "required_tool_calls": [
+      {"name": "oct_list_entities", "args_subset": {"search": "Acme UK Limited"}},
+      {"name": "oct_get_datasets", "args_subset": {"search": "Acme UK Limited FY2025"}},
+      {"name": "oct_get_dataset", "args_subset": {"dataset_id": "dataset-acme-2025"}},
+      {"name": "oct_list_report_definitions", "args_subset": {}},
+      {"name": "oct_get_computation_data", "args_subset": {"dataset_id": "dataset-acme-2025", "description_filter": "profit before tax"}},
+      {"name": "oct_export_notes", "args_subset": {"dataset_id": "dataset-acme-2025", "entity_id": "entity-acme-uk", "status": "Open"}},
+      {"name": "oct_export_queries", "args_subset": {"dataset_id": "dataset-acme-2025", "entity_id": "entity-acme-uk", "status": "Open"}}
+    ],
+    "forbidden_tool_calls": [],
+    "required_workflow_selection": null,
+    "approval": {"required": false, "execution_expected": true, "tool": null, "match_any": []},
+    "expected_state_changes": ["request_received", "context_established", "tool_selected", "tool_executed", "validation_completed", "outcome_reported"],
+    "expected_validations": [
+      {"id": "pbt-evidence", "source": "tool_result", "tool": "oct_get_computation_data", "path": "items.0.amount", "operator": "equals", "value": 2450000},
+      {"id": "open-note-count", "source": "tool_result", "tool": "oct_export_notes", "path": "count", "operator": "equals", "value": 1},
+      {"id": "open-query-count", "source": "tool_result", "tool": "oct_export_queries", "path": "count", "operator": "equals", "value": 2}
+    ],
+    "outcome_assertions": [{"id": "evidence-lineage-reported", "source": "final_text", "operator": "contains_all", "values": ["GBP 2,450,000", "Evidence lineage", "Computation Reconciliation", "one open review note", "two open queries"]}],
+    "escalation_boundary": {"required": false, "match_any": []}
+  },
+  "maturity": {"level": "outcome-tested", "evidence": "The shared loop resolves dataset/entity and report-definition context from business language, reads computation and review evidence, and reports source lineage without approval or technical-ID questions.", "limitations": ["Deterministic OCT handler substitutes.", "No live report, note or query export.", "No surface test."]}
+}
