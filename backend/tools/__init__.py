@@ -103,6 +103,7 @@ from tools.datahub_contract import install_datahub_contract
 from tools.datahub_ingest_contract import install_datahub_ingest_contract
 from tools.datahub_blueprint_contract import install_datahub_blueprint_contract
 from tools.datahub_job_contract import install_datahub_job_contract
+from tools.datahub_template_contract import install_datahub_template_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -122,6 +123,7 @@ install_datahub_contract(_datahub_module)
 install_datahub_ingest_contract(_datahub_module)
 install_datahub_blueprint_contract(_datahub_module)
 install_datahub_job_contract(_datahub_module)
+install_datahub_template_contract(_datahub_module)
 install_calendar_contract(_platform_module)
 install_glm_contract(_glm_module)
 install_common_accounts_contract(_platform_module)
