@@ -1838,3 +1838,11 @@ HANDLERS = {
     "hq_get_isheets":                  lambda args: hq_get_isheets(**args),
     "hq_add_isheet_row":               lambda args: hq_add_isheet_row(**args),
 }
+
+
+# Keep the legacy business composites in this module while installing the
+# canonical HighQ contract slice after the legacy catalogue is complete.
+import sys as _sys
+from tools.highq_contract import install_highq_contract as _install_highq_contract
+
+_install_highq_contract(_sys.modules[__name__])
