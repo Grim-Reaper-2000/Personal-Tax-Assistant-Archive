@@ -114,6 +114,7 @@ from tools.datahub_query_comparison_writes_contract import install_datahub_query
 from tools.orchestration_contract import install_orchestration_contract
 from tools.common_entities_contract import install_common_entities_contract
 from tools.common_entities_capability_contract import install_common_entities_capability_contract
+from tools.osr_business_intent_contract import install_osr_business_intent_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -122,6 +123,7 @@ install_oct_reports_exports_contract(_onesource_module)
 install_oct_master_data_contract(_onesource_module)
 install_oct_tax_mapping_contract(_onesource_module)
 install_oct_coa_contract(_onesource_module)
+install_osr_business_intent_contract(_onesource_module)
 install_shared_client_manager_contract(
     dataflow_module=_dataflow_module,
     datahub_module=_datahub_module,
