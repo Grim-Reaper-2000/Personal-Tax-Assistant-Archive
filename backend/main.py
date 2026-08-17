@@ -267,7 +267,7 @@ MASTER DATA:
 - get_legislation_section(leg_type, year, number, section) - Get text of a specific statutory provision. E.g. get_legislation_section('ukpga', 2009, 4, 1) for section 1 CTA 2009.
 
 ONESOURCE PLATFORM TOOLS (admin, calendar, documents):
-- onesource_list_users(search?, status?, page?, page_size?) - list platform users. Returns paginated formatted records with name, login, email, status, type, id. ALWAYS display the full users list as a table - do NOT just summarise counts. Default page_size=25. Call again with page=2 etc for more.
+- onesource_list_users(name?, login?, email?, status?, type?, from?, to?, isBotUser?, sortBy?, offset?, limit?) - discover platform users with canonical filters. ALWAYS display returned users as a table; page with offset/limit.
 - onesource_create_user(display_name, email, password, login?) - create new user. password required: min 8 chars, 3 of upper/lower/number/symbol, cannot match login. [REQUIRES CONFIRMATION]
 - onesource_assign_user_to_group(user_id, group_id) - add user to group [REQUIRES CONFIRMATION]
 - onesource_remove_user_from_group(user_id, group_id) - remove user from group [REQUIRES CONFIRMATION]
@@ -276,7 +276,7 @@ ONESOURCE PLATFORM TOOLS (admin, calendar, documents):
 - onesource_get_group_permissions(group_id, product_id, client_id?) - get permissions for a group
 - onesource_get_user(user_id) - get user details
 - onesource_update_user(user_id, active?, display_name?) - activate/deactivate/rename user [REQUIRES CONFIRMATION]
-- onesource_list_groups(search?) - list user groups
+- onesource_list_groups(name?, comments?, sortBy?, offset?, limit?) - discover user groups
 - onesource_get_group(group_id) - get group details
 - onesource_create_group(name, description?) - create user group [REQUIRES CONFIRMATION]
 - onesource_update_group(group_id, name?, description?) - rename or update group description [REQUIRES CONFIRMATION]
@@ -289,7 +289,7 @@ ONESOURCE PLATFORM TOOLS (admin, calendar, documents):
 - onesource_get_group_permissions(group_id, product_id, client_id?, offset?, limit?) - get group permissions for a product, paginated (default limit=100, max 1000). Response includes total_items and has_more - if has_more is true, call again with offset += limit to get the rest. For a large permission set (e.g. 485 entries), prefer limit=1000 to get everything in one call rather than paging.
 - onesource_list_products() - list purchased ONESOURCE products. Only call this if a product-specific tool returns a 404 or "not found" error and you need to verify if the product is licensed. Do NOT call this proactively before every action.
 - onesource_list_locations() - list all locations in the ONESOURCE account
-- onesource_list_clients(search?, status?) - list clients [requires client_manager_enabled on tenant]
+- onesource_list_clients(name?, number?, status?, sortBy?, offset?, limit?) - discover clients [requires client_manager_enabled on tenant]
 - onesource_create_client(name, number, active?, custom_values?) - create client [requires client_manager_enabled, REQUIRES CONFIRMATION]
 - onesource_get_client(client_id) - get client details
 - onesource_update_client(client_id, name?, number?, active?) - update client [REQUIRES CONFIRMATION]
@@ -317,10 +317,12 @@ ONESOURCE CALENDAR TOOLS:
 - onesource_list_authorities(jurisdiction_type?, domain_type?, name?, offset?, limit?) - list tax authorities (regulatory bodies used in Calendar obligations)
 
 ONESOURCE DOCUMENTS:
-- onesource_search_documents(product_id, filters?, page_size?, page?, sort?) - search ONESOURCE Documents. filters is {customFields:[...], systemFields:[...]}, not a flat dict.
-- onesource_get_document(document_id, product_id) - get document metadata
+- onesource_search_documents(product_id?, filters?, page_size?, page?, sort?) - search ONESOURCE Documents. filters is {customFields:[...], systemFields:[...]}; product_id is internal X-LoneStar context and must never be guessed or requested as user homework.
+- onesource_get_document(document_id, product_id?) - get metadata for a document selected through search
+- onesource_download_document(document_id, product_id?) - download selected binary content as a base64-safe result
 - onesource_upload_document_to_calendar(file_path, document_date, description, due_date_id) - upload to Calendar [REQUIRES CONFIRMATION]
 - onesource_upload_document_to_workflow(file_path, document_date, description, workflow_id) - upload to Workflow [REQUIRES CONFIRMATION]
+- onesource_upload_document_to_dataflow(file_path, document_date, description, dataflow_request_id) - upload to a DataFlow request selected through request discovery [REQUIRES CONFIRMATION]
 - otp_list_datasets(search?, instance_id?) - list OTP provision datasets. CALL THIS DIRECTLY when the user asks to list datasets - it uses the configured otp_instance_id automatically. Do NOT call otp_list_instances first for corporate tenants where otp_instance_id is already set.
 - otp_list_instances() - list all OTP instances. Only call this on firm tenants when the user is asking about a SPECIFIC CLIENT's OTP data and no instance_id is configured. Never call this on corporate demo tenants.
 - otp_get_provision_summary(dataset_id, entity_id?) - provision summary via OData TaxProvision; entity_id optional (omit for full dataset, pass unit ID to filter)
@@ -442,8 +444,8 @@ OTP ANALYTICAL DATA (OData - rich analytical queries direct from OTP datalake):
 - otp_odata_trigger_sync() - trigger on-demand OTP datalake sync [REQUIRES CONFIRMATION]
 
 WORKFLOW:
-- onesource_search_workflow_instances(filters?) - search ONESOURCE workflow instances. filters is optional (pass {} for no filter). If this 404s, the Workflow module likely isn't licensed on this tenant - tell the user rather than retrying repeatedly.
-- onesource_search_workflow_tasks(filters?) - search ONESOURCE workflow tasks. filters is optional (pass {} for no filter). If this 404s, the Workflow module likely isn't licensed on this tenant - tell the user rather than retrying repeatedly.
+- onesource_search_workflow_instances(workflowTemplateName?, workflowTemplateKey?, createdDateGteq?, createdDateLteq?, state?, variables?, limit?, offset?) - canonical, optional discovery filters. Search by template name/key and business variables first; carry IDs internally.
+- onesource_search_workflow_tasks(workflowInstanceId?, workflowTemplateKey?, assignedUser?, dueDateLt?, dueDateGt?, state?, variables?, limit?, offset?) - canonical, optional discovery filters. Never ask the user for workflow/task UUIDs.
 
 PLATFORM REFERENCE DATA:
 - onesource_get_currencies() - list all currencies in ONESOURCE
@@ -1039,7 +1041,7 @@ STEP 3 - Route to the correct flow:
 
 **Ã¢â€ ' Attach as document:**
 1. Ask: "Which record should I attach this to?" (Calendar due date / DataFlow request / OCT workbook / Workflow item)
-2. Use appropriate upload tool (odms_upload_document, oct_upload_attachment, etc.)
+2. Use the corrected onesource_upload_document_to_calendar/workflow/dataflow action (or oct_upload_attachment for OCT), after discovering the target record.
 
 ## CONTEXT RESOLUTION - NEVER ASK FOR RAW IDs IN FREE TEXT
 
@@ -1178,14 +1180,7 @@ Do not use markdown headers (##) - use the section labels exactly as shown above
 - oct_export_cell_source(dataset_id, entity_id, sheet_name?, cell_address?) - get source data for a calculation cell
 
 ONESOURCE DOCUMENT MANAGEMENT SERVICE (ODMS):
-When a user asks to search, find, upload or download documents in ONESOURCE, call odms_* tools directly. Do NOT call onesource_list_products first.
-- odms_upload_to_calendar(file_path, due_date_id, description?) - upload a file linked to a Calendar DueDate [REQUIRES CONFIRMATION]
-- odms_upload_to_workflow(file_path, workflow_id, description?) - upload a file linked to a Workflow [REQUIRES CONFIRMATION]
-- odms_upload_to_dataflow(file_path, dataflow_request_id, description?) - upload a file linked to a DataFlow request [REQUIRES CONFIRMATION]
-- odms_get_document(document_id) - get ODMS document metadata (file type, size, created date, virus scan status)
-- odms_search_documents(filters, page?, page_size?) - search ODMS documents; filters: {systemFields: {...}, customFields: {...}}
-- odms_download_document(document_id) - get download URL/info for an ODMS document file
-- odms_get_search_filters() - get available filter fields for ODMS document search
+Use only the corrected onesource_* document actions. Start from the business target: Calendar due-date search, Workflow instance search, or DataFlow request search. The user chooses recognizable records; carry target/document IDs internally. Document metadata/search/filter/download also require the exact X-LoneStar-ProductId. Derive that only from authoritative tenant/product context; if it is unavailable, return the context-required result and do not guess or ask the user for an opaque product ID.
 
 INTELLIGENT TRANSACTION ANALYSIS WORKFLOW:
 

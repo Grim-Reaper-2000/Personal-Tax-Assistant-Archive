@@ -3535,11 +3535,11 @@ const OSR_ACTIONS = [
 
   // ── ADMINISTRATION ──
   { group: "Administration", label: "Search documents", prompt: "Search the ONESOURCE document store. What are you looking for? I'll search by filters and return matching documents with metadata." },
-  { group: "Administration", label: "Get document info", prompt: "First call odms_search_documents() to find the document. User picks one. Then call odms_get_document(document_id) to get full metadata." },
-  { group: "Administration", label: "Download document", prompt: "First call odms_search_documents() to search for documents. User picks one. Then call odms_download_document(document_id) to get the download link." },
-  { group: "Administration", label: "Upload to Calendar", prompt: "Upload a document linked to a Calendar due date. Ask me for the file path and due date ID, confirm before uploading." },
-  { group: "Administration", label: "Upload to Workflow", prompt: "Upload a document linked to a Workflow. Ask me for the file path and workflow ID, confirm before uploading." },
-  { group: "Administration", label: "Get document filter options", prompt: "Show me what filter fields are available when searching the ONESOURCE document store." },
+  { group: "Administration", label: "Get document info", prompt: "Identify the document's business product, resolve its authoritative internal document-product context, and call onesource_get_document_filters then onesource_search_documents. Present recognizable results; carry the selected document ID internally into onesource_get_document." },
+  { group: "Administration", label: "Download document", prompt: "Identify the document's business product, resolve its authoritative internal document-product context, and search with onesource_search_documents. Present recognizable results; carry the selected ID internally into onesource_download_document." },
+  { group: "Administration", label: "Upload to Calendar", prompt: "Upload a document linked to a Calendar due date. Discover due dates and let me choose by obligation/entity/date; carry the ID internally. Then ask for the file and confirm before uploading." },
+  { group: "Administration", label: "Upload to Workflow", prompt: "Upload a document linked to a Workflow. Search instances by template name/key and business variables, let me choose a recognizable result, and carry the ID internally. Then ask for the file and confirm." },
+  { group: "Administration", label: "Get document filter options", prompt: "Identify the business product and resolve its authoritative internal document-product context, then show the available document-search filter fields." },
 ];
 
 const OTP_ACTIONS = [
@@ -3699,13 +3699,14 @@ const CALENDAR_ACTIONS = [
 ];
 
 const DOCS_ACTIONS = [
-  { group: "Documents", label: "Search documents", prompt: "Search ONESOURCE Documents. Call odms_search_documents() with the user's search terms and present results." },
-  { group: "Documents", label: "Get document", prompt: "Retrieve a specific document from ONESOURCE Documents. First call odms_search_documents() with a broad search to list recent documents. Present results with name and ID. User picks one." },
+  { group: "Documents", label: "Search documents", prompt: "Identify the Calendar, Workflow, DataFlow, or other business target, resolve its authoritative internal document-product context, discover filters, then call onesource_search_documents. Present recognizable results." },
+  { group: "Documents", label: "Get document", prompt: "Identify the business product and resolve its authoritative internal document-product context. Search with onesource_search_documents, present recognizable filenames/descriptions, and carry the selected document ID internally into onesource_get_document." },
   { group: "Documents", label: "Upload to Calendar", prompt: "Upload a document and link it to a Calendar due date. First call onesource_get_due_dates() to list due dates. User picks the target due date. Then ask for the file path to upload." },
   { group: "Documents", label: "Upload to Workflow", prompt: "Upload a document and link it to a Workflow item. Call onesource_search_workflow_instances() once with no filter to list recent instances. Present results and ask which one to link the document to. Then ask for the file to upload." },
-  { group: "Documents", label: "Browse document filters", prompt: "Show me the available filter options for searching ONESOURCE Documents" },
-  { group: "Documents", label: "Search ONESOURCE documents", prompt: "Search the ONESOURCE document management store. Call odms_search_documents() with the user's search terms and present results." },
-  { group: "Documents", label: "Get document metadata", prompt: "Get metadata for a specific ONESOURCE document. First call odms_search_documents() with a broad search to list recent documents. Present results with name and ID. User picks one." },
+  { group: "Documents", label: "Upload to DataFlow", prompt: "Upload a document to a DataFlow request. Discover requests by client/entity/template/period, let me choose a recognizable result, carry the request ID internally, then ask for the file and confirm before uploading." },
+  { group: "Documents", label: "Browse document filters", prompt: "Identify the business product and resolve its authoritative internal document-product context, then show the available filter options for ONESOURCE Documents." },
+  { group: "Documents", label: "Search ONESOURCE documents", prompt: "Identify the business product, resolve its authoritative internal document-product context, discover valid filters, and call onesource_search_documents. Present recognizable results." },
+  { group: "Documents", label: "Get document metadata", prompt: "Identify the business product and resolve its authoritative internal document-product context. Search with onesource_search_documents, present recognizable results, and carry the selected document ID internally into onesource_get_document." },
   { group: "Documents", label: "Upload to Calendar DMS", prompt: "Upload a file to ONESOURCE Calendar linked to a due date. First call onesource_get_due_dates() to list due dates. User picks the target due date. Then ask for the file path to upload." },
   { group: "Documents", label: "Upload to Workflow DMS", prompt: "Upload a file to ONESOURCE Workflow. Call onesource_search_workflow_instances() once with no filter to list recent instances. Present results and ask which one to link the file to. Then ask for the file to upload." },
 ];

@@ -4052,7 +4052,7 @@ Agent Josh orchestrates ONESOURCE APIs (OCT, OSR, OTP, DataFlow, DataHub, HighQ,
 **Trigger:** Weekly check on in-flight compliance workflows
 **APIs:** Platform Workflow + HighQ + Calendar
 **Steps:**
-1. onesource_search_workflow_instances({"state": "active"}) — all active workflows
+1. onesource_search_workflow_instances(state="active") — all active workflows
 2. Filter: which are overdue (due date passed, still in progress)?
 3. Filter: which have been idle for > 5 days (no activity)?
 4. highq_get_deadlines() — cross-reference with deadline tracker
@@ -4065,7 +4065,7 @@ Agent Josh orchestrates ONESOURCE APIs (OCT, OSR, OTP, DataFlow, DataHub, HighQ,
 **Trigger:** Tasks overdue in compliance workflow
 **APIs:** Platform Workflow + HighQ
 **Steps:**
-1. onesource_search_workflow_tasks({"state": "pending", "dueDateTo": today}) — overdue tasks
+1. onesource_search_workflow_tasks(state="pending", dueDateLt=today) — overdue tasks
 2. For each overdue task: identify assignee and how many days overdue
 3. highq_update_isheet_item() — flag in engagement tracker
 4. Group by assignee: "James has 3 overdue tasks across 2 clients"

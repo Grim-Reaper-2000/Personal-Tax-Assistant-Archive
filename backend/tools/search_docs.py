@@ -224,49 +224,99 @@ async def get_product_capabilities(product: str) -> dict:
     try:
         from tools import ALL_TOOLS   # lazy import
 
-        product_upper = product.upper()
+        product_upper = product.strip().upper()
 
-        # Map product names to tool name prefixes
-        prefix_map: dict[str, list[str]] = {
-            "OCT":    ["oct_"],
-            "OSR":    ["sr_"],
-            "HIGHQ":  ["highq_", "get_morning_briefing", "check_filing_readiness",
-                       "get_group_tax_summary", "get_portfolio_analytics"],
-            "CH":     ["ch_"],
-            "LEGISLATION": ["search_hmrc_manual", "get_hmrc_section", "search_legislation",
-                            "get_legislation_section", "get_hmrc_rate", "get_tax_calendar",
-                            "explain_tax_concept"],
-            "DOCS":   ["search_api_docs", "get_product_capabilities"],
+        orchestration_names = {
+            "onboard_entity", "onboard_entities_bulk", "three_way_tax_reconciliation",
+            "group_etr_bridge", "portfolio_risk_dashboard", "deadline_risk_register",
+            "year_on_year_exception_report", "quality_control_pack", "preparer_daily_queue",
+            "period_end_data_load", "osr_oct_profit_reconciliation",
+            "osr_oct_line_reconciliation", "osr_oct_otp_line_reconciliation",
+            "compliance_health_check", "period_end_board_pack", "sync_platform_coa_to_oct",
+            "ai_map_and_approve_coa", "create_test_environment", "annual_compliance_kickoff",
+            "load_trial_balance_to_oct", "load_trial_balance_to_osr",
+            "setup_oct_expense_analysis", "populate_osr_tax_note_from_otp",
+            "post_filing_true_up", "year_end_rollforward",
+            "prepare_statutory_accounts_skeleton", "post_audit_adjustments_to_osr",
+            "post_oct_tax_entries_to_osr", "prepare_ct_computation",
+            "review_and_progress_ct_return", "file_ct_return", "datahub_to_oct_tb",
+            "get_compliance_status_report",
+        }
+        calendar_names = {
+            "onesource_get_due_dates", "onesource_get_due_date", "onesource_create_due_date",
+            "onesource_create_custom_due_date", "onesource_update_due_date",
+            "onesource_get_due_date_statuses", "onesource_get_due_date_filter_values",
+            "onesource_get_calendar_fields", "onesource_list_authorities",
+        }
+        document_names = {
+            "onesource_search_documents", "onesource_get_document",
+            "onesource_download_document", "onesource_get_document_filters",
+            "onesource_upload_document_to_calendar", "onesource_upload_document_to_workflow",
+            "onesource_upload_document_to_dataflow",
+        }
+        workflow_names = {
+            "onesource_search_workflow_instances", "onesource_search_workflow_tasks",
+        }
+        platform_names = {
+            name for name in (tool["name"] for tool in ALL_TOOLS)
+            if name.startswith("onesource_")
+            and name not in calendar_names | document_names | workflow_names
+            and name not in {"onesource_search_help", "onesource_provision_entity_from_ch"}
         }
 
-        # Allow common aliases
+        category_config: dict[str, dict[str, Any]] = {
+            "SUITE": {"prefixes": ("oct_", "sr_", "df_", "dh_", "glm_", "otp_", "oit_", "ce_", "onesource_"), "names": orchestration_names},
+            "OCT": {"prefixes": ("oct_",), "names": set()},
+            "OSR": {"prefixes": ("sr_",), "names": set()},
+            "DATAFLOW": {"prefixes": ("df_",), "names": set()},
+            "DATAHUB": {"prefixes": ("dh_",), "names": set()},
+            "GLM": {"prefixes": ("glm_",), "names": set()},
+            "OTP": {"prefixes": ("otp_", "otp_odata_"), "names": set()},
+            "OIT": {"prefixes": ("oit_",), "names": set()},
+            "PLATFORM": {"prefixes": (), "names": platform_names},
+            "CALENDAR": {"prefixes": (), "names": calendar_names},
+            "COMMON_ENTITIES": {"prefixes": ("ce_",), "names": set()},
+            "DOCUMENTS": {"prefixes": (), "names": document_names},
+            "WORKFLOW": {"prefixes": (), "names": workflow_names},
+            "ORCHESTRATION": {"prefixes": (), "names": orchestration_names},
+            "HIGHQ": {"prefixes": ("highq_",), "names": {"get_morning_briefing", "check_filing_readiness", "get_group_tax_summary", "get_portfolio_analytics"}},
+            "CH": {"prefixes": ("ch_",), "names": set()},
+            "LEGISLATION": {"prefixes": (), "names": {"search_hmrc_manual", "get_hmrc_section", "search_legislation", "get_legislation_section", "get_hmrc_rate", "get_tax_calendar", "explain_tax_concept"}},
+            "DOCS": {"prefixes": (), "names": {"search_api_docs", "get_product_capabilities"}},
+        }
         alias_map = {
-            "ONESOURCE": "OCT",
-            "CORPORATE TAX": "OCT",
-            "STATUTORY": "OSR",
-            "STATUTORY REPORTING": "OSR",
-            "COMPANIES HOUSE": "CH",
-            "COMPANIES": "CH",
-            "HIGHQ COLLABORATE": "HIGHQ",
-            "HMRC": "LEGISLATION",
+            "ONESOURCE": "SUITE", "ONESOURCE SUITE": "SUITE", "SUITE": "SUITE",
+            "CORPORATE TAX": "OCT", "ONESOURCE CORPORATE TAX": "OCT",
+            "STATUTORY": "OSR", "STATUTORY REPORTING": "OSR",
+            "DATA FLOW": "DATAFLOW", "DATA HUB": "DATAHUB",
+            "GENERAL LEDGER MANAGER": "GLM", "TAX PROVISION": "OTP",
+            "INCOME TAX": "OIT", "PLATFORM ADMIN": "PLATFORM", "ADMIN": "PLATFORM",
+            "ONESOURCE PLATFORM": "PLATFORM", "COMMON ENTITIES": "COMMON_ENTITIES",
+            "COMMON ENTITY SERVICE": "COMMON_ENTITIES", "CES": "COMMON_ENTITIES",
+            "ODMS": "DOCUMENTS", "DOCUMENT MANAGEMENT": "DOCUMENTS",
+            "ONESOURCE DOCUMENTS": "DOCUMENTS", "ONESOURCE WORKFLOW": "WORKFLOW",
+            "COMPANIES HOUSE": "CH", "COMPANIES": "CH",
+            "HIGHQ COLLABORATE": "HIGHQ", "HMRC": "LEGISLATION",
             "HMRC MANUALS": "LEGISLATION",
         }
         resolved = alias_map.get(product_upper, product_upper)
-        prefixes = prefix_map.get(resolved, [])
-
-        if not prefixes:
-            # Fallback: search all
-            matching = ALL_TOOLS
-            category = "All"
-        else:
-            matching = [
-                t for t in ALL_TOOLS
-                if any(
-                    t["name"].startswith(p) if p.endswith("_") else t["name"] == p
-                    for p in prefixes
-                )
-            ]
-            category = resolved
+        config = category_config.get(resolved)
+        if config is None:
+            return {
+                "error": "unsupported_product",
+                "message": f"No capability mapping is defined for '{product}'.",
+                "product": product,
+                "available_products": sorted(category_config),
+                "tool_count": 0,
+                "capabilities": [],
+                "doc_excerpts": [],
+            }
+        matching = [
+            tool for tool in ALL_TOOLS
+            if tool["name"] in config["names"]
+            or any(tool["name"].startswith(prefix) for prefix in config["prefixes"])
+        ]
+        category = resolved
 
         capabilities = [
             {"tool": t["name"], "description": t["description"][:120] + "…" if len(t["description"]) > 120 else t["description"]}
@@ -274,7 +324,14 @@ async def get_product_capabilities(product: str) -> dict:
         ]
 
         # Also pull doc excerpt for this product
-        doc_info = await search_api_docs(f"{product} capabilities overview", product=resolved if resolved in _PRODUCT_FILES else None)
+        doc_product = {
+            "PLATFORM": "PLATFORM", "COMMON_ENTITIES": "PLATFORM", "DOCUMENTS": "PLATFORM",
+            "WORKFLOW": "PLATFORM", "SUITE": "all",
+        }.get(resolved, resolved)
+        doc_info = await search_api_docs(
+            f"{product} capabilities overview",
+            product=doc_product if doc_product in _PRODUCT_FILES else None,
+        )
 
         return {
             "product":       product,
