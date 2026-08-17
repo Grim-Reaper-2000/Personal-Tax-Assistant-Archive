@@ -3056,7 +3056,6 @@ async def otp_get_report_data(report_id: str) -> dict:
 async def onesource_provision_entity_from_ch(
     ch_registration_number: str,
     entity_code: str,
-    client_id: int | None = None,
 ) -> dict:
     """
     Provisions a ONESOURCE entity by looking up Companies House and populating
@@ -3082,6 +3081,8 @@ async def onesource_provision_entity_from_ch(
         cfg      = _cfg()
         oc_base  = cfg.get("base_url", "https://api-emea.onesourcetax.com")
         ui_url   = cfg.get("ui_url", "https://emea1.onesourcetax.com")
+        from tools.onesource_oauth_contract import resolved_client_manager_context
+        client_id, client_number = resolved_client_manager_context("oct")
 
         # ── Step 1: Companies House company profile ───────────────────────────
         async with httpx.AsyncClient(timeout=15) as client:
@@ -3114,7 +3115,17 @@ async def onesource_provision_entity_from_ch(
 
         company_name = ch_data.get("company_name", "")
         jurisdiction_raw = ch_data.get("jurisdiction", "england-wales")
-        country_iso = "GBR" if jurisdiction_raw in ("england-wales", "scotland", "northern-ireland", "wales") else jurisdiction_raw.upper()[:3]
+        if jurisdiction_raw not in ("england-wales", "scotland", "northern-ireland", "wales"):
+            return {
+                "success": False,
+                "error": "unsupported_common_entities_country_mapping",
+                "jurisdiction": jurisdiction_raw,
+                "action_required": (
+                    "Confirm a Common Entities country value from product-specific evidence; "
+                    "the API does not define a country code system and Agent Josh will not invent one."
+                ),
+            }
+        country_iso = "GBR"
         sic_codes = ch_data.get("sic_codes", [])
         sic1 = sic_codes[0] if sic_codes else ""
         inc_date = ch_data.get("date_of_creation", "")
@@ -3217,9 +3228,6 @@ async def onesource_provision_entity_from_ch(
             "status": "ACTIVE",
         }]
 
-        if client_id:
-            entity_body[0]["client_id"] = str(client_id)
-
         # (fixed 2026-08-06: used _get_oct_token(), i.e. the corporatetax scope, to call the
         # Common Entities API. Confirmed live — GET/POST /administration/v1/entities with an
         # oct-scoped token returns 401 "The access token presented in the request does not
@@ -3239,6 +3247,7 @@ async def onesource_provision_entity_from_ch(
                         "Content-Type": "application/json",
                         "Accept": "application/json",
                         **({"X-ONESOURCE-Client-Id": str(client_id)} if client_id else {}),
+                        **({"X-ONESOURCE-Client-Number": str(client_number)} if client_number else {}),
                     },
                     json=entity_body,
                 )
@@ -4990,7 +4999,8 @@ TOOLS = [
             "Use when asked to 'set up [company] in ONESOURCE', 'create entity for [CH number]', "
             "or 'onboard [company name]'. "
             "entity_code is a short unique identifier (e.g. 'ACME-UK-001'). "
-            "Does NOT require Client Manager. REQUIRES user confirmation first."
+            "Resolves any selected Client Manager client into supported request headers; never ask "
+            "the user for a client ID. REQUIRES user confirmation first."
         ),
         "input_schema": {
             "type": "object",
@@ -5002,10 +5012,6 @@ TOOLS = [
                 "entity_code": {
                     "type": "string",
                     "description": "Short unique code for the entity, e.g. 'ACME-UK-001'",
-                },
-                "client_id": {
-                    "type": "integer",
-                    "description": "Optional ONESOURCE client ID to associate the entity with",
                 },
             },
             "required": ["ch_registration_number", "entity_code"],

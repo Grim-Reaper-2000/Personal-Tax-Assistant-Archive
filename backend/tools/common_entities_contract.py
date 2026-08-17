@@ -140,7 +140,31 @@ def install_common_entities_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def ce_create_entity(
+        name: str,
+        code: str,
+        country: str = "",
+        short_name: str = "",
+        entity_type: str = "",
+        effective_date: str = "",
+    ) -> dict:
+        """Create one entity without inventing an undocumented country default."""
+        try:
+            item: dict = {"name": name, "code": code}
+            if country:
+                item["country"] = country
+            if short_name:
+                item["short_name"] = short_name
+            if entity_type:
+                item["entity_type"] = entity_type
+            if effective_date:
+                item["effective_date"] = effective_date
+            return await module._ce_post("administration/v1/entities", [item])
+        except Exception as exc:
+            return {"error": str(exc)}
+
     module.ce_list_entities = ce_list_entities
+    module.ce_create_entity = ce_create_entity
 
     entity_tool = next(
         (tool for tool in module.TOOLS if tool.get("name") == "ce_list_entities"),
@@ -200,4 +224,45 @@ def install_common_entities_contract(module: Any) -> None:
             "required": [],
         }
 
+    create_tool = next(
+        (tool for tool in module.TOOLS if tool.get("name") == "ce_create_entity"),
+        None,
+    )
+    if create_tool is not None:
+        create_tool["description"] = (
+            "Create a new ONESOURCE Common Entity using the canonical EntityBaseDTO array body. "
+            "Agent Josh resolves Client Manager context into request headers; do not ask the user "
+            "for a client ID. Country has no documented ISO semantics or default in this API, so "
+            "send it only when supported product evidence or the user's business context supplies it. "
+            "REQUIRES user confirmation before calling."
+        )
+        create_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Full legal entity name"},
+                "code": {
+                    "type": "string",
+                    "description": "Unique business-recognizable entity code",
+                },
+                "country": {
+                    "type": "string",
+                    "description": (
+                        "Optional Common Entities country value. The API does not publish an ISO "
+                        "format, enum, or default; do not manufacture or translate this value."
+                    ),
+                },
+                "short_name": {"type": "string", "description": "Optional short name"},
+                "entity_type": {
+                    "type": "string",
+                    "description": "Optional canonical EntityBaseDTO entity type",
+                },
+                "effective_date": {
+                    "type": "string",
+                    "description": "Optional canonical entity effective date",
+                },
+            },
+            "required": ["name", "code"],
+        }
+
     module.HANDLERS["ce_list_entities"] = lambda args: ce_list_entities(**args)
+    module.HANDLERS["ce_create_entity"] = lambda args: ce_create_entity(**args)

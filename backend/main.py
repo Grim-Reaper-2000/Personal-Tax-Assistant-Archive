@@ -643,7 +643,7 @@ COMPARISONS:
 
 COMMON ENTITIES TOOLS:
 - ce_list_entities(search?, status?, offset?, limit?, sort?, fields?, include_disabled?) - discover platform entities by human-readable business information; search/status are applied locally over all canonical API pages, so never ask the user for an entity ID just to find one
-- ce_create_entity(name, code, country?, short_name?, entity_type?, effective_date?) - create entity. body sent as array per API spec. country=ISO code e.g. GB. [REQUIRES CONFIRMATION]
+- ce_create_entity(name, code, country?, short_name?, entity_type?, effective_date?) - create entity with a canonical array body and resolved client headers; country has no documented ISO semantics/default and must not be invented. [REQUIRES CONFIRMATION]
 - ce_get_entity(entity_id) - get entity details
 - ce_update_entity(entity_id, ...) - update entity fields. Only provided fields are sent. CRITICAL DATE FORMATS:
   * tax_year_beginning_date, tax_year_ending_date, financial_beginning_date, financial_ending_date: mm-dd FORMAT ONLY (e.g. "01-01", "12-31"). NEVER send full dates like 2024-01-01 for these fields.

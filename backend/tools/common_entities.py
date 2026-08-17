@@ -45,14 +45,30 @@ def _ce_base() -> str:
     return _tc.resolve_service_base("entities")
 
 
+def _ce_headers(token: str, *, content_type: bool = False) -> dict[str, str]:
+    """Build Common Entities headers from resolved OCT-following client context."""
+    from tools.onesource_oauth_contract import resolved_client_manager_context
+
+    client_id, client_number = resolved_client_manager_context("oct")
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if content_type:
+        headers["Content-Type"] = "application/json"
+    if client_id:
+        headers["X-ONESOURCE-Client-Id"] = client_id
+    if client_number:
+        headers["X-ONESOURCE-Client-Number"] = client_number
+    return headers
+
+
 # â”€â”€ Internal HTTP helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async def _ce_get(path: str, params: dict = None) -> dict:
     token = await _get_ce_token()
+    headers = _ce_headers(token)
     async with httpx.AsyncClient() as client:
         resp = await client.get(
             f"{_ce_base()}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            headers=headers,
             params=params or {},
             timeout=20,
         )
@@ -65,10 +81,11 @@ async def _ce_get(path: str, params: dict = None) -> dict:
 
 async def _ce_post(path: str, body: dict) -> dict:
     token = await _get_ce_token()
+    headers = _ce_headers(token, content_type=True)
     async with httpx.AsyncClient() as client:
         resp = await client.post(
             f"{_ce_base()}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"},
+            headers=headers,
             json=body,
             timeout=30,
         )
@@ -81,10 +98,11 @@ async def _ce_post(path: str, body: dict) -> dict:
 
 async def _ce_put(path: str, body: dict) -> dict:
     token = await _get_ce_token()
+    headers = _ce_headers(token, content_type=True)
     async with httpx.AsyncClient() as client:
         resp = await client.put(
             f"{_ce_base()}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"},
+            headers=headers,
             json=body,
             timeout=30,
         )
@@ -97,10 +115,11 @@ async def _ce_put(path: str, body: dict) -> dict:
 
 async def _ce_patch(path: str, body: dict) -> dict:
     token = await _get_ce_token()
+    headers = _ce_headers(token, content_type=True)
     async with httpx.AsyncClient() as client:
         resp = await client.patch(
             f"{_ce_base()}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"},
+            headers=headers,
             json=body,
             timeout=20,
         )
@@ -113,10 +132,11 @@ async def _ce_patch(path: str, body: dict) -> dict:
 
 async def _ce_delete(path: str) -> dict:
     token = await _get_ce_token()
+    headers = _ce_headers(token)
     async with httpx.AsyncClient() as client:
         resp = await client.delete(
             f"{_ce_base()}/{path.lstrip('/')}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            headers=headers,
             timeout=20,
         )
         resp.raise_for_status()
