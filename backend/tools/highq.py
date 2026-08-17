@@ -205,6 +205,8 @@ def _parse_isheet_items(xml_text: str) -> list[dict]:
 
     data_el = root.find("data")
     if data_el is None:
+        data_el = root if root.tag == "items" else root.find("items")
+    if data_el is None:
         return records
 
     for item_el in data_el.findall("item"):
@@ -222,7 +224,44 @@ def _parse_isheet_items(xml_text: str) -> list[dict]:
     return records
 
 
-async def _fetch_isheet_all_pages(isheet_id: int) -> list[dict]:
+def _next_isheet_offset(
+    xml_text: str, *, current_offset: int, limit: int, batch_size: int
+) -> int | None:
+    """Resolve the next canonical offset from current or legacy response metadata."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return current_offset + batch_size if batch_size >= limit else None
+
+    next_start_text = root.findtext(".//nextstartpos")
+    if next_start_text:
+        try:
+            next_start = int(next_start_text)
+        except ValueError:
+            next_start = -1
+        if next_start > current_offset:
+            return next_start
+        return None
+
+    # Older HighQ responses expose page-oriented metadata even when the current
+    # endpoint accepts canonical offset/limit query parameters. Keep accepting
+    # that response shape without sending the legacy page/pagesize/siteid trio.
+    pagination = root.find(".//paginationinfo")
+    if pagination is not None:
+        try:
+            total = int(pagination.findtext("totalitems", "0") or 0)
+        except ValueError:
+            total = 0
+        consumed = current_offset + batch_size
+        if total and consumed >= total:
+            return None
+        if batch_size:
+            return consumed
+
+    return current_offset + batch_size if batch_size >= limit else None
+
+
+async def _fetch_isheet_all_pages(isheet_id: int, *, limit: int = 100) -> list[dict]:
     """Fetch all pages from a HighQ iSheet and return combined record list.
 
     (fixed 2026-08-06: calls _refresh_ids() so per-tenant iSheet/column ID
@@ -235,13 +274,14 @@ async def _fetch_isheet_all_pages(isheet_id: int) -> list[dict]:
     base_url = f"{cfg['base']}/api/3/isheet/{isheet_id}/items"
     headers  = _auth_header()
     records: list[dict] = []
-    page = 1
+    limit = max(1, int(limit))
+    offset = 0
 
     async with httpx.AsyncClient(timeout=30) as client:
         while True:
             r = await client.get(
                 base_url,
-                params={"siteid": _site(), "pagesize": 100, "page": page},
+                params={"offset": offset, "limit": limit},
                 headers=headers,
             )
             if r.status_code in (401, 403):
@@ -254,20 +294,15 @@ async def _fetch_isheet_all_pages(isheet_id: int) -> list[dict]:
                 break
             records.extend(batch)
 
-            # Pagination: check totalitems
-            try:
-                root = ET.fromstring(r.text)
-                pi = root.find("paginationinfo")
-                if pi is not None:
-                    total    = int(pi.findtext("totalitems", "0") or 0)
-                    pagesize = int(pi.findtext("pagesize", "100") or 100)
-                    if page * pagesize >= total:
-                        break
-                    page += 1
-                else:
-                    break
-            except Exception:
+            next_offset = _next_isheet_offset(
+                r.text,
+                current_offset=offset,
+                limit=limit,
+                batch_size=len(batch),
+            )
+            if next_offset is None or next_offset <= offset:
                 break
+            offset = next_offset
 
     return records
 
@@ -289,7 +324,7 @@ def _record_to_labelled(record: dict, col_map: dict[int, str]) -> dict:
 
 async def highq_get_isheet_items(isheet_id: int, client_name: str | None = None) -> dict:
     """
-    Fetch items from any HighQ iSheet on site 248 and return them as a list of
+    Fetch all items from an iSheet on the active HighQ tenant and return them as a list of
     {item_id, columns: {col_id: value}} records.
     Optionally filter by client_name (case-insensitive substring match across all column values).
     """
@@ -1451,15 +1486,6 @@ async def get_portfolio_analytics() -> dict:
         return {"error": str(e)}
 
 
-async def hq_get_isheets(isheet_id: int, client_name: str | None = None) -> dict:
-    """
-    Alias for highq_get_isheet_items — fetch items from any HighQ iSheet.
-    Returns a list of records with item_id and column values.
-    Optionally filter by client_name (case-insensitive substring match).
-    """
-    return await highq_get_isheet_items(isheet_id, client_name)
-
-
 async def hq_add_isheet_row(isheet_id: int, fields: dict) -> dict:
     """
     Add a new row to a HighQ iSheet.
@@ -1529,6 +1555,10 @@ TOOLS = [
                 "client_name": {"type": "string", "description": "Optional: filter records by client name"},
             },
             "required": ["isheet_id"],
+        },
+        "authorization": {
+            "risk": "read_only",
+            "classification_source": "canonical_highq_openapi:getISheetItems",
         },
     },
     {
@@ -1776,23 +1806,6 @@ TOOLS = [
         ),
         "input_schema": {"type": "object", "properties": {}, "required": []},
     },
-    # ── Missing tools ─────────────────────────────────────────────────────────
-    {
-        "name": "hq_get_isheets",
-        "description": (
-            "Fetch items from any HighQ iSheet (alias for highq_get_isheet_items). "
-            "Returns records with item_id and column values. "
-            "Optionally filter by client_name."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "isheet_id": {"type": "integer", "description": "iSheet ID e.g. 321 for CAR"},
-                "client_name": {"type": "string", "description": "Optional: filter by client name"},
-            },
-            "required": ["isheet_id"],
-        },
-    },
     {
         "name": "hq_add_isheet_row",
         "description": (
@@ -1834,8 +1847,6 @@ HANDLERS = {
     "highq_search_all_isheets":        lambda args: highq_search_all_isheets(**args),
     "highq_get_overdue_items":         lambda args: highq_get_overdue_items(**args),
     "get_portfolio_analytics":         lambda args: get_portfolio_analytics(**args),
-    # Missing tool handlers
-    "hq_get_isheets":                  lambda args: hq_get_isheets(**args),
     "hq_add_isheet_row":               lambda args: hq_add_isheet_row(**args),
 }
 
