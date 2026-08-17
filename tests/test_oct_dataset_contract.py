@@ -14,6 +14,37 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_get_datasets_uses_documented_offset_take(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None, client_manager_client_id=None):
+        calls.append((path, params, client_manager_client_id))
+        return {"items": [{"id": "d1", "name": "ACME 2025"}, {"id": "d2", "name": "Other"}]}
+
+    monkeypatch.setattr(oct_module, "_oct_get", fake_get)
+
+    result = await oct_module.oct_get_datasets(
+        search="acme",
+        offset=100,
+        take=25,
+        client_manager_client_id="client-1",
+    )
+
+    assert result == [{"id": "d1", "name": "ACME 2025"}]
+    assert calls == [("datasets", {"offset": 100, "take": 25}, "client-1")]
+
+
+def test_get_datasets_schema_exposes_server_pagination():
+    schema = _tool("oct_get_datasets")["input_schema"]
+    props = schema["properties"]
+
+    assert set(props) == {"search", "offset", "take"}
+    assert props["offset"]["default"] == 0
+    assert props["take"]["default"] == 100
+    assert "oct_get_datasets" in ALL_HANDLERS
+
+
+@pytest.mark.anyio
 async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
     calls = []
 
