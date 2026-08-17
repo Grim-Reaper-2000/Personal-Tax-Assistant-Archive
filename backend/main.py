@@ -43,7 +43,7 @@ from authorization import (
 )
 
 # Ã¢"â‚¬Ã¢"â‚¬ App setup Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
-app = FastAPI(title="Tax Research Assistant", version="1.0.33")
+app = FastAPI(title="Tax Research Assistant", version="1.0.53")
 
 app.add_middleware(
     CORSMiddleware,
@@ -112,10 +112,11 @@ When you need to know which dataset/entity to work with and the user hasn't spec
 - Call oct_get_datasets() - the frontend automatically renders a picker card. Do NOT describe datasets in text. Do NOT ask "which dataset?" in text first - just call the tool and the user will see the picker.
 
 PRODUCT CONTEXT RULE:
-Before a significant ONESOURCE business action, call resolve_product_context for the requested product.
+Before a significant ONESOURCE business action, call resolve_product_context for the requested product and pass the intended action.
 - Use the returned product-specific tenant route; never assume one global tenant for every product.
-- Treat corporate/Firm operating model and Client Manager participation as configured/discovered capabilities, never infer them from the product name.
-- If readiness is blocked, unknown or missing_information, report the blocker or ask the returned question before using a downstream product tool.
+- Configured routing, region/base URL, credential readiness and tenant settings are authoritative. Never ask whether the product is enabled, which tenant to use, or whether Client Manager exists when the resolver has answered it.
+- Client Manager participation is product-and-tenant-specific: OCT may use it; OSR and OTP currently do not. OTP uses its own configured instance/client model.
+- If readiness is selection_required, stop writing prose and let the returned structured picker collect the selection. If readiness is blocked, report the concrete blocker.
 - Do not request Client Manager details when mode is not_used. Do not treat authentication or product existence as proof that templates, workspaces or instances are ready.
 
 CONFIRMATION RULES:
@@ -1357,6 +1358,7 @@ class ProductContextRequest(BaseModel):
     """Surface-independent, read-only context-resolution request."""
 
     product: str
+    action: str | None = None
     tenant_id: str | None = None
     context: dict = Field(default_factory=dict)
 
@@ -2055,6 +2057,27 @@ async def run_agent(
             # Fire whenever oct_get_datasets is called without a search filter.
             # This covers both "which dataset?" in conversation AND upload flows.
             # With a search term, pass through to the model (it's a lookup step, not user-facing).
+            _context_selection = None
+            if tool_name == "resolve_product_context" and isinstance(result, dict):
+                _context_selection = next(
+                    (
+                        item for item in result.get("questions", [])
+                        if item.get("selection") == "picker" and item.get("candidates")
+                    ),
+                    None,
+                )
+            if _context_selection:
+                yield sse({
+                    "type": "context_picker",
+                    "product": result.get("product"),
+                    "action": (result.get("action_context") or {}).get("action"),
+                    "field": _context_selection.get("field"),
+                    "question": _context_selection.get("prompt"),
+                    "items": _context_selection.get("candidates"),
+                })
+                yield "data: [DONE]\n\n"
+                return
+
             _is_dataset_list = (
                 tool_name == "oct_get_datasets"
                 and isinstance(result, list)
@@ -9439,6 +9462,7 @@ async def resolve_context_route(body: ProductContextRequest):
 
     return resolve_product_context(
         body.product,
+        action=body.action,
         tenant_id=body.tenant_id,
         requested_context=body.context,
     )
@@ -10613,7 +10637,7 @@ async def start_background_tasks():
     import logging as _l
     # Keep this version IN LOCKSTEP with extension/manifest.json -- they are separate
     # artifacts but a mismatch makes the build markers useless for telling which code is live.
-    _l.warning(f"[BUILD] Agent Josh backend 1.0.52 (related_apps CalendarApp→NextGenCalendar confirmed from live GFN entities; oct_create_entity retries with gb if uk rejected) from {__file__}")
+    _l.warning(f"[BUILD] Agent Josh backend 1.0.53 (authoritative product context and structured OCT Client Manager/dataset selection) from {__file__}")
     asyncio.create_task(_auto_review_issues())
 
 

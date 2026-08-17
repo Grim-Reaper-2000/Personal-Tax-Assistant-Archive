@@ -16,10 +16,13 @@ const historyListEl    = document.getElementById("history-list");
 
 // Build marker — confirms which copy of the extension Chrome actually loaded.
 // There is more than one checkout of this project on disk; editing the wrong one is silent.
-console.log("[Agent Josh] panel.js build 1.0.39 — Handoff prompt: fully pre-authorised execution; all steps spelled out with NO CONFIRMATION labels; OCT entity lookup→dataset chain explicit; single completion table at end");
+console.log("[Agent Josh] panel.js build 1.0.40 — authoritative product context with structured OCT client, tax-purpose and year selection");
 
 let serverUrl  = "http://localhost:8000";
 let pageContext = null;
+// Structured selections made in core-owned product/action pickers. Kept separate by
+// product so an OCT client can never leak into OSR/OTP or another routed product.
+const selectedProductContexts = {};
 const conversationHistory = [];
 let currentFilename = null;  // tracks the file this conversation is saved in
 let activeOcBaseUrl = null;  // base_url of the currently selected ONESOURCE tenant (set in loadTenants)
@@ -1697,13 +1700,21 @@ async function sendMessage(skipResolve = false) {
       ? conversationHistory.slice(-20).filter(c => !_isClassifyBatch(c))
       : conversationHistory.slice(-20);
 
+    const outgoingPageContext = pageContext ? {
+      ...pageContext,
+      structured: {
+        ...(pageContext.structured || {}),
+        product_contexts: selectedProductContexts,
+      },
+    } : { structured: { product_contexts: selectedProductContexts } };
+
     const response = await fetch(`${serverUrl}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         message: enrichedMessage,
         history: historyForSend,
-        page_context: pageContext,
+        page_context: outgoingPageContext,
         onesource_session: onesourceSession,
       }),
     });
@@ -1740,9 +1751,12 @@ async function sendMessage(skipResolve = false) {
           removeTyping();
           _renderDatasetTable(ev.items || [], ev.question || "Datasets", ev.context_key);
         } else if (ev.type === "dataset_picker") {
-          // Universal dataset picker — fires whenever oct_get_datasets is called mid-conversation
+          // Universal dataset picker - fires whenever oct_get_datasets is called mid-conversation
           removeTyping();
           _showConversationalDatasetPicker(ev.items || [], ev.question || "Which dataset?", ev.count || 0);
+        } else if (ev.type === "context_picker") {
+          removeTyping();
+          _showProductContextPicker(ev);
         } else if (ev.type === "text") {
           if (!assistantMsgEl) {
             removeTyping();
@@ -2216,6 +2230,61 @@ async function _routeUpload(fileKey, filename, destination, sheetName, fileType,
   }
 }
 
+function _showProductContextPicker(event) {
+  const product = String(event.product || "").toLowerCase();
+  const action = event.action || "the requested action";
+  const field = event.field || "selection";
+  const items = Array.isArray(event.items) ? event.items : [];
+
+  const wrap = document.createElement("div");
+  wrap.className = "message assistant";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.innerHTML = `
+    <div style="font-weight:600;margin-bottom:8px;color:#333;">${escapeHtml(event.question || "Choose an option")}</div>
+    <div class="product-context-options" style="max-height:280px;overflow-y:auto;"></div>
+    <button class="product-context-cancel" style="width:100%;padding:5px;border:none;background:none;cursor:pointer;color:#aaa;font-size:11px;margin-top:4px;">Cancel</button>
+  `;
+
+  const options = bubble.querySelector(".product-context-options");
+  items.forEach(item => {
+    const button = document.createElement("button");
+    button.style.cssText = "display:block;width:100%;padding:8px 12px;margin-bottom:4px;border:1px solid #e0d8d4;border-radius:8px;background:#fff;cursor:pointer;text-align:left;font-size:12px;";
+    button.textContent = item.label || item.name || item.number || item.id;
+    button.addEventListener("click", () => {
+      const selected = selectedProductContexts[product] || {};
+      if (field === "client_manager.client_id") {
+        selected.client_manager = {
+          ...(selected.client_manager || {}),
+          client_id: String(item.id),
+          client_number: item.number || "",
+        };
+        selected.client = {
+          name: item.name || item.label || "",
+          client_manager_id: String(item.id),
+          client_manager_number: item.number || "",
+          source: "request_context",
+        };
+      } else {
+        selected.product_context = {
+          ...(selected.product_context || {}),
+          [field.replace(/^product_context\./, "")]: String(item.id),
+        };
+      }
+      selectedProductContexts[product] = selected;
+      wrap.remove();
+      inputEl.value = `Selected ${item.label || item.name || item.id} for ${product}. Continue ${action}; resolve the product context again and execute the requested action.`;
+      autoResize();
+      sendMessage(true);
+    });
+    options.appendChild(button);
+  });
+  bubble.querySelector(".product-context-cancel").addEventListener("click", () => wrap.remove());
+  wrap.appendChild(bubble);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
 function _showConversationalDatasetPicker(items, question, count) {
   // Renders a dataset picker card mid-conversation.
   // On selection, injects a continuation prompt with the chosen dataset/entity context.
@@ -2248,6 +2317,43 @@ function _showConversationalDatasetPicker(items, question, count) {
       Cancel
     </button>
   `;
+
+  // Expose action-supported filters with safe All defaults. Filtering is local over the
+  // already-authorised OCT result, so changing a dropdown never changes tenant/client context.
+  const datasetButtons = [...bubble.querySelectorAll('.conv-ds-btn[data-value]:not([data-value="__cancel__"])')];
+  const parsedForFilters = datasetButtons.map(btn => {
+    try { return { btn, ds: JSON.parse(btn.dataset.value) }; }
+    catch(e) { return null; }
+  }).filter(Boolean);
+  const purposeText = value => value && typeof value === "object"
+    ? (value.name || value.label || value.value || "") : String(value || "");
+  const purposes = [...new Set(parsedForFilters.map(x => purposeText(x.ds.purpose)).filter(Boolean))].sort();
+  const years = [...new Set(parsedForFilters.map(x => String(x.ds.year || "")).filter(Boolean))]
+    .sort((a, b) => Number(b) - Number(a));
+  const filterBar = document.createElement("div");
+  filterBar.style.cssText = "display:flex;gap:8px;margin-bottom:8px;";
+  filterBar.innerHTML = `
+    <label style="flex:1;font-size:11px;color:#666;">Tax purpose
+      <select class="conv-purpose-filter" style="display:block;width:100%;margin-top:3px;padding:5px;border:1px solid #ddd;border-radius:5px;">
+        <option value="__all__">All</option>${purposes.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("")}
+      </select>
+    </label>
+    <label style="flex:1;font-size:11px;color:#666;">Year
+      <select class="conv-year-filter" style="display:block;width:100%;margin-top:3px;padding:5px;border:1px solid #ddd;border-radius:5px;">
+        <option value="__all__">All</option>${years.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("")}
+      </select>
+    </label>`;
+  bubble.insertBefore(filterBar, bubble.children[2]);
+  const updateDatasetFilters = () => {
+    const purpose = filterBar.querySelector(".conv-purpose-filter").value;
+    const year = filterBar.querySelector(".conv-year-filter").value;
+    parsedForFilters.forEach(({btn, ds}) => {
+      btn.style.display = (purpose === "__all__" || purposeText(ds.purpose) === purpose) &&
+        (year === "__all__" || String(ds.year || "") === year) ? "flex" : "none";
+    });
+  };
+  filterBar.querySelector(".conv-purpose-filter").addEventListener("change", updateDatasetFilters);
+  filterBar.querySelector(".conv-year-filter").addEventListener("change", updateDatasetFilters);
 
   bubble.querySelectorAll(".conv-ds-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -4768,6 +4874,7 @@ function startNewChat() {
   if (conversationHistory.length > 0) saveCurrentChat();
   messagesEl.innerHTML = "";
   conversationHistory.length = 0;
+  Object.keys(selectedProductContexts).forEach(key => delete selectedProductContexts[key]);
   currentFilename = null;
   renderWelcome();
   inputEl.focus();

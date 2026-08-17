@@ -38,7 +38,7 @@ def test_get_datasets_schema_exposes_server_pagination():
     schema = _tool("oct_get_datasets")["input_schema"]
     props = schema["properties"]
 
-    assert set(props) == {"search", "offset", "take"}
+    assert set(props) == {"search", "offset", "take", "tax_purpose", "year"}
     assert props["offset"]["default"] == 0
     assert props["take"]["default"] == 100
     assert "oct_get_datasets" in ALL_HANDLERS

@@ -24,6 +24,8 @@ def install_oct_dataset_contract(module: Any) -> None:
         offset: int = 0,
         take: int = 100,
         client_manager_client_id: str | None = None,
+        tax_purpose: str | None = None,
+        year: int | str | None = None,
     ) -> dict:
         """List OCT datasets using the documented offset/take server pagination."""
         try:
@@ -38,6 +40,18 @@ def install_oct_dataset_contract(module: Any) -> None:
             if search:
                 term = search.lower()
                 items = [item for item in items if term in item.get("name", "").lower()]
+            if tax_purpose and str(tax_purpose).strip().lower() != "all":
+                wanted = str(tax_purpose).strip().casefold()
+
+                def purpose(item: dict) -> str:
+                    value = item.get("purpose", "")
+                    if isinstance(value, dict):
+                        value = value.get("name") or value.get("label") or value.get("value") or ""
+                    return str(value).strip().casefold()
+
+                items = [item for item in items if purpose(item) == wanted]
+            if year not in (None, "", 0, "all", "All"):
+                items = [item for item in items if str(item.get("year", "")) == str(year)]
             return items
         except module._PermDenied as exc:
             return exc.payload
@@ -134,7 +148,9 @@ def install_oct_dataset_contract(module: Any) -> None:
     if list_tool is not None:
         list_tool["description"] = (
             "List OCT datasets using the API's documented offset/take pagination. "
-            "Optionally filter the returned page by dataset name."
+            "The configured tenant and resolved Client Manager client are automatic. "
+            "Optionally filter the returned page by name, tax purpose or year; omit "
+            "tax_purpose/year to include All."
         )
         list_tool["input_schema"] = {
             "type": "object",
@@ -142,6 +158,14 @@ def install_oct_dataset_contract(module: Any) -> None:
                 "search": {"type": "string", "description": "Optional name filter applied to the returned page"},
                 "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Number of datasets to skip server-side"},
                 "take": {"type": "integer", "minimum": 1, "default": 100, "description": "Maximum datasets to request from the API"},
+                "tax_purpose": {
+                    "type": "string",
+                    "description": "Exact purpose selected from the returned datasets; omit for All",
+                },
+                "year": {
+                    "type": "integer",
+                    "description": "Dataset year selected from the returned datasets; omit for All",
+                },
             },
             "required": [],
         }

@@ -1,7 +1,8 @@
 """Shared tenant, operating-model, client and product-context resolution.
 
-The resolver is deliberately product-neutral. Product-specific behaviour is data in a
-tenant's ``product_capabilities`` profile; it is never inferred from a product name.
+Tenant routing and tenant settings are authoritative runtime facts. Product-specific
+behaviour comes from a documented contract (with optional configured overrides), so a
+tenant-wide capability such as Client Manager is never blindly applied to every product.
 Surfaces, tools and deterministic evaluations all call the same function.
 """
 
@@ -22,6 +23,96 @@ KNOWN_SOURCES = {
     "tenant_routing",
     "unknown",
 }
+
+
+# Products with a documented Client Manager OAuth/client-context contract. A routed
+# tenant's ``client_manager_enabled`` flag activates client selection for these products.
+# OSR and OTP are deliberately absent: their current client/instance models are product
+# native and must not inherit the tenant-wide flag. Keep this aligned with
+# tools/onesource_oauth_contract.py and the tr-knowledge Client Manager audit.
+CLIENT_MANAGER_PRODUCTS = frozenset({"oct", "dataflow", "datahub", "calendar", "glm"})
+NON_CLIENT_MANAGER_PRODUCTS = frozenset({"osr", "otp", "platform", "oit"})
+KNOWN_ONESOURCE_PRODUCTS = CLIENT_MANAGER_PRODUCTS | NON_CLIENT_MANAGER_PRODUCTS
+
+
+def _default_product_profile(product: str, tenant: Mapping[str, Any]) -> dict[str, Any]:
+    """Build the documented fallback profile used by today's Settings model."""
+    if product not in KNOWN_ONESOURCE_PRODUCTS:
+        return {}
+
+    tenant_cm_enabled = bool(tenant.get("client_manager_enabled", False))
+    if product in CLIENT_MANAGER_PRODUCTS:
+        cm_mode = "required" if tenant_cm_enabled else "not_used"
+        cm_configured = tenant_cm_enabled
+    else:
+        cm_mode = "not_used"
+        cm_configured = False
+
+    profile: dict[str, Any] = {
+        "source": "document_grounded",
+        "support_status": {"value": "supported", "source": "document_grounded"},
+        "tenant_status": {"value": "enabled", "source": "tenant_routing"},
+        "client_manager": {
+            "mode": {"value": cm_mode, "source": "document_grounded"},
+            "configured": {"value": cm_configured, "source": "configured"},
+        },
+        "context_requirements": [],
+        "prerequisites": [],
+    }
+
+    # OTP has its own instance/client selection model. It never uses Client Manager,
+    # even when the routed tenant has Client Manager enabled.
+    if product == "otp":
+        instances = [
+            dict(item) for item in (tenant.get("otp_instances") or [])
+            if isinstance(item, Mapping) and item.get("id")
+        ]
+        configured_instance = str(tenant.get("otp_instance_id") or "").strip()
+        if configured_instance:
+            profile["resolved_defaults"] = {"instance_id": configured_instance}
+        elif len(instances) == 1:
+            profile["resolved_defaults"] = {"instance_id": str(instances[0]["id"])}
+        else:
+            profile["context_requirements"] = [{
+                "key": "instance_id",
+                "label": "OTP instance/client",
+                "required": True,
+                "selection": "picker",
+                "candidates": [
+                    {
+                        "id": str(item["id"]),
+                        "label": item.get("name") or str(item["id"]),
+                        "name": item.get("name"),
+                    }
+                    for item in instances
+                ],
+                "question": "Which configured OTP instance/client should be used?",
+            }]
+    return profile
+
+
+def _action_filters(product: str, action: str) -> list[dict[str, Any]]:
+    """Return presentation-neutral optional selectors for a product action."""
+    if product == "oct" and action in {"list_datasets", "get_datasets", "oct_get_datasets"}:
+        return [
+            {
+                "key": "tax_purpose",
+                "label": "Tax purpose",
+                "selection": "filter",
+                "required": False,
+                "default": "all",
+                "options_source": "oct_get_datasets.purpose",
+            },
+            {
+                "key": "year",
+                "label": "Year",
+                "selection": "filter",
+                "required": False,
+                "default": "all",
+                "options_source": "oct_get_datasets.year",
+            },
+        ]
+    return []
 
 
 def _source(value: Any, fallback: str = "unknown") -> str:
@@ -91,6 +182,7 @@ def _question(field: str, prompt: str, *, candidates: list[dict[str, Any]] | Non
 def resolve_product_context(
     product: str,
     *,
+    action: str | None = None,
     requested_context: Mapping[str, Any] | None = None,
     tenant_id: str | None = None,
     config: Mapping[str, Any] | None = None,
@@ -102,6 +194,7 @@ def resolve_product_context(
     It is intentionally not exposed as a model tool argument or public API field.
     """
     normalized_product = str(product or "").strip().lower()
+    normalized_action = str(action or "").strip().lower()
     if not normalized_product:
         return {
             "schema_version": 1,
@@ -110,6 +203,7 @@ def resolve_product_context(
             "operating_model": {"value": "unknown", "source": "unknown"},
             "client_manager": {"mode": "unknown", "configured": None, "client": None, "source": "unknown"},
             "product_context": {},
+            "action_context": {"action": normalized_action or None, "filters": [], "selections": []},
             "capability": {"support_status": "unknown", "tenant_status": "unknown"},
             "readiness": {"status": "missing_information", "blockers": []},
             "evidence": [{"fact": "requested_product", "value": None, "source": "unknown"}],
@@ -162,6 +256,11 @@ def resolve_product_context(
             "operating_model": {"value": "unknown", "source": "unknown"},
             "client_manager": {"mode": "unknown", "configured": None, "client": None, "source": "unknown"},
             "product_context": {},
+            "action_context": {
+                "action": normalized_action or None,
+                "filters": _action_filters(normalized_product, normalized_action),
+                "selections": [],
+            },
             "capability": {"support_status": "unknown", "tenant_status": "unknown"},
             "readiness": {"status": readiness, "blockers": blockers},
             "evidence": evidence,
@@ -185,8 +284,16 @@ def resolve_product_context(
     operating_model, operating_source = _fact(selected, "operating_model", default="unknown")
     operating_model = operating_model if operating_model in {"corporate", "firm"} else "unknown"
 
-    configured_profile = selected.get("product_capabilities", {}).get(normalized_product, {})
-    profile = dict(configured_profile) if isinstance(configured_profile, Mapping) else {}
+    product_profiles = selected.get("product_capabilities", {})
+    product_profiles = product_profiles if isinstance(product_profiles, Mapping) else {}
+    configured_profile = product_profiles.get(normalized_product, {})
+    # An explicit profile is authoritative, including deliberately unknown facts.
+    # Otherwise use the documented fallback so Settings-created tenants do not need
+    # to duplicate product rules in their persisted JSON.
+    if normalized_product in product_profiles and isinstance(configured_profile, Mapping):
+        profile = dict(configured_profile)
+    else:
+        profile = _default_product_profile(normalized_product, selected)
     if runtime_facts:
         profile = _deep_merge(profile, runtime_facts)
 
@@ -239,24 +346,22 @@ def resolve_product_context(
                 f"Is Client Manager configured for {normalized_product} in tenant {selected.get('label', selected_id)}?",
             ))
         if not cm_id:
-            questions.append(_question(
+            question = _question(
                 "client_manager.client_id",
                 f"Which Client Manager client should be used for {normalized_product}?",
                 candidates=[dict(item) for item in client_candidates] or None,
-            ))
+            )
+            question["selection"] = "picker"
+            questions.append(question)
     elif cm_mode == "unknown":
         questions.append(_question(
             "client_manager.mode",
             f"Does {normalized_product} use Client Manager in tenant {selected.get('label', selected_id)}?",
         ))
 
-    if operating_model == "unknown":
-        questions.append(_question(
-            "operating_model",
-            f"Is tenant {selected.get('label', selected_id)} a corporate or Firm Edition environment?",
-        ))
-
     product_context = dict(context.get("product_context", {})) if isinstance(context.get("product_context"), Mapping) else {}
+    for key, value in (profile.get("resolved_defaults") or {}).items():
+        product_context.setdefault(key, value)
     requirement_results: list[dict[str, Any]] = []
     for requirement in profile.get("context_requirements", []):
         if not isinstance(requirement, Mapping) or not requirement.get("key"):
@@ -279,10 +384,14 @@ def resolve_product_context(
             product_context[key] = value
             evidence.append({"fact": f"product_context.{key}", "value": value, "source": value_source})
         elif required:
-            questions.append(_question(
+            question = _question(
                 key,
                 str(requirement.get("question") or f"What {requirement.get('label', key)} should be used for {normalized_product}?"),
-            ))
+                candidates=[dict(item) for item in requirement.get("candidates", [])] or None,
+            )
+            if requirement.get("selection"):
+                question["selection"] = requirement["selection"]
+            questions.append(question)
 
     prerequisite_results: list[dict[str, Any]] = []
     unknown_prerequisite = False
@@ -324,14 +433,37 @@ def resolve_product_context(
             "field": "capability.tenant_status",
             "message": f"{normalized_product} is not available in tenant {selected.get('label', selected_id)}.",
         })
-    if support_status == "unknown":
-        questions.append(_question(
-            "capability.support_status", f"Is {normalized_product} supported for this environment?"
-        ))
-    if tenant_status == "unknown":
-        questions.append(_question(
-            "capability.tenant_status", f"Is {normalized_product} enabled and configured in tenant {selected.get('label', selected_id)}?"
-        ))
+    # Unknown capability metadata is diagnostic evidence, not user homework. Known products
+    # use the documented fallback above; custom products can be refined by runtime discovery
+    # or an explicit profile without asking the user to diagnose product/API enablement.
+
+    base_url = str(selected.get("base_url") or "").strip().rstrip("/")
+    try:
+        credential_id, credential_secret = tenant_config.resolve_product_credentials(
+            selected, normalized_product
+        )
+    except (AttributeError, TypeError):
+        credential_id = selected.get(f"{normalized_product}_client_id") or selected.get("client_id")
+        credential_secret = selected.get(f"{normalized_product}_client_secret") or selected.get("client_secret")
+    credentials_ready = bool(credential_id and credential_secret)
+    base_configured = "base_url" in selected
+    credential_keys = {
+        "client_id", "client_secret", "oct_client_id", "oct_client_secret",
+        f"{normalized_product}_client_id", f"{normalized_product}_client_secret",
+    }
+    credentials_observable = any(key in selected for key in credential_keys)
+    if base_configured and not base_url:
+        blockers.append({
+            "code": "product_base_url_not_configured",
+            "field": "connection.base_url",
+            "message": f"No base API URL is configured for tenant {selected.get('label', selected_id)}.",
+        })
+    if credentials_observable and not credentials_ready:
+        blockers.append({
+            "code": "product_credentials_not_configured",
+            "field": "connection.credentials",
+            "message": f"Credentials are not configured for {normalized_product} on tenant {selected.get('label', selected_id)}.",
+        })
 
     evidence.extend([
         {"fact": "tenant.identity", "value": environment_identity, "source": identity_source},
@@ -361,9 +493,15 @@ def resolve_product_context(
             unique_questions.append(item)
             seen_fields.add(item["field"])
 
-    unknown_capability = any(value == "unknown" for value in (support_status, tenant_status, cm_mode, operating_model))
+    unknown_capability = any(value == "unknown" for value in (support_status, tenant_status, cm_mode))
+    structured_questions = bool(unique_questions) and all(
+        item.get("selection") == "picker" and item.get("candidates")
+        for item in unique_questions
+    )
     if blockers:
         readiness_status = "blocked"
+    elif structured_questions:
+        readiness_status = "selection_required"
     elif unique_questions:
         readiness_status = "unknown" if unknown_capability or unknown_prerequisite else "missing_information"
     elif unknown_capability or unknown_prerequisite:
@@ -394,11 +532,27 @@ def resolve_product_context(
             "source": cm_mode_source,
         },
         "product_context": product_context,
+        "action_context": {
+            "action": normalized_action or None,
+            "filters": _action_filters(normalized_product, normalized_action),
+            "selections": [item for item in unique_questions if item.get("selection")],
+        },
         "context_requirements": requirement_results,
         "capability": {
             "support_status": support_status,
             "tenant_status": tenant_status,
             "prerequisites": prerequisite_results,
+        },
+        "connection": {
+            "base_url": base_url or None,
+            "credentials": {
+                "status": (
+                    "ready" if credentials_ready
+                    else "missing" if credentials_observable
+                    else "unknown"
+                ),
+                "source": "configured" if credentials_observable else "unknown",
+            },
         },
         "readiness": {"status": readiness_status, "blockers": blockers},
         "evidence": evidence,
