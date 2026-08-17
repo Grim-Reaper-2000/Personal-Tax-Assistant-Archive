@@ -1,0 +1,96 @@
+"""Source-backed OCT dataset contract corrections.
+
+Canonical source:
+- tr-knowledge/api-specs/oct/OCT-Datasets-API.json
+
+Dataset-purpose handling is intentionally NOT overridden here. The canonical
+Master Data API says `/dataset-purposes` returns all purposes available in the
+system, but live GXJ validation is still needed to determine whether Agent Josh
+is calling/interpreting that endpoint incorrectly or the service omits standard
+OCT purposes. Until that is proven, keep the existing purpose behaviour isolated
+from these exact dataset edit/delete corrections.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def install_oct_dataset_contract(module: Any) -> None:
+    """Install corrected OCT dataset edit/delete contract behaviour."""
+
+    async def oct_update_dataset(
+        dataset_id: str,
+        name: str = "",
+        purpose: str = "",
+        return_details: list | None = None,
+    ) -> dict:
+        """Edit documented OCT dataset fields only. REQUIRES confirmation."""
+        try:
+            body: dict = {}
+            if name:
+                body["name"] = name
+            if purpose:
+                body["purpose"] = purpose
+            if return_details is not None:
+                body["returnDetails"] = return_details
+            if not body:
+                return {
+                    "error": "At least one editable dataset field is required.",
+                    "allowed_fields": ["name", "purpose", "return_details"],
+                }
+            return await module._oct_put(f"{module._oct_datasets_path()}/{dataset_id}", body)
+        except module._PermDenied as exc:
+            return exc.payload
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def oct_delete_dataset(dataset_id: str, archive: bool = False) -> dict:
+        """Delete or archive a dataset using the documented archive=yes|no query contract."""
+        try:
+            return await module._oct_delete(
+                f"{module._oct_datasets_path()}/{dataset_id}",
+                {"archive": "yes" if archive else "no"},
+            )
+        except module._PermDenied as exc:
+            return exc.payload
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    module.oct_update_dataset = oct_update_dataset
+    module.oct_delete_dataset = oct_delete_dataset
+
+    by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    update_tool = by_name.get("oct_update_dataset")
+    if update_tool is not None:
+        update_tool["description"] = (
+            "Update documented editable OCT dataset fields: name, purpose, and optional "
+            "returnDetails changes. REQUIRES user confirmation first."
+        )
+        update_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "dataset_id": {"type": "string"},
+                "name": {"type": "string"},
+                "purpose": {"type": "string"},
+                "return_details": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": (
+                        "Optional canonical EditDataset returnDetails array for entity additions/removals."
+                    ),
+                },
+            },
+            "required": ["dataset_id"],
+        }
+
+    delete_tool = by_name.get("oct_delete_dataset")
+    if delete_tool is not None:
+        delete_tool["description"] = (
+            "Delete an OCT dataset; archive=true uses the API's documented archive=yes mode "
+            "instead of permanent deletion. REQUIRES user confirmation first."
+        )
+
+    module.HANDLERS["oct_update_dataset"] = lambda args: oct_update_dataset(**args)
+    module.HANDLERS["oct_delete_dataset"] = lambda args: oct_delete_dataset(**args)
