@@ -14,6 +14,46 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_get_admin_collection_uses_canonical_integer_id(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"id": 6}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_collection_by_id(6)
+
+    assert result == {"id": 6}
+    assert calls == [("data-hub/v1/collections/6", None)]
+
+
+@pytest.mark.anyio
+async def test_global_collection_versions_use_canonical_discovery_controls(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": []}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_list_collection_versions_all(
+        filter="year eq 2025",
+        sort="name asc",
+        offset=20,
+        limit=25,
+    )
+
+    assert result == {"items": []}
+    assert calls == [(
+        "data-hub/v1/collections/collection-versions",
+        {"offset": 20, "limit": 25, "filter": "year eq 2025", "sort": "name asc"},
+    )]
+
+
+@pytest.mark.anyio
 async def test_update_collection_uses_full_canonical_patch(monkeypatch):
     captured = {}
 
@@ -121,6 +161,24 @@ async def test_collection_association_uses_canonical_body_and_remove_path(monkey
     assert delete_calls == [
         "data-hub/v1/collections/6/versions/3/associations/external-tax-return-123"
     ]
+
+
+def test_collection_read_schemas_are_canonical():
+    get_tool = _tool("dh_get_collection_by_id")
+    get_props = get_tool["input_schema"]["properties"]
+    assert set(get_props) == {"collection_id"}
+    assert get_props["collection_id"]["type"] == "integer"
+
+    versions = _tool("dh_list_collection_versions_all")
+    version_props = versions["input_schema"]["properties"]
+    assert set(version_props) == {"filter", "sort", "offset", "limit"}
+    assert versions["input_schema"]["required"] == []
+    assert version_props["offset"]["default"] == 0
+    assert version_props["limit"]["default"] == 100
+    assert versions["authorization"]["risk"] == "read_only"
+
+    assert "dh_get_collection_by_id" in ALL_HANDLERS
+    assert "dh_list_collection_versions_all" in ALL_HANDLERS
 
 
 def test_collection_write_schemas_are_canonical():

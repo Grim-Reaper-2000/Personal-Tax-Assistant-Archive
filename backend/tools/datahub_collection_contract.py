@@ -1,15 +1,10 @@
-"""Source-backed DataHub Collection Service write contract corrections.
+"""Source-backed DataHub Collection Service contract corrections.
 
 Canonical source:
 - tr-knowledge/api-specs/datahub/collection-service-10.json
 
 This installer corrects model-facing Collection writes without changing their
-canonical routes:
-- PATCH collection: name/year/period/is_hidden/description.
-- Publish: optional email_recipients.
-- Add recordset: required topic_id + name (legacy code hard-coded the name).
-- Version association: body is {association: string}, not product/externalId.
-- Version history: canonical integer IDs plus offset/limit pagination.
+canonical routes and exposes canonical Collection history/discovery reads.
 """
 
 from __future__ import annotations
@@ -28,7 +23,7 @@ _TOPIC_ID_SCHEMA = {
 
 
 def install_datahub_collection_contract(module: Any) -> None:
-    """Install canonical Collection Service write payloads, schemas and history reads."""
+    """Install canonical Collection Service writes, schemas and history/discovery reads."""
 
     async def _patch_json(path: str, body: dict) -> dict:
         token = await module._get_dh_token()
@@ -53,6 +48,14 @@ def install_datahub_collection_contract(module: Any) -> None:
                 return resp.json()
             except Exception:
                 return {"success": True, "status": resp.status_code}
+
+    async def dh_get_collection_by_id(collection_id: int) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/collections/{int(collection_id)}"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
 
     async def dh_update_collection(
         collection_id: int,
@@ -157,6 +160,28 @@ def install_datahub_collection_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def dh_list_collection_versions_all(
+        filter: str = "",
+        sort: str = "",
+        offset: int = 0,
+        limit: int = 100,
+    ) -> dict:
+        try:
+            params: dict = {
+                "offset": max(0, int(offset)),
+                "limit": max(1, int(limit)),
+            }
+            if filter:
+                params["filter"] = filter
+            if sort:
+                params["sort"] = sort
+            return await module._dh_get(
+                "data-hub/v1/collections/collection-versions",
+                params=params,
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
     async def dh_get_collection_version(collection_id: int, version: int) -> dict:
         try:
             return await module._dh_get(
@@ -165,15 +190,26 @@ def install_datahub_collection_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.dh_get_collection_by_id = dh_get_collection_by_id
     module.dh_update_collection = dh_update_collection
     module.dh_publish_collection = dh_publish_collection
     module.dh_add_recordset_to_collection = dh_add_recordset_to_collection
     module.dh_create_collection_association = dh_create_collection_association
     module.dh_remove_collection_association = dh_remove_collection_association
     module.dh_list_collection_versions = dh_list_collection_versions
+    module.dh_list_collection_versions_all = dh_list_collection_versions_all
     module.dh_get_collection_version = dh_get_collection_version
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    tool = by_name.get("dh_get_collection_by_id")
+    if tool is not None:
+        tool["description"] = "Get DataHub admin Collection metadata by canonical integer collection ID."
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {"collection_id": dict(_COLLECTION_ID_SCHEMA)},
+            "required": ["collection_id"],
+        }
 
     tool = by_name.get("dh_update_collection")
     if tool is not None:
@@ -277,6 +313,29 @@ def install_datahub_collection_contract(module: Any) -> None:
             "required": ["collection_id"],
         }
 
+    if "dh_list_collection_versions_all" not in by_name:
+        module.TOOLS.append({
+            "name": "dh_list_collection_versions_all",
+            "description": (
+                "List DataHub Collection versions across all collections using canonical filter, sort, "
+                "offset and limit controls. Useful when the parent collection ID is not yet known."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "filter": {"type": "string"},
+                    "sort": {"type": "string"},
+                    "offset": {"type": "integer", "minimum": 0, "default": 0},
+                    "limit": {"type": "integer", "minimum": 1, "default": 100},
+                },
+                "required": [],
+            },
+            "authorization": {
+                "risk": "read_only",
+                "classification_source": "canonical_datahub_collection_versions_catalog_get",
+            },
+        })
+
     tool = by_name.get("dh_get_collection_version")
     if tool is not None:
         tool["description"] = (
@@ -291,10 +350,12 @@ def install_datahub_collection_contract(module: Any) -> None:
             "required": ["collection_id", "version"],
         }
 
+    module.HANDLERS["dh_get_collection_by_id"] = lambda args: dh_get_collection_by_id(**args)
     module.HANDLERS["dh_update_collection"] = lambda args: dh_update_collection(**args)
     module.HANDLERS["dh_publish_collection"] = lambda args: dh_publish_collection(**args)
     module.HANDLERS["dh_add_recordset_to_collection"] = lambda args: dh_add_recordset_to_collection(**args)
     module.HANDLERS["dh_create_collection_association"] = lambda args: dh_create_collection_association(**args)
     module.HANDLERS["dh_remove_collection_association"] = lambda args: dh_remove_collection_association(**args)
     module.HANDLERS["dh_list_collection_versions"] = lambda args: dh_list_collection_versions(**args)
+    module.HANDLERS["dh_list_collection_versions_all"] = lambda args: dh_list_collection_versions_all(**args)
     module.HANDLERS["dh_get_collection_version"] = lambda args: dh_get_collection_version(**args)
