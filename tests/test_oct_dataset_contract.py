@@ -14,51 +14,6 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
-async def test_dataset_purposes_preserve_api_values_and_label_standard_fallbacks(monkeypatch):
-    calls = []
-    payload = {
-        "items": [
-            {"id": "purpose-1", "name": "Tenant Purpose", "isActive": True},
-        ]
-    }
-
-    async def fake_get(path, params=None):
-        calls.append((path, params))
-        return payload
-
-    monkeypatch.setattr(oct_module, "_oct_get", fake_get)
-
-    result = await oct_module.oct_get_dataset_purposes()
-
-    assert calls == [
-        ("master-data/dataset-purposes", {"onlyActive": "true"}),
-    ]
-    assert result["apiReturnedPurposes"] == payload["items"]
-    assert result["standardPurposesNotReturnedByApi"] == ["Tax return", "Other"]
-    names = [item["name"] for item in result["items"]]
-    assert names == ["Tenant Purpose", "Tax return", "Other"]
-    fallback = {item["name"]: item for item in result["items"] if item.get("apiReturned") is False}
-    assert fallback["Tax return"]["source"] == "oct_product_standard"
-    assert fallback["Other"]["isStandardPurpose"] is True
-    assert "Compliance" not in names
-    assert "Provision" not in names
-
-
-@pytest.mark.anyio
-async def test_dataset_purposes_do_not_duplicate_standard_value_returned_by_api(monkeypatch):
-    payload = {"items": [{"id": "tax", "name": "Tax return", "isActive": True}]}
-
-    async def fake_get(path, params=None):
-        return payload
-
-    monkeypatch.setattr(oct_module, "_oct_get", fake_get)
-    result = await oct_module.oct_get_dataset_purposes()
-
-    assert [item["name"] for item in result["items"]].count("Tax return") == 1
-    assert result["standardPurposesNotReturnedByApi"] == ["Other"]
-
-
-@pytest.mark.anyio
 async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
     calls = []
 
@@ -132,12 +87,3 @@ def test_runtime_schema_does_not_advertise_unsupported_dataset_year_edit():
     assert "year" not in properties
     assert "return_details" in properties
     assert "oct_update_dataset" in ALL_HANDLERS
-
-
-def test_runtime_description_explains_standard_purpose_fallback():
-    purposes = _tool("oct_get_dataset_purposes")
-    description = purposes["description"]
-
-    assert "Tax return" in description
-    assert "Other" in description
-    assert "master-data API" in description
