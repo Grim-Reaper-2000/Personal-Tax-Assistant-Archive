@@ -44,6 +44,27 @@ async def test_create_extraction_uses_canonical_post_extracts_request(monkeypatc
     )]
 
 
+@pytest.mark.anyio
+async def test_create_extraction_omits_unsupplied_optional_fields(monkeypatch):
+    calls = []
+
+    async def fake_post(path, body):
+        calls.append((path, body))
+        return {"id": 103}
+
+    monkeypatch.setattr(dh_module, "_dh_post", fake_post)
+
+    await dh_module.dh_create_extraction(
+        name="Minimal extract",
+        arguments={"companyCode": "1000"},
+    )
+
+    assert calls == [(
+        "data-hub/v1/ingest/extractions",
+        {"name": "Minimal extract", "arguments": {"companyCode": "1000"}},
+    )]
+
+
 def test_create_extraction_schema_removes_phantom_collection_fields():
     tool = _tool("dh_create_extraction")
     props = tool["input_schema"]["properties"]
