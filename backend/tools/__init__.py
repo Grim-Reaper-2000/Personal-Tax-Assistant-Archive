@@ -97,6 +97,7 @@ from tools.oct_import_contract import install_oct_import_contract
 from tools.oct_reports_exports_contract import install_oct_reports_exports_contract
 from tools.oct_master_data_contract import install_oct_master_data_contract
 from tools.oct_tax_mapping_contract import install_oct_tax_mapping_contract
+from tools.oct_coa_contract import install_oct_coa_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -104,6 +105,7 @@ install_oct_import_contract(_onesource_module)
 install_oct_reports_exports_contract(_onesource_module)
 install_oct_master_data_contract(_onesource_module)
 install_oct_tax_mapping_contract(_onesource_module)
+install_oct_coa_contract(_onesource_module)
 install_shared_client_manager_contract(
     dataflow_module=_dataflow_module,
     datahub_module=_datahub_module,
