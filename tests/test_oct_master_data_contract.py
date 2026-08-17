@@ -14,6 +14,29 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_list_entities_does_not_send_unsupported_search_query(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None, client_manager_client_id=None):
+        calls.append((path, params))
+        return {"items": [
+            {"id": "e1", "name": "ACME Imports Ltd", "shortName": "ACME", "identifier": "GB123"},
+            {"id": "e2", "name": "Beta Ltd", "shortName": "BETA", "identifier": "GB999"},
+        ]}
+
+    monkeypatch.setattr(oct_module, "_oct_get", fake_get)
+
+    result = await oct_module.oct_list_entities(search="acme")
+
+    assert calls == [("master-data/entities", None)]
+    assert result["items"] == [
+        {"id": "e1", "name": "ACME Imports Ltd", "shortName": "ACME", "identifier": "GB123"}
+    ]
+    assert result["filter"] == "acme"
+    assert result["returned_count"] == 1
+
+
+@pytest.mark.anyio
 async def test_create_entity_uses_exact_live_jurisdiction_id(monkeypatch):
     calls = []
 
@@ -69,10 +92,13 @@ async def test_create_entity_rejects_guessed_jurisdiction_without_write(monkeypa
     assert posted is False
 
 
-def test_create_entity_schema_tells_model_to_use_master_data_id():
-    tool = _tool("oct_create_entity")
-    description = tool["input_schema"]["properties"]["jurisdiction"]["description"]
+def test_master_data_tool_descriptions_match_canonical_behaviour():
+    create_tool = _tool("oct_create_entity")
+    create_description = create_tool["input_schema"]["properties"]["jurisdiction"]["description"]
+    list_description = _tool("oct_list_entities")["description"]
 
-    assert "oct_get_jurisdictions" in description
-    assert "exact" in description.lower()
+    assert "oct_get_jurisdictions" in create_description
+    assert "exact" in create_description.lower()
+    assert "locally" in list_description.lower()
     assert "oct_create_entity" in ALL_HANDLERS
+    assert "oct_list_entities" in ALL_HANDLERS
