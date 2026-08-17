@@ -14,6 +14,33 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_create_collection_uses_integer_blueprint_reference(monkeypatch):
+    calls = []
+
+    async def fake_post(path, body):
+        calls.append((path, body))
+        return {"id": 6}
+
+    monkeypatch.setattr(dh_module, "_dh_post", fake_post)
+
+    result = await dh_module.dh_create_collection(
+        "FY25 TB", 46, description="Tax data", year=2025, period=12, blueprint_version=5
+    )
+
+    assert result == {"id": 6}
+    assert calls == [(
+        "data-hub/v1/collections",
+        {
+            "name": "FY25 TB",
+            "blueprint": {"id": 46, "version": 5},
+            "year": 2025,
+            "period": 12,
+            "description": "Tax data",
+        },
+    )]
+
+
+@pytest.mark.anyio
 async def test_get_admin_collection_uses_canonical_integer_id(monkeypatch):
     calls = []
 
@@ -118,6 +145,29 @@ async def test_publish_collection_sends_optional_unique_recipients(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_unpublish_and_delete_latest_use_integer_collection_id(monkeypatch):
+    post_calls = []
+    delete_calls = []
+
+    async def fake_post(path, body):
+        post_calls.append((path, body))
+        return {"success": True}
+
+    async def fake_delete(path):
+        delete_calls.append(path)
+        return {"success": True}
+
+    monkeypatch.setattr(dh_module, "_dh_post", fake_post)
+    monkeypatch.setattr(dh_module, "_dh_delete", fake_delete)
+
+    await dh_module.dh_unpublish_collection(6)
+    await dh_module.dh_delete_collection_latest_version(6)
+
+    assert post_calls == [("data-hub/v1/collections/6/unpublish", {})]
+    assert delete_calls == ["data-hub/v1/collections/6/versions/latest"]
+
+
+@pytest.mark.anyio
 async def test_add_recordset_sends_required_topic_and_name(monkeypatch):
     calls = []
 
@@ -133,6 +183,37 @@ async def test_add_recordset_sends_required_topic_and_name(monkeypatch):
         "data-hub/v1/collections/6/recordsets",
         {"topic_id": "a" * 24, "name": "SAP FY25"},
     )]
+
+
+@pytest.mark.anyio
+async def test_remove_recordset_uses_integer_ids(monkeypatch):
+    calls = []
+
+    async def fake_delete(path):
+        calls.append(path)
+        return {"success": True}
+
+    monkeypatch.setattr(dh_module, "_dh_delete", fake_delete)
+
+    await dh_module.dh_remove_recordset_from_collection(6, 123)
+
+    assert calls == ["data-hub/v1/collections/6/recordsets/123"]
+
+
+@pytest.mark.anyio
+async def test_get_collection_associations_uses_integer_ids(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": ["tax-return-123"]}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_get_collection_associations(6, 3)
+
+    assert result == {"items": ["tax-return-123"]}
+    assert calls == [("data-hub/v1/collections/6/versions/3/associations", None)]
 
 
 @pytest.mark.anyio
@@ -177,11 +258,27 @@ def test_collection_read_schemas_are_canonical():
     assert version_props["limit"]["default"] == 100
     assert versions["authorization"]["risk"] == "read_only"
 
+    associations = _tool("dh_get_collection_associations")
+    assoc_props = associations["input_schema"]["properties"]
+    assert set(assoc_props) == {"collection_id", "version"}
+    assert assoc_props["collection_id"]["type"] == "integer"
+    assert assoc_props["version"]["type"] == "integer"
+
     assert "dh_get_collection_by_id" in ALL_HANDLERS
     assert "dh_list_collection_versions_all" in ALL_HANDLERS
+    assert "dh_get_collection_associations" in ALL_HANDLERS
 
 
 def test_collection_write_schemas_are_canonical():
+    create = _tool("dh_create_collection")
+    create_props = create["input_schema"]["properties"]
+    assert set(create_props) == {
+        "name", "blueprint_id", "blueprint_version", "year", "period", "description"
+    }
+    assert create_props["blueprint_id"]["type"] == "integer"
+    assert create_props["blueprint_version"]["type"] == "integer"
+    assert create_props["blueprint_version"]["default"] == 1
+
     update_props = _tool("dh_update_collection")["input_schema"]["properties"]
     assert set(update_props) == {
         "collection_id", "name", "year", "period", "is_hidden", "description"
@@ -193,6 +290,11 @@ def test_collection_write_schemas_are_canonical():
     assert publish_props["collection_id"]["type"] == "integer"
     assert publish_props["email_recipients"]["uniqueItems"] is True
 
+    for name in ("dh_unpublish_collection", "dh_delete_collection_latest_version"):
+        props = _tool(name)["input_schema"]["properties"]
+        assert set(props) == {"collection_id"}
+        assert props["collection_id"]["type"] == "integer"
+
     recordset_tool = _tool("dh_add_recordset_to_collection")
     recordset_props = recordset_tool["input_schema"]["properties"]
     assert recordset_tool["input_schema"]["required"] == ["collection_id", "topic_id", "name"]
@@ -200,6 +302,12 @@ def test_collection_write_schemas_are_canonical():
     assert recordset_props["topic_id"]["minLength"] == 24
     assert recordset_props["topic_id"]["maxLength"] == 24
     assert recordset_props["topic_id"]["pattern"] == "^[0-9a-fA-F]+$"
+
+    remove_recordset = _tool("dh_remove_recordset_from_collection")
+    remove_recordset_props = remove_recordset["input_schema"]["properties"]
+    assert set(remove_recordset_props) == {"collection_id", "recordset_id"}
+    assert remove_recordset_props["collection_id"]["type"] == "integer"
+    assert remove_recordset_props["recordset_id"]["type"] == "integer"
 
     create_assoc = _tool("dh_create_collection_association")
     create_props = create_assoc["input_schema"]["properties"]
@@ -216,9 +324,13 @@ def test_collection_write_schemas_are_canonical():
     assert remove_props["version"]["type"] == "integer"
 
     for name in (
+        "dh_create_collection",
         "dh_update_collection",
         "dh_publish_collection",
+        "dh_unpublish_collection",
+        "dh_delete_collection_latest_version",
         "dh_add_recordset_to_collection",
+        "dh_remove_recordset_from_collection",
         "dh_create_collection_association",
         "dh_remove_collection_association",
     ):

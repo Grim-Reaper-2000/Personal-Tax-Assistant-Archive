@@ -49,6 +49,32 @@ def install_datahub_collection_contract(module: Any) -> None:
             except Exception:
                 return {"success": True, "status": resp.status_code}
 
+    async def dh_create_collection(
+        name: str,
+        blueprint_id: int,
+        description: str = "",
+        year: int = 0,
+        period: int = 0,
+        blueprint_version: int = 1,
+    ) -> dict:
+        try:
+            body: dict = {
+                "name": name,
+                "blueprint": {
+                    "id": int(blueprint_id),
+                    "version": int(blueprint_version),
+                },
+            }
+            if year:
+                body["year"] = int(year)
+            if period:
+                body["period"] = int(period)
+            if description:
+                body["description"] = description
+            return await module._dh_post("data-hub/v1/collections", body)
+        except Exception as exc:
+            return {"error": str(exc)}
+
     async def dh_get_collection_by_id(collection_id: int) -> dict:
         try:
             return await module._dh_get(
@@ -101,6 +127,23 @@ def install_datahub_collection_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def dh_unpublish_collection(collection_id: int) -> dict:
+        try:
+            return await module._dh_post(
+                f"data-hub/v1/collections/{int(collection_id)}/unpublish",
+                {},
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_delete_collection_latest_version(collection_id: int) -> dict:
+        try:
+            return await module._dh_delete(
+                f"data-hub/v1/collections/{int(collection_id)}/versions/latest"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
     async def dh_add_recordset_to_collection(
         collection_id: int,
         topic_id: str,
@@ -110,6 +153,25 @@ def install_datahub_collection_contract(module: Any) -> None:
             return await module._dh_post(
                 f"data-hub/v1/collections/{collection_id}/recordsets",
                 {"topic_id": topic_id, "name": name},
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_remove_recordset_from_collection(
+        collection_id: int,
+        recordset_id: int,
+    ) -> dict:
+        try:
+            return await module._dh_delete(
+                f"data-hub/v1/collections/{int(collection_id)}/recordsets/{int(recordset_id)}"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_get_collection_associations(collection_id: int, version: int) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/collections/{int(collection_id)}/versions/{int(version)}/associations"
             )
         except Exception as exc:
             return {"error": str(exc)}
@@ -190,10 +252,15 @@ def install_datahub_collection_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.dh_create_collection = dh_create_collection
     module.dh_get_collection_by_id = dh_get_collection_by_id
     module.dh_update_collection = dh_update_collection
     module.dh_publish_collection = dh_publish_collection
+    module.dh_unpublish_collection = dh_unpublish_collection
+    module.dh_delete_collection_latest_version = dh_delete_collection_latest_version
     module.dh_add_recordset_to_collection = dh_add_recordset_to_collection
+    module.dh_remove_recordset_from_collection = dh_remove_recordset_from_collection
+    module.dh_get_collection_associations = dh_get_collection_associations
     module.dh_create_collection_association = dh_create_collection_association
     module.dh_remove_collection_association = dh_remove_collection_association
     module.dh_list_collection_versions = dh_list_collection_versions
@@ -201,6 +268,25 @@ def install_datahub_collection_contract(module: Any) -> None:
     module.dh_get_collection_version = dh_get_collection_version
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    tool = by_name.get("dh_create_collection")
+    if tool is not None:
+        tool["description"] = (
+            "Create a DataHub Collection with canonical nested Blueprint reference. Blueprint ID and "
+            "version are integers. REQUIRES user confirmation before calling."
+        )
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "blueprint_id": {"type": "integer"},
+                "blueprint_version": {"type": "integer", "default": 1},
+                "year": {"type": "integer"},
+                "period": {"type": "integer"},
+                "description": {"type": "string"},
+            },
+            "required": ["name", "blueprint_id"],
+        }
 
     tool = by_name.get("dh_get_collection_by_id")
     if tool is not None:
@@ -250,6 +336,22 @@ def install_datahub_collection_contract(module: Any) -> None:
             "required": ["collection_id"],
         }
 
+    for name, description in (
+        ("dh_unpublish_collection", "Unpublish a DataHub Collection by canonical integer collection ID."),
+        (
+            "dh_delete_collection_latest_version",
+            "Delete the unpublished latest version of a DataHub Collection by canonical integer collection ID.",
+        ),
+    ):
+        tool = by_name.get(name)
+        if tool is not None:
+            tool["description"] = description + " REQUIRES user confirmation before calling."
+            tool["input_schema"] = {
+                "type": "object",
+                "properties": {"collection_id": dict(_COLLECTION_ID_SCHEMA)},
+                "required": ["collection_id"],
+            }
+
     tool = by_name.get("dh_add_recordset_to_collection")
     if tool is not None:
         tool["description"] = (
@@ -264,6 +366,35 @@ def install_datahub_collection_contract(module: Any) -> None:
                 "name": {"type": "string"},
             },
             "required": ["collection_id", "topic_id", "name"],
+        }
+
+    tool = by_name.get("dh_remove_recordset_from_collection")
+    if tool is not None:
+        tool["description"] = (
+            "Remove a DataHub Recordset using canonical integer Collection and Recordset IDs. "
+            "REQUIRES user confirmation before calling."
+        )
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "collection_id": dict(_COLLECTION_ID_SCHEMA),
+                "recordset_id": {"type": "integer"},
+            },
+            "required": ["collection_id", "recordset_id"],
+        }
+
+    tool = by_name.get("dh_get_collection_associations")
+    if tool is not None:
+        tool["description"] = (
+            "Get string associations for a specific DataHub Collection version using canonical integer IDs."
+        )
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "collection_id": dict(_COLLECTION_ID_SCHEMA),
+                "version": dict(_VERSION_SCHEMA),
+            },
+            "required": ["collection_id", "version"],
         }
 
     tool = by_name.get("dh_create_collection_association")
@@ -350,10 +481,19 @@ def install_datahub_collection_contract(module: Any) -> None:
             "required": ["collection_id", "version"],
         }
 
+    module.HANDLERS["dh_create_collection"] = lambda args: dh_create_collection(**args)
     module.HANDLERS["dh_get_collection_by_id"] = lambda args: dh_get_collection_by_id(**args)
     module.HANDLERS["dh_update_collection"] = lambda args: dh_update_collection(**args)
     module.HANDLERS["dh_publish_collection"] = lambda args: dh_publish_collection(**args)
+    module.HANDLERS["dh_unpublish_collection"] = lambda args: dh_unpublish_collection(**args)
+    module.HANDLERS["dh_delete_collection_latest_version"] = (
+        lambda args: dh_delete_collection_latest_version(**args)
+    )
     module.HANDLERS["dh_add_recordset_to_collection"] = lambda args: dh_add_recordset_to_collection(**args)
+    module.HANDLERS["dh_remove_recordset_from_collection"] = (
+        lambda args: dh_remove_recordset_from_collection(**args)
+    )
+    module.HANDLERS["dh_get_collection_associations"] = lambda args: dh_get_collection_associations(**args)
     module.HANDLERS["dh_create_collection_association"] = lambda args: dh_create_collection_association(**args)
     module.HANDLERS["dh_remove_collection_association"] = lambda args: dh_remove_collection_association(**args)
     module.HANDLERS["dh_list_collection_versions"] = lambda args: dh_list_collection_versions(**args)
