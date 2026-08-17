@@ -30,8 +30,8 @@ def compose_scopes(product_scope: str, client_id: str = "") -> str:
     return SCOPE_SEPARATOR.join(scope for scope in scopes if scope)
 
 
-def resolved_client_manager_id(product: str) -> str:
-    """Return the resolved Client Manager client for one product, if applicable.
+def resolved_client_manager_context(product: str) -> tuple[str, str]:
+    """Return the resolved Client Manager client ID and number for one product.
 
     Product context is authoritative.  ``not_used`` deliberately returns no client scope;
     ``required`` without a selected client fails closed rather than silently falling back
@@ -46,10 +46,11 @@ def resolved_client_manager_id(product: str) -> str:
         mode = cm.get("mode", "unknown")
         client = cm.get("client") or {}
         client_id = client.get("id") or cm.get("client_id")
+        client_number = client.get("number") or cm.get("client_number")
         if client_id:
-            return str(client_id).strip()
+            return str(client_id).strip(), str(client_number or "").strip()
         if mode == "not_used":
-            return ""
+            return "", ""
         if mode == "required":
             raise RuntimeError(
                 f"{product} requires Client Manager context, but no client is selected."
@@ -59,7 +60,17 @@ def resolved_client_manager_id(product: str) -> str:
     surface_cm = surface.get("client_manager") if isinstance(surface.get("client_manager"), dict) else {}
     surface_client = surface.get("client") if isinstance(surface.get("client"), dict) else {}
     client_id = surface_cm.get("client_id") or surface_client.get("client_manager_id")
-    return str(client_id).strip() if client_id else ""
+    client_number = surface_cm.get("client_number") or surface_client.get("client_manager_number")
+    return (
+        str(client_id).strip() if client_id else "",
+        str(client_number).strip() if client_number else "",
+    )
+
+
+def resolved_client_manager_id(product: str) -> str:
+    """Return only the resolved Client Manager client ID for compatibility."""
+    client_id, _ = resolved_client_manager_context(product)
+    return client_id
 
 
 def product_scopes(product: str, product_scope: str) -> tuple[str, str]:

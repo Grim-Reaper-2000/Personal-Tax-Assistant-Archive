@@ -1,7 +1,12 @@
 import pytest
 
 import request_context
-from tools.onesource_oauth_contract import compose_scopes, product_scopes, resolved_client_manager_id
+from tools.onesource_oauth_contract import (
+    compose_scopes,
+    product_scopes,
+    resolved_client_manager_context,
+    resolved_client_manager_id,
+)
 
 
 def _ctx(product: str, mode: str, client_id: str | None = None) -> dict:
@@ -56,3 +61,14 @@ def test_explicit_surface_client_is_used_when_present():
         "client_manager": {"client_id": "surface-client"},
     })
     assert resolved_client_manager_id("calendar") == "surface-client"
+
+
+def test_resolved_client_manager_context_preserves_business_client_number():
+    request_context.set_resolved_product_context("oct", {
+        "client_manager": {
+            "mode": "required",
+            "client": {"id": 17, "number": "NORTHSTAR"},
+        }
+    })
+
+    assert resolved_client_manager_context("oct") == ("17", "NORTHSTAR")
