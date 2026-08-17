@@ -7,6 +7,7 @@ Base URLs vary by API family; all read from tenant_config.get_onesource().
 """
 
 import asyncio
+import base64
 import time
 from typing import Any
 
@@ -517,6 +518,25 @@ async def _docs_get(path: str, product_id: str, params: dict | None = None) -> A
     return resp.json()
 
 
+async def _docs_get_binary(path: str, product_id: str, params: dict | None = None) -> dict:
+    """GET binary ODMS content without routing it through JSON decoding."""
+    token = await _get_oct_token()
+    async with httpx.AsyncClient(timeout=60) as client:
+        resp = await client.get(
+            f"{_docs_base()}/{path.lstrip('/')}",
+            headers={"Authorization": f"Bearer {token}", "Accept": "*/*",
+                     "X-LoneStar-ProductId": product_id},
+            params=params or {},
+        )
+    _check_perm(resp, path)
+    resp.raise_for_status()
+    return {
+        "content": resp.content,
+        "content_type": resp.headers.get("Content-Type", "application/octet-stream"),
+        "content_disposition": resp.headers.get("Content-Disposition", ""),
+    }
+
+
 async def _docs_post(path: str, product_id: str, body: dict, params: dict | None = None) -> Any:
     """POST against ODMS. `params` added 2026-08-06 — the document search endpoint takes
     pageSize/pageNumber/sort as QUERY parameters, and this helper had no way to send them."""
@@ -725,30 +745,58 @@ async def _otp_delete(path: str, body: dict | list | None = None, base_override:
 
 # ── User Management ───────────────────────────────────────────────────────────
 
-async def onesource_list_users(search: str | None = None, status: str | None = None, page: int = 1, page_size: int = 100) -> dict:
+async def onesource_list_users(
+    name: str | None = None,
+    login: str | None = None,
+    email: str | None = None,
+    status: int | None = None,
+    user_type: int | None = None,
+    last_login_from: str | None = None,
+    last_login_to: str | None = None,
+    is_bot_user: bool | None = None,
+    sort_by: str | None = None,
+    offset: int = 0,
+    limit: int = 100,
+) -> dict:
     """
     List ONESOURCE users with pagination.
     API: GET /administration/organizations/v1/users
-    Params: offset (0-based), limit (1-1000), name (partial), login, email, status (int: 0=Disabled,1=Active,2=Awaiting,3=Inactive)
+    Params are the canonical Users v1 query filters. last_login_from/last_login_to map
+    to the API's `from`/`to` query fields; the other snake-case names map only where the
+    wire contract is camelCase (`user_type` -> `type`, `is_bot_user` -> `isBotUser`,
+    `sort_by` -> `sortBy`).
     """
     try:
-        params: dict = {
-            "limit": min(page_size, 1000),
-            "offset": (page - 1) * page_size,
+        if offset < 0 or not 1 <= limit <= 1000:
+            return {"error": "offset must be >= 0 and limit must be between 1 and 1000."}
+        if status is not None and status not in (0, 1, 2, 3):
+            return {"error": "status must be 0 (Disabled), 1 (Active), 2 (Awaiting registration), or 3 (Inactive)."}
+        if user_type is not None and user_type not in (0, 1, 2, 3, 4):
+            return {"error": "user_type must be an integer from 0 to 4."}
+        params: dict = {"offset": offset, "limit": limit}
+        optional = {
+            "name": name,
+            "login": login,
+            "email": email,
+            "status": status,
+            "type": user_type,
+            "from": last_login_from,
+            "to": last_login_to,
+            "isBotUser": is_bot_user,
+            "sortBy": sort_by,
         }
-        if search:
-            params["name"] = search  # partial match on display name
-        if status:
-            status_map = {"active": 1, "disabled": 0, "inactive": 3, "awaiting": 2}
-            status_int = status_map.get(status.lower())
-            if status_int is not None:
-                params["status"] = status_int
+        params.update({key: value for key, value in optional.items() if value is not None})
         data = await _admin_get("v1/users", params)
         # API returns {_meta: {totalItems}, items: [...]} not SCIM {totalResults, Resources}
         resources = data.get("items", data.get("Resources", [])) if isinstance(data, dict) else data
-        total = (data.get("_meta", {}).get("totalItems")
-                 or data.get("totalResults")
-                 or len(resources)) if isinstance(data, dict) else len(resources)
+        if isinstance(data, dict):
+            total = data.get("_meta", {}).get("totalItems")
+            if total is None:
+                total = data.get("totalResults")
+            if total is None:
+                total = len(resources)
+        else:
+            total = len(resources)
         # Format each user
         formatted = []
         for u in (resources if isinstance(resources, list) else []):
@@ -773,14 +821,13 @@ async def onesource_list_users(search: str | None = None, status: str | None = N
                 "id":         u.get("id", u.get("universalId", "")),
                 "last_login": u.get("lastLogin", ""),
             })
-        total_pages = (total + page_size - 1) // page_size if page_size > 0 else 1
         return {
             "total":       total,
-            "page":        page,
-            "page_size":   page_size,
-            "total_pages": total_pages,
+            "offset":      offset,
+            "limit":       limit,
+            "has_more":    offset + limit < total,
             "users":       formatted,
-            "summary":     f"Showing {len(formatted)} of {total} users (page {page}/{total_pages})",
+            "summary":     f"Showing {len(formatted)} of {total} users from offset {offset}",
         }
     except _PermDenied as e:
         return e.payload
@@ -877,7 +924,13 @@ async def onesource_update_user(
         return {"error": str(e)}
 
 
-async def onesource_list_groups(search: str | None = None, offset: int = 0, limit: int = 100) -> dict:
+async def onesource_list_groups(
+    name: str | None = None,
+    comments: str | None = None,
+    sort_by: str | None = None,
+    offset: int = 0,
+    limit: int = 100,
+) -> dict:
     """List ONESOURCE user groups, with pagination.
     API: GET /administration/organizations/v1/groups
     offset: 0-based index of the first item (default 0). limit: 1-1000 (default 100).
@@ -889,9 +942,15 @@ async def onesource_list_groups(search: str | None = None, offset: int = 0, limi
     real total now comes from _meta.totalItems rather than len(items).)
     """
     try:
+        if offset < 0 or not 1 <= limit <= 1000:
+            return {"error": "offset must be >= 0 and limit must be between 1 and 1000."}
         params: dict = {"offset": offset, "limit": limit}
-        if search:
-            params["filter"] = f'displayName co "{search}"'
+        if name is not None:
+            params["name"] = name
+        if comments is not None:
+            params["comments"] = comments
+        if sort_by is not None:
+            params["sortBy"] = sort_by
         data = await _admin_get("v1/groups", params)
         return _paged(data, offset, limit, "groups")
     except _PermDenied as e:
@@ -1352,37 +1411,42 @@ def _require_client_manager() -> dict | None:
 
 
 async def onesource_list_clients(
-    search: str | None = None,
-    status: str | None = None,
+    name: str | None = None,
+    number: str | None = None,
+    status: int | None = None,
+    sort_by: str | None = None,
     offset: int = 0,
     limit: int = 100,
 ) -> dict:
     """List ONESOURCE clients (requires client_manager_enabled on tenant).
     offset: 0-based index of the first item (default 0). limit: 1-1000 (default 100).
-    status: 'active' | 'disabled' | 'inactive' | 'awaiting' (mapped to the API's integer code).
+    status: canonical Client Manager status code (0=Inactive, 1=Active).
 
-    (fixed 2026-08-06, two bugs:
+    (fixed 2026-08-06 and refined against the canonical query contract in this batch:
      1. offset/limit were hardcoded to 0/100 and not exposed, so there was no way to reach
         client 101 onwards and no signal that more existed. Now parameterised and reporting
         total_items/has_more.
      2. `status` was passed straight through as a raw string. Confirmed live: status='active'
         returns 400 {"errors":{"status":["The value 'active' is not valid."]}} while
-        status=1 gets past validation. Now uses the same string->int mapping that
-        onesource_list_users already had.)
+        status=1 gets past validation. The public tool now accepts only canonical 0/1 values.)
     """
     err = _require_client_manager()
     if err:
         return err
     try:
+        if offset < 0 or not 1 <= limit <= 1000:
+            return {"error": "offset must be >= 0 and limit must be between 1 and 1000."}
+        if status is not None and status not in (0, 1):
+            return {"error": "status must be 0 (Inactive) or 1 (Active)."}
         params: dict = {"offset": offset, "limit": limit}
-        if search:
-            params["name"] = search
-        if status:
-            status_map = {"active": 1, "disabled": 0, "inactive": 3, "awaiting": 2}
-            status_int = status_map.get(str(status).lower())
-            if status_int is None:
-                return {"error": f"status must be one of {sorted(status_map)} (got '{status}')."}
-            params["status"] = status_int
+        if name is not None:
+            params["name"] = name
+        if number is not None:
+            params["number"] = number
+        if status is not None:
+            params["status"] = status
+        if sort_by is not None:
+            params["sortBy"] = sort_by
         data = await _admin_get("v1/clients", params)
         return _paged(data, offset, limit, "clients")
     except _PermDenied as e:
@@ -1814,8 +1878,21 @@ async def onesource_list_obligations(
 
 # ── Documents (ODMS) ──────────────────────────────────────────────────────────
 
+def _document_product_context_required() -> dict:
+    return {
+        "error": "document_product_context_required",
+        "required_header": "X-LoneStar-ProductId",
+        "message": (
+            "ONESOURCE Document Management requires the exact tenant product ID for the selected "
+            "business target. No authoritative resolver is currently proven, so derive it from "
+            "tenant/product configuration and keep it internal; do not guess, hard-code it, or ask "
+            "the user to supply an opaque product ID."
+        ),
+    }
+
+
 async def onesource_search_documents(
-    product_id: str,
+    product_id: str | None = None,
     filters: dict | None = None,
     page_size: int = 20,
     page: int = 1,
@@ -1839,6 +1916,8 @@ async def onesource_search_documents(
     tenant, so every call to this endpoint returns 401 "Invalid API call as no apiproduct
     match found" before any request validation happens. The shape here is spec-derived.)
     """
+    if not product_id:
+        return _document_product_context_required()
     try:
         params: dict = {"pageSize": page_size, "pageNumber": page}
         if sort:
@@ -1858,8 +1937,10 @@ async def onesource_search_documents(
         return {"error": str(e)}
 
 
-async def onesource_get_document(document_id: str, product_id: str) -> dict:
-    """Get metadata for a specific ONESOURCE document."""
+async def onesource_get_document(document_id: str, product_id: str | None = None) -> dict:
+    """Get metadata after document search has selected a recognizable document."""
+    if not product_id:
+        return _document_product_context_required()
     try:
         return await _docs_get(f"odms-documents/v1/document/{document_id}", product_id)
     except _PermDenied as e:
@@ -1934,8 +2015,71 @@ async def onesource_upload_document_to_workflow(
         return {"error": str(e)}
 
 
-async def onesource_get_document_filters(product_id: str) -> dict:
+async def onesource_upload_document_to_dataflow(
+    file_path: str,
+    document_date: str,
+    description: str,
+    dataflow_request_id: str,
+) -> dict:
+    """Upload a document to a request selected through DataFlow request discovery."""
+    try:
+        token = await _get_oct_token()
+        import os
+        with open(file_path, "rb") as f:
+            file_bytes = f.read()
+        filename = os.path.basename(file_path)
+        async with httpx.AsyncClient(timeout=60) as client:
+            resp = await client.post(
+                f"{_docs_base()}/add-documents/v1/dataflow",
+                headers={"Authorization": f"Bearer {token}"},
+                files={"File": (filename, file_bytes)},
+                data={
+                    "DocumentDate": document_date,
+                    "DocumentDescription": description,
+                    "DataflowRequestId": dataflow_request_id,
+                },
+            )
+        _check_perm(resp, "add-documents/v1/dataflow")
+        resp.raise_for_status()
+        return resp.json() if resp.text else {"success": True, "filename": filename}
+    except _PermDenied as e:
+        return e.payload
+    except Exception as e:
+        return {"error": str(e)}
+
+
+async def onesource_download_document(document_id: str, product_id: str | None = None) -> dict:
+    """Download ODMS binary content as base64 rather than attempting JSON decoding."""
+    if not product_id:
+        return _document_product_context_required()
+    try:
+        result = await _docs_get_binary(
+            f"odms-documents/v1/document/{document_id}/file", product_id
+        )
+        filename = ""
+        for part in result.get("content_disposition", "").split(";"):
+            if part.strip().lower().startswith("filename="):
+                filename = part.split("=", 1)[1].strip().strip('"')
+                break
+        content = result["content"]
+        return {
+            "document_id": document_id,
+            "filename": filename,
+            "content_type": result.get("content_type", "application/octet-stream"),
+            "content_length": len(content),
+            "encoding": "base64",
+            "content_base64": base64.b64encode(content).decode("ascii"),
+        }
+    except _PermDenied as e:
+        return e.payload
+    except Exception as e:
+        return {"error": str(e)}
+
+
+async def onesource_get_document_filters(product_id: str | None = None) -> dict:
     """Get available filter fields for document search on a product."""
+    if not product_id:
+        return _document_product_context_required()
     try:
         return await _docs_get("odms-documents/v1/document/search/filters", product_id)
     except _PermDenied as e:
@@ -3415,11 +3559,39 @@ async def onesource_provision_entity_from_ch(
 
 # ── Workflow API ──────────────────────────────────────────────────────────────
 
-async def onesource_search_workflow_instances(filters: dict | None = None) -> dict:
-    """Search ONESOURCE workflow instances. filters: templateId, state, dateFrom, dateTo, variables.
-    filters is optional - pass {} or omit to search with no filters (fixed 2026-08-06: previously
-    a required positional arg, so calling with none raised a TypeError instead of returning a
-    clean result/error)."""
+async def onesource_search_workflow_instances(
+    workflowTemplateId: str | None = None,
+    workflowTemplateKey: str | None = None,
+    workflowTemplateName: str | None = None,
+    createdDate: str | None = None,
+    createdDateGteq: str | None = None,
+    createdDateLteq: str | None = None,
+    workflowCompleteDate: str | None = None,
+    workflowCompleteDateGteq: str | None = None,
+    workflowCompleteDateLteq: str | None = None,
+    state: str | None = None,
+    variables: list[dict] | None = None,
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    """Search workflow instances using only canonical InstanceSearchRequest fields."""
+    if not 0 <= limit <= 100 or offset < 0:
+        return {"error": "limit must be between 0 and 100 and offset must be >= 0."}
+    body = {
+        key: value for key, value in {
+            "workflowTemplateId": workflowTemplateId,
+            "workflowTemplateKey": workflowTemplateKey,
+            "workflowTemplateName": workflowTemplateName,
+            "createdDate": createdDate,
+            "createdDateGteq": createdDateGteq,
+            "createdDateLteq": createdDateLteq,
+            "workflowCompleteDate": workflowCompleteDate,
+            "workflowCompleteDateGteq": workflowCompleteDateGteq,
+            "workflowCompleteDateLteq": workflowCompleteDateLteq,
+            "state": state,
+            "variables": variables,
+        }.items() if value is not None
+    }
     try:
         token = await _get_oct_token()
         cfg = _tc.get_product_tenant("platform")
@@ -3428,7 +3600,8 @@ async def onesource_search_workflow_instances(filters: dict | None = None) -> di
             resp = await client.post(
                 f"{base}/workflow/Instances/search",
                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "application/json"},
-                json=filters or {},
+                params={"limit": limit, "offset": offset},
+                json=body,
             )
             resp.raise_for_status()
             return resp.json()
@@ -3442,10 +3615,37 @@ async def onesource_search_workflow_instances(filters: dict | None = None) -> di
         return {"error": str(e)}
 
 
-async def onesource_search_workflow_tasks(filters: dict | None = None) -> dict:
-    """Search ONESOURCE workflow tasks. filters: templateId, assignee, dueDateFrom, dueDateTo, state.
-    filters is optional - pass {} or omit to search with no filters (fixed 2026-08-06, see
-    onesource_search_workflow_instances)."""
+async def onesource_search_workflow_tasks(
+    workflowInstanceId: str | None = None,
+    workflowInstanceIdIn: list[str] | None = None,
+    workflowTemplateId: str | None = None,
+    workflowTemplateKey: str | None = None,
+    assignedUser: str | None = None,
+    dueDate: str | None = None,
+    dueDateLt: str | None = None,
+    dueDateGt: str | None = None,
+    state: str | None = None,
+    variables: list[dict] | None = None,
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    """Search workflow tasks using only canonical TaskSearchRequest fields."""
+    if not 0 <= limit <= 100 or offset < 0:
+        return {"error": "limit must be between 0 and 100 and offset must be >= 0."}
+    body = {
+        key: value for key, value in {
+            "workflowInstanceId": workflowInstanceId,
+            "workflowInstanceIdIn": workflowInstanceIdIn,
+            "workflowTemplateId": workflowTemplateId,
+            "workflowTemplateKey": workflowTemplateKey,
+            "assignedUser": assignedUser,
+            "dueDate": dueDate,
+            "dueDateLt": dueDateLt,
+            "dueDateGt": dueDateGt,
+            "state": state,
+            "variables": variables,
+        }.items() if value is not None
+    }
     try:
         token = await _get_oct_token()
         cfg = _tc.get_product_tenant("platform")
@@ -3454,7 +3654,8 @@ async def onesource_search_workflow_tasks(filters: dict | None = None) -> dict:
             resp = await client.post(
                 f"{base}/workflow/Tasks/search",
                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "application/json"},
-                json=filters or {},
+                params={"limit": limit, "offset": offset},
+                json=body,
             )
             resp.raise_for_status()
             return resp.json()
@@ -3952,13 +4153,23 @@ TOOLS = [
     # ── User management ──────────────────────────────────────────────────────
     {
         "name": "onesource_list_users",
-        "description": "List ONESOURCE platform users, optionally filtered by name/email search and status (Active/Inactive).",
+        "description": "Discover ONESOURCE users by canonical name, login, email, status, type, last-login, bot, sort and pagination filters. Select recognizable users first; retain returned IDs internally for later actions.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "search": {"type": "string", "description": "Name or email substring"},
-                "status": {"type": "string", "description": "Active or Inactive"},
+                "name": {"type": "string", "description": "Partial display-name match"},
+                "login": {"type": "string"},
+                "email": {"type": "string"},
+                "status": {"type": "integer", "enum": [0, 1, 2, 3], "description": "0 Disabled, 1 Active, 2 Awaiting registration, 3 Inactive"},
+                "type": {"type": "integer", "enum": [0, 1, 2, 3, 4], "description": "Canonical user type"},
+                "from": {"type": "string", "format": "date-time", "description": "Canonical last-login lower bound"},
+                "to": {"type": "string", "format": "date-time", "description": "Canonical last-login upper bound"},
+                "isBotUser": {"type": "boolean"},
+                "sortBy": {"type": "string", "description": "e.g. name asc"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
             },
+            "additionalProperties": False,
             "required": [],
         },
     },
@@ -4001,10 +4212,17 @@ TOOLS = [
     },
     {
         "name": "onesource_list_groups",
-        "description": "List ONESOURCE user groups, optionally filtered by name.",
+        "description": "Discover ONESOURCE user groups by canonical name/comments filters with sort and pagination. Select by recognizable group name; retain the returned group ID internally.",
         "input_schema": {
             "type": "object",
-            "properties": {"search": {"type": "string"}},
+            "properties": {
+                "name": {"type": "string"},
+                "comments": {"type": "string"},
+                "sortBy": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
+            },
+            "additionalProperties": False,
             "required": [],
         },
     },
@@ -4114,13 +4332,18 @@ TOOLS = [
     # ── Client management ─────────────────────────────────────────────────────
     {
         "name": "onesource_list_clients",
-        "description": "List ONESOURCE clients (requires client_manager_enabled=true on tenant). Filter by name or status.",
+        "description": "Discover ONESOURCE clients by canonical name, number or status with sort and pagination (requires Client Manager). Select by recognizable name/number; retain the returned client ID internally.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "search": {"type": "string"},
-                "status": {"type": "string", "description": "Active or Inactive"},
+                "name": {"type": "string"},
+                "number": {"type": "string"},
+                "status": {"type": "integer", "enum": [0, 1], "description": "0 Inactive, 1 Active"},
+                "sortBy": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
             },
+            "additionalProperties": False,
             "required": [],
         },
     },
@@ -4232,38 +4455,48 @@ TOOLS = [
     # ── Documents ─────────────────────────────────────────────────────────────
     {
         "name": "onesource_search_documents",
-        "description": "Search ONESOURCE Documents for a product. product_id identifies which product's documents to search.",
+        "description": "Search documents for a known Calendar, Workflow, DataFlow or other business target. Discover valid fields first. product_id is the exact internal X-LoneStar-ProductId context: derive it from authoritative tenant/product configuration, never guess it or ask the user for an opaque ID; omission returns a context-required result.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "product_id": {"type": "string"},
-                "filters":    {"type": "object", "description": "Optional filter dict with customFields/systemFields"},
+                "product_id": {"type": "string", "description": "Internal X-LoneStar-ProductId context; not user homework"},
+                "filters": {
+                    "type": "object",
+                    "description": "Canonical DocumentSearchFilterDto",
+                    "properties": {
+                        "customFields": {"type": "array", "items": {"type": "object", "additionalProperties": {"type": "string"}}},
+                        "systemFields": {"type": "array", "items": {"type": "object", "additionalProperties": {"type": "string"}}},
+                    },
+                    "additionalProperties": False,
+                },
                 "page_size":  {"type": "integer", "default": 20},
                 "page":       {"type": "integer", "default": 1},
+                "sort":       {"type": "string", "description": "asc:fieldName or dsc:fieldName"},
             },
-            "required": ["product_id"],
+            "additionalProperties": False,
+            "required": [],
         },
     },
     {
         "name": "onesource_get_document",
-        "description": "Get metadata for a specific ONESOURCE document by ID.",
+        "description": "Get metadata for a document selected from search by recognizable filename, description and business metadata. document_id and product_id are internal selections, not user homework; missing product context fails clearly.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "document_id": {"type": "string"},
-                "product_id":  {"type": "string"},
+                "product_id":  {"type": "string", "description": "Internal X-LoneStar-ProductId context"},
             },
-            "required": ["document_id", "product_id"],
+            "required": ["document_id"],
         },
     },
     {
         "name": "onesource_upload_document_to_calendar",
-        "description": "Upload a file and link it to a ONESOURCE Calendar due date. file_path must be an absolute path on the server. REQUIRES user confirmation first.",
+        "description": "Upload a file to a Calendar due date selected first through Calendar search by recognizable obligation/entity/date. Never ask the user for the due-date ID. REQUIRES user confirmation first.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "file_path":     {"type": "string"},
-                "document_date": {"type": "string", "description": "yyyy-mm-dd"},
+                "document_date": {"type": "string", "format": "date-time", "description": "ISO 8601 document date"},
                 "description":   {"type": "string"},
                 "due_date_id":   {"type": "string"},
             },
@@ -4272,12 +4505,12 @@ TOOLS = [
     },
     {
         "name": "onesource_upload_document_to_workflow",
-        "description": "Upload a file and link it to a ONESOURCE Workflow item. file_path must be an absolute path on the server. REQUIRES user confirmation first.",
+        "description": "Upload a file to a workflow instance selected first by template name/key and business variables. Never ask the user for a workflow UUID. REQUIRES user confirmation first.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "file_path":     {"type": "string"},
-                "document_date": {"type": "string"},
+                "document_date": {"type": "string", "format": "date-time"},
                 "description":   {"type": "string"},
                 "workflow_id":   {"type": "string"},
             },
@@ -4285,12 +4518,41 @@ TOOLS = [
         },
     },
     {
-        "name": "onesource_get_document_filters",
-        "description": "Get available filter fields for document search on a ONESOURCE product.",
+        "name": "onesource_upload_document_to_dataflow",
+        "description": "Upload a file to a DataFlow request selected first through DataFlow request discovery by recognizable client/entity/template/period metadata. Never ask the user for a request UUID. REQUIRES user confirmation first.",
         "input_schema": {
             "type": "object",
-            "properties": {"product_id": {"type": "string"}},
-            "required": ["product_id"],
+            "properties": {
+                "file_path": {"type": "string"},
+                "document_date": {"type": "string", "format": "date-time"},
+                "description": {"type": "string"},
+                "dataflow_request_id": {"type": "string", "description": "Internal selection from DataFlow request discovery"},
+            },
+            "additionalProperties": False,
+            "required": ["file_path", "document_date", "description", "dataflow_request_id"],
+        },
+    },
+    {
+        "name": "onesource_download_document",
+        "description": "Download binary content for a document selected from search. Returns base64 content with filename/type metadata; never treats binary as JSON. IDs are internal selections and missing product context fails clearly.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "document_id": {"type": "string"},
+                "product_id": {"type": "string", "description": "Internal X-LoneStar-ProductId context"},
+            },
+            "additionalProperties": False,
+            "required": ["document_id"],
+        },
+    },
+    {
+        "name": "onesource_get_document_filters",
+        "description": "Discover available custom/system document search fields for the selected business product. product_id is internal X-LoneStar context; omission returns a context-required result rather than guessing.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"product_id": {"type": "string", "description": "Internal X-LoneStar-ProductId context; not user homework"}},
+            "additionalProperties": False,
+            "required": [],
         },
     },
     # ── OTP ───────────────────────────────────────────────────────────────────
@@ -5018,8 +5280,53 @@ TOOLS = [
         },
     },
     # ── Workflow API ──────────────────────────────────────────────────────────
-    {"name": "onesource_search_workflow_instances", "description": "Search ONESOURCE workflow instances. filters dict can include templateId, state, dateFrom, dateTo, variables.", "input_schema": {"type": "object", "properties": {"filters": {"type": "object"}}, "required": ["filters"]}},
-    {"name": "onesource_search_workflow_tasks", "description": "Search ONESOURCE workflow tasks. filters dict can include templateId, assignee, dueDateFrom, dueDateTo, state.", "input_schema": {"type": "object", "properties": {"filters": {"type": "object"}}, "required": ["filters"]}},
+    {
+        "name": "onesource_search_workflow_instances",
+        "description": "Search workflow instances with canonical fields. Start with template name/key and business variables; returned template/instance IDs are internal selections, never user homework. All filters are optional for discovery.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "workflowTemplateId": {"type": "string", "description": "Internal ID; prefer name/key for user-led discovery"},
+                "workflowTemplateKey": {"type": "string"},
+                "workflowTemplateName": {"type": "string"},
+                "createdDate": {"type": "string", "format": "date-time"},
+                "createdDateGteq": {"type": "string", "format": "date-time"},
+                "createdDateLteq": {"type": "string", "format": "date-time"},
+                "workflowCompleteDate": {"type": "string", "format": "date-time"},
+                "workflowCompleteDateGteq": {"type": "string", "format": "date-time"},
+                "workflowCompleteDateLteq": {"type": "string", "format": "date-time"},
+                "state": {"type": "string"},
+                "variables": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "operator": {"type": "integer", "enum": [0, 1, 2, 3, 4, 5]}, "value": {}}, "additionalProperties": False}},
+                "limit": {"type": "integer", "minimum": 0, "maximum": 100, "default": 25},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+            },
+            "additionalProperties": False,
+            "required": [],
+        },
+    },
+    {
+        "name": "onesource_search_workflow_tasks",
+        "description": "Search workflow tasks with canonical fields. Discover the workflow by template key/name and business variables, then carry instance/task IDs internally; never ask the user for UUIDs. All filters are optional.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "workflowInstanceId": {"type": "string", "description": "Internal selection from workflow-instance search"},
+                "workflowInstanceIdIn": {"type": "array", "items": {"type": "string"}},
+                "workflowTemplateId": {"type": "string", "description": "Internal ID; prefer template key for discovery"},
+                "workflowTemplateKey": {"type": "string"},
+                "assignedUser": {"type": "string"},
+                "dueDate": {"type": "string", "format": "date-time"},
+                "dueDateLt": {"type": "string", "format": "date-time"},
+                "dueDateGt": {"type": "string", "format": "date-time"},
+                "state": {"type": "string"},
+                "variables": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "operator": {"type": "integer", "enum": [0, 1, 2, 3, 4, 5]}, "value": {}}, "additionalProperties": False}},
+                "limit": {"type": "integer", "minimum": 0, "maximum": 100, "default": 25},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+            },
+            "additionalProperties": False,
+            "required": [],
+        },
+    },
     # ── Financial Hierarchy API ───────────────────────────────────────────────
     {"name": "onesource_get_financial_hierarchy_nodes", "description": "Get all financial hierarchy nodes in ONESOURCE.", "input_schema": {"type": "object", "properties": {"filter": {"type": "string"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}, "required": []}},
     {"name": "onesource_get_financial_hierarchy_branches", "description": "Get all financial hierarchy branches (full 4-level paths).", "input_schema": {"type": "object", "properties": {"offset": {"type": "integer"}, "limit": {"type": "integer"}}, "required": []}},
@@ -5049,12 +5356,18 @@ TOOLS = [
     {"name": "onesource_search_help", "description": "Search ONESOURCE help documentation (EAP). product: 'ONESOURCE Tax Provision' | 'ONESOURCE Calendar' | 'ONESOURCE DataFlow' etc.", "input_schema": {"type": "object", "properties": {"query": {"type": "string"}, "product": {"type": "string"}, "page": {"type": "integer"}, "page_size": {"type": "integer"}}, "required": ["query"]}},
 ]
 
+
+def _translate_tool_args(args: dict, translations: dict[str, str]) -> dict:
+    """Translate model-visible canonical wire names to Python-safe implementation names."""
+    return {translations.get(key, key): value for key, value in args.items()}
+
+
 HANDLERS = {
-    "onesource_list_users":                  lambda args: onesource_list_users(**args),
+    "onesource_list_users":                  lambda args: onesource_list_users(**_translate_tool_args(args, {"type": "user_type", "from": "last_login_from", "to": "last_login_to", "isBotUser": "is_bot_user", "sortBy": "sort_by"})),
     "onesource_create_user":                 lambda args: onesource_create_user(**args),
     "onesource_get_user":                    lambda args: onesource_get_user(**args),
     "onesource_update_user":                 lambda args: onesource_update_user(**args),
-    "onesource_list_groups":                 lambda args: onesource_list_groups(**args),
+    "onesource_list_groups":                 lambda args: onesource_list_groups(**_translate_tool_args(args, {"sortBy": "sort_by"})),
     "onesource_create_group":                lambda args: onesource_create_group(**args),
     "onesource_assign_user_to_group":        lambda args: onesource_assign_user_to_group(**args),
     "onesource_remove_user_from_group":      lambda args: onesource_remove_user_from_group(**args),
@@ -5064,7 +5377,7 @@ HANDLERS = {
     "onesource_get_group_users":             lambda args: onesource_get_group_users(**args),
     "onesource_get_user_permissions":        lambda args: onesource_get_user_permissions(**args),
     "onesource_list_products":               lambda args: onesource_list_products(**args),
-    "onesource_list_clients":                lambda args: onesource_list_clients(**args),
+    "onesource_list_clients":                lambda args: onesource_list_clients(**_translate_tool_args(args, {"sortBy": "sort_by"})),
     "onesource_create_client":               lambda args: onesource_create_client(**args),
     "onesource_get_client":                  lambda args: onesource_get_client(**args),
     "onesource_update_client":               lambda args: onesource_update_client(**args),
@@ -5077,6 +5390,8 @@ HANDLERS = {
     "onesource_get_document":                lambda args: onesource_get_document(**args),
     "onesource_upload_document_to_calendar": lambda args: onesource_upload_document_to_calendar(**args),
     "onesource_upload_document_to_workflow": lambda args: onesource_upload_document_to_workflow(**args),
+    "onesource_upload_document_to_dataflow": lambda args: onesource_upload_document_to_dataflow(**args),
+    "onesource_download_document":           lambda args: onesource_download_document(**args),
     "onesource_get_document_filters":        lambda args: onesource_get_document_filters(**args),
     "otp_list_instances":                         lambda args: otp_list_instances(**args),
     "otp_list_datasets":                          lambda args: otp_list_datasets(**args),
