@@ -106,6 +106,37 @@ def install_oct_dataset_contract(module: Any) -> None:
             "required": [],
         }
 
+    create_tool = by_name.get("oct_create_dataset")
+    if create_tool is not None:
+        create_tool["description"] = (
+            "Create a new OCT dataset for an entity and period. Use OCT Master Data/template discovery "
+            "for purpose and template values rather than guessing. REQUIRES user confirmation first."
+        )
+        create_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "year": {"type": "integer"},
+                "start_date": {"type": "string", "description": "Dataset start date in YYYY-MM-DD format"},
+                "end_date": {"type": "string", "description": "Dataset end date in YYYY-MM-DD format"},
+                "purpose": {"type": "string", "description": "OCT dataset purpose; prefer a value returned by oct_get_dataset_purposes"},
+                "entity_id": {"type": "string", "description": "OCT entity ID for the return"},
+                "template_family": {
+                    "type": "string",
+                    "default": "United Kingdom Corporate Tax",
+                    "description": "Exact OCT template family name from oct_get_template_families",
+                },
+                "template_id": {
+                    "type": "string",
+                    "description": "Optional exact template ID from oct_get_templates_in_family",
+                },
+                "return_name": {"type": "string", "description": "Optional return display name"},
+                "period_type": {"type": "string", "default": "Annual"},
+                "dataset_type": {"type": "string", "default": "Company"},
+            },
+            "required": ["name", "year", "start_date", "end_date", "purpose", "entity_id"],
+        }
+
     update_tool = by_name.get("oct_update_dataset")
     if update_tool is not None:
         update_tool["description"] = (
