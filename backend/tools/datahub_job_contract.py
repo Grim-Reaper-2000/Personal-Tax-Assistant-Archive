@@ -3,10 +3,9 @@
 Canonical source:
 - tr-knowledge/api-specs/datahub/api-1 (33).json
 
-The legacy tool schemas exposed a free-form `params` object that was merged into
-the top-level Job request, allowing model-generated fields outside the documented
-CreateOrUpdateJobRequest. This installer exposes only canonical job fields while
-preserving the live-proven STARTED create workflow and snake_case payload names.
+Corrections installed here:
+- list jobs with canonical filter/sort/offset/limit controls;
+- create/update expose only canonical CreateOrUpdateJobRequest fields.
 """
 
 from __future__ import annotations
@@ -19,7 +18,26 @@ _JOB_OBJECT_ID_SCHEMA = {"type": "string", "minLength": 24, "maxLength": 24}
 
 
 def install_datahub_job_contract(module: Any) -> None:
-    """Install exact model-facing DataHub Job create/update contracts."""
+    """Install exact model-facing DataHub Job discovery/create/update contracts."""
+
+    async def dh_list_jobs(
+        filter: str = "",
+        sort: str = "",
+        offset: int = 0,
+        limit: int = 100,
+    ) -> dict:
+        try:
+            params: dict = {
+                "offset": max(0, int(offset)),
+                "limit": max(1, int(limit)),
+            }
+            if filter:
+                params["filter"] = filter
+            if sort:
+                params["sort"] = sort
+            return await module._dh_get("data-hub/v1/jobs", params=params)
+        except Exception as exc:
+            return {"error": str(exc)}
 
     async def dh_create_job(
         template_id: str,
@@ -98,10 +116,28 @@ def install_datahub_job_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.dh_list_jobs = dh_list_jobs
     module.dh_create_job = dh_create_job
     module.dh_update_job = dh_update_job
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    list_tool = by_name.get("dh_list_jobs")
+    if list_tool is not None:
+        list_tool["description"] = (
+            "List DataHub jobs using canonical filter, sort, offset and limit query controls."
+        )
+        list_tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "filter": {"type": "string"},
+                "sort": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "default": 100},
+            },
+            "required": [],
+        }
+
     create_tool = by_name.get("dh_create_job")
     if create_tool is not None:
         create_tool["description"] = (
@@ -149,5 +185,6 @@ def install_datahub_job_contract(module: Any) -> None:
             "required": ["job_id"],
         }
 
+    module.HANDLERS["dh_list_jobs"] = lambda args: dh_list_jobs(**args)
     module.HANDLERS["dh_create_job"] = lambda args: dh_create_job(**args)
     module.HANDLERS["dh_update_job"] = lambda args: dh_update_job(**args)

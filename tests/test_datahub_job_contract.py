@@ -14,6 +14,27 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_list_jobs_uses_canonical_discovery_controls(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": []}
+
+    monkeypatch.setattr(dh_module, "_dh_get", fake_get)
+
+    result = await dh_module.dh_list_jobs(
+        filter="status eq 'COMPLETED'", sort="created_at desc", offset=50, limit=25
+    )
+
+    assert result == {"items": []}
+    assert calls == [(
+        "data-hub/v1/jobs",
+        {"offset": 50, "limit": 25, "filter": "status eq 'COMPLETED'", "sort": "created_at desc"},
+    )]
+
+
+@pytest.mark.anyio
 async def test_create_job_uses_only_canonical_fields(monkeypatch):
     calls = []
 
@@ -104,6 +125,13 @@ async def test_update_job_without_fields_fails_before_http(monkeypatch):
 
 
 def test_job_tool_schemas_remove_free_form_params_and_use_status_enum():
+    list_tool = _tool("dh_list_jobs")
+    list_props = list_tool["input_schema"]["properties"]
+    assert set(list_props) == {"filter", "sort", "offset", "limit"}
+    assert list_props["offset"]["minimum"] == 0
+    assert list_props["limit"]["minimum"] == 1
+    assert list_tool.get("authorization", {}).get("risk") != "externally_consequential"
+
     create_tool = _tool("dh_create_job")
     create_props = create_tool["input_schema"]["properties"]
     assert set(create_props) == {
@@ -123,5 +151,6 @@ def test_job_tool_schemas_remove_free_form_params_and_use_status_enum():
     assert "params" not in update_props
     assert "staged" in update_tool["description"].lower()
 
+    assert "dh_list_jobs" in ALL_HANDLERS
     assert "dh_create_job" in ALL_HANDLERS
     assert "dh_update_job" in ALL_HANDLERS
