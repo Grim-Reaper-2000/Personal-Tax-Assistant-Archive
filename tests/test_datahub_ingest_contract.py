@@ -105,6 +105,63 @@ async def test_upload_json_records_rejects_empty_or_non_object_records(monkeypat
     assert called is False
 
 
+@pytest.mark.anyio
+async def test_update_file_metadata_uses_only_canonical_patch_fields(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        is_success = True
+        status_code = 204
+        text = ""
+        def json(self):
+            raise ValueError("no body")
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def patch(self, url, headers, json, timeout):
+            captured.update({"url": url, "json": json})
+            return FakeResponse()
+
+    async def fake_token():
+        return "token"
+
+    monkeypatch.setattr(dh_module, "_get_dh_token", fake_token)
+    monkeypatch.setattr(dh_module, "_dh_base", lambda: "https://example.test")
+    monkeypatch.setattr(dh_module.httpx, "AsyncClient", lambda *a, **k: FakeClient())
+
+    result = await dh_module.dh_update_file_metadata(
+        42, name="FY25.csv", delimiter="|", year=2025, period=12
+    )
+
+    assert result == {"success": True, "status": 204}
+    assert captured == {
+        "url": "https://example.test/data-hub/v1/ingest/files/42",
+        "json": {"name": "FY25.csv", "delimiter": "|", "year": 2025, "period": 12},
+    }
+
+
+@pytest.mark.anyio
+async def test_update_file_metadata_rejects_empty_or_invalid_delimiter_before_http(monkeypatch):
+    called = False
+
+    class ShouldNotCreateClient:
+        def __init__(self, *args, **kwargs):
+            nonlocal called
+            called = True
+
+    monkeypatch.setattr(dh_module.httpx, "AsyncClient", ShouldNotCreateClient)
+
+    empty = await dh_module.dh_update_file_metadata(42)
+    bad_delimiter = await dh_module.dh_update_file_metadata(42, delimiter="||||")
+
+    assert empty["error"] == "no_file_metadata_fields"
+    assert bad_delimiter["error"] == "invalid_delimiter"
+    assert called is False
+
+
 def test_create_extraction_schema_removes_phantom_collection_fields():
     tool = _tool("dh_create_extraction")
     props = tool["input_schema"]["properties"]
@@ -132,3 +189,16 @@ def test_json_ingest_schema_is_canonical_and_consequential():
     assert "confirmation" in tool["description"].lower()
     assert tool["authorization"]["risk"] == "externally_consequential"
     assert "dh_upload_json_records" in ALL_HANDLERS
+
+
+def test_file_metadata_schema_is_exact_and_consequential():
+    tool = _tool("dh_update_file_metadata")
+    props = tool["input_schema"]["properties"]
+
+    assert set(props) == {"file_id", "name", "delimiter", "year", "period"}
+    assert tool["input_schema"]["required"] == ["file_id"]
+    assert props["file_id"]["type"] == "integer"
+    assert props["delimiter"]["maxLength"] == 3
+    assert tool["authorization"]["risk"] == "externally_consequential"
+    assert "confirmation" in tool["description"].lower()
+    assert "dh_update_file_metadata" in ALL_HANDLERS

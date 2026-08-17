@@ -8,6 +8,7 @@ Corrections/capabilities installed here:
   `name` and `arguments`, plus optional `year`, `period`, and `integration_id`.
 - POST /data-hub/v1/ingest/files/{id}/json-save accepts a raw JSON array of
   record objects, allowing structured data to be loaded without a temporary file.
+- PATCH /data-hub/v1/ingest/files/{id} accepts only name, delimiter, year, period.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import Any
 
 
 def install_datahub_ingest_contract(module: Any) -> None:
-    """Install canonical DataHub extraction creation and JSON ingestion contracts."""
+    """Install canonical DataHub extraction, file metadata and JSON ingestion contracts."""
 
     async def dh_create_extraction(
         name: str,
@@ -60,8 +61,63 @@ def install_datahub_ingest_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def dh_update_file_metadata(
+        file_id: int,
+        name: str = "",
+        delimiter: str = "",
+        year: int = 0,
+        period: int = 0,
+    ) -> dict:
+        """Patch only canonical DataHub ingest-file metadata fields."""
+        try:
+            body: dict = {}
+            if name:
+                body["name"] = name
+            if delimiter:
+                if len(delimiter) > 3:
+                    return {
+                        "error": "invalid_delimiter",
+                        "message": "DataHub file delimiter may be at most 3 characters.",
+                    }
+                body["delimiter"] = delimiter
+            if year:
+                body["year"] = int(year)
+            if period:
+                body["period"] = int(period)
+            if not body:
+                return {
+                    "error": "no_file_metadata_fields",
+                    "message": "Provide at least one canonical file metadata field to update.",
+                }
+
+            token = await module._get_dh_token()
+            async with module.httpx.AsyncClient() as client:
+                resp = await client.patch(
+                    f"{module._dh_base()}/data-hub/v1/ingest/files/{int(file_id)}",
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                    },
+                    json=body,
+                    timeout=20,
+                )
+                if not resp.is_success:
+                    try:
+                        detail = resp.json()
+                    except Exception:
+                        detail = resp.text[:200]
+                    return {"error": f"HTTP {resp.status_code}: {detail}"}
+                try:
+                    return resp.json()
+                except Exception:
+                    return {"success": True, "status": resp.status_code}
+        except Exception as exc:
+            return {"error": str(exc)}
+
     module.dh_create_extraction = dh_create_extraction
     module.dh_upload_json_records = dh_upload_json_records
+    module.dh_update_file_metadata = dh_update_file_metadata
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
 
@@ -128,5 +184,32 @@ def install_datahub_ingest_contract(module: Any) -> None:
         }
         module.TOOLS.append(json_tool)
 
+    metadata_tool = by_name.get("dh_update_file_metadata")
+    if metadata_tool is None:
+        metadata_tool = {
+            "name": "dh_update_file_metadata",
+            "description": (
+                "Update canonical DataHub ingest-file metadata fields only: name, delimiter, year and period. "
+                "REQUIRES user confirmation before calling."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "file_id": {"type": "integer"},
+                    "name": {"type": "string"},
+                    "delimiter": {"type": "string", "maxLength": 3},
+                    "year": {"type": "integer"},
+                    "period": {"type": "integer"},
+                },
+                "required": ["file_id"],
+            },
+            "authorization": {
+                "risk": "externally_consequential",
+                "classification_source": "explicit_datahub_file_metadata_write",
+            },
+        }
+        module.TOOLS.append(metadata_tool)
+
     module.HANDLERS["dh_create_extraction"] = lambda args: dh_create_extraction(**args)
     module.HANDLERS["dh_upload_json_records"] = lambda args: dh_upload_json_records(**args)
+    module.HANDLERS["dh_update_file_metadata"] = lambda args: dh_update_file_metadata(**args)
