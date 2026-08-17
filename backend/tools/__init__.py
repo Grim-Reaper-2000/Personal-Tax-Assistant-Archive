@@ -89,6 +89,7 @@ from tools.onesource_oauth_contract import (
     install_shared_client_manager_contract,
 )
 from tools.calendar_contract import install_calendar_contract
+from tools.glm_contract import install_glm_contract
 
 install_oct_scope_contract(_onesource_module)
 install_shared_client_manager_contract(
@@ -98,6 +99,7 @@ install_shared_client_manager_contract(
     glm_module=_glm_module,
 )
 install_calendar_contract(_platform_module)
+install_glm_contract(_glm_module)
 
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS
