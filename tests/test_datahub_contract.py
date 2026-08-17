@@ -62,5 +62,5 @@ def test_collection_result_and_record_schemas_expose_canonical_query_controls():
         assert set(props) == {"collection_id", "version", "filter", "offset", "limit"}
         assert tool["input_schema"]["required"] == ["collection_id"]
         assert "trial balance" in tool["description"].lower()
-        assert "financial-hierarchy" in props["filter"]["description"].lower()
+        assert "financial hierarchy" in props["filter"]["description"].lower()
         assert name in ALL_HANDLERS
