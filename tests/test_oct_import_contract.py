@@ -83,3 +83,24 @@ def test_single_cell_runtime_schema_matches_required_api_fields():
         "entityId", "sheetContext", "cellContext", "cellContextType", "cellValue"
     }
     assert item["properties"]["cellContextType"]["enum"] == ["Range Name", "XML Name"]
+
+
+def test_block_import_schema_exposes_routing_mode_and_context_guidance():
+    tool = _tool("oct_post_import")
+    props = tool["input_schema"]["properties"]
+
+    assert "import_based_on" in props
+    assert props["import_based_on"]["default"] == "Target"
+    assert "SheetContext" in tool["description"]
+    assert "UniqueSheetId" in tool["description"]
+    assert "mapping" in tool["description"].lower()
+
+
+def test_import_metadata_schema_exposes_routing_mode():
+    tool = _tool("oct_get_import_metadata")
+    props = tool["input_schema"]["properties"]
+
+    assert "import_based_on" in props
+    assert props["import_based_on"]["default"] == "Target"
+    assert "UniqueSheetId" in tool["description"]
+    assert "RowColContext" in tool["description"]
