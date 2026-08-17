@@ -4,6 +4,7 @@ Canonical source:
 - tr-knowledge/api-specs/datahub/template-service-10.json
 
 Corrections/capabilities installed here:
+- Template creation keeps string Template IDs but uses integer Blueprint id/version.
 - PATCH /templates/{id} accepts only pipeline, source, is_hidden, and name.
 - GET /templates/{templateId}/revisions exposes canonical filter/sort/offset/limit.
 - Template revision IDs are integers in the canonical contract.
@@ -16,6 +17,34 @@ from typing import Any
 
 def install_datahub_template_contract(module: Any) -> None:
     """Install canonical DataHub Template write and revision-history contracts."""
+
+    async def dh_create_template(
+        name: str,
+        blueprint_id: int,
+        column_mappings: list,
+        blueprint_version: int = 1,
+        delimiter: str = ",",
+        source_type: str = "DELIMITED",
+        offset: int = 1,
+        ignore_blank: bool = False,
+    ) -> dict:
+        try:
+            body: dict = {
+                "name": name,
+                "blueprint": {
+                    "id": int(blueprint_id),
+                    "version": int(blueprint_version),
+                },
+                "source": {"type": source_type, "delimiter": delimiter},
+                "pipeline": [
+                    {"offset": int(offset)},
+                    {"ignore_blank": bool(ignore_blank)},
+                    {"identify": column_mappings},
+                ],
+            }
+            return await module._dh_post("data-hub/v1/templates", body)
+        except Exception as exc:
+            return {"error": str(exc)}
 
     async def dh_update_template(
         template_id: str,
@@ -96,11 +125,38 @@ def install_datahub_template_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    module.dh_create_template = dh_create_template
     module.dh_update_template = dh_update_template
     module.dh_get_template_revisions = dh_get_template_revisions
     module.dh_get_template_revision = dh_get_template_revision
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    tool = by_name.get("dh_create_template")
+    if tool is not None:
+        tool["description"] = (
+            "Create a DataHub ingestion Template using the live-proven canonical nested Blueprint, "
+            "source and pipeline body. Blueprint ID/version are integers; the returned Template ID is a "
+            "string. REQUIRES user confirmation before calling."
+        )
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "blueprint_id": {"type": "integer"},
+                "blueprint_version": {"type": "integer", "default": 1},
+                "column_mappings": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Ordered identify operator column mappings for the Template pipeline.",
+                },
+                "delimiter": {"type": "string", "default": ","},
+                "source_type": {"type": "string", "default": "DELIMITED"},
+                "offset": {"type": "integer", "default": 1},
+                "ignore_blank": {"type": "boolean", "default": False},
+            },
+            "required": ["name", "blueprint_id", "column_mappings"],
+        }
 
     tool = by_name.get("dh_update_template")
     if tool is not None:
@@ -166,6 +222,7 @@ def install_datahub_template_contract(module: Any) -> None:
             "required": ["template_id", "revision_id"],
         }
 
+    module.HANDLERS["dh_create_template"] = lambda args: dh_create_template(**args)
     module.HANDLERS["dh_update_template"] = lambda args: dh_update_template(**args)
     module.HANDLERS["dh_get_template_revisions"] = lambda args: dh_get_template_revisions(**args)
     module.HANDLERS["dh_get_template_revision"] = lambda args: dh_get_template_revision(**args)

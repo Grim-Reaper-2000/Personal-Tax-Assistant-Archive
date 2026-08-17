@@ -14,6 +14,44 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
+async def test_create_template_preserves_live_proven_body_with_integer_blueprint(monkeypatch):
+    calls = []
+
+    async def fake_post(path, body):
+        calls.append((path, body))
+        return {"id": "template-1"}
+
+    monkeypatch.setattr(dh_module, "_dh_post", fake_post)
+
+    mappings = [{"name": "account_code", "type": "string", "blueprint_pos": 0}]
+    result = await dh_module.dh_create_template(
+        "TB import",
+        46,
+        mappings,
+        blueprint_version=5,
+        delimiter=";",
+        source_type="DELIMITED",
+        offset=2,
+        ignore_blank=True,
+    )
+
+    assert result == {"id": "template-1"}
+    assert calls == [(
+        "data-hub/v1/templates",
+        {
+            "name": "TB import",
+            "blueprint": {"id": 46, "version": 5},
+            "source": {"type": "DELIMITED", "delimiter": ";"},
+            "pipeline": [
+                {"offset": 2},
+                {"ignore_blank": True},
+                {"identify": mappings},
+            ],
+        },
+    )]
+
+
+@pytest.mark.anyio
 async def test_update_template_uses_only_canonical_patch_fields(monkeypatch):
     captured = {}
 
@@ -77,6 +115,26 @@ async def test_update_template_without_fields_fails_before_http(monkeypatch):
 
     assert result["error"] == "no_template_fields"
     assert called is False
+
+
+def test_create_template_schema_uses_integer_blueprint_reference():
+    tool = _tool("dh_create_template")
+    props = tool["input_schema"]["properties"]
+
+    assert set(props) == {
+        "name", "blueprint_id", "blueprint_version", "column_mappings",
+        "delimiter", "source_type", "offset", "ignore_blank"
+    }
+    assert tool["input_schema"]["required"] == ["name", "blueprint_id", "column_mappings"]
+    assert props["blueprint_id"]["type"] == "integer"
+    assert props["blueprint_version"]["type"] == "integer"
+    assert props["blueprint_version"]["default"] == 1
+    assert props["delimiter"]["default"] == ","
+    assert props["source_type"]["default"] == "DELIMITED"
+    assert props["offset"]["default"] == 1
+    assert props["ignore_blank"]["default"] is False
+    assert "confirmation" in tool["description"].lower()
+    assert "dh_create_template" in ALL_HANDLERS
 
 
 def test_update_template_schema_removes_noncanonical_column_mappings():
