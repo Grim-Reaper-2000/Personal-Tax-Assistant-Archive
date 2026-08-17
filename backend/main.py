@@ -642,7 +642,7 @@ COMPARISONS:
 - glm_download_comparison(comparison_id) - get download URL for comparison results
 
 COMMON ENTITIES TOOLS:
-- ce_list_entities(search?, status?) - list all platform entities
+- ce_list_entities(search?, status?, offset?, limit?, sort?, fields?, include_disabled?) - discover platform entities by human-readable business information; search/status are applied locally over all canonical API pages, so never ask the user for an entity ID just to find one
 - ce_create_entity(name, code, country?, short_name?, entity_type?, effective_date?) - create entity. body sent as array per API spec. country=ISO code e.g. GB. [REQUIRES CONFIRMATION]
 - ce_get_entity(entity_id) - get entity details
 - ce_update_entity(entity_id, ...) - update entity fields. Only provided fields are sent. CRITICAL DATE FORMATS:

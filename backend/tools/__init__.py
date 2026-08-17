@@ -85,6 +85,7 @@ import tools.dataflow as _dataflow_module
 import tools.datahub as _datahub_module
 import tools.glm as _glm_module
 import tools.orchestration as _orchestration_module
+import tools.common_entities as _common_entities_module
 from tools.onesource_oauth_contract import (
     install_oct_scope_contract,
     install_shared_client_manager_contract,
@@ -111,6 +112,7 @@ from tools.datahub_collection_metadata_contract import install_datahub_collectio
 from tools.datahub_query_comparisons_contract import install_datahub_query_comparisons_contract
 from tools.datahub_query_comparison_writes_contract import install_datahub_query_comparison_writes_contract
 from tools.orchestration_contract import install_orchestration_contract
+from tools.common_entities_contract import install_common_entities_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -141,6 +143,7 @@ install_glm_contract(_glm_module)
 install_common_accounts_contract(_platform_module)
 install_client_mapping_contract(_platform_module)
 install_orchestration_contract(_orchestration_module)
+install_common_entities_contract(_common_entities_module)
 
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS
@@ -161,7 +164,8 @@ from tools.companies_house import TOOLS as CH_TOOLS, HANDLERS as CH_HANDLERS
 from tools.legislation import TOOLS as LEGISLATION_TOOLS, HANDLERS as LEGISLATION_HANDLERS
 from tools.search_docs import TOOLS as DOCS_TOOLS, HANDLERS as DOCS_HANDLERS
 from tools.document_management import TOOLS as ODMS_TOOLS, HANDLERS as ODMS_HANDLERS
-from tools.common_entities import TOOLS as CE_TOOLS, HANDLERS as CE_HANDLERS
+CE_TOOLS = _common_entities_module.TOOLS
+CE_HANDLERS = _common_entities_module.HANDLERS
 from tools.otp_odata import TOOLS as OTP_ODATA_TOOLS, HANDLERS as OTP_ODATA_HANDLERS
 from tools.context import TOOLS as CONTEXT_TOOLS, HANDLERS as CONTEXT_HANDLERS
 from authorization import annotate_tool_authorization
