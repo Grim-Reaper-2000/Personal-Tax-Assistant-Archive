@@ -83,6 +83,9 @@ def test_blueprint_tool_schemas_match_canonical_required_fields():
     create_props = create_tool["input_schema"]["properties"]
     assert set(create_props) == {"name", "columns", "blueprint_type_id"}
     assert create_tool["input_schema"]["required"] == ["name", "columns"]
+    column_props = create_props["columns"]["items"]["properties"]
+    assert set(column_props) == {"name", "type", "required", "index", "ontology_id"}
+    assert column_props["type"]["enum"] == ["currency", "date", "number", "string"]
     assert "confirmation" in create_tool["description"].lower()
 
     view_tool = _tool("dh_create_blueprint_custom_view")
@@ -92,6 +95,10 @@ def test_blueprint_tool_schemas_match_canonical_required_fields():
         "blueprint_id", "name", "aggregation", "group_by"
     ]
     assert "columns" not in view_props
+    assert view_props["aggregation"]["items"]["required"] == [
+        "source_column", "name", "operator"
+    ]
+    assert view_props["group_by"]["items"]["required"] == ["source_column"]
     assert "confirmation" in view_tool["description"].lower()
 
     assert "dh_create_blueprint" in ALL_HANDLERS
