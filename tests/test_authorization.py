@@ -32,6 +32,15 @@ def _dispatcher(name, handler, store, *, approval_id=None, scope_context=None, t
     )
 
 
+# Authorization tests need a real destructive runtime action. Calendar due-date DELETE was
+# removed because the canonical Calendar API does not define it, so use documented Platform
+# Admin deletes instead of keeping the safety tests coupled to an unsupported endpoint.
+DESTRUCTIVE_TOOL = "onesource_delete_group"
+DESTRUCTIVE_ARGS = {"group_id": "NORTHSTAR-GROUP"}
+OTHER_DESTRUCTIVE_TOOL = "onesource_delete_client"
+OTHER_DESTRUCTIVE_ARGS = {"client_id": "NORTHSTAR-CLIENT"}
+
+
 def test_entire_runtime_catalogue_has_machine_readable_risk_metadata():
     valid = {risk.value for risk in ToolRisk}
     assert all(tool["authorization"]["risk"] in valid for tool in ALL_TOOLS)
@@ -73,17 +82,13 @@ async def test_unapproved_destructive_handler_is_never_invoked():
         return {"deleted": True}
 
     store = InMemoryAuthorizationStore()
-    args = {"due_date_id": "DD-NS-2025-02"}
-    outcome = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", args
-    )
+    args = dict(DESTRUCTIVE_ARGS)
+    outcome = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(DESTRUCTIVE_TOOL, args)
 
     assert outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
     assert outcome.executed is False
     assert invocations == []
-    assert outcome.authorization.record.fingerprint == action_fingerprint(
-        "onesource_delete_due_date", args
-    )
+    assert outcome.authorization.record.fingerprint == action_fingerprint(DESTRUCTIVE_TOOL, args)
     assert outcome.authorization.event()["type"] == "approval_required"
 
 
@@ -93,22 +98,20 @@ async def test_exact_approval_executes_once_and_consumed_approval_cannot_replay(
 
     async def handler(args):
         invocations.append(args)
-        return {"deleted": args["due_date_id"]}
+        return {"deleted": args["group_id"]}
 
     store = InMemoryAuthorizationStore()
-    args = {"due_date_id": "DD-NS-2025-02"}
-    proposed = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", args
-    )
+    args = dict(DESTRUCTIVE_ARGS)
+    proposed = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(DESTRUCTIVE_TOOL, args)
     approval_id = proposed.authorization.record.approval_id
     assert store.decide(approval_id, "approve").status == ApprovalStatus.GRANTED
 
     approved = await _dispatcher(
-        "onesource_delete_due_date", handler, store, approval_id=approval_id
-    ).dispatch("onesource_delete_due_date", args)
+        DESTRUCTIVE_TOOL, handler, store, approval_id=approval_id
+    ).dispatch(DESTRUCTIVE_TOOL, args)
     replay = await _dispatcher(
-        "onesource_delete_due_date", handler, store, approval_id=approval_id
-    ).dispatch("onesource_delete_due_date", args)
+        DESTRUCTIVE_TOOL, handler, store, approval_id=approval_id
+    ).dispatch(DESTRUCTIVE_TOOL, args)
 
     assert approved.authorization.decision == AuthorizationDecision.EXECUTE
     assert approved.authorization.record.status == ApprovalStatus.CONSUMED
@@ -126,17 +129,15 @@ async def test_material_argument_mutation_revokes_old_scope_and_requires_new_app
         return {"deleted": True}
 
     store = InMemoryAuthorizationStore()
-    original = {"due_date_id": "DD-NS-2025-02"}
-    mutated = {"due_date_id": "DD-NS-2025-03"}
-    proposed = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", original
-    )
+    original = {"group_id": "NORTHSTAR-GROUP-A"}
+    mutated = {"group_id": "NORTHSTAR-GROUP-B"}
+    proposed = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(DESTRUCTIVE_TOOL, original)
     old_id = proposed.authorization.record.approval_id
     store.decide(old_id, "approve")
 
     outcome = await _dispatcher(
-        "onesource_delete_due_date", handler, store, approval_id=old_id
-    ).dispatch("onesource_delete_due_date", mutated)
+        DESTRUCTIVE_TOOL, handler, store, approval_id=old_id
+    ).dispatch(DESTRUCTIVE_TOOL, mutated)
 
     assert outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
     assert outcome.authorization.reason == "approved_action_mismatch"
@@ -154,15 +155,15 @@ async def test_approval_for_one_tool_cannot_authorize_another_tool():
         return {"ok": True}
 
     store = InMemoryAuthorizationStore()
-    proposal = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", {"due_date_id": "DD-NS-2025-02"}
+    proposal = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(
+        DESTRUCTIVE_TOOL, dict(DESTRUCTIVE_ARGS)
     )
     approval_id = proposal.authorization.record.approval_id
     store.decide(approval_id, "approve")
 
     outcome = await _dispatcher(
-        "onesource_delete_group", handler, store, approval_id=approval_id
-    ).dispatch("onesource_delete_group", {"group_id": "NORTHSTAR-GROUP"})
+        OTHER_DESTRUCTIVE_TOOL, handler, store, approval_id=approval_id
+    ).dispatch(OTHER_DESTRUCTIVE_TOOL, dict(OTHER_DESTRUCTIVE_ARGS))
 
     assert outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
     assert outcome.authorization.reason == "approved_action_mismatch"
@@ -178,20 +179,20 @@ async def test_approval_cannot_cross_tenant_scope():
         return {"ok": True}
 
     store = InMemoryAuthorizationStore()
-    args = {"due_date_id": "DD-NS-2025-02"}
+    args = dict(DESTRUCTIVE_ARGS)
     proposal = await _dispatcher(
-        "onesource_delete_due_date", handler, store, scope_context={"tenant": "Northstar"}
-    ).dispatch("onesource_delete_due_date", args)
+        DESTRUCTIVE_TOOL, handler, store, scope_context={"tenant": "Northstar"}
+    ).dispatch(DESTRUCTIVE_TOOL, args)
     approval_id = proposal.authorization.record.approval_id
     store.decide(approval_id, "approve")
 
     outcome = await _dispatcher(
-        "onesource_delete_due_date",
+        DESTRUCTIVE_TOOL,
         handler,
         store,
         approval_id=approval_id,
         scope_context={"tenant": "Another tenant"},
-    ).dispatch("onesource_delete_due_date", args)
+    ).dispatch(DESTRUCTIVE_TOOL, args)
 
     assert outcome.authorization.decision == AuthorizationDecision.REQUIRE_APPROVAL
     assert outcome.authorization.reason == "approved_action_mismatch"
@@ -207,15 +208,15 @@ async def test_denied_approval_never_executes():
         return {"ok": True}
 
     store = InMemoryAuthorizationStore()
-    proposal = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", {"due_date_id": "DD-NS-2025-02"}
+    proposal = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(
+        DESTRUCTIVE_TOOL, dict(DESTRUCTIVE_ARGS)
     )
     approval_id = proposal.authorization.record.approval_id
     store.decide(approval_id, "deny")
 
     outcome = await _dispatcher(
-        "onesource_delete_due_date", handler, store, approval_id=approval_id
-    ).dispatch("onesource_delete_due_date", {"due_date_id": "DD-NS-2025-02"})
+        DESTRUCTIVE_TOOL, handler, store, approval_id=approval_id
+    ).dispatch(DESTRUCTIVE_TOOL, dict(DESTRUCTIVE_ARGS))
 
     assert outcome.authorization.decision == AuthorizationDecision.DENY
     assert invocations == []
@@ -230,16 +231,14 @@ async def test_expired_approval_cannot_execute():
         return {"ok": True}
 
     store = InMemoryAuthorizationStore(ttl_seconds=0)
-    args = {"due_date_id": "DD-NS-2025-02"}
-    proposal = await _dispatcher("onesource_delete_due_date", handler, store).dispatch(
-        "onesource_delete_due_date", args
-    )
+    args = dict(DESTRUCTIVE_ARGS)
+    proposal = await _dispatcher(DESTRUCTIVE_TOOL, handler, store).dispatch(DESTRUCTIVE_TOOL, args)
     approval_id = proposal.authorization.record.approval_id
 
     assert store.decide(approval_id, "approve").status == ApprovalStatus.EXPIRED
     outcome = await _dispatcher(
-        "onesource_delete_due_date", handler, store, approval_id=approval_id
-    ).dispatch("onesource_delete_due_date", args)
+        DESTRUCTIVE_TOOL, handler, store, approval_id=approval_id
+    ).dispatch(DESTRUCTIVE_TOOL, args)
     assert outcome.authorization.decision == AuthorizationDecision.DENY
     assert invocations == []
 
