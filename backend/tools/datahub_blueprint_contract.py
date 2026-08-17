@@ -71,10 +71,22 @@ def install_datahub_blueprint_contract(module: Any) -> None:
                 "name": {"type": "string"},
                 "columns": {
                     "type": "array",
-                    "items": {"type": "object"},
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "type": {
+                                "type": "string",
+                                "enum": ["currency", "date", "number", "string"],
+                            },
+                            "required": {"type": "boolean"},
+                            "index": {"type": "boolean"},
+                            "ontology_id": {"type": "integer"},
+                        },
+                    },
                     "description": (
-                        "Required blueprint column definitions. Canonical fields include name, type "
-                        "(currency/date/number/string), required, index, and ontology_id."
+                        "Required blueprint column definitions using canonical ColumnDTO fields: "
+                        "name, type, required, index, ontology_id."
                     ),
                 },
                 "blueprint_type_id": {
@@ -99,17 +111,30 @@ def install_datahub_blueprint_contract(module: Any) -> None:
                 "name": {"type": "string"},
                 "aggregation": {
                     "type": "array",
-                    "items": {"type": "object"},
-                    "description": (
-                        "Required aggregations, e.g. {source_column, name, operator, optional config}"
-                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "source_column": {"type": "string"},
+                            "name": {"type": "string"},
+                            "operator": {"type": "string"},
+                            "config": {"type": "object"},
+                        },
+                        "required": ["source_column", "name", "operator"],
+                    },
+                    "description": "Canonical Custom View aggregation definitions",
                 },
                 "group_by": {
                     "type": "array",
-                    "items": {"type": "object"},
-                    "description": (
-                        "Required grouping definitions, e.g. {source_column, optional type/config}"
-                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "source_column": {"type": "string"},
+                            "type": {"type": "string"},
+                            "config": {"type": "object"},
+                        },
+                        "required": ["source_column"],
+                    },
+                    "description": "Canonical Custom View group-by definitions",
                 },
             },
             "required": ["blueprint_id", "name", "aggregation", "group_by"],
