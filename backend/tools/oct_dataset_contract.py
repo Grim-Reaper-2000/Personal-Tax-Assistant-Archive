@@ -4,9 +4,10 @@ Canonical sources:
 - tr-knowledge/api-specs/oct/OCT-Datasets-API.json
 - tr-knowledge/api-specs/oct/OCT-Master-Data-API.json
 
-This shim removes unsupported dataset-edit fields, preserves the convenient boolean
-archive argument while translating it to the documented yes/no query value, and stops
-inventing dataset purposes that were not returned by the tenant's master-data API.
+The public master-data API does not necessarily enumerate every standard OCT dataset
+purpose visible/usable in the product. Keep API-returned purposes distinct from a very
+small set of product-confirmed standard purposes rather than presenting either source as
+the other.
 """
 
 from __future__ import annotations
@@ -14,16 +15,64 @@ from __future__ import annotations
 from typing import Any
 
 
+# Product-confirmed standard OCT purposes that may be absent from the public
+# master-data response. Keep this list deliberately narrow: do not add values based on
+# guesswork. `Tax return` and `Other` are confirmed product-standard purposes.
+_STANDARD_DATASET_PURPOSES = ("Tax return", "Other")
+
+
 def install_oct_dataset_contract(module: Any) -> None:
-    """Install exact OCT dataset/master-data contract behaviour on the legacy connector."""
+    """Install corrected OCT dataset/master-data contract behaviour."""
 
     async def oct_get_dataset_purposes(only_active: bool = True) -> dict:
-        """Return dataset purposes exactly as published by the tenant master-data API."""
+        """Return tenant API purposes plus separately-labelled standard OCT purposes."""
         try:
-            return await module._oct_get(
+            data = await module._oct_get(
                 "master-data/dataset-purposes",
                 {"onlyActive": str(bool(only_active)).lower()},
             )
+            if isinstance(data, dict):
+                api_items = data.get("items", []) if isinstance(data.get("items", []), list) else []
+                result = dict(data)
+            elif isinstance(data, list):
+                api_items = data
+                result = {"items": data}
+            else:
+                api_items = []
+                result = {"items": []}
+
+            api_names = {
+                str(item.get("name", "")).strip().casefold()
+                for item in api_items
+                if isinstance(item, dict)
+            }
+            missing_standard = [
+                name for name in _STANDARD_DATASET_PURPOSES
+                if name.casefold() not in api_names
+            ]
+
+            # Preserve a convenient combined list for existing callers, but label every
+            # fallback row so consumers can distinguish product-standard evidence from
+            # tenant API evidence.
+            combined = list(api_items)
+            for name in missing_standard:
+                combined.append({
+                    "id": None,
+                    "name": name,
+                    "isStandardPurpose": True,
+                    "source": "oct_product_standard",
+                    "apiReturned": False,
+                })
+
+            result["items"] = combined
+            result["apiReturnedPurposes"] = api_items
+            result["standardPurposesNotReturnedByApi"] = missing_standard
+            result["note"] = (
+                "Items returned by the tenant master-data API are preserved unchanged. "
+                "Known standard OCT purposes that the API omitted are appended separately "
+                "with apiReturned=false; their presence is product evidence, not API evidence."
+            )
+            return result
         except module._PermDenied as exc:
             return exc.payload
         except Exception as exc:
@@ -76,8 +125,10 @@ def install_oct_dataset_contract(module: Any) -> None:
     purposes_tool = by_name.get("oct_get_dataset_purposes")
     if purposes_tool is not None:
         purposes_tool["description"] = (
-            "List OCT dataset purposes returned by the tenant's canonical master-data API. "
-            "Do not assume purposes that are absent from this response are valid."
+            "List OCT dataset purposes. Returns tenant master-data API values and clearly "
+            "labels known standard OCT purposes (currently Tax return and Other) when the API "
+            "does not enumerate them. Use Tax return for normal corporate tax return datasets "
+            "where appropriate."
         )
 
     update_tool = by_name.get("oct_update_dataset")
