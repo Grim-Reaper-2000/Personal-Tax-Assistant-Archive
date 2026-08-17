@@ -14,7 +14,7 @@ def _tool(name: str) -> dict:
 
 
 @pytest.mark.anyio
-async def test_dataset_purposes_return_only_tenant_api_values(monkeypatch):
+async def test_dataset_purposes_preserve_api_values_and_label_standard_fallbacks(monkeypatch):
     calls = []
     payload = {
         "items": [
@@ -30,13 +30,32 @@ async def test_dataset_purposes_return_only_tenant_api_values(monkeypatch):
 
     result = await oct_module.oct_get_dataset_purposes()
 
-    assert result == payload
     assert calls == [
         ("master-data/dataset-purposes", {"onlyActive": "true"}),
     ]
-    assert "Tax return" not in str(result)
-    assert "Compliance" not in str(result)
-    assert "Provision" not in str(result)
+    assert result["apiReturnedPurposes"] == payload["items"]
+    assert result["standardPurposesNotReturnedByApi"] == ["Tax return", "Other"]
+    names = [item["name"] for item in result["items"]]
+    assert names == ["Tenant Purpose", "Tax return", "Other"]
+    fallback = {item["name"]: item for item in result["items"] if item.get("apiReturned") is False}
+    assert fallback["Tax return"]["source"] == "oct_product_standard"
+    assert fallback["Other"]["isStandardPurpose"] is True
+    assert "Compliance" not in names
+    assert "Provision" not in names
+
+
+@pytest.mark.anyio
+async def test_dataset_purposes_do_not_duplicate_standard_value_returned_by_api(monkeypatch):
+    payload = {"items": [{"id": "tax", "name": "Tax return", "isActive": True}]}
+
+    async def fake_get(path, params=None):
+        return payload
+
+    monkeypatch.setattr(oct_module, "_oct_get", fake_get)
+    result = await oct_module.oct_get_dataset_purposes()
+
+    assert [item["name"] for item in result["items"]].count("Tax return") == 1
+    assert result["standardPurposesNotReturnedByApi"] == ["Other"]
 
 
 @pytest.mark.anyio
@@ -53,7 +72,7 @@ async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
     result = await oct_module.oct_update_dataset(
         "dataset-1",
         name="Renamed",
-        purpose="Tenant Purpose",
+        purpose="Tax return",
         return_details=return_details,
     )
 
@@ -62,7 +81,7 @@ async def test_update_dataset_uses_only_documented_edit_fields(monkeypatch):
         "datasets/dataset-1",
         {
             "name": "Renamed",
-            "purpose": "Tenant Purpose",
+            "purpose": "Tax return",
             "returnDetails": return_details,
         },
     )]
@@ -115,9 +134,10 @@ def test_runtime_schema_does_not_advertise_unsupported_dataset_year_edit():
     assert "oct_update_dataset" in ALL_HANDLERS
 
 
-def test_runtime_descriptions_do_not_invent_dataset_purposes():
+def test_runtime_description_explains_standard_purpose_fallback():
     purposes = _tool("oct_get_dataset_purposes")
     description = purposes["description"]
 
-    assert "returned by the tenant" in description
-    assert "Do not assume" in description
+    assert "Tax return" in description
+    assert "Other" in description
+    assert "master-data API" in description
