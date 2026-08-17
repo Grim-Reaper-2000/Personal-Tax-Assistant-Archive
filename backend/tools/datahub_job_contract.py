@@ -15,6 +15,7 @@ from typing import Any
 
 
 _JOB_STATUSES = ["STAGED", "STARTED", "PROCESSING", "COMPLETED", "FAILED"]
+_JOB_OBJECT_ID_SCHEMA = {"type": "string", "minLength": 24, "maxLength": 24}
 
 
 def install_datahub_job_contract(module: Any) -> None:
@@ -111,9 +112,9 @@ def install_datahub_job_contract(module: Any) -> None:
         create_tool["input_schema"] = {
             "type": "object",
             "properties": {
-                "template_id": {"type": "string"},
+                "template_id": dict(_JOB_OBJECT_ID_SCHEMA),
                 "ingestion_id": {
-                    "type": "string",
+                    **_JOB_OBJECT_ID_SCHEMA,
                     "description": "The ingest_id returned by the uploaded DataHub file/ingestion",
                 },
                 "name": {"type": "string"},
@@ -139,9 +140,9 @@ def install_datahub_job_contract(module: Any) -> None:
                 "status": {"type": "string", "enum": _JOB_STATUSES},
                 "year": {"type": "integer"},
                 "period": {"type": "integer"},
-                "template_id": {"type": "string"},
+                "template_id": dict(_JOB_OBJECT_ID_SCHEMA),
                 "ingestion_id": {
-                    "type": "string",
+                    **_JOB_OBJECT_ID_SCHEMA,
                     "description": "Canonical ingest_id, exposed as ingestion_id for model consistency",
                 },
             },
