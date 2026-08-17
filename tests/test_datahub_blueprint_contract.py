@@ -92,6 +92,63 @@ async def test_update_blueprint_uses_patch_integer_id_and_name_body(monkeypatch)
 
 
 @pytest.mark.anyio
+async def test_update_blueprint_column_display_name_uses_exact_body(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        is_success = True
+        status_code = 204
+        text = ""
+        def json(self):
+            raise ValueError("no body")
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def patch(self, url, headers, json, timeout):
+            captured.update({"url": url, "json": json})
+            return FakeResponse()
+
+    async def fake_token():
+        return "token"
+
+    monkeypatch.setattr(dh_module, "_get_dh_token", fake_token)
+    monkeypatch.setattr(dh_module, "_dh_base", lambda: "https://example.test")
+    monkeypatch.setattr(dh_module.httpx, "AsyncClient", lambda *args, **kwargs: FakeClient())
+
+    result = await dh_module.dh_update_blueprint_column_display_name(
+        46, "ending_balance", "Ending balance"
+    )
+
+    assert result == {"success": True, "status": 204}
+    assert captured == {
+        "url": "https://example.test/data-hub/v1/blueprints/46/columns/ending_balance",
+        "json": {"display_name": "Ending balance"},
+    }
+
+
+@pytest.mark.anyio
+async def test_update_blueprint_column_display_name_rejects_empty_names_before_http(monkeypatch):
+    called = False
+
+    class ShouldNotCreateClient:
+        def __init__(self, *args, **kwargs):
+            nonlocal called
+            called = True
+
+    monkeypatch.setattr(dh_module.httpx, "AsyncClient", ShouldNotCreateClient)
+
+    missing_column = await dh_module.dh_update_blueprint_column_display_name(46, "", "Ending balance")
+    missing_display = await dh_module.dh_update_blueprint_column_display_name(46, "ending_balance", "")
+
+    assert missing_column["error"] == "missing_blueprint_column_name"
+    assert missing_display["error"] == "missing_blueprint_column_name"
+    assert called is False
+
+
+@pytest.mark.anyio
 async def test_blueprint_type_columns_use_integer_id_and_pagination(monkeypatch):
     calls = []
 
@@ -186,6 +243,15 @@ def test_blueprint_tool_schemas_match_operation_specific_contracts():
     assert update_props["blueprint_id"]["type"] == "integer"
     assert "get operation declares a string" in update_tool["description"].lower()
 
+    column_update = _tool("dh_update_blueprint_column_display_name")
+    column_update_props = column_update["input_schema"]["properties"]
+    assert set(column_update_props) == {"blueprint_id", "column_name", "display_name"}
+    assert column_update_props["blueprint_id"]["type"] == "integer"
+    assert column_update["input_schema"]["required"] == [
+        "blueprint_id", "column_name", "display_name"
+    ]
+    assert column_update["authorization"]["risk"] == "externally_consequential"
+
     # The separate GET /blueprints/{id} contract declares a string path ID.
     get_blueprint = _tool("dh_get_blueprint")
     assert get_blueprint["input_schema"]["properties"]["blueprint_id"]["type"] == "string"
@@ -227,6 +293,7 @@ def test_blueprint_tool_schemas_match_operation_specific_contracts():
     for name in (
         "dh_create_blueprint",
         "dh_update_blueprint",
+        "dh_update_blueprint_column_display_name",
         "dh_get_blueprint_type_columns",
         "dh_get_blueprint_custom_views",
         "dh_create_blueprint_custom_view",

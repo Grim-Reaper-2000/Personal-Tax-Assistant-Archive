@@ -6,6 +6,8 @@ Canonical source:
 Corrections installed here:
 - Blueprint creation requires `name` + `columns`; `type_id` is optional.
 - Blueprint GET keeps the source-declared string path ID; PATCH uses integer ID.
+- Blueprint column display-name PATCH uses integer Blueprint ID and exact
+  `{display_name: string}` body.
 - Blueprint type-column lookup uses integer type ID plus offset/limit pagination.
 - Custom View creation requires `name` + `aggregation` + `group_by`.
 - Custom View parent/view IDs are integers and list discovery supports
@@ -19,6 +21,30 @@ from typing import Any
 
 def install_datahub_blueprint_contract(module: Any) -> None:
     """Install canonical Blueprint and Custom View contracts."""
+
+    async def _patch(path: str, body: dict) -> dict:
+        token = await module._get_dh_token()
+        async with module.httpx.AsyncClient() as client:
+            resp = await client.patch(
+                f"{module._dh_base()}/{path.lstrip('/')}",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                },
+                json=body,
+                timeout=20,
+            )
+            if not resp.is_success:
+                try:
+                    detail = resp.json()
+                except Exception:
+                    detail = resp.text[:200]
+                return {"error": f"HTTP {resp.status_code}: {detail}"}
+            try:
+                return resp.json()
+            except Exception:
+                return {"success": True, "status": resp.status_code}
 
     async def dh_create_blueprint(
         name: str,
@@ -35,28 +61,28 @@ def install_datahub_blueprint_contract(module: Any) -> None:
 
     async def dh_update_blueprint(blueprint_id: int, name: str) -> dict:
         try:
-            token = await module._get_dh_token()
-            async with module.httpx.AsyncClient() as client:
-                resp = await client.patch(
-                    f"{module._dh_base()}/data-hub/v1/blueprints/{int(blueprint_id)}",
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Accept": "application/json",
-                        "Content-Type": "application/json",
-                    },
-                    json={"name": name},
-                    timeout=20,
-                )
-                if not resp.is_success:
-                    try:
-                        detail = resp.json()
-                    except Exception:
-                        detail = resp.text[:200]
-                    return {"error": f"HTTP {resp.status_code}: {detail}"}
-                try:
-                    return resp.json()
-                except Exception:
-                    return {"success": True, "status": resp.status_code}
+            return await _patch(
+                f"data-hub/v1/blueprints/{int(blueprint_id)}",
+                {"name": name},
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_update_blueprint_column_display_name(
+        blueprint_id: int,
+        column_name: str,
+        display_name: str,
+    ) -> dict:
+        try:
+            if not column_name or not display_name:
+                return {
+                    "error": "missing_blueprint_column_name",
+                    "message": "Provide both the existing column_name and new display_name.",
+                }
+            return await _patch(
+                f"data-hub/v1/blueprints/{int(blueprint_id)}/columns/{column_name}",
+                {"display_name": display_name},
+            )
         except Exception as exc:
             return {"error": str(exc)}
 
@@ -121,6 +147,7 @@ def install_datahub_blueprint_contract(module: Any) -> None:
 
     module.dh_create_blueprint = dh_create_blueprint
     module.dh_update_blueprint = dh_update_blueprint
+    module.dh_update_blueprint_column_display_name = dh_update_blueprint_column_display_name
     module.dh_get_blueprint_type_columns = dh_get_blueprint_type_columns
     module.dh_get_blueprint_custom_views = dh_get_blueprint_custom_views
     module.dh_create_blueprint_custom_view = dh_create_blueprint_custom_view
@@ -174,6 +201,29 @@ def install_datahub_blueprint_contract(module: Any) -> None:
             },
             "required": ["blueprint_id", "name"],
         }
+
+    if "dh_update_blueprint_column_display_name" not in by_name:
+        module.TOOLS.append({
+            "name": "dh_update_blueprint_column_display_name",
+            "description": (
+                "Update only the display_name of one existing DataHub Blueprint column. The path uses "
+                "the canonical integer Blueprint ID and existing column name; the request body contains "
+                "only display_name. REQUIRES user confirmation before calling."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "blueprint_id": {"type": "integer"},
+                    "column_name": {"type": "string", "minLength": 1},
+                    "display_name": {"type": "string", "minLength": 1},
+                },
+                "required": ["blueprint_id", "column_name", "display_name"],
+            },
+            "authorization": {
+                "risk": "externally_consequential",
+                "classification_source": "canonical_datahub_blueprint_column_display_name_patch",
+            },
+        })
 
     type_columns_tool = by_name.get("dh_get_blueprint_type_columns")
     if type_columns_tool is not None:
@@ -260,6 +310,9 @@ def install_datahub_blueprint_contract(module: Any) -> None:
 
     module.HANDLERS["dh_create_blueprint"] = lambda args: dh_create_blueprint(**args)
     module.HANDLERS["dh_update_blueprint"] = lambda args: dh_update_blueprint(**args)
+    module.HANDLERS["dh_update_blueprint_column_display_name"] = (
+        lambda args: dh_update_blueprint_column_display_name(**args)
+    )
     module.HANDLERS["dh_get_blueprint_type_columns"] = lambda args: dh_get_blueprint_type_columns(**args)
     module.HANDLERS["dh_get_blueprint_custom_views"] = lambda args: dh_get_blueprint_custom_views(**args)
     module.HANDLERS["dh_create_blueprint_custom_view"] = lambda args: dh_create_blueprint_custom_view(**args)
