@@ -84,6 +84,7 @@ import tools.onesource_platform as _platform_module
 import tools.dataflow as _dataflow_module
 import tools.datahub as _datahub_module
 import tools.glm as _glm_module
+import tools.otp_odata as _otp_odata_module
 import tools.orchestration as _orchestration_module
 import tools.common_entities as _common_entities_module
 from tools.onesource_oauth_contract import (
@@ -117,6 +118,7 @@ from tools.orchestration_contract import install_orchestration_contract
 from tools.common_entities_contract import install_common_entities_contract
 from tools.common_entities_capability_contract import install_common_entities_capability_contract
 from tools.osr_business_intent_contract import install_osr_business_intent_contract
+from tools.otp_business_intent_contract import install_otp_business_intent_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -152,6 +154,7 @@ install_client_mapping_contract(_platform_module)
 install_orchestration_contract(_orchestration_module)
 install_common_entities_contract(_common_entities_module)
 install_common_entities_capability_contract(_common_entities_module)
+install_otp_business_intent_contract(_platform_module, _otp_odata_module)
 
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS
@@ -173,7 +176,8 @@ from tools.legislation import TOOLS as LEGISLATION_TOOLS, HANDLERS as LEGISLATIO
 from tools.search_docs import TOOLS as DOCS_TOOLS, HANDLERS as DOCS_HANDLERS
 CE_TOOLS = _common_entities_module.TOOLS
 CE_HANDLERS = _common_entities_module.HANDLERS
-from tools.otp_odata import TOOLS as OTP_ODATA_TOOLS, HANDLERS as OTP_ODATA_HANDLERS
+OTP_ODATA_TOOLS = _otp_odata_module.TOOLS
+OTP_ODATA_HANDLERS = _otp_odata_module.HANDLERS
 from tools.context import TOOLS as CONTEXT_TOOLS, HANDLERS as CONTEXT_HANDLERS
 from authorization import annotate_tool_authorization
 

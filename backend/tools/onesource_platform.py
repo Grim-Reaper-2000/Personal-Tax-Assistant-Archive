@@ -616,10 +616,9 @@ def _otp_instance_id(cfg: dict | None = None, override: str = "") -> str:
     configured = [i for i in (cfg.get("otp_instances") or []) if isinstance(i, dict) and i.get("id")]
 
     if is_firm:
-        # A firm tenant may still nominate a default instance; honour it if set.
-        default_id = str(cfg.get("otp_instance_id", "") or "").strip()
-        if default_id:
-            return default_id
+        # A configured default is not proof that a multi-instance Firm context is the
+        # client's intended engagement. Only an explicit, discovery-retained override or
+        # a genuinely single configured instance is safe to use automatically.
         if len(configured) == 1:
             return str(configured[0]["id"])
         if len(configured) > 1:
@@ -650,12 +649,17 @@ def _otp_instance_id(cfg: dict | None = None, override: str = "") -> str:
     return instance_id
 
 
-async def _otp_get(path: str, params: dict | None = None, base_override: str | None = None) -> Any:
+async def _otp_get(
+    path: str,
+    params: dict | None = None,
+    base_override: str | None = None,
+    instance_id: int | str | None = None,
+) -> Any:
     token = await _get_otp_token()
     cfg = _cfg("otp")
     base = base_override or cfg.get("base_url", "https://api-emea.onesourcetax.com")
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
-    headers["x-OneSourceInstanceId"] = _otp_instance_id(cfg)
+    headers["x-OneSourceInstanceId"] = _otp_instance_id(cfg, str(instance_id or ""))
     async with httpx.AsyncClient(timeout=20) as client:
         resp = await client.get(
             f"{base}/tax-provision/{path.lstrip('/')}",
@@ -667,7 +671,12 @@ async def _otp_get(path: str, params: dict | None = None, base_override: str | N
     return resp.json()
 
 
-async def _otp_post(path: str, body: dict | list, base_override: str | None = None) -> Any:
+async def _otp_post(
+    path: str,
+    body: dict | list,
+    base_override: str | None = None,
+    instance_id: int | str | None = None,
+) -> Any:
     token = await _get_otp_token()
     cfg = _cfg("otp")
     base = base_override or cfg.get("base_url", "https://api-emea.onesourcetax.com")
@@ -675,7 +684,7 @@ async def _otp_post(path: str, body: dict | list, base_override: str | None = No
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "x-OneSourceInstanceId": _otp_instance_id(cfg),
+        "x-OneSourceInstanceId": _otp_instance_id(cfg, str(instance_id or "")),
     }
     async with httpx.AsyncClient(timeout=30) as client:
         resp = await client.post(
@@ -691,7 +700,12 @@ async def _otp_post(path: str, body: dict | list, base_override: str | None = No
         return {"success": True, "status": resp.status_code}
 
 
-async def _otp_put(path: str, body: dict | list, base_override: str | None = None) -> Any:
+async def _otp_put(
+    path: str,
+    body: dict | list,
+    base_override: str | None = None,
+    instance_id: int | str | None = None,
+) -> Any:
     token = await _get_otp_token()
     cfg = _cfg("otp")
     base = base_override or cfg.get("base_url", "https://api-emea.onesourcetax.com")
@@ -699,7 +713,7 @@ async def _otp_put(path: str, body: dict | list, base_override: str | None = Non
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "x-OneSourceInstanceId": _otp_instance_id(cfg),
+        "x-OneSourceInstanceId": _otp_instance_id(cfg, str(instance_id or "")),
     }
     async with httpx.AsyncClient(timeout=30) as client:
         resp = await client.put(
@@ -715,12 +729,17 @@ async def _otp_put(path: str, body: dict | list, base_override: str | None = Non
         return {"success": True, "status": resp.status_code}
 
 
-async def _otp_delete(path: str, body: dict | list | None = None, base_override: str | None = None) -> Any:
+async def _otp_delete(
+    path: str,
+    body: dict | list | None = None,
+    base_override: str | None = None,
+    instance_id: int | str | None = None,
+) -> Any:
     token = await _get_otp_token()
     cfg = _cfg("otp")
     base = base_override or cfg.get("base_url", "https://api-emea.onesourcetax.com")
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json",
-               "x-OneSourceInstanceId": _otp_instance_id(cfg)}
+               "x-OneSourceInstanceId": _otp_instance_id(cfg, str(instance_id or ""))}
     async with httpx.AsyncClient(timeout=20) as client:
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -2741,7 +2760,12 @@ async def otp_create_bridge_import_job(
         return {"error": str(e)}
 
 
-async def otp_upload_bridge_import_file(job_id: str, file_path: str, dry_run: bool = False) -> dict:
+async def otp_upload_bridge_import_file(
+    job_id: str,
+    file_path: str,
+    dry_run: bool = False,
+    instance_id: int | None = None,
+) -> dict:
     """Step 2 of 2 — upload the trial balance CSV to a bridge import job. REQUIRES confirmation.
     API: PUT /tax-provision/classic-bridge/v1/bridge-import/jobs/{jobId}/data-file
     multipart/form-data, single required part `dataFile`.
@@ -2777,7 +2801,7 @@ async def otp_upload_bridge_import_file(job_id: str, file_path: str, dry_run: bo
             resp = await client.put(
                 f"{base}/tax-provision/classic-bridge/v1/bridge-import/jobs/{job_id}/data-file",
                 headers={"Authorization": f"Bearer {token}", "Accept": "application/json",
-                         "x-OneSourceInstanceId": _otp_instance_id(cfg)},
+                         "x-OneSourceInstanceId": _otp_instance_id(cfg, str(instance_id or ""))},
                 files={"dataFile": (filename, file_bytes, "text/csv")},
             )
         _check_perm(resp, f"bridge-import/jobs/{job_id}/data-file")
@@ -3048,7 +3072,9 @@ async def otp_get_import_job_results(job_id: str) -> dict:
 # the accounting-FIRM edition services. That is an entitlement/edition gap, not a code bug,
 # so the paths below are left as the specs define them; they cannot be exercised here.
 
-async def otp_get_instance_users(instance_id: str = "", offset: int = 0, limit: int = 100) -> dict:
+async def otp_get_instance_users(
+    instance_id: int | None = None, offset: int = 0, limit: int = 100
+) -> dict:
     """Get users belonging to an OTP instance.
     API: GET /tc-firms-services/instances/GetUsers (firm edition only)
     offset/limit: page through the users (default 0/100).
@@ -3086,7 +3112,9 @@ async def otp_get_instance_users(instance_id: str = "", offset: int = 0, limit: 
         return {"error": str(e)}
 
 
-async def otp_get_system_parameters(instance_id: str = "", offset: int = 0, limit: int = 100) -> dict:
+async def otp_get_system_parameters(
+    instance_id: int | None = None, offset: int = 0, limit: int = 100
+) -> dict:
     """Get OTP system parameters.
     API: GET /tc-firms-services/instances/system-parameters (firm edition only)
     offset/limit: page through the parameters (default 0/100).

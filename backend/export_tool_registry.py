@@ -90,6 +90,18 @@ def direct_endpoint_evidence(source, default_kind='http'):
         evidence={'kind':'dataflow','method':'GET','path_template':path}
         if evidence not in found:found.append(evidence)
     for path in re.findall(
+        r'_classic_list\(\s*[^,]+,\s*f?["\']([^"\']+)', source, re.IGNORECASE
+    ):
+        evidence={'kind':'otp','method':'GET','path_template':path}
+        if evidence not in found:found.append(evidence)
+    for method,path in re.findall(
+        rf'_write\(\s*["\']({method_pattern})["\']\s*,\s*f?["\']([^"\']+)',
+        source,
+        re.IGNORECASE,
+    ):
+        evidence={'kind':'otp','method':method.upper(),'path_template':path}
+        if evidence not in found:found.append(evidence)
+    for path in re.findall(
         r'_download\(\s*f?["\'](dataflow/[^"\']+)', source, re.IGNORECASE
     ):
         evidence={'kind':'dataflow','method':'GET','path_template':path}
