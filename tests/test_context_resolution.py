@@ -240,7 +240,7 @@ def test_runtime_discovery_can_override_unknown_config_with_traceable_source():
     assert result["client_manager"]["source"] == "runtime_discovered"
 
 
-def test_legacy_oct_route_uses_tenant_client_manager_and_structured_dataset_filters():
+def test_legacy_oct_route_preserves_product_oauth_and_structured_dataset_filters():
     gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
     gxj["client_manager_enabled"] = True
     config = _config(gxj, routes={"oct": ["gxj"]})
@@ -261,9 +261,9 @@ def test_legacy_oct_route_uses_tenant_client_manager_and_structured_dataset_filt
         "base_url": "https://api-emea.onesourcetax.com",
         "credentials": {"status": "ready", "source": "configured"},
     }
-    assert result["client_manager"]["mode"] == "required"
-    assert result["readiness"]["status"] == "selection_required"
-    assert [item["field"] for item in result["questions"]] == ["client_manager.client_id"]
+    assert result["client_manager"]["mode"] == "supported"
+    assert result["readiness"]["status"] == "ready"
+    assert result["questions"] == []
     assert result["action_context"]["filters"] == [
         {
             "key": "tax_purpose",
@@ -289,7 +289,9 @@ def test_legacy_oct_route_uses_tenant_client_manager_and_structured_dataset_filt
 
 
 def test_selected_oct_client_proceeds_without_readiness_clarification():
-    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={
+        "oct": _profile(cm_mode="required", cm_configured=True),
+    })
     gxj["client_manager_enabled"] = True
     result = context_resolution.resolve_product_context(
         "oct",
@@ -331,7 +333,9 @@ def test_osr_and_otp_do_not_inherit_tenant_client_manager_flag():
 async def test_action_preflight_discovers_oct_clients_from_routed_tenant(monkeypatch):
     from tools import onesource_platform
 
-    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={
+        "oct": _profile(cm_mode="required", cm_configured=True),
+    })
     gxj["client_manager_enabled"] = True
     config = _config(gxj, routes={"oct": ["gxj"]})
     monkeypatch.setattr(tenant_config, "_data", deepcopy(config))

@@ -119,7 +119,7 @@ def _oct_client_scope_id(explicit_client_id: str | None = None) -> str:
             raise _ContextRequired(
                 "OCT uses Client Manager in this resolved context, but no client is selected."
             )
-        if mode == "not_used":
+        if mode in {"not_used", "supported"}:
             return ""
 
     surface = _request_context.get_structured_context()

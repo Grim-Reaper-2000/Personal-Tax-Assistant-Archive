@@ -563,7 +563,7 @@ SERVICE_PRODUCT_MAP = {
     "documents":            "oct",       # ODMS document management
     "financial_hierarchy":  "oct",       # /administration/v1/financial-hierarchies
     "charts_of_accounts":   "oct",       # /administration/accounts/v1/charts-of-accounts
-    "entities":             "oct",       # common entities master data
+    "entities":             "platform",  # /administration/v1/entities platform master data
     "admin_orgs":           "platform",  # /administration/organizations
     "access_control":       "platform",  # /administration/access-control/v1
 }

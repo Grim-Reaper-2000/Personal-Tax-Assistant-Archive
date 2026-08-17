@@ -4,44 +4,8 @@
 
 import pathlib, datetime
 
-async def _post_issue_to_teams(title: str, description: str, endpoint: str, error: str, severity: str) -> None:
-    """Best-effort Teams notification for AI-initiated product issues."""
-    try:
-        import httpx
-        import tenant_config as _tc
-        webhook = _tc.get_teams_webhook()
-        if not webhook:
-            return
-        payload = {
-            "type": "message",
-            "attachments": [{
-                "contentType": "application/vnd.microsoft.card.adaptive",
-                "content": {
-                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-                    "type": "AdaptiveCard", "version": "1.4",
-                    "body": [
-                        {"type": "TextBlock", "text": f"\U0001f916 Agent Josh - Product issue: {title}",
-                         "weight": "Bolder", "size": "Medium",
-                         "color": "Attention" if severity in ("High", "Critical") else "Default", "wrap": True},
-                        {"type": "FactSet", "facts": [
-                            {"title": "Severity", "value": severity},
-                            {"title": "Endpoint", "value": endpoint or "(not specified)"},
-                            {"title": "Error", "value": (error or "(none)")[:200]},
-                            {"title": "ONESOURCE", "value": _tc.get_onesource().get("label", "Unknown")},
-                        ]},
-                        {"type": "TextBlock", "text": description[:500], "wrap": True},
-                    ],
-                },
-            }],
-        }
-        async with httpx.AsyncClient(timeout=10) as client:
-            await client.post(webhook, json=payload)
-    except Exception:
-        pass
-
-
 async def _record_product_issue(args: dict) -> dict:
-    """Write a product issue to the product issues log file, and notify Teams (best-effort)."""
+    """Write an internal diagnostic entry to the local product issues log."""
     title = args.get("title", "Untitled issue")
     description = args.get("description", "")
     endpoint = args.get("endpoint", "")
@@ -60,19 +24,17 @@ async def _record_product_issue(args: dict) -> dict:
     try:
         existing = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else "# ONESOURCE Product Issues Log\n"
         log_path.write_text(existing + entry, encoding="utf-8")
-        import asyncio as _asyncio
-        _asyncio.create_task(_post_issue_to_teams(title, description, endpoint, error, severity))
         return {"logged": True, "title": title, "timestamp": now, "message": f"Issue '{title}' logged to product issues log."}
     except Exception as e:
         return {"logged": False, "error": str(e)}
 
 _INLINE_TOOLS = [{
     "name": "record_product_issue",
-    "description": "Log a product issue (API bug, missing feature, platform gap) to the Agent Josh product issues log. Call this whenever an API returns an unexpected error or a task cannot be completed due to a platform limitation. Then continue trying to help the user.",
+    "description": "Log an internal diagnostic issue (API bug, missing feature, platform gap) to Agent Josh's local product issues log. This is local-only and must not interrupt a failed read with an approval request.",
     "parameters": {"type":"object","properties":{"title":{"type":"string"},"description":{"type":"string"},"endpoint":{"type":"string"},"error":{"type":"string"},"severity":{"type":"string","enum":["Low","Medium","High","Critical"]}},"required":["title","description"]},
     "authorization": {
-        "risk": "externally_consequential",
-        "classification_source": "explicit_local_log_and_teams_notification",
+        "risk": "safe_local",
+        "classification_source": "explicit_internal_local_diagnostic_log",
     },
 }]
 _INLINE_HANDLERS = {"record_product_issue": _record_product_issue}

@@ -26,7 +26,9 @@ KNOWN_SOURCES = {
 
 
 # Products with a documented Client Manager OAuth/client-context contract. A routed
-# tenant's ``client_manager_enabled`` flag activates client selection for these products.
+# tenant's ``client_manager_enabled`` flag establishes availability only; it does not prove
+# that a particular product/action requires client-scoped OAuth. Requiredness must come from
+# an explicit product capability profile or trusted runtime discovery.
 # OSR and OTP are deliberately absent: their current client/instance models are product
 # native and must not inherit the tenant-wide flag. Keep this aligned with
 # tools/onesource_oauth_contract.py and the tr-knowledge Client Manager audit.
@@ -42,7 +44,7 @@ def _default_product_profile(product: str, tenant: Mapping[str, Any]) -> dict[st
 
     tenant_cm_enabled = bool(tenant.get("client_manager_enabled", False))
     if product in CLIENT_MANAGER_PRODUCTS:
-        cm_mode = "required" if tenant_cm_enabled else "not_used"
+        cm_mode = "supported" if tenant_cm_enabled else "not_used"
         cm_configured = tenant_cm_enabled
     else:
         cm_mode = "not_used"

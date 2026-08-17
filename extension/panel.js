@@ -7437,7 +7437,7 @@ async function showListPicker(options) {
   } else {
     try {
       const r    = await fetch(`${serverUrl}${endpoint}`);
-      const data = await r.json();
+      const data = await readBackendJsonResponse(r);
       allItems   = data.items || [];
     } catch (e) {
       dsList.innerHTML = `<div class="ds-empty">Failed to load: ${escapeHtml(e.message)}</div>`;

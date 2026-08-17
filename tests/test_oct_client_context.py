@@ -163,6 +163,48 @@ async def test_client_manager_oct_without_selected_client_stops_before_auth(monk
 
 
 @pytest.mark.anyio
+async def test_supported_client_manager_context_preserves_product_only_oct_scope(monkeypatch):
+    request_context.set_structured_context({})
+    request_context.set_resolved_product_context("oct", {
+        "client_manager": {"mode": "supported", "client": None},
+    })
+    monkeypatch.setattr(
+        onesource,
+        "_cfg",
+        lambda product="oct": {
+            "base": "https://api-emea.onesourcetax.com",
+            "oct_id": "machine-app",
+            "oct_secret": "secret",
+            "oct_scope": "urn:tr:onesource:auth:api:corporatetax",
+            "sr_id": "",
+            "sr_secret": "",
+            "sr_scope": "",
+        },
+    )
+    seen = {}
+
+    async def fake_fetch(client_id, client_secret, scope, base=""):
+        seen.update(client_id=client_id, client_secret=client_secret, scope=scope, base=base)
+        return "product-token"
+
+    monkeypatch.setattr(onesource, "_fetch_token", fake_fetch)
+    onesource._oct_token.clear()
+
+    assert await onesource._get_oct_token() == "product-token"
+    assert seen == {
+        "client_id": "machine-app",
+        "client_secret": "secret",
+        "scope": "urn:tr:onesource:auth:api:corporatetax",
+        "base": "https://api-emea.onesourcetax.com",
+    }
+    assert onesource._oct_token["key"] == (
+        "machine-app",
+        "https://api-emea.onesourcetax.com",
+        "urn:tr:onesource:auth:api:corporatetax",
+    )
+
+
+@pytest.mark.anyio
 async def test_explicit_read_only_diagnostic_client_context_reaches_normal_dataset_path(monkeypatch):
     request_context.set_structured_context({})
     seen = {}

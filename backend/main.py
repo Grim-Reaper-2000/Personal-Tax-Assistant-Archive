@@ -41,6 +41,7 @@ from authorization import (
     InMemoryAuthorizationStore,
     redact_sensitive,
 )
+from platform_entity_picker import load_platform_entity_picker
 
 # Ã¢"â‚¬Ã¢"â‚¬ App setup Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
 app = FastAPI(title="Tax Research Assistant", version="1.0.53")
@@ -4482,10 +4483,15 @@ async def jurisdictions_picker():
 
 @app.get("/platform/entities-picker")
 async def platform_entities_picker():
-    from tools.common_entities import ce_list_entities
-    data = await ce_list_entities()
-    items = data.get("items", data) if isinstance(data, dict) else (data if isinstance(data, list) else [])
-    return {"items": [{"id": i.get("id",""), "name": i.get("name",""), "type": i.get("entityType","")} for i in items[:200]]}
+    data = await load_platform_entity_picker()
+    if data.get("error"):
+        raise HTTPException(status_code=502, detail=data["error"])
+    items = data.get("items", [])
+    return {"items": [{
+        "id": item.get("id", ""),
+        "name": item.get("name", ""),
+        "type": item.get("entity_type", item.get("entityType", item.get("type", ""))),
+    } for item in items[:200]]}
 
 
 class EntityDetailRequest(BaseModel):

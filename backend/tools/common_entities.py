@@ -22,8 +22,8 @@ async def _get_ce_token() -> str:
     """
     now = time.time()
     import tenant_config as _tc
-    cfg = _tc.get_product_tenant("oct")
-    client_id, client_secret = _tc.resolve_product_credentials(cfg, "oct")
+    cfg = _tc.get_product_tenant("platform")
+    client_id, client_secret = _tc.resolve_product_credentials(cfg, "platform")
     scope = cfg.get("entities_scope", "urn:tr:onesource:auth:api:administration.entities")
     base = _tc.resolve_service_base("entities")
     cache_key = f"{client_id}:{scope}:{base}"
@@ -46,10 +46,10 @@ def _ce_base() -> str:
 
 
 def _ce_headers(token: str, *, content_type: bool = False) -> dict[str, str]:
-    """Build Common Entities headers from resolved OCT-following client context."""
+    """Build Common Entities headers from resolved Platform client context."""
     from tools.onesource_oauth_contract import resolved_client_manager_context
 
-    client_id, client_number = resolved_client_manager_context("oct")
+    client_id, client_number = resolved_client_manager_context("platform")
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     if content_type:
         headers["Content-Type"] = "application/json"

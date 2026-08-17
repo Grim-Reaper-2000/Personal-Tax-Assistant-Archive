@@ -3,6 +3,7 @@ import inspect
 import pytest
 
 import request_context
+import tenant_config
 import tools.common_entities as ce_module
 import tools.onesource_platform as platform_module
 from tools import ALL_HANDLERS, ALL_TOOLS
@@ -173,7 +174,7 @@ async def test_ce_create_entity_omits_unknown_country_and_sends_resolved_client_
     async def fake_token():
         return "entities-token"
 
-    request_context.set_resolved_product_context("oct", {
+    request_context.set_resolved_product_context("platform", {
         "client_manager": {
             "mode": "required",
             "client": {"id": 321, "number": "CLIENT-321"},
@@ -218,7 +219,7 @@ async def test_ce_create_entity_fails_closed_before_http_when_required_client_is
     async def fake_token():
         return "entities-token"
 
-    request_context.set_resolved_product_context("oct", {
+    request_context.set_resolved_product_context("platform", {
         "client_manager": {"mode": "required", "client": None}
     })
     monkeypatch.setattr(ce_module, "_get_ce_token", fake_token)
@@ -228,6 +229,113 @@ async def test_ce_create_entity_fails_closed_before_http_when_required_client_is
 
     assert "requires Client Manager context" in result["error"]
     assert called is False
+
+
+@pytest.mark.anyio
+async def test_platform_entities_read_uses_platform_auth_contract(monkeypatch):
+    platform = {
+        "id": "platform-tenant",
+        "base_url": "https://api-platform.example.test",
+        "client_id": "platform-machine-app",
+        "client_secret": "platform-secret",
+        "entities_scope": "urn:tr:onesource:auth:api:administration.entities",
+        "client_manager_enabled": False,
+    }
+    oct_tenant = {
+        "id": "oct-tenant",
+        "base_url": "https://api-oct.example.test",
+        "client_id": "oct-machine-app",
+        "client_secret": "oct-secret",
+        "client_manager_enabled": True,
+    }
+    monkeypatch.setattr(tenant_config, "_data", {
+        "onesource_tenants": [oct_tenant, platform],
+        "active_onesource": "oct-tenant",
+        "active_by_region": {},
+        "product_region_overrides": {},
+        "product_additional_instances": {
+            "oct": ["oct-tenant"],
+            "platform": ["platform-tenant"],
+        },
+    })
+    request_context.set_resolved_product_context("platform", {
+        "client_manager": {"mode": "not_used", "client": None},
+    })
+    request_context.set_resolved_product_context("oct", {
+        "client_manager": {
+            "mode": "required",
+            "client": {"id": "oct-client", "number": "OCT-001"},
+        },
+    })
+    calls = []
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._payload
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def post(self, url, **kwargs):
+            calls.append(("POST", url, kwargs))
+            return FakeResponse({"access_token": "platform-token"})
+
+        async def get(self, url, **kwargs):
+            calls.append(("GET", url, kwargs))
+            return FakeResponse({"items": []})
+
+    monkeypatch.setattr(ce_module.httpx, "AsyncClient", FakeAsyncClient)
+    ce_module._ce_token_cache.clear()
+
+    result = await ce_module._ce_get(
+        "administration/v1/entities", params={"offset": 0, "limit": 1}
+    )
+
+    assert result == {"items": []}
+    assert calls == [
+        (
+            "POST",
+            "https://api-platform.example.test/oauth2/v1/token",
+            {
+                "data": {
+                    "grant_type": "client_credentials",
+                    "client_id": "platform-machine-app",
+                    "client_secret": "platform-secret",
+                    "scope": "urn:tr:onesource:auth:api:administration.entities",
+                },
+            },
+        ),
+        (
+            "GET",
+            "https://api-platform.example.test/administration/v1/entities",
+            {
+                "headers": {
+                    "Authorization": "Bearer platform-token",
+                    "Accept": "application/json",
+                },
+                "params": {"offset": 0, "limit": 1},
+                "timeout": 20,
+            },
+        ),
+    ]
+    assert ce_module._ce_token_cache["key"] == (
+        "platform-machine-app:urn:tr:onesource:auth:api:administration.entities:"
+        "https://api-platform.example.test"
+    )
+    assert tenant_config.resolve_service_base("entities") == "https://api-platform.example.test"
 
 
 def test_ce_create_schema_does_not_invent_country_or_client_semantics():

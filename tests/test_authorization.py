@@ -49,6 +49,32 @@ def test_entire_runtime_catalogue_has_machine_readable_risk_metadata():
 
 
 @pytest.mark.anyio
+async def test_internal_product_issue_log_executes_without_explicit_approval():
+    invocations = []
+
+    async def handler(args):
+        invocations.append(args)
+        return {"logged": True}
+
+    store = InMemoryAuthorizationStore()
+    args = {"title": "Read failed", "description": "Internal diagnostic"}
+    outcome = await _dispatcher("record_product_issue", handler, store).dispatch(
+        "record_product_issue", args
+    )
+
+    assert _tool("record_product_issue")["authorization"] == {
+        "risk": "safe_local",
+        "classification_source": "explicit_internal_local_diagnostic_log",
+        "approval_required": False,
+        "approval_scope": "exact_tool_and_arguments",
+        "one_shot": False,
+    }
+    assert outcome.authorization.decision == AuthorizationDecision.EXECUTE
+    assert outcome.executed is True
+    assert invocations == [args]
+
+
+@pytest.mark.anyio
 async def test_unknown_or_malformed_calls_fail_closed_without_handler_invocation():
     invocations = []
 
