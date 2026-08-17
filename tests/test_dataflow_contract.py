@@ -1,0 +1,93 @@
+import pytest
+
+import tools.dataflow as df_module
+import tools.dataflow_contract as df_contract
+from tools import ALL_HANDLERS, ALL_TOOLS
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+def _tool(name: str) -> dict:
+    return next(tool for tool in ALL_TOOLS if tool["name"] == name)
+
+
+@pytest.mark.anyio
+async def test_df_get_entities_sends_odata_and_resolved_cm_id(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": [{"entityName": "ACME Ltd"}]}
+
+    monkeypatch.setattr(df_module, "_df_get", fake_get)
+    monkeypatch.setattr(df_contract, "resolved_client_manager_id", lambda product: "cm-client-123")
+
+    result = await df_module.df_get_entities(
+        filter="entityName eq 'ACME Ltd'",
+        orderby="entityName asc",
+        skip=10,
+        top=25,
+    )
+
+    assert result == {"items": [{"entityName": "ACME Ltd"}]}
+    assert calls == [(
+        "dataflow/app/v1/entities",
+        {
+            "$filter": "entityName eq 'ACME Ltd'",
+            "$orderby": "entityName asc",
+            "$skip": 10,
+            "$top": 25,
+            "cmId": "cm-client-123",
+        },
+    )]
+
+
+@pytest.mark.anyio
+async def test_df_get_entities_omits_cm_id_when_product_does_not_use_client_manager(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"items": []}
+
+    monkeypatch.setattr(df_module, "_df_get", fake_get)
+    monkeypatch.setattr(df_contract, "resolved_client_manager_id", lambda product: "")
+
+    await df_module.df_get_entities(top=5)
+
+    assert calls == [("dataflow/app/v1/entities", {"$top": 5})]
+
+
+@pytest.mark.anyio
+async def test_df_get_entities_fails_closed_when_required_cm_context_missing(monkeypatch):
+    called = False
+
+    async def fake_get(path, params=None):
+        nonlocal called
+        called = True
+        return {}
+
+    def missing_context(product):
+        raise RuntimeError("dataflow requires Client Manager context, but no client is selected.")
+
+    monkeypatch.setattr(df_module, "_df_get", fake_get)
+    monkeypatch.setattr(df_contract, "resolved_client_manager_id", missing_context)
+
+    result = await df_module.df_get_entities()
+
+    assert result["error"] == "missing_product_context"
+    assert result["product"] == "dataflow"
+    assert called is False
+
+
+def test_df_get_entities_schema_exposes_odata_not_free_cm_id():
+    tool = _tool("df_get_entities")
+    props = tool["input_schema"]["properties"]
+
+    assert set(props) == {"filter", "orderby", "skip", "top"}
+    assert "cmId" not in props
+    assert "client manager" in tool["description"].lower()
+    assert "df_get_entities" in ALL_HANDLERS
