@@ -128,6 +128,69 @@ def test_workspace_preflight_preserves_xml_structure(monkeypatch):
     }
 
 
+def test_isheet_items_use_canonical_offset_limit_pagination(monkeypatch):
+    calls = install_client(
+        monkeypatch,
+        [
+            FakeResponse(
+                text=(
+                    "<items><item itemid='1'><column attributecolumnid='5703'>"
+                    "<rawdata><value>First</value></rawdata></column></item>"
+                    "<nextstartpos>100</nextstartpos></items>"
+                )
+            ),
+            FakeResponse(
+                text=(
+                    "<items><item itemid='2'><column attributecolumnid='5703'>"
+                    "<rawdata><value>Second</value></rawdata></column></item></items>"
+                )
+            ),
+        ],
+    )
+
+    records = asyncio.run(highq._fetch_isheet_all_pages(321))
+
+    assert [record["item_id"] for record in records] == ["1", "2"]
+    assert [call[2]["params"] for call in calls] == [
+        {"offset": 0, "limit": 100},
+        {"offset": 100, "limit": 100},
+    ]
+    assert all(
+        {"siteid", "page", "pagesize"}.isdisjoint(call[2]["params"])
+        for call in calls
+    )
+
+
+def test_isheet_items_accept_legacy_pagination_response_metadata(monkeypatch):
+    calls = install_client(
+        monkeypatch,
+        [
+            FakeResponse(
+                text=(
+                    "<isheet><data><item itemid='1'/></data><paginationinfo>"
+                    "<totalitems>2</totalitems><pagesize>1</pagesize>"
+                    "</paginationinfo></isheet>"
+                )
+            ),
+            FakeResponse(
+                text=(
+                    "<isheet><data><item itemid='2'/></data><paginationinfo>"
+                    "<totalitems>2</totalitems><pagesize>1</pagesize>"
+                    "</paginationinfo></isheet>"
+                )
+            ),
+        ],
+    )
+
+    records = asyncio.run(highq._fetch_isheet_all_pages(321, limit=1))
+
+    assert [record["item_id"] for record in records] == ["1", "2"]
+    assert [call[2]["params"] for call in calls] == [
+        {"offset": 0, "limit": 1},
+        {"offset": 1, "limit": 1},
+    ]
+
+
 def test_add_isheet_row_polls_progressive_key_to_final_item(monkeypatch):
     calls = install_client(
         monkeypatch,
@@ -231,3 +294,15 @@ def test_highq_contract_tools_have_explicit_canonical_authorization():
         by_name[name]["authorization"]["risk"] == "read_only"
         for name in names - {"hq_add_isheet_row"}
     )
+
+
+def test_duplicate_isheet_alias_is_removed_from_runtime_catalogue():
+    by_name = {tool["name"]: tool for tool in highq.TOOLS}
+
+    assert not hasattr(highq, "hq_get_isheets")
+    assert "hq_get_isheets" not in by_name
+    assert "hq_get_isheets" not in highq.HANDLERS
+    assert by_name["highq_get_isheet_items"]["authorization"] == {
+        "risk": "read_only",
+        "classification_source": "canonical_highq_openapi:getISheetItems",
+    }
