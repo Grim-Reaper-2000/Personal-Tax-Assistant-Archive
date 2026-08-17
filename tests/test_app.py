@@ -106,3 +106,18 @@ def test_tenant_endpoint_redacts_secrets(monkeypatch):
         "nested-secret",
     ):
         assert secret not in serialized
+
+
+def test_legacy_new_client_route_cannot_bypass_readiness_and_approval_gates():
+    response = CLIENT.post(
+        "/new-client",
+        json={
+            "client_name": "Example Group",
+            "company_legal_name": "Example Limited",
+            "ch_number": "01234567",
+        },
+    )
+
+    assert response.status_code == 410
+    assert "highq_plan_opportunity_enrichment" in response.json()["detail"]
+    assert "authorization boundary" in response.json()["detail"]

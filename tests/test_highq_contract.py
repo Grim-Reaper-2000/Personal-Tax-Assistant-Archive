@@ -38,6 +38,10 @@ class RecordingClient:
         self.calls.append(("POST", url, kwargs))
         return self.responses.pop(0)
 
+    async def put(self, url, **kwargs):
+        self.calls.append(("PUT", url, kwargs))
+        return self.responses.pop(0)
+
 
 def install_client(monkeypatch, responses):
     calls = []
@@ -54,7 +58,7 @@ def install_client(monkeypatch, responses):
 def test_workspace_preflight_uses_canonical_read_endpoints(monkeypatch):
     calls = install_client(
         monkeypatch,
-        [FakeResponse(json_data={"result": index}) for index in range(15)],
+        [FakeResponse(json_data={"result": index}) for index in range(16)],
     )
 
     async def exercise():
@@ -74,6 +78,7 @@ def test_workspace_preflight_uses_canonical_read_endpoints(monkeypatch):
             await highq.highq_list_site_folders(7),
             await highq.highq_list_folder_items(31),
             await highq.highq_get_folder_permissions(31),
+            await highq.highq_get_document_info(41),
         ]
 
     results = asyncio.run(exercise())
@@ -95,6 +100,7 @@ def test_workspace_preflight_uses_canonical_read_endpoints(monkeypatch):
         ("GET", "https://example.highq.test/api/3/sites/7/folders"),
         ("GET", "https://example.highq.test/api/1/folders/31/items"),
         ("GET", "https://example.highq.test/api/3/folders/31/permissions"),
+        ("GET", "https://example.highq.test/api/1/files/41"),
     ]
     assert calls[0][2]["params"] == {"filterby": "all", "offset": 0, "limit": 100}
     assert calls[4][2]["params"] == {"offset": 0, "limit": 100}
@@ -261,6 +267,21 @@ def test_add_isheet_row_reports_progressive_failure(monkeypatch):
     assert result["error"] == "Validation failed"
 
 
+def test_update_isheet_item_uses_only_canonical_path_and_body(monkeypatch):
+    calls = install_client(monkeypatch, [FakeResponse(status_code=200)])
+
+    result = asyncio.run(highq.highq_update_isheet_item(321, "64095", {5703: "A & B"}))
+
+    assert result["success"] is True
+    assert calls[0][0:2] == (
+        "PUT",
+        "https://example.highq.test/api/3/isheet/321/items/64095",
+    )
+    assert "params" not in calls[0][2]
+    assert calls[0][2]["headers"]["Accept"] == "application/xml"
+    assert b"A &amp; B" in calls[0][2]["content"]
+
+
 def test_highq_contract_tools_have_explicit_canonical_authorization():
     names = {
         "highq_list_sites",
@@ -278,6 +299,7 @@ def test_highq_contract_tools_have_explicit_canonical_authorization():
         "highq_list_site_folders",
         "highq_list_folder_items",
         "highq_get_folder_permissions",
+        "highq_get_document_info",
         "hq_add_isheet_row",
     }
     by_name = {tool["name"]: tool for tool in highq.TOOLS}

@@ -7,9 +7,16 @@ The API key is read from the per-user Agent Josh configuration store.
 """
 
 import base64
+import hashlib
+import re
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
 import httpx
 
 CH_BASE = "https://api.company-information.service.gov.uk"
+CH_DOCUMENT_BASE = "https://document-api.company-information.service.gov.uk"
+_COMPANY_NUMBER = re.compile(r"^(?:\d{8}|[A-Z]\d{7}|[A-Z]{2}\d{6})$")
 
 
 def _ch_api_key() -> str:
@@ -36,6 +43,49 @@ async def _ch_get(path: str, params: dict | None = None) -> dict:
         return r.json()
 
 
+async def _ch_document_get(
+    path: str, *, accept: str = "application/json", follow_redirects: bool = False
+) -> httpx.Response:
+    async with httpx.AsyncClient(timeout=30, follow_redirects=follow_redirects) as client:
+        response = await client.get(
+            f"{CH_DOCUMENT_BASE}/{path.lstrip('/')}",
+            headers={"Authorization": _ch_auth(), "Accept": accept},
+        )
+        response.raise_for_status()
+        return response
+
+
+def normalise_company_number(value: str) -> str:
+    """Return the canonical eight-character UK company number or raise."""
+    cleaned = re.sub(r"[\s-]+", "", str(value or "").upper())
+    if cleaned.isdigit() and len(cleaned) <= 8:
+        cleaned = cleaned.zfill(8)
+    if not _COMPANY_NUMBER.fullmatch(cleaned):
+        raise ValueError("registration_number must be a valid eight-character UK company number")
+    return cleaned
+
+
+def _normalise_company_name(value: str) -> str:
+    cleaned = re.sub(r"[^A-Z0-9]+", " ", str(value or "").upper()).strip()
+    tokens = cleaned.split()
+    replacements = {
+        "LTD": "LIMITED",
+        "PLC": "PUBLIC LIMITED COMPANY",
+    }
+    if tokens and tokens[-1] in replacements:
+        tokens = tokens[:-1] + replacements[tokens[-1]].split()
+    return " ".join(tokens)
+
+
+def _document_id(document_metadata_url: str) -> str:
+    parsed = urlparse(str(document_metadata_url or ""))
+    path = parsed.path if parsed.scheme else str(document_metadata_url or "")
+    parts = [part for part in path.split("/") if part]
+    if len(parts) < 2 or parts[-2] != "document":
+        raise ValueError("Companies House filing has no valid document metadata link")
+    return parts[-1]
+
+
 # ── Public functions ──────────────────────────────────────────────────────────
 
 async def ch_lookup(registration_number: str) -> dict:
@@ -46,6 +96,7 @@ async def ch_lookup(registration_number: str) -> dict:
     If you only have a company name (not a number), use ch_search() first.
     """
     try:
+        registration_number = normalise_company_number(registration_number)
         data = await _ch_get(f"company/{registration_number}")
 
         # Registered address
@@ -93,6 +144,10 @@ async def ch_lookup(registration_number: str) -> dict:
         except Exception:
             pass
 
+        accounts = data.get("accounts", {})
+        last_accounts = accounts.get("last_accounts", {})
+        next_accounts = accounts.get("next_accounts", {})
+        confirmation_statement = data.get("confirmation_statement", {})
         return {
             "found": True,
             "company_name": data.get("company_name", ""),
@@ -104,7 +159,18 @@ async def ch_lookup(registration_number: str) -> dict:
             "registered_address": registered_address,
             "sic_codes": data.get("sic_codes", []),
             "accounts_reference_date": accounts_ref,
+            "last_accounts_made_up_to": last_accounts.get("made_up_to", ""),
+            "last_accounts_type": last_accounts.get("type", ""),
+            "next_accounts_due_on": next_accounts.get("due_on", ""),
+            "next_accounts_period_end_on": next_accounts.get("period_end_on", ""),
+            "confirmation_statement_last_made_up_to": confirmation_statement.get("last_made_up_to", ""),
+            "confirmation_statement_next_due": confirmation_statement.get("next_due", ""),
+            "has_been_liquidated": bool(data.get("has_been_liquidated", False)),
+            "has_charges": bool(data.get("has_charges", False)),
+            "has_insolvency_history": bool(data.get("has_insolvency_history", False)),
+            "registered_office_is_in_dispute": bool(data.get("registered_office_is_in_dispute", False)),
             "active_directors": director_count,
+            "source_url": f"{CH_BASE}/company/{registration_number}",
         }
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
@@ -163,6 +229,7 @@ async def ch_get_officers(registration_number: str) -> dict:
     Returns officer name, role, and appointment date for each active officer.
     """
     try:
+        registration_number = normalise_company_number(registration_number)
         data = await _ch_get(
             f"company/{registration_number}/officers",
             params={"items_per_page": 100},
@@ -210,6 +277,7 @@ async def ch_get_filed_accounts(registration_number: str, max_results: int = 5) 
     The document_metadata URL can be opened in a browser to view/download the accounts.
     """
     try:
+        registration_number = normalise_company_number(registration_number)
         data = await _ch_get(
             f"company/{registration_number}/filing-history",
             params={"items_per_page": max_results, "category": "accounts"},
@@ -218,18 +286,25 @@ async def ch_get_filed_accounts(registration_number: str, max_results: int = 5) 
         results = []
         for item in items:
             links = item.get("links", {})
+            document_url = links.get("document_metadata", "")
+            try:
+                document_id = _document_id(document_url)
+            except ValueError:
+                document_id = ""
             results.append({
                 "date": item.get("date", ""),
                 "description": item.get("description", ""),
                 "type": item.get("type", ""),
-                "document_url": links.get("document_metadata", ""),
+                "document_url": document_url,
+                "document_id": document_id,
                 "transaction_id": links.get("self", "").split("/")[-1] if links.get("self") else "",
+                "pages": item.get("pages"),
             })
         return {
             "company_number": registration_number,
             "total_filings": data.get("total_count", len(results)),
             "accounts": results,
-            "note": "Open the document_url in a browser to view or download the filed accounts PDF.",
+            "source_url": f"{CH_BASE}/company/{registration_number}/filing-history?category=accounts",
         }
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 404:
@@ -239,9 +314,188 @@ async def ch_get_filed_accounts(registration_number: str, max_results: int = 5) 
         return {"error": str(e)}
 
 
+async def ch_resolve_company(
+    company_name: str | None = None, registration_number: str | None = None
+) -> dict:
+    """Resolve exactly one UK company and fail closed on every ambiguous name search."""
+    supplied_name = str(company_name or "").strip()
+    supplied_number = str(registration_number or "").strip()
+    if bool(supplied_name) == bool(supplied_number):
+        return {
+            "status": "invalid_input",
+            "resolved": False,
+            "error": "provide_exactly_one_of_company_name_or_registration_number",
+            "candidates": [],
+        }
+
+    if supplied_number:
+        try:
+            company_number = normalise_company_number(supplied_number)
+        except ValueError as exc:
+            return {
+                "status": "invalid_input",
+                "resolved": False,
+                "error": str(exc),
+                "candidates": [],
+            }
+        profile = await ch_lookup(company_number)
+        if not profile.get("found"):
+            return {
+                "status": "not_found",
+                "resolved": False,
+                "error": profile.get("error", "company_not_found"),
+                "candidates": [],
+            }
+        return {
+            "status": "resolved",
+            "resolved": True,
+            "resolution_method": "registration_number",
+            "company_number": profile["company_number"],
+            "company_name": profile["company_name"],
+            "profile": profile,
+            "candidates": [],
+        }
+
+    search = await ch_search(supplied_name, items_per_page=100)
+    if search.get("error"):
+        return {
+            "status": "source_error",
+            "resolved": False,
+            "error": search["error"],
+            "candidates": [],
+        }
+    candidates = search.get("results", [])
+    if int(search.get("total_results", len(candidates)) or 0) > len(candidates):
+        return {
+            "status": "ambiguous",
+            "resolved": False,
+            "error": "company_name_search_truncated",
+            "query": supplied_name,
+            "candidates": candidates,
+        }
+    query_key = _normalise_company_name(supplied_name)
+    exact = [
+        item for item in candidates
+        if _normalise_company_name(item.get("company_name", "")) == query_key
+    ]
+    eligible = exact if exact else (candidates if len(candidates) == 1 and search.get("total_results", 0) == 1 else [])
+    if len(eligible) != 1:
+        return {
+            "status": "ambiguous" if candidates else "not_found",
+            "resolved": False,
+            "error": "company_name_ambiguous" if candidates else "company_name_not_found",
+            "query": supplied_name,
+            "candidates": candidates,
+            "exact_name_match_count": len(exact),
+        }
+
+    selected = eligible[0]
+    profile = await ch_lookup(selected["company_number"])
+    if not profile.get("found"):
+        return {
+            "status": "source_error",
+            "resolved": False,
+            "error": profile.get("error", "resolved_profile_unavailable"),
+            "candidates": candidates,
+        }
+    return {
+        "status": "resolved",
+        "resolved": True,
+        "resolution_method": "exact_legal_name" if exact else "single_search_result",
+        "company_number": profile["company_number"],
+        "company_name": profile["company_name"],
+        "profile": profile,
+        "candidates": candidates,
+    }
+
+
+async def ch_download_latest_accounts(registration_number: str) -> dict:
+    """Return latest accounts metadata plus binary content for trusted internal workflows."""
+    registration_number = normalise_company_number(registration_number)
+    filings = await ch_get_filed_accounts(registration_number, max_results=100)
+    if filings.get("error"):
+        return {"success": False, "error": filings["error"]}
+    available = [item for item in filings.get("accounts", []) if item.get("document_id")]
+    latest = max(available, key=lambda item: item.get("date", ""), default=None)
+    if latest is None:
+        return {"success": False, "error": "no_filed_accounts_document"}
+
+    document_id = latest["document_id"]
+    try:
+        metadata_response = await _ch_document_get(f"document/{document_id}")
+        metadata = metadata_response.json()
+        resources = metadata.get("resources", {})
+        if "application/pdf" not in resources:
+            return {
+                "success": False,
+                "error": "latest_accounts_pdf_unavailable",
+                "document_id": document_id,
+                "available_content_types": sorted(resources),
+            }
+        content_response = await _ch_document_get(
+            f"document/{document_id}/content",
+            accept="application/pdf",
+            follow_redirects=True,
+        )
+        content = content_response.content
+        if not content:
+            return {"success": False, "error": "latest_accounts_document_empty", "document_id": document_id}
+        retrieved_at = datetime.now(timezone.utc).isoformat()
+        source_period = latest.get("date") or "undated"
+        transaction_id = latest.get("transaction_id") or document_id
+        filename = f"{registration_number}-accounts-{source_period}-{transaction_id}.pdf"
+        return {
+            "success": True,
+            "company_number": registration_number,
+            "filing": latest,
+            "document_id": document_id,
+            "document_metadata": metadata,
+            "content_type": "application/pdf",
+            "content_length": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "retrieved_at": retrieved_at,
+            "source_metadata_url": f"{CH_DOCUMENT_BASE}/document/{document_id}",
+            "source_content_url": f"{CH_DOCUMENT_BASE}/document/{document_id}/content",
+            "filename": filename,
+            "content": content,
+        }
+    except httpx.HTTPStatusError as exc:
+        return {
+            "success": False,
+            "error": "companies_house_document_api_error",
+            "http_status": exc.response.status_code,
+            "document_id": document_id,
+        }
+    except Exception as exc:
+        return {"success": False, "error": str(exc), "document_id": document_id}
+
+
+async def ch_get_latest_accounts_evidence(registration_number: str) -> dict:
+    """Retrieve and hash the actual latest accounts without returning binary content."""
+    evidence = await ch_download_latest_accounts(registration_number)
+    evidence.pop("content", None)
+    return evidence
+
+
 # ── Tool definitions for Claude ───────────────────────────────────────────────
 
 TOOLS = [
+    {
+        "name": "ch_resolve_company",
+        "description": (
+            "Deterministically resolve exactly one UK company from a company name OR registration number. "
+            "Name searches fail closed and return candidates when there is not exactly one safe match; this tool never selects the first fuzzy result."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "company_name": {"type": "string", "minLength": 1},
+                "registration_number": {"type": "string", "minLength": 1},
+            },
+            "required": [],
+        },
+        "authorization": {"risk": "read_only", "classification_source": "official_companies_house_public_data_api:search+company_profile"},
+    },
     {
         "name": "ch_search",
         "description": (
@@ -326,11 +580,31 @@ TOOLS = [
             "required": ["registration_number"],
         },
     },
+    {
+        "name": "ch_get_latest_accounts_evidence",
+        "description": (
+            "Retrieve the actual latest filed accounts from the official Companies House Document API, "
+            "verify PDF availability, and return its SHA-256, byte length, filing metadata and source provenance without exposing binary content."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "registration_number": {
+                    "type": "string",
+                    "description": "Canonical UK company number, e.g. '05187330' or 'SC123456'",
+                }
+            },
+            "required": ["registration_number"],
+        },
+        "authorization": {"risk": "read_only", "classification_source": "official_companies_house_document_api:metadata+content"},
+    },
 ]
 
 HANDLERS = {
+    "ch_resolve_company":        lambda args: ch_resolve_company(**args),
     "ch_search":             lambda args: ch_search(**args),
     "ch_lookup":             lambda args: ch_lookup(**args),
     "ch_get_officers":       lambda args: ch_get_officers(**args),
     "ch_get_filed_accounts": lambda args: ch_get_filed_accounts(**args),
+    "ch_get_latest_accounts_evidence": lambda args: ch_get_latest_accounts_evidence(**args),
 }

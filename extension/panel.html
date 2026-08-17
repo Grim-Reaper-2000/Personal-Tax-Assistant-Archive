@@ -1955,8 +1955,8 @@
   <div id="nc-modal">
     <div id="nc-modal-header">
       <div id="nc-modal-title">
-        New Client Onboarding
-        <span class="nc-badge">KYC</span>
+        Opportunity Readiness
+        <span class="nc-badge">READ-ONLY PLAN</span>
       </div>
       <button id="nc-close-btn">&#10005;</button>
     </div>
@@ -1965,22 +1965,23 @@
     <div id="nc-form-panel">
       <div id="nc-modal-body">
         <div class="nc-field">
-          <label class="nc-label" for="nc-client-name">Client Name <span class="nc-required">*</span></label>
+          <label class="nc-label" for="nc-client-name">Client Group (optional)</label>
           <input class="nc-input" id="nc-client-name" type="text" placeholder="e.g. Hartley Group" autocomplete="off" />
         </div>
         <div class="nc-field">
-          <label class="nc-label" for="nc-legal-name">Company Legal Name <span class="nc-required">*</span></label>
+          <label class="nc-label" for="nc-legal-name">Company Name</label>
           <input class="nc-input" id="nc-legal-name" type="text" placeholder="e.g. Hartley Consumer Products Group PLC" autocomplete="off" />
         </div>
         <div class="nc-field">
-          <label class="nc-label" for="nc-ch-number">Companies House Registration Number <span class="nc-required">*</span></label>
+          <label class="nc-label" for="nc-ch-number">UK Registration Number</label>
           <input class="nc-input" id="nc-ch-number" type="text" placeholder="e.g. 05187330" maxlength="8" autocomplete="off" />
           <div class="nc-ch-status" id="nc-ch-status"></div>
           <div class="nc-field-error" id="nc-ch-error"></div>
+          <div class="nc-ch-status">Enter exactly one of company name or UK registration number. Ambiguous names stop for review.</div>
         </div>
         <div class="nc-action-row">
           <button class="nc-btn-secondary" id="nc-cancel-btn">Cancel</button>
-          <button class="nc-btn-primary" id="nc-validate-btn" disabled>Verify &amp; Continue</button>
+          <button class="nc-btn-primary" id="nc-validate-btn" disabled>Review Readiness</button>
         </div>
       </div>
     </div>

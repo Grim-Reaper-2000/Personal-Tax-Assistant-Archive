@@ -8961,14 +8961,15 @@ async def _stream_new_client(req: NewClientRequest) -> AsyncGenerator[str, None]
 
 @app.post("/new-client")
 async def new_client(request: NewClientRequest):
-    """
-    Create / refresh a client: CAR record in HighQ + run PAD flow 1 script, streaming progress.
-    Supports refresh_mode (update existing) and skip_car (group already exists) flags.
-    """
-    return StreamingResponse(
-        _stream_new_client(request),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    """Retired unsafe demo route; use the read-only planning tool and approval gate."""
+    raise HTTPException(
+        status_code=410,
+        detail=(
+            "The legacy direct onboarding route is retired. Use "
+            "highq_plan_opportunity_enrichment first; any proposed HighQ writes "
+            "must use highq_apply_opportunity_enrichment through the shared "
+            "authorization boundary."
+        ),
     )
 
 

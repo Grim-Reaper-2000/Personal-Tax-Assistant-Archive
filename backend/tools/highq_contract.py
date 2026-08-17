@@ -322,6 +322,12 @@ def install_highq_contract(module: Any) -> None:
     async def highq_get_folder_permissions(folder_id: int) -> dict:
         return await _highq_get(module, 3, f"folders/{int(folder_id)}/permissions")
 
+    async def highq_get_document_info(file_id: str) -> dict:
+        file_ref = quote(str(file_id).strip(), safe="")
+        if not file_ref:
+            return {"error": "file_id_required"}
+        return await _highq_get(module, 1, f"files/{file_ref}")
+
     async def hq_add_isheet_row(isheet_id: int, fields: dict) -> dict:
         """Create an iSheet row and wait for its progressive-key result."""
         try:
@@ -425,6 +431,7 @@ def install_highq_contract(module: Any) -> None:
         "highq_list_site_folders": highq_list_site_folders,
         "highq_list_folder_items": highq_list_folder_items,
         "highq_get_folder_permissions": highq_get_folder_permissions,
+        "highq_get_document_info": highq_get_document_info,
         "hq_add_isheet_row": hq_add_isheet_row,
     }
     for name, function in functions.items():
@@ -527,6 +534,12 @@ def install_highq_contract(module: Any) -> None:
             "description": "Read group and user permissions for a discovered HighQ folder.",
             "input_schema": {"type": "object", "properties": {"folder_id": integer_id}, "required": ["folder_id"]},
             "authorization": read_auth("getFolderUserGroupsPermission"),
+        },
+        {
+            "name": "highq_get_document_info",
+            "description": "Read canonical HighQ document metadata by a file id discovered through a folder listing.",
+            "input_schema": {"type": "object", "properties": {"file_id": {"type": "string", "minLength": 1}}, "required": ["file_id"]},
+            "authorization": read_auth("getDocumentInfo"),
         },
         {
             "name": "hq_add_isheet_row",

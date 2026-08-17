@@ -4886,8 +4886,9 @@ function ncClose() {
 }
 
 function ncCheckFormReady() {
-  const filled = ncClientName.value.trim() && ncLegalName.value.trim() && ncChNumber.value.trim().length >= 7;
-  ncValidateBtn.disabled = !filled;
+  const hasName = Boolean(ncLegalName.value.trim());
+  const hasNumber = Boolean(ncChNumber.value.trim());
+  ncValidateBtn.disabled = hasName === hasNumber;
 }
 
 document.getElementById("new-client-btn").addEventListener("click", ncOpen);
@@ -4908,6 +4909,31 @@ ncChNumber.addEventListener("input", () => {
   ncCheckFormReady();
 });
 
+// The modal is only a front door into the normal agent conversation. The agent
+// must run the deterministic read-only plan first; any later HighQ writes remain
+// subject to the shared authorization boundary.
+ncValidateBtn.addEventListener("click", () => {
+  const companyName = ncLegalName.value.trim();
+  const companyNumber = ncChNumber.value.trim();
+  const clientGroup = ncClientName.value.trim();
+  if (Boolean(companyName) === Boolean(companyNumber)) {
+    ncChError.textContent = "Enter exactly one of company name or UK registration number.";
+    ncChError.className = "nc-field-error visible";
+    return;
+  }
+
+  const identifier = companyNumber
+    ? `UK registration number ${companyNumber}`
+    : `company name ${companyName}`;
+  const groupInstruction = clientGroup
+    ? ` Reconcile it under the existing or proposed client group ${clientGroup}.`
+    : "";
+  inputEl.value = `Prepare the deterministic, read-only HighQ opportunity enrichment and acceptance-readiness plan for ${identifier}.${groupInstruction} Use highq_plan_opportunity_enrichment. Fail closed on ambiguity or conflicting records. Do not write to HighQ, provision ONESOURCE, publish client-visible requests, or claim conflicts, independence, KYC, AML, sanctions, PEP, or adverse-media completion.`;
+  ncClose();
+  autoResize();
+  sendMessage(true);
+});
+
 // ncDupCheck — result of the duplicate check API call, used by submit handler
 let ncDupCheck = null;
 // ncRefreshMode — true when user accepted the "refresh existing" path
@@ -4926,7 +4952,7 @@ function ncStatusChip(scenario) {
 }
 
 // "Verify & Continue" — CH validation + duplicate check, then show confirmation
-ncValidateBtn.addEventListener("click", async () => {
+async function ncLegacyValidate() {
   if (ncValidating) return;
   const chNum   = ncChNumber.value.trim();
   const clientN = ncClientName.value.trim();
@@ -5078,7 +5104,7 @@ ncValidateBtn.addEventListener("click", async () => {
   } finally {
     ncValidating = false;
   }
-});
+}
 
 // Re-attach back button listener (initial render — will be replaced on each validate)
 document.getElementById("nc-back-btn").addEventListener("click", () => {

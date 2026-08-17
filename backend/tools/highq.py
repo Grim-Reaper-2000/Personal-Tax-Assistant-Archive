@@ -369,8 +369,7 @@ async def highq_update_isheet_item(isheet_id: int, item_id: str, fields: dict) -
         async with httpx.AsyncClient(timeout=30) as client:
             r = await client.put(
                 f"{cfg['base']}/api/3/isheet/{isheet_id}/items/{item_id}",
-                params={"siteid": _site()},
-                headers={**_auth_header(), "Content-Type": "application/xml"},
+                headers={**_auth_header(), "Content-Type": "application/xml", "Accept": "application/xml"},
                 content=body.encode("utf-8"),
             )
             if r.status_code in (401, 403):
@@ -1857,7 +1856,10 @@ import sys as _sys
 from tools.highq_contract import install_highq_contract as _install_highq_contract
 from tools.highq_provisioning import install_highq_provisioning as _install_highq_provisioning
 from tools.highq_reconciliation import install_highq_reconciliation as _install_highq_reconciliation
+from tools.highq_opportunity_enrichment import install_highq_opportunity_enrichment as _install_highq_opportunity_enrichment
+import tools.companies_house as _companies_house_module
 
 _install_highq_contract(_sys.modules[__name__])
 _install_highq_provisioning(_sys.modules[__name__])
 _install_highq_reconciliation(_sys.modules[__name__])
+_install_highq_opportunity_enrichment(_sys.modules[__name__], _companies_house_module)
