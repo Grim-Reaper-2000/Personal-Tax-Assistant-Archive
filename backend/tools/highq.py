@@ -1855,5 +1855,7 @@ HANDLERS = {
 # canonical HighQ contract slice after the legacy catalogue is complete.
 import sys as _sys
 from tools.highq_contract import install_highq_contract as _install_highq_contract
+from tools.highq_provisioning import install_highq_provisioning as _install_highq_provisioning
 
 _install_highq_contract(_sys.modules[__name__])
+_install_highq_provisioning(_sys.modules[__name__])
