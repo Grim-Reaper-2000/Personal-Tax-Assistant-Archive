@@ -3,9 +3,10 @@
 Canonical source:
 - tr-knowledge/api-specs/datahub/template-service-10.json
 
-PATCH /templates/{id} accepts PatchTemplateRequest with only:
-`pipeline`, `source`, `is_hidden`, and `name`. The legacy update helper exposed
-`column_mappings` and sent an unsupported top-level `columnMappings` field.
+Corrections/capabilities installed here:
+- PATCH /templates/{id} accepts only pipeline, source, is_hidden, and name.
+- GET /templates/{templateId}/revisions exposes canonical filter/sort/offset/limit.
+- Template revision IDs are integers in the canonical contract.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 
 
 def install_datahub_template_contract(module: Any) -> None:
-    """Install the canonical DataHub Template PATCH contract."""
+    """Install canonical DataHub Template write and revision-history contracts."""
 
     async def dh_update_template(
         template_id: str,
@@ -64,9 +65,44 @@ def install_datahub_template_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
-    module.dh_update_template = dh_update_template
+    async def dh_get_template_revisions(
+        template_id: str,
+        filter: str = "",
+        sort: str = "",
+        offset: int = 0,
+        limit: int = 100,
+    ) -> dict:
+        try:
+            params: dict = {
+                "offset": max(0, int(offset)),
+                "limit": max(1, int(limit)),
+            }
+            if filter:
+                params["filter"] = filter
+            if sort:
+                params["sort"] = sort
+            return await module._dh_get(
+                f"data-hub/v1/templates/{template_id}/revisions",
+                params=params,
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
 
-    tool = next((t for t in module.TOOLS if t.get("name") == "dh_update_template"), None)
+    async def dh_get_template_revision(template_id: str, revision_id: int) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/templates/{template_id}/revisions/{int(revision_id)}"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    module.dh_update_template = dh_update_template
+    module.dh_get_template_revisions = dh_get_template_revisions
+    module.dh_get_template_revision = dh_get_template_revision
+
+    by_name = {tool.get("name"): tool for tool in module.TOOLS}
+
+    tool = by_name.get("dh_update_template")
     if tool is not None:
         tool["description"] = (
             "Update a DataHub ingestion template using the canonical Template Service PATCH fields: "
@@ -101,4 +137,35 @@ def install_datahub_template_contract(module: Any) -> None:
             "required": ["template_id"],
         }
 
+    tool = by_name.get("dh_get_template_revisions")
+    if tool is not None:
+        tool["description"] = (
+            "List DataHub template revisions using canonical filter, sort, offset and limit controls."
+        )
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "template_id": {"type": "string"},
+                "filter": {"type": "string"},
+                "sort": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {"type": "integer", "minimum": 1, "default": 100},
+            },
+            "required": ["template_id"],
+        }
+
+    tool = by_name.get("dh_get_template_revision")
+    if tool is not None:
+        tool["description"] = "Get a specific DataHub template revision by canonical integer revision ID."
+        tool["input_schema"] = {
+            "type": "object",
+            "properties": {
+                "template_id": {"type": "string"},
+                "revision_id": {"type": "integer"},
+            },
+            "required": ["template_id", "revision_id"],
+        }
+
     module.HANDLERS["dh_update_template"] = lambda args: dh_update_template(**args)
+    module.HANDLERS["dh_get_template_revisions"] = lambda args: dh_get_template_revisions(**args)
+    module.HANDLERS["dh_get_template_revision"] = lambda args: dh_get_template_revision(**args)
