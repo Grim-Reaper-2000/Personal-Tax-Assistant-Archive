@@ -86,7 +86,15 @@ def install_datahub_template_contract(module: Any) -> None:
                 },
                 "source": {
                     "type": "object",
-                    "description": "Canonical Template source configuration",
+                    "properties": {
+                        "type": {"type": "string", "description": "Source file type, e.g. XLSX or DELIMITED"},
+                        "delimiter": {"type": "string"},
+                        "named_range": {"type": "string"},
+                        "worksheet_name": {"type": "string"},
+                        "worksheet_index": {"type": "integer"},
+                        "cell_range": {"type": "string"},
+                    },
+                    "description": "Canonical Template Source fields",
                 },
                 "is_hidden": {"type": "boolean"},
             },
