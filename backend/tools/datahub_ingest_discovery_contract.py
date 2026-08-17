@@ -1,11 +1,11 @@
-"""Source-backed DataHub Ingest Service discovery/read contracts.
+"""Source-backed DataHub Ingest Service discovery/reader contracts.
 
 Canonical source:
 - tr-knowledge/api-specs/datahub/ingest-service-10 (1).json
 
-The Ingest Service list endpoints for ingestions, integrations and extractions all
-support filter/sort/offset/limit. Reader extensions also expose read-only workbook
-structure and delimited-data preview endpoints.
+The Ingest Service exposes catalogue discovery, workbook structure reads,
+delimited record previews, and an XLSX preview workflow with a documented
+PreviewRequest DTO.
 """
 
 from __future__ import annotations
@@ -65,12 +65,60 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
+    async def dh_create_xlsx_preview(
+        ingestion_id: str,
+        worksheet_index: int | None = None,
+        worksheet_name: str = "",
+        named_range: str = "",
+        cell_range: str = "",
+    ) -> dict:
+        try:
+            body: dict = {}
+            if worksheet_index is not None:
+                body["worksheet_index"] = int(worksheet_index)
+            if worksheet_name:
+                body["worksheet_name"] = worksheet_name
+            if named_range:
+                body["named_range"] = named_range
+            if cell_range:
+                body["cell_range"] = cell_range
+            return await module._dh_post(
+                f"data-hub/v1/ingest/extensions/readers/xlsx-ingestions/{ingestion_id}/previews",
+                body,
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_get_xlsx_preview(preview_id: int) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/ingest/extensions/readers/xlsx-ingestions/previews/{int(preview_id)}"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
+    async def dh_get_xlsx_preview_records(
+        preview_id: int,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> dict:
+        try:
+            return await module._dh_get(
+                f"data-hub/v1/ingest/extensions/readers/xlsx-ingestions/previews/{int(preview_id)}/records",
+                params={"offset": max(0, int(offset)), "limit": max(1, int(limit))},
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
+
     module.dh_list_ingestions = dh_list_ingestions
     module.dh_list_integrations = dh_list_integrations
     module.dh_list_extractions = dh_list_extractions
     module.dh_get_xlsx_named_ranges = dh_get_xlsx_named_ranges
     module.dh_get_xlsx_worksheets = dh_get_xlsx_worksheets
     module.dh_get_delimited_ingestion_records = dh_get_delimited_ingestion_records
+    module.dh_create_xlsx_preview = dh_create_xlsx_preview
+    module.dh_get_xlsx_preview = dh_get_xlsx_preview
+    module.dh_get_xlsx_preview_records = dh_get_xlsx_preview_records
 
     by_name = {tool.get("name"): tool for tool in module.TOOLS}
     descriptions = {
@@ -98,10 +146,7 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
     reader_tools = [
         {
             "name": "dh_get_xlsx_named_ranges",
-            "description": (
-                "Get named ranges from an uploaded XLSX DataHub ingestion. Use this before building a "
-                "template when named-range targeting may be available."
-            ),
+            "description": "Get named ranges from an uploaded XLSX DataHub ingestion before building a template.",
             "input_schema": {
                 "type": "object",
                 "properties": {"ingestion_id": {"type": "string", "minLength": 1}},
@@ -110,10 +155,7 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
         },
         {
             "name": "dh_get_xlsx_worksheets",
-            "description": (
-                "Get worksheet/tab details from an uploaded XLSX DataHub ingestion so template source "
-                "configuration can use the actual workbook structure rather than guessed worksheet names."
-            ),
+            "description": "Get worksheet/tab details from an uploaded XLSX DataHub ingestion so template source configuration can use real workbook structure.",
             "input_schema": {
                 "type": "object",
                 "properties": {"ingestion_id": {"type": "string", "minLength": 1}},
@@ -122,9 +164,7 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
         },
         {
             "name": "dh_get_delimited_ingestion_records",
-            "description": (
-                "Preview parsed records from a delimited DataHub ingestion using canonical offset/limit controls."
-            ),
+            "description": "Preview parsed records from a delimited DataHub ingestion using canonical offset/limit controls.",
             "input_schema": {
                 "type": "object",
                 "properties": {
@@ -133,6 +173,51 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
                     "limit": {"type": "integer", "minimum": 1, "default": 100},
                 },
                 "required": ["ingestion_id"],
+            },
+        },
+        {
+            "name": "dh_create_xlsx_preview",
+            "description": (
+                "Create a DataHub XLSX preview using the canonical PreviewRequest fields. Any of worksheet_index, "
+                "worksheet_name, named_range and cell_range may be supplied; omitted fields are not invented. "
+                "REQUIRES user confirmation before calling."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "ingestion_id": {"type": "string", "minLength": 1},
+                    "worksheet_index": {"type": "integer"},
+                    "worksheet_name": {"type": "string"},
+                    "named_range": {"type": "string"},
+                    "cell_range": {"type": "string"},
+                },
+                "required": ["ingestion_id"],
+            },
+            "authorization": {
+                "risk": "externally_consequential",
+                "classification_source": "explicit_datahub_xlsx_preview_create",
+            },
+        },
+        {
+            "name": "dh_get_xlsx_preview",
+            "description": "Get DataHub XLSX preview metadata/status by preview ID.",
+            "input_schema": {
+                "type": "object",
+                "properties": {"preview_id": {"type": "integer"}},
+                "required": ["preview_id"],
+            },
+        },
+        {
+            "name": "dh_get_xlsx_preview_records",
+            "description": "Get parsed XLSX preview records by preview ID using canonical offset/limit pagination.",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "preview_id": {"type": "integer"},
+                    "offset": {"type": "integer", "minimum": 0, "default": 0},
+                    "limit": {"type": "integer", "minimum": 1, "default": 100},
+                },
+                "required": ["preview_id"],
             },
         },
     ]
@@ -146,3 +231,6 @@ def install_datahub_ingest_discovery_contract(module: Any) -> None:
     module.HANDLERS["dh_get_xlsx_named_ranges"] = lambda args: dh_get_xlsx_named_ranges(**args)
     module.HANDLERS["dh_get_xlsx_worksheets"] = lambda args: dh_get_xlsx_worksheets(**args)
     module.HANDLERS["dh_get_delimited_ingestion_records"] = lambda args: dh_get_delimited_ingestion_records(**args)
+    module.HANDLERS["dh_create_xlsx_preview"] = lambda args: dh_create_xlsx_preview(**args)
+    module.HANDLERS["dh_get_xlsx_preview"] = lambda args: dh_get_xlsx_preview(**args)
+    module.HANDLERS["dh_get_xlsx_preview_records"] = lambda args: dh_get_xlsx_preview_records(**args)
