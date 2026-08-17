@@ -1,4 +1,4 @@
-"""Source-backed DataFlow entity discovery contract.
+"""Source-backed DataFlow contract corrections.
 
 Canonical source:
 - tr-knowledge/api-specs/dataflow/dataflow-apis-10 (1).json
@@ -7,6 +7,9 @@ For Client Manager-enabled DataFlow instances, GET /entities requires a separate
 `cmId` query parameter in addition to the product/client OAuth scopes. Resolve
 that parameter from DataFlow's product context rather than exposing it as a free
 model argument.
+
+The App Requests API also exposes GET /requests/{id}/snapshot/{fileId} so a
+specific historical snapshot can be inspected rather than only the latest one.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ from tools.onesource_oauth_contract import resolved_client_manager_id
 
 
 def install_dataflow_contract(module: Any) -> None:
-    """Install exact DataFlow entity discovery query/context behaviour."""
+    """Install exact DataFlow context and read-capability behaviour."""
 
     async def df_get_entities(
         filter: str = "",
@@ -53,16 +56,26 @@ def install_dataflow_contract(module: Any) -> None:
         except Exception as exc:
             return {"error": str(exc)}
 
-    module.df_get_entities = df_get_entities
+    async def df_get_request_snapshot_by_id(request_id: str, file_id: str) -> dict:
+        """Retrieve one specific historical DataFlow App request snapshot by file ID."""
+        try:
+            return await module._df_get(
+                f"dataflow/app/v1/requests/{request_id}/snapshot/{file_id}"
+            )
+        except Exception as exc:
+            return {"error": str(exc)}
 
-    tool = next((t for t in module.TOOLS if t.get("name") == "df_get_entities"), None)
-    if tool is not None:
-        tool["description"] = (
+    module.df_get_entities = df_get_entities
+    module.df_get_request_snapshot_by_id = df_get_request_snapshot_by_id
+
+    entity_tool = next((t for t in module.TOOLS if t.get("name") == "df_get_entities"), None)
+    if entity_tool is not None:
+        entity_tool["description"] = (
             "List DataFlow entities. Supports the documented OData filter/order/paging controls. "
             "For Client Manager-enabled DataFlow, Agent Josh resolves and sends the required cmId "
             "from DataFlow product context; do not supply another product's client/entity ID."
         )
-        tool["input_schema"] = {
+        entity_tool["input_schema"] = {
             "type": "object",
             "properties": {
                 "filter": {
@@ -82,4 +95,33 @@ def install_dataflow_contract(module: Any) -> None:
             "required": [],
         }
 
+    snapshot_tool = {
+        "name": "df_get_request_snapshot_by_id",
+        "description": (
+            "Retrieve a specific historical DataFlow App request snapshot by its file ID. "
+            "Use df_get_request_snapshot for the latest snapshot; use this action when auditing "
+            "or comparing a known earlier snapshot."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "request_id": {"type": "string", "description": "DataFlow request ID"},
+                "file_id": {"type": "string", "description": "Snapshot file ID returned by DataFlow"},
+            },
+            "required": ["request_id", "file_id"],
+        },
+    }
+    existing_snapshot = next(
+        (t for t in module.TOOLS if t.get("name") == snapshot_tool["name"]),
+        None,
+    )
+    if existing_snapshot is None:
+        module.TOOLS.append(snapshot_tool)
+    else:
+        existing_snapshot.clear()
+        existing_snapshot.update(snapshot_tool)
+
     module.HANDLERS["df_get_entities"] = lambda args: df_get_entities(**args)
+    module.HANDLERS["df_get_request_snapshot_by_id"] = (
+        lambda args: df_get_request_snapshot_by_id(**args)
+    )

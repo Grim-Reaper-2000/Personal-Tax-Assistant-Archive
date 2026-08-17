@@ -91,3 +91,29 @@ def test_df_get_entities_schema_exposes_odata_not_free_cm_id():
     assert "cmId" not in props
     assert "client manager" in tool["description"].lower()
     assert "df_get_entities" in ALL_HANDLERS
+
+
+@pytest.mark.anyio
+async def test_df_get_request_snapshot_by_id_uses_canonical_app_path(monkeypatch):
+    calls = []
+
+    async def fake_get(path, params=None):
+        calls.append((path, params))
+        return {"fileId": "snapshot-17", "status": "Submitted"}
+
+    monkeypatch.setattr(df_module, "_df_get", fake_get)
+
+    result = await df_module.df_get_request_snapshot_by_id("request-1", "snapshot-17")
+
+    assert result == {"fileId": "snapshot-17", "status": "Submitted"}
+    assert calls == [("dataflow/app/v1/requests/request-1/snapshot/snapshot-17", None)]
+
+
+def test_df_historical_snapshot_is_model_visible_read_action():
+    tool = _tool("df_get_request_snapshot_by_id")
+    schema = tool["input_schema"]
+
+    assert schema["required"] == ["request_id", "file_id"]
+    assert set(schema["properties"]) == {"request_id", "file_id"}
+    assert "historical" in tool["description"].lower()
+    assert "df_get_request_snapshot_by_id" in ALL_HANDLERS
