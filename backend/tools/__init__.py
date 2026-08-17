@@ -113,6 +113,7 @@ from tools.datahub_query_comparisons_contract import install_datahub_query_compa
 from tools.datahub_query_comparison_writes_contract import install_datahub_query_comparison_writes_contract
 from tools.orchestration_contract import install_orchestration_contract
 from tools.common_entities_contract import install_common_entities_contract
+from tools.common_entities_capability_contract import install_common_entities_capability_contract
 
 install_oct_scope_contract(_onesource_module)
 install_oct_dataset_contract(_onesource_module)
@@ -144,6 +145,7 @@ install_common_accounts_contract(_platform_module)
 install_client_mapping_contract(_platform_module)
 install_orchestration_contract(_orchestration_module)
 install_common_entities_contract(_common_entities_module)
+install_common_entities_capability_contract(_common_entities_module)
 
 ONESOURCE_TOOLS = _onesource_module.TOOLS
 ONESOURCE_HANDLERS = _onesource_module.HANDLERS

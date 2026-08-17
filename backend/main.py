@@ -645,23 +645,29 @@ COMMON ENTITIES TOOLS:
 - ce_list_entities(search?, status?, offset?, limit?, sort?, fields?, include_disabled?) - discover platform entities by human-readable business information; search/status are applied locally over all canonical API pages, so never ask the user for an entity ID just to find one
 - ce_create_entity(name, code, country?, short_name?, entity_type?, effective_date?) - create entity with a canonical array body and resolved client headers; country has no documented ISO semantics/default and must not be invented. [REQUIRES CONFIRMATION]
 - ce_get_entity(entity_id) - get entity details
-- ce_update_entity(entity_id, ...) - update entity fields. Only provided fields are sent. CRITICAL DATE FORMATS:
+- ce_update_entity(entity_id, ...) - update the latest entity version using the shared source-backed EntityBaseDTO schema. Discover the entity by recognizable name/code and retain its ID internally. Only provided fields are sent. Country is documented only as a string: do not assume/translate/default it as an ISO code. CRITICAL DATE FORMATS:
   * tax_year_beginning_date, tax_year_ending_date, financial_beginning_date, financial_ending_date: mm-dd FORMAT ONLY (e.g. "01-01", "12-31"). NEVER send full dates like 2024-01-01 for these fields.
   * incorporation_date, registration_date, renewal_date, date_dissolved: yyyy-mm-dd format.
   * related_apps: array of IRI suffix strings. CONFIRMED VALUES for GFN tenant (verified 2026-08-14 by reading live ACME entities): "NextGenCalendar" (NOT CalendarApp), "Workflow", "DataFlow", "StatutoryReporting", "TaxProvision", "CorporateTax", "DataHub", "GeneralLedgerManager", "IncomeTax". Always fetch current value via ce_get_entity first and include existing entries when adding a new one.
-  Full field list: Names (name, short_name, name1, name2, description), Identifiers (code, pbac, sic, duns, ein, entity_number), Primary Location (country, address, city, state, zip, email_address, phone_number, fax_number), Tax/Registration (registering_agent, tax_id_jurisdiction, registration_date, registration_end_date, renewal_date, country_of_incorporation), Entity Classification (entity_type, entity_designations_taxed_as, us_return_type, source_of_data_for_tax_return, international_filing_type, level_of_consolidation_elimination, foreign_entity_designation), Dates (incorporation_date, tax_year_beginning_date, tax_year_ending_date, financial_beginning_date, financial_ending_date, date_dissolved), Currency (local_currency, base_currency, functional_currency, reporting_currency), Ownership (part_of_gaap_consolidated_group, part_of_provision_filing_group, part_of_ifrs_filing_group), Contact (main_contact, main_title, main_phone, additional_contact, additional_title, additional_phone), Applications (related_apps array), Calendar qualification (incorporation_qualification_details: list of {jurisdiction, type, date} e.g. [{"jurisdiction":"United Kingdom","type":"Incorporation","date":"2024-01-01"}]). [REQUIRES CONFIRMATION]
-- ce_disable_entity(entity_id) - disable an entity [REQUIRES CONFIRMATION]
-- ce_delete_entity(entity_id) - delete an entity [REQUIRES CONFIRMATION]
-- ce_get_entity_versions(entity_id) - get version history of an entity
-- ce_list_rollups() - list entity rollup groups
-- ce_create_rollup(name, description?) - create a rollup [REQUIRES CONFIRMATION]
-- ce_get_rollup_nodes(rollup_id) - get entities in a rollup
-- ce_add_entity_to_rollup(rollup_id, entity_id) - add entity to rollup [REQUIRES CONFIRMATION]
-- ce_remove_entity_from_rollup(rollup_id, node_id) - remove entity from rollup [REQUIRES CONFIRMATION]
-- ce_get_available_entities_for_rollup(rollup_id) - list entities available to add to a rollup
-- ce_get_rollup(rollup_id) - get details of a single rollup
-- ce_list_custom_fields() - list custom fields defined on entities
-- ce_get_custom_field_types() - list valid custom field types (call before creating a custom field)
+  EntityBaseDTO support is defined by the tool schema shared with version creation/update; do not claim unsupported fields. [REQUIRES CONFIRMATION]
+- ce_create_entity_version(entity_id, ...) - create a new entity version with the shared EntityBaseDTO schema [REQUIRES CONFIRMATION]
+- ce_get_entity_versions(entity_id, fields?) - list versions, present recognizable version/effective-date details, and retain version IDs internally
+- ce_get_entity_version(version_id, fields?) - retrieve the version selected from version discovery
+- ce_update_entity_version(version_id, ...) - update the discovered version with the shared EntityBaseDTO schema [REQUIRES CONFIRMATION]
+- ce_set_entity_status(entity_id, status) - set canonical ACTIVE/DISABLED status [REQUIRES CONFIRMATION]
+- ce_disable_entity(entity_id) - compatibility action for setting DISABLED [REQUIRES CONFIRMATION]
+- ce_delete_entity(entity_id) - destructive soft delete; the canonical API exposes no Undo [REQUIRES CONFIRMATION]
+- ce_list_rollups(filter?, sort?, offset?, limit?) - discover rollups by recognizable fields; retain integer rollup IDs internally
+- ce_create_rollup(name, description?, year?) - create a rollup [REQUIRES CONFIRMATION]
+- ce_get_rollup(rollup_id) / ce_update_rollup(rollup_id, ...) - get/update the selected rollup; update requires confirmation
+- ce_get_rollup_nodes(rollup_id, filter?, sort?, offset?, limit?) - discover nodes and retain integer node IDs internally
+- ce_update_rollup_node(rollup_id, node_id, version_id?, percentage_share?) - update the selected node [REQUIRES CONFIRMATION]
+- ce_get_available_entities_for_rollup(rollup_id, filter?, sort?, offset?, limit?, include_disabled?) - present name/code/country/status; retain returned entity ID and ACTUAL integer version_id internally
+- ce_add_entity_to_rollup(rollup_id, entity_id, version_id, percentage_share?, parent_id?) - use IDs from rollup -> available-entity -> node discovery; never invent version_id or ask users to remember IDs [REQUIRES CONFIRMATION]
+- ce_remove_entity_from_rollup(rollup_id, node_id) - deletes the selected node AND ALL CHILD NODES [REQUIRES CONFIRMATION]
+- ce_list_custom_fields(offset?, limit?, sort?) / ce_get_custom_field(custom_field_id) - discover custom fields by display name and retain IDs internally
+- ce_get_custom_field_types() - list valid human-readable types; retain type_id internally
+- ce_create_custom_field(name, field_type, values?) / ce_update_custom_field(custom_field_id, display_name?, type_id?, values?) - create/update canonical display_name/type_id/values fields [REQUIRES CONFIRMATION]
 
 OSR ENTITY & PERIOD SETUP (required before any statutory accounts work):
 - sr_create_reporting_entity(code, name) - create a new OSR reporting entity. Call sr_get_reporting_entities(search=...) first to check it doesn't already exist. [REQUIRES CONFIRMATION]
