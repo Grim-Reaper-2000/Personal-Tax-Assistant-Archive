@@ -92,8 +92,12 @@ the documented group fits, while retaining exact REST fallbacks. REST remains
 the path for writes and REST-only coverage. Workflow evidence, dependency
 indexes, planner activities, and provenance all distinguish `REST` from `MCP`.
 
-The planner now exposes available execution sources, MCP-preferred steps, REST
-fallbacks, and the fact that live adapters are unvalidated. The UI can therefore
-show MCP as a first-class planned source without a schema change. The runtime
-still needs an MCP adapter, availability/authentication negotiation, and
-fallback selection before any live execution can occur.
+The planner exposes available execution sources, MCP-preferred steps, REST
+fallbacks, and the fact that workflow execution adapters remain unvalidated.
+The separate fixed-allowlist smoke adapter has now shown that the configured
+tenant MCP endpoint is reachable, but an OAuth bearer token accepted by HighQ
+REST received HTTP 401 from MCP `initialize`. This is reachability evidence, not
+MCP capability maturity. The runtime still needs MCP-specific OAuth
+audience/scope or tenant-enablement guidance, tool discovery, source selection,
+and fallback handling before any live MCP execution can occur. See
+[highq-live-validation.md](highq-live-validation.md).

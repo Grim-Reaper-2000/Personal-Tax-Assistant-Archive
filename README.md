@@ -23,8 +23,13 @@ Classic, and HighQ.
 The deterministic runtime-planning layer adds 15 intent profiles, 30 business-
 prompt evaluations, discovery-first context resolution, exact-scope approval
 gates, ordered plan phases, and a validated 12-state lifecycle. It remains
-plan-only: no live adapter is implemented and no synthetic result is evidence of
-API reachability or business success.
+plan-only: no workflow execution adapter is implemented and no synthetic result
+is evidence of API reachability or business success. A separate,
+fixed-allowlist HighQ smoke adapter now validates selected read capabilities
+without enabling workflow execution or any write operation. Four HighQ REST
+reads are independently marked live-smoke-tested in sanitized validation
+metadata; the MCP endpoint was reachable but did not authenticate with the REST
+bearer token.
 
 ## Planned components
 
@@ -35,6 +40,7 @@ API reachability or business success.
 - Canonical business workflows with approval, partial-failure, and verification policy
 - Deterministic intent selection and plan-only workflow orchestration
 - Future provider-neutral live execution adapters (not yet implemented)
+- A secret-safe, read-only HighQ live-smoke adapter and sanitized maturity evidence
 - Synthetic test fixtures and automated tests
 
 ## Repository layout
@@ -56,6 +62,9 @@ validation, schema, and classification limits. The
 [HighQ MCP guide](docs/highq-mcp.md) documents the public-source boundary,
 normalized capability groups, REST reconciliation, watcher signals, and public
 documentation gaps. The
+[HighQ live-validation guide](docs/highq-live-validation.md) documents the
+environment adapter, fixed read allowlist, sanitized evidence, and separate
+contract/live maturity fields. The
 [semantic review guide](specs/tr-public-portal/semantic-review/README.md) explains
 the product-semantic statuses, evidence model, risk ordering, and unresolved
 workflow blockers. The [business workflow guide](docs/business-workflows.md)

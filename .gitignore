@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+highq-live-*.json
 *.pem
 *.key
 

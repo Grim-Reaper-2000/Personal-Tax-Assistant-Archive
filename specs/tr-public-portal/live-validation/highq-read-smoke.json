@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-08-18T15:57:11Z",
+  "validationKind": "controlled-read-only-live-smoke",
+  "scope": {
+    "environmentClass": "demo",
+    "apiVersion": "14",
+    "siteIdentifierPersisted": false,
+    "tenantUrlPersisted": false
+  },
+  "maturityModel": {
+    "contractTestedField": "contractTested",
+    "liveSmokeTestedField": "liveSmokeTested",
+    "writeCapabilityMaturityUpdated": false
+  },
+  "authentication": {
+    "rest": {
+      "mechanismAttempted": "OAuth 2.0 bearer access token",
+      "succeeded": true,
+      "appSecretConfigured": true,
+      "appSecretUsed": false
+    },
+    "redirectUri": {
+      "configured": true,
+      "used": false,
+      "exactRegistrationVerified": false,
+      "providedValueExactMatch": null,
+      "gap": "The documented app-information read returned HTTP 403, so no registered redirect value was observed or persisted."
+    }
+  },
+  "capabilities": [
+    {
+      "capabilityId": "tr-public:930ef58daf98bd8c5d4f6f629ff5322fcc76c515f5f8ebdb0ec05a7614482d23",
+      "operationId": "getSite",
+      "sourceType": "REST",
+      "classification": "read",
+      "method": "GET",
+      "endpointTemplate": "/{version}/sites/{siteid}",
+      "contractTested": true,
+      "liveSmokeTested": true,
+      "httpStatus": 200,
+      "durationMs": 193.8,
+      "responseShape": {
+        "contentType": "application/json",
+        "rootType": "object",
+        "fieldCount": 37,
+        "fields": [
+          "biddersite",
+          "billingnextinvoicedate",
+          "categories",
+          "contactus",
+          "createddate",
+          "defaultFolderRenderView",
+          "defaultViewerMetaDataTab",
+          "docSort",
+          "documentMetadataViewId",
+          "enabledocumentredaction",
+          "enforceusergroups",
+          "file",
+          "folderMetadataViewId",
+          "folderSort",
+          "id",
+          "isInternal",
+          "isTaskAttachmentDefault",
+          "itemid",
+          "landingpage",
+          "lastaccesseddate",
+          "mentiongroups",
+          "module",
+          "mysite",
+          "rawsitesize",
+          "role",
+          "siteRestrictionType",
+          "sitedescription",
+          "sitefolderID",
+          "sitemetadatasheetid",
+          "sitename",
+          "sitenametranslations",
+          "siteowner",
+          "size",
+          "startdate",
+          "status",
+          "statusid",
+          "taskAttachmentDefaultFolderId"
+        ]
+      }
+    },
+    {
+      "capabilityId": "tr-public:d18c332f01b271dc8c6ceb2f89dd518648a660e172e00ac91f3fa24b219b1d9c",
+      "operationId": "getAPIAppInfoByAppIdentifier",
+      "sourceType": "REST",
+      "classification": "read",
+      "method": "GET",
+      "endpointTemplate": "/{version}/apiapplication",
+      "contractTested": true,
+      "liveSmokeTested": false,
+      "httpStatus": 403,
+      "durationMs": 96.2,
+      "responseShape": {
+        "contentType": "application/json",
+        "rootType": "object",
+        "fieldCount": 3,
+        "fields": [
+          "link",
+          "ref",
+          "summary"
+        ]
+      }
+    },
+    {
+      "capabilityId": "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
+      "operationId": "getISheets_1",
+      "sourceType": "REST",
+      "classification": "read",
+      "method": "GET",
+      "endpointTemplate": "/{version}/isheets",
+      "contractTested": true,
+      "liveSmokeTested": true,
+      "httpStatus": 200,
+      "durationMs": 183.0,
+      "responseShape": {
+        "contentType": "application/json",
+        "rootType": "object",
+        "fieldCount": 1,
+        "fields": [
+          "isheet"
+        ]
+      }
+    },
+    {
+      "capabilityId": "tr-public:3b245cae3e2d721a6a197eeafb6592c9708b12a9964752d589223ee4b2fec175",
+      "operationId": "getFolders",
+      "sourceType": "REST",
+      "classification": "read",
+      "method": "GET",
+      "endpointTemplate": "/{version}/sites/{siteid}/folders",
+      "contractTested": true,
+      "liveSmokeTested": true,
+      "httpStatus": 200,
+      "durationMs": 137.9,
+      "responseShape": {
+        "contentType": "application/json",
+        "rootType": "object",
+        "fieldCount": 12,
+        "fields": [
+          "defaultFolderRenderView",
+          "defaultViewerMetaDataTab",
+          "docSort",
+          "documentMetadataViewId",
+          "folder",
+          "folderMetadataViewId",
+          "folderSort",
+          "id",
+          "isTaskAttachmentDefault",
+          "mentiongroups",
+          "sitename",
+          "taskAttachmentDefaultFolderId"
+        ]
+      }
+    },
+    {
+      "capabilityId": "tr-public:1a87d5307b6bf14edf45389646182dfc9eb4454c4c1cce0f9fc8b219b79aa9af",
+      "operationId": "getAllSiteUsers",
+      "sourceType": "REST",
+      "classification": "read",
+      "method": "GET",
+      "endpointTemplate": "/{version}/sites/{siteid}/users",
+      "contractTested": true,
+      "liveSmokeTested": true,
+      "httpStatus": 200,
+      "durationMs": 131.5,
+      "responseShape": {
+        "contentType": "application/json",
+        "rootType": "object",
+        "fieldCount": 1,
+        "fields": [
+          "user"
+        ]
+      }
+    }
+  ],
+  "mcp": {
+    "endpointTemplate": "/mcp",
+    "probe": "initialize",
+    "documentedAuthentication": "OAuth 2.0",
+    "reachable": true,
+    "authenticated": false,
+    "liveSmokeTested": false,
+    "httpStatus": 401,
+    "durationMs": 119.1,
+    "responseShape": {
+      "contentType": "application/json",
+      "rootType": "object",
+      "fieldCount": 2,
+      "fields": [
+        "error",
+        "error_description"
+      ]
+    }
+  },
+  "privacy": {
+    "rawResponseBodiesPersisted": false,
+    "tenantOrUserValuesPersisted": false,
+    "credentialsPersisted": false
+  }
+}
