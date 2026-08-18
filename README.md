@@ -24,6 +24,7 @@ remain gitignored and uncommitted.
 
 ```text
 docs/    Provenance rules and architecture
+handover/ Reconciliation contract, transfer policy, schemas, and templates
 specs/   Guidance for public API specifications
 src/     Application source code
 tests/   Synthetic and automated tests
@@ -34,7 +35,10 @@ See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/architecture.md](docs/architecture.md) for the design, and
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
 [capability registry guide](docs/capability-registry.md) documents regeneration,
-validation, schema, and classification limits.
+validation, schema, and classification limits. The
+[two-way handover guide](docs/handover.md) describes the Personal-to-TR
+integration pack, mandatory corporate reconciliation, and source-code-free
+sanitized return path.
 
 ## Development principles
 
@@ -49,6 +53,18 @@ Run the synthetic tests with Python 3.11 or newer:
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
+
+Create a policy-filtered integration pack from a clean committed checkout:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.handover_cli export
+```
+
+Exports are delta-based after the first successful run and keep their mutable
+baseline under the gitignored `.handover-state/` directory. They do not read or
+require a corporate repository. All transfers must use approved corporate
+channels and normal DLP/security controls.
 
 Regenerate the committed registry from the existing ignored watcher state:
 

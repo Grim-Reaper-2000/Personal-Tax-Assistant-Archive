@@ -11,6 +11,7 @@ dependencies = []
 
 [project.scripts]
 tr-portal-watch = "portal_watcher.cli:main"
+tr-handover = "portal_watcher.handover_cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

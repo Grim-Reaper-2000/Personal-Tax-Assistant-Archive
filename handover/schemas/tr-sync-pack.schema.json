@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grim-Reaper-2000/Personal-Tax-Assistant/handover/schemas/tr-sync-pack.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "architectureDecisions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {"minLength": 1, "type": "string"},
+          "publicSources": {"$ref": "#/$defs/publicSources"},
+          "rationale": {"minLength": 1, "type": "string"},
+          "status": {"minLength": 1, "type": "string"},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["id", "status", "summary", "rationale", "publicSources"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "bugsAndLessonsLearned": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "externallyObservableBehavior": {"minLength": 1, "type": "string"},
+          "id": {"minLength": 1, "type": "string"},
+          "lesson": {"minLength": 1, "type": "string"},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["id", "summary", "lesson", "externallyObservableBehavior"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "capabilityStatusChanges": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilityId": {"minLength": 1, "type": "string"},
+          "newStatus": {"minLength": 1, "type": "string"},
+          "previousStatus": {"minLength": 1, "type": "string"},
+          "publicSources": {"$ref": "#/$defs/publicSources"},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["capabilityId", "previousStatus", "newStatus", "summary", "publicSources"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "createdAt": {"format": "date-time", "type": "string"},
+    "integrationOutcomes": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "exportId": {"minLength": 1, "type": "string"},
+          "outcome": {"minLength": 1, "type": "string"},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["exportId", "outcome", "summary"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "knownGaps": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {"minLength": 1, "type": "string"},
+          "priority": {"minLength": 1, "type": "string"},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["id", "summary", "priority"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "personalExport": {
+      "additionalProperties": false,
+      "properties": {
+        "exportId": {"minLength": 1, "type": "string"},
+        "sourceCommitSha": {"pattern": "^[0-9a-f]{40}$", "type": "string"},
+        "transferManifestSha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"}
+      },
+      "required": ["exportId", "sourceCommitSha", "transferManifestSha256"],
+      "type": "object"
+    },
+    "publicApiCorrections": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilityId": {"minLength": 1, "type": "string"},
+          "contractTested": {"type": "boolean"},
+          "correction": {"minLength": 1, "type": "string"},
+          "evidenceScope": {"minLength": 1, "type": "string"},
+          "liveTested": {"type": "boolean"},
+          "publicSources": {"$ref": "#/$defs/publicSources"}
+        },
+        "required": [
+          "capabilityId",
+          "correction",
+          "evidenceScope",
+          "publicSources",
+          "contractTested",
+          "liveTested"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "sanitizationAttestation": {
+      "additionalProperties": false,
+      "properties": {
+        "approvedCorporateTransferChannel": {"const": true},
+        "noProhibitedContent": {"const": true},
+        "reviewerRole": {"minLength": 1, "type": "string"},
+        "summaryOnlyNoSourceCode": {"const": true}
+      },
+      "required": [
+        "approvedCorporateTransferChannel",
+        "reviewerRole",
+        "noProhibitedContent",
+        "summaryOnlyNoSourceCode"
+      ],
+      "type": "object"
+    },
+    "schemaVersion": {"const": 1},
+    "sourceEnvironment": {"const": "TR_SANITIZED"},
+    "syncPackId": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$", "type": "string"},
+    "testAndBehaviorSummaries": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {"minLength": 1, "type": "string"},
+          "result": {"minLength": 1, "type": "string"},
+          "scope": {"enum": ["contract", "live-sanitized", "synthetic"]},
+          "summary": {"minLength": 1, "type": "string"}
+        },
+        "required": ["id", "scope", "summary", "result"],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "syncPackId",
+    "createdAt",
+    "sourceEnvironment",
+    "sanitizationAttestation",
+    "personalExport",
+    "architectureDecisions",
+    "capabilityStatusChanges",
+    "publicApiCorrections",
+    "bugsAndLessonsLearned",
+    "knownGaps",
+    "integrationOutcomes",
+    "testAndBehaviorSummaries"
+  ],
+  "type": "object",
+  "$defs": {
+    "publicSources": {
+      "items": {"format": "uri", "pattern": "^https://", "type": "string"},
+      "type": "array"
+    }
+  }
+}

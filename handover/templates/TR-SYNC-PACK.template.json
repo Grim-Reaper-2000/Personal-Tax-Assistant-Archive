@@ -1,0 +1,24 @@
+{
+  "architectureDecisions": [],
+  "bugsAndLessonsLearned": [],
+  "capabilityStatusChanges": [],
+  "createdAt": "2026-08-18T12:00:00Z",
+  "integrationOutcomes": [],
+  "knownGaps": [],
+  "personalExport": {
+    "exportId": "personal-20260818T120000Z-000000000000",
+    "sourceCommitSha": "0000000000000000000000000000000000000000",
+    "transferManifestSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "publicApiCorrections": [],
+  "sanitizationAttestation": {
+    "approvedCorporateTransferChannel": true,
+    "noProhibitedContent": true,
+    "reviewerRole": "approved security or repository reviewer",
+    "summaryOnlyNoSourceCode": true
+  },
+  "schemaVersion": 1,
+  "sourceEnvironment": "TR_SANITIZED",
+  "syncPackId": "tr-sync-20260818T120000Z-template",
+  "testAndBehaviorSummaries": []
+}

@@ -35,3 +35,6 @@ tmp/
 specs/local/
 .portal-watcher/
 portal-watcher-report/
+
+# Local handover outputs, baselines, and sanitized knowledge history
+.handover-state/

@@ -73,6 +73,22 @@ licensing, endpoint availability, successful execution, or smoke-test maturity.
 An additional review/policy layer is required before capabilities can drive
 execution.
 
+## Handover provenance
+
+Every Personal-to-TR pack records the original source and last-export baseline
+commits, the normalized capability delta, selected changed-file hashes, public
+specification/reference IDs and hashes, and a complete internal SHA-256 manifest.
+Only allow-listed committed objects are transferred. The importable Git bundle is
+a synthetic delta branch rather than the original branch history, preventing
+excluded historical blobs from crossing the boundary.
+
+TR-to-Personal material is not accepted as a new implementation source. It must
+use the structured sanitized-summary schema and an approved corporate transfer
+channel. The validator rejects unknown fields and common forms of source code,
+secrets, private repository references, customer data fields, and internal URLs.
+Human review and corporate DLP remain authoritative because automated scanning
+cannot prove that arbitrary prose is non-proprietary.
+
 ## Watcher source boundary
 
 The watcher may access only:

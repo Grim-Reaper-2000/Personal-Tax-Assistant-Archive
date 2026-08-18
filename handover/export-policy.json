@@ -1,0 +1,49 @@
+{
+  "allowedFiles": [
+    ".gitignore",
+    "README.md",
+    "pyproject.toml",
+    "specs/README.md"
+  ],
+  "allowedPrefixes": [
+    ".github",
+    "docs",
+    "handover",
+    "scripts",
+    "specs/tr-public-portal",
+    "src",
+    "tests"
+  ],
+  "forbiddenPathParts": [
+    ".git",
+    ".handover-state",
+    ".portal-watcher",
+    ".pytest_cache",
+    "__pycache__",
+    "build",
+    "coverage",
+    "credentials.json",
+    "dist",
+    "logs",
+    "node_modules",
+    "portal-watcher-report",
+    "raw",
+    "secrets.json",
+    "specs/local",
+    "sync-history",
+    "tmp",
+    "venv"
+  ],
+  "forbiddenSuffixes": [
+    ".db",
+    ".jks",
+    ".key",
+    ".keystore",
+    ".p12",
+    ".pem",
+    ".pfx",
+    ".sqlite",
+    ".zip"
+  ],
+  "schemaVersion": 1
+}

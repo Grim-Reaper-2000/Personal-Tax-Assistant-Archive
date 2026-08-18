@@ -66,6 +66,25 @@ test suite validates the committed artifact without raw sources and, when the
 ignored corpus is available, verifies all 60 hashes and reproduces the committed
 registry from scratch.
 
+### Handover and reconciliation boundary
+
+The clean-room repository never reads a corporate repository. A Personal-to-TR
+export reads only committed personal Git objects, calculates the capability and
+implementation delta from the last successful export, applies a path allow-list,
+scans content, and creates a hashed integration pack. Its Git bundle contains a
+synthetic transfer-only branch so unrelated or deleted personal history cannot be
+carried across the boundary.
+
+Corporate Claude Code treats the pack as comparison input. It must report what
+is already present, better on either side, missing, conflicting, proposed, and
+not suitable to port before any implementation approval. Source code flows only
+into TR. The return path accepts a fixed-schema, source-code-free sanitized
+knowledge summary and stores it in gitignored local state after validation.
+
+Both directions require approved corporate transfer channels and existing DLP,
+security, repository, and review controls. The framework does not automate or
+weaken those controls.
+
 ### Approval, execution, and verification
 
 External actions follow a deliberate flow:
