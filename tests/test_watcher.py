@@ -27,6 +27,12 @@ class FakePortalClient:
     def pause(self):
         return None
 
+    def get_mcp_metadata(self, source_id):
+        return {
+            "overview": "Synthetic MCP has 26 read-only core tools and four audit tools.",
+            "authentication": "OAuth 2.0",
+        }
+
 
 class WatcherTests(unittest.TestCase):
     def test_ingestion_verifies_hash_and_emits_raw_free_baseline(self) -> None:
@@ -159,6 +165,141 @@ class WatcherTests(unittest.TestCase):
             self.assertTrue(report["meaningfulChanges"])
             manifest = json.loads((root / "state" / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(len(manifest["entries"][0]["specifications"]), 4)
+
+    def test_mcp_source_is_hashed_extracted_and_archived_only_in_ignored_state(self) -> None:
+        baseline = {"schemaVersion": 1, "entries": [], "mcpSources": []}
+        discovered_mcp = [
+            {
+                "sourceId": "synthetic-highq-mcp",
+                "sourceType": "MCP",
+                "title": "Synthetic HighQ MCP",
+                "products": ["HighQ"],
+                "description": "Synthetic public description",
+                "capabilities": ["Data access"],
+                "pageUrl": "https://developers.example.test/pages/mcps/synthetic-highq-mcp",
+                "contentUrl": "https://api.example.test/public/mcp/synthetic-highq-mcp",
+                "accessLevel": "PUBLIC",
+                "searchPermanentId": "synthetic-permanent-id",
+                "searchTransactionId": "1",
+                "searchIndexedAtEpochMs": 1,
+                "searchPublishedAtEpochMs": 1,
+            }
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline_dir = root / "baseline"
+            baseline_dir.mkdir()
+            (baseline_dir / "manifest.json").write_text(json.dumps(baseline), encoding="utf-8")
+            (baseline_dir / "semantic-signatures.json").write_text("{}", encoding="utf-8")
+            report = run_watch(
+                baseline_dir=baseline_dir,
+                state_dir=root / "state",
+                report_dir=root / "report",
+                client=FakePortalClient(),
+                discovered_catalog=[],
+                discovered_mcp_catalog=discovered_mcp,
+            )
+            manifest = json.loads((root / "state" / "manifest.json").read_text(encoding="utf-8"))
+            source = manifest["mcpSources"][0]
+            self.assertEqual(source["retrievalStatus"], "retrieved")
+            self.assertEqual(len(source["contentSha256"]), 64)
+            self.assertTrue(source["extractedFacts"]["mentionsReadOnly"])
+            self.assertEqual(len(list((root / "state" / "mcp").rglob("*.json"))), 1)
+            self.assertEqual(report["summary"]["mcpChangeCount"], 1)
+
+    def test_mcp_catalog_metadata_change_is_meaningful_when_content_is_access_restricted(self) -> None:
+        old_source = {
+            "sourceId": "highq-mcp",
+            "retrievalStatus": "catalog-metadata-only",
+            "catalogFingerprint": "old",
+            "contentSha256": None,
+        }
+        new_source = {**old_source, "catalogFingerprint": "new"}
+        report = compare_snapshots(
+            {"entries": [], "mcpSources": [old_source]},
+            {"entries": [], "mcpSources": [new_source]},
+            {},
+            {},
+        )
+        self.assertTrue(report["meaningfulChanges"])
+        self.assertEqual(report["mcpChanges"][0]["category"], "mcp_catalog_metadata_changed")
+
+    def test_mcp_http_status_transition_is_meaningful(self) -> None:
+        old_source = {
+            "sourceId": "highq-mcp",
+            "retrievalStatus": "catalog-metadata-only",
+            "httpStatus": 401,
+            "catalogFingerprint": "same",
+            "contentSha256": None,
+        }
+        new_source = {**old_source, "httpStatus": 404}
+        report = compare_snapshots(
+            {"entries": [], "mcpSources": [old_source]},
+            {"entries": [], "mcpSources": [new_source]},
+            {},
+            {},
+        )
+        self.assertTrue(report["meaningfulChanges"])
+        self.assertEqual(report["mcpChanges"][0]["category"], "mcp_http_status_changed")
+
+    def test_mcp_search_reindex_metadata_is_provenance_not_a_meaningful_change(self) -> None:
+        discovered_mcp = [
+            {
+                "sourceId": "synthetic-highq-mcp",
+                "sourceType": "MCP",
+                "title": "Synthetic HighQ MCP",
+                "products": ["HighQ"],
+                "description": "Synthetic public description",
+                "capabilities": ["Data access"],
+                "pageUrl": "https://developers.example.test/pages/mcps/synthetic-highq-mcp",
+                "contentUrl": "https://api.example.test/public/mcp/synthetic-highq-mcp",
+                "accessLevel": "PUBLIC",
+                "searchPermanentId": "synthetic-permanent-id",
+                "searchTransactionId": "1",
+                "searchIndexedAtEpochMs": 1,
+                "searchPublishedAtEpochMs": 1,
+            }
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline_dir = root / "baseline"
+            baseline_dir.mkdir()
+            (baseline_dir / "manifest.json").write_text(
+                json.dumps({"schemaVersion": 1, "entries": [], "mcpSources": []}),
+                encoding="utf-8",
+            )
+            (baseline_dir / "semantic-signatures.json").write_text("{}", encoding="utf-8")
+            run_watch(
+                baseline_dir=baseline_dir,
+                state_dir=root / "state",
+                report_dir=root / "first-report",
+                client=FakePortalClient(),
+                discovered_catalog=[],
+                discovered_mcp_catalog=discovered_mcp,
+            )
+            reindexed = [
+                {
+                    **discovered_mcp[0],
+                    "searchTransactionId": "2",
+                    "searchIndexedAtEpochMs": 2,
+                    "searchPublishedAtEpochMs": 2,
+                }
+            ]
+            report = run_watch(
+                baseline_dir=baseline_dir,
+                state_dir=root / "state",
+                report_dir=root / "second-report",
+                client=FakePortalClient(),
+                discovered_catalog=[],
+                discovered_mcp_catalog=reindexed,
+            )
+            self.assertFalse(report["meaningfulChanges"])
+            manifest = json.loads(
+                (root / "state" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                manifest["mcpSources"][0]["searchIndexedAtEpochMs"], 2
+            )
 
 
 if __name__ == "__main__":

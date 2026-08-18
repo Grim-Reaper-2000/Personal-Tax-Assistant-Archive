@@ -1,0 +1,1385 @@
+{
+  "capabilities": [
+    {
+      "capabilityId": "mcp-public:51af528b50cc3ba615c47c29665a6ca5933c3c128bc033b0b7ac6426c62b30a9",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Administrator oversight of content activity across a HighQ instance.",
+      "documentedToolAllocation": null,
+      "groupId": "audit-content-activity",
+      "indicators": {
+        "administratorAuditSurface": true,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "Administrator-authorised instance, site, content, actor, and time filters where supported.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Administrator audit: content activity",
+      "outputs": {
+        "description": "Read-only content activity audit results.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:171363a29ac058db0659e55ffabbc85b2b42a342daaa9fbb74868e3c68c7a07b",
+          "tr-public:adcb6980dc3090c1676e3b8f2648713dc703efc221649bbed85132965a16684a",
+          "tr-public:afafcf50bbf5f64f1b8854f9edfec3657914289442184e46bfdbbfe5f9bb3656"
+        ],
+        "restOperationIds": [
+          "getRecentActivity",
+          "getRecentActivityFilterList",
+          "getRecentActivityList"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:7e05e9ad3f97bd94980b9619a1a4022f6a185088056c63ceb7876d6207c4dbaf",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Administrator oversight of membership activity across a HighQ instance.",
+      "documentedToolAllocation": null,
+      "groupId": "audit-membership-activity",
+      "indicators": {
+        "administratorAuditSurface": true,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "Administrator-authorised instance, site, member, and time filters where supported.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Administrator audit: membership activity",
+      "outputs": {
+        "description": "Read-only membership activity audit results.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "MCP-only",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [],
+        "restOperationIds": []
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:3fa1cb16de362cd187a40be29340895b46ae6ed99b4c18b39f80a5516a9867c1",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Administrator oversight of sign-in and access activity across a HighQ instance.",
+      "documentedToolAllocation": null,
+      "groupId": "audit-sign-in-access-activity",
+      "indicators": {
+        "administratorAuditSurface": true,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "Administrator-authorised instance, actor, access, and time filters where supported.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Administrator audit: sign-in and access activity",
+      "outputs": {
+        "description": "Read-only sign-in and access activity audit results.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "MCP-only",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [],
+        "restOperationIds": []
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:ef179ea7b1abfc4c7a17b48deca34b38efeeb80bcd2896ed8116de6016211c6a",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Administrator oversight of site lifecycle events across a HighQ instance.",
+      "documentedToolAllocation": null,
+      "groupId": "audit-site-lifecycle-events",
+      "indicators": {
+        "administratorAuditSurface": true,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "Administrator-authorised instance, site, event, and time filters where supported.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Administrator audit: site lifecycle events",
+      "outputs": {
+        "description": "Read-only site lifecycle audit results.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "MCP-only",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [],
+        "restOperationIds": []
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:806fbf007dbbbf5be9db792e47601203fabf7b026a2aa484a88e194607e8efde",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Search permitted HighQ content with constrained location, date, and result limits.",
+      "documentedToolAllocation": null,
+      "groupId": "content-search",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "Search text plus a permitted site or register scope, optional date filters, and an explicit result limit.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Content search",
+      "outputs": {
+        "description": "Matching read-only content or register results within the authenticated user's permissions.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:1430a611303668cb9e7da9715f0e712f570b34bffe9e1a1a3005fc406116056d",
+          "tr-public:16a1a2f29f99ea4453feb2e04fd66d5f1f5ea2a9c47820b7a558fa191f63c324",
+          "tr-public:3e28f8b17e6712a7601295739b0d5189a29b9e31e0aabbe23151b773472d2a5f"
+        ],
+        "restOperationIds": [
+          "businessWorkflowSheetItemSearch",
+          "getFileList",
+          "sheetItemSearch"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:1c1fc8d72ca56e38764708c72d81eba410f343d86612d62a8b001ac3d2eb445e",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Read links, attachments, previews, and register relationships associated with permitted documents.",
+      "documentedToolAllocation": null,
+      "groupId": "document-links-relationships",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted document or content identity and the relationship scope to inspect.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Document links and relationships",
+      "outputs": {
+        "description": "Read-only relationship, attachment, preview, or linked-register information.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:245250745840fbde9328f2beea02dc1747640a4d2554e58caeb837e62e8d5d89",
+          "tr-public:3d9f444d336c6894931c10cf55a684054842f8a84138a06eaedb8fb7e8b64469",
+          "tr-public:c1e827dd6602687cf6539e585fd0d3164d0c9c7d1fb13f3f6c46442c6f0d3527"
+        ],
+        "restOperationIds": [
+          "getAllAttachments",
+          "getImageForLinkPreview",
+          "getIsheetRecordID"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:e74d17fa5785eec96a2e1a74ed6dc205d6151a65ed6933df33eda1e91d005e95",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Read permitted document metadata and content so an AI assistant can summarize a bounded selection.",
+      "documentedToolAllocation": null,
+      "groupId": "document-reading-summarization",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted document identity or a bounded document selection.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Document reading and summarization",
+      "outputs": {
+        "description": "Document metadata or content suitable for read-only analysis and summarization.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:16a1a2f29f99ea4453feb2e04fd66d5f1f5ea2a9c47820b7a558fa191f63c324",
+          "tr-public:c4c1009c840f661b25c073124d7b06ef95ef54d5b30edf36e8afb23278fdb481",
+          "tr-public:dfed5ce6684add0237df751aa4ee21218037c743f942f0a44158581c7eb0d4ef"
+        ],
+        "restOperationIds": [
+          "downloadDocumentAPI",
+          "getDocumentInfo",
+          "getFileList"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:dff671fa8f0b1683cda3a657dac34597916842bb3e71ecdb8ab246025a48df9f",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Browse permitted folder structures and the documents contained within them.",
+      "documentedToolAllocation": null,
+      "groupId": "folder-document-navigation",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted site and folder scope, with bounded navigation or listing criteria.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Folder and document navigation",
+      "outputs": {
+        "description": "Folder paths, child folders, document listings, and related metadata.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:136c02bf2b9a330f558dbd45fb71bec04dc6f8b9dab7823ac4b75ce7a672e0dd",
+          "tr-public:3b245cae3e2d721a6a197eeafb6592c9708b12a9964752d589223ee4b2fec175",
+          "tr-public:628a0d1928eb1bcf8764dabcb2238ccb99149a3bfe34e4e1e227bd177f4b0cd5",
+          "tr-public:7faa15068449b7762c5a39d76a85ddc27b62e8d04d9c2a267a0131a515ca3e81",
+          "tr-public:e8c380e7607fe670b6c3b1764dec3d558c2a882a00f7f2e797013836794c572f",
+          "tr-public:ed2b69437dfba1c65e9da5479d1e702b88d933481d8d84c3fca4307649d75cff"
+        ],
+        "restOperationIds": [
+          "getCollabFoldersAndDocumentsStructure",
+          "getCollobFoldersDetails",
+          "getFolderInfo",
+          "getFolderList",
+          "getFolderLocation",
+          "getFolders"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Read and query permitted iSheets, columns, and records using bounded filters and limits.",
+      "documentedToolAllocation": null,
+      "groupId": "matter-data-registers-isheets",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted site and iSheet, optional record filters, and an explicit result limit.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Matter data and registers (iSheets)",
+      "outputs": {
+        "description": "Read-only iSheet metadata, columns, records, and query results.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:034fa0fd1d4428cd5d52aa52b7c326d4ce40bad61769043829a2df0e13dbc5f0",
+          "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
+          "tr-public:1430a611303668cb9e7da9715f0e712f570b34bffe9e1a1a3005fc406116056d",
+          "tr-public:2b9ea0867a8002ecba75d80fde0154f3785508098f5f28e6266bb037aade96ea",
+          "tr-public:3e28f8b17e6712a7601295739b0d5189a29b9e31e0aabbe23151b773472d2a5f",
+          "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
+          "tr-public:689a8a200d1d34a29cb441182a555ccec1b0b5d1c840b7d7251939895f32b369",
+          "tr-public:9405da8468015f4346d6e64f8760bbc6f8faae930cd0f56f18753e3385675637",
+          "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df"
+        ],
+        "restOperationIds": [
+          "businessWorkflowSheetItemSearch",
+          "getColumns",
+          "getISheetItem",
+          "getISheetItemByExternalId",
+          "getISheetItems",
+          "getISheets_1",
+          "getIsheetColumns",
+          "getSheetExternalIDs",
+          "sheetItemSearch"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:2358407e878e44432b5d859a279674bcdd29a933d516cc7be6138db460ceca4a",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Read permitted people, group, membership, and access information.",
+      "documentedToolAllocation": null,
+      "groupId": "people-access-lookups",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted site, user, group, file, or folder identity and the access scope to inspect.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "People and access lookups",
+      "outputs": {
+        "description": "Read-only user, group, membership, and permission information.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:164d99deff9ef4144d2a7a40f2f49b57910276fef3c1f78ee925a73e66b02574",
+          "tr-public:1a87d5307b6bf14edf45389646182dfc9eb4454c4c1cce0f9fc8b219b79aa9af",
+          "tr-public:2f12528f9a5786b20b100f9c288ba4db5814763c8cab062f3ccb4a8154159949",
+          "tr-public:5fb01011e27e4a7965f4fe8e9423bbd6b84da64bef1c269f67f0a35fad62cd6a",
+          "tr-public:67298978a6a0ba4657939810e07f8d5b4fbb7ed024dac2fc5a4f39c3acd4ac4c",
+          "tr-public:726df89fecd033200504b03ce86872d69fc4920610e7de9f42789732cde8d02a",
+          "tr-public:89fbe75d51a88a0bf871adf6f9839319a74768948009768303188f3f32211d5a",
+          "tr-public:a287bd781975ba35d86ecf9c0190e14e09b781366d1aaabf079a081931111d8b",
+          "tr-public:b617a25be71d467f92c10ba9e8ba94129233573fc94dbc7a6d9b4f18d01a0cae",
+          "tr-public:c7b4882e03173112a006f5821f431f8f4c232cc515b0445bd65af6a8752db953"
+        ],
+        "restOperationIds": [
+          "getAllGroup",
+          "getAllSiteGroups",
+          "getAllSiteUsers",
+          "getAllSystemUsers",
+          "getAllUser",
+          "getFileUserGroupPermission",
+          "getFolderUserGroupsPermission",
+          "getModulePermissionForUser",
+          "getSiteGroupParticipants",
+          "getUser_1"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Read iSheet-level and item-level change history for permitted registers.",
+      "documentedToolAllocation": null,
+      "groupId": "record-change-history-isheets",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A permitted iSheet and, for item history, a record identity.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Record change history (iSheets)",
+      "outputs": {
+        "description": "Read-only iSheet or record audit history.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb",
+          "tr-public:9c2301cbd8578a023578bd18cd94debdc8f0c7739817e88210537ebc0a7f0d6e"
+        ],
+        "restOperationIds": [
+          "getISheetItemLevelAuditHistory",
+          "getISheetLevelAuditHistory"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    },
+    {
+      "capabilityId": "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+      "classification": {
+        "destructive": false,
+        "destructiveEvidence": [],
+        "heuristic": false,
+        "readWrite": "read",
+        "readWriteEvidence": [
+          "public-page:read-only-mcp-surface"
+        ]
+      },
+      "description": "Locate permitted HighQ sites and read site-level overview information.",
+      "documentedToolAllocation": null,
+      "groupId": "site-finder-overview",
+      "indicators": {
+        "administratorAuditSurface": false,
+        "agentNative": true,
+        "exactToolSchemaPublished": false
+      },
+      "inputs": {
+        "description": "A site name or bounded site filter within the authenticated user's permissions.",
+        "parameters": [],
+        "schemaPublished": false
+      },
+      "name": "Site finder and overview",
+      "outputs": {
+        "description": "Permitted site identifiers, names, owners, status, modules, and overview metadata where available.",
+        "schema": null,
+        "schemaPublished": false
+      },
+      "overlap": {
+        "classification": "REST-overlap",
+        "doubleCounted": false,
+        "granularity": "documented MCP group to explicit REST operation mapping",
+        "restCapabilityIds": [
+          "tr-public:23dd21bd87e8ba0aea33e0c07f3db644f607f45432808bcff9b61f86cb9e933e",
+          "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
+          "tr-public:930ef58daf98bd8c5d4f6f629ff5322fcc76c515f5f8ebdb0ec05a7614482d23"
+        ],
+        "restOperationIds": [
+          "getPermittedSitesForUser",
+          "getSite",
+          "getSites"
+        ]
+      },
+      "productFamilies": [
+        "HighQ"
+      ],
+      "products": [
+        "HighQ"
+      ],
+      "provenance": {
+        "accessLevel": "SIGNED_IN_USERS",
+        "hashScope": "normalized-derived-source-facts",
+        "observedAt": "2026-08-18T15:36:13Z",
+        "pageLastUpdated": "2026-07-20",
+        "rawContentSha256": null,
+        "referenceId": null,
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+        "searchIndexedAt": "2026-08-18T15:12:49Z",
+        "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+        "searchTransactionId": "2685121",
+        "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceFactsSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+        "sourceId": "mcp-highq-highq-mcp",
+        "sourceType": "MCP",
+        "specFamilyKey": "mcp|mcp-highq-highq-mcp",
+        "specKey": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+      },
+      "review": {
+        "exactInputOutputSchemasPublished": false,
+        "exactToolNamesPublished": false,
+        "liveAvailabilityValidated": false,
+        "semanticClasses": [
+          "discovery/read"
+        ],
+        "status": "documented-read-only-group"
+      },
+      "sourceType": "MCP",
+      "surfaceType": "documented_capability_group"
+    }
+  ],
+  "derivation": {
+    "authenticationValidated": false,
+    "classificationBasis": "public MCP page facts and explicit operation-ID mappings to the committed HighQ REST capability registry",
+    "kind": "normalized public HighQ MCP surface with explicit REST reconciliation",
+    "liveAvailabilityValidated": false,
+    "sourceFactsCanonicalSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+    "sourceFactsContainRawVendorContent": false,
+    "sourceRestRegistryCanonicalSha256": "82e808eec7b794696892e0ce65a88b08f932dfafe0da1a714f3bcb7879a6f4f9",
+    "sourceRestRegistrySchemaVersion": 1,
+    "successValidated": false
+  },
+  "publicDocumentationGaps": [
+    "The public page reports 26 core tools and 4 administrator audit tools but does not publish the complete exact tool-name list.",
+    "Exact MCP input schemas, output schemas, error contracts, pagination contracts, and per-tool identifiers are not published on the page.",
+    "No MCP resources or prompts are documented; zero is a documentation count, not proof that the live server exposes none.",
+    "The detailed content endpoint is indexed as SIGNED_IN_USERS and returns HTTP 401 to the credential-free watcher, so no raw content hash is available.",
+    "The public page does not identify exact REST operations behind each MCP tool; overlap is an explicit category-to-operation reconciliation and not an asserted implementation mapping.",
+    "The documentation does not prove connector enablement, licensing for a specific tenant, server availability, authentication success, or live result correctness."
+  ],
+  "publication": {
+    "authentication": "OAuth 2.0",
+    "authenticationValidated": false,
+    "documentedAdministratorAuditToolCount": 4,
+    "documentedCoreToolCount": 26,
+    "documentedPromptCount": 0,
+    "documentedResourceCount": 0,
+    "documentedToolCount": 30,
+    "lastUpdated": "2026-07-20",
+    "liveAvailabilityValidated": false,
+    "permissionModel": "authenticated-user HighQ permissions",
+    "promptSurfaceStatus": "not documented",
+    "readOnly": true,
+    "resourceSurfaceStatus": "not documented",
+    "successValidated": false,
+    "title": "HighQ MCP",
+    "transport": "HTTPS/TLS"
+  },
+  "reconciliation": {
+    "mcpOnlyCapabilityIds": [
+      "mcp-public:7e05e9ad3f97bd94980b9619a1a4022f6a185088056c63ceb7876d6207c4dbaf",
+      "mcp-public:3fa1cb16de362cd187a40be29340895b46ae6ed99b4c18b39f80a5516a9867c1",
+      "mcp-public:ef179ea7b1abfc4c7a17b48deca34b38efeeb80bcd2896ed8116de6016211c6a"
+    ],
+    "overlappedRestCapabilityIds": [
+      "tr-public:034fa0fd1d4428cd5d52aa52b7c326d4ce40bad61769043829a2df0e13dbc5f0",
+      "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
+      "tr-public:136c02bf2b9a330f558dbd45fb71bec04dc6f8b9dab7823ac4b75ce7a672e0dd",
+      "tr-public:1430a611303668cb9e7da9715f0e712f570b34bffe9e1a1a3005fc406116056d",
+      "tr-public:164d99deff9ef4144d2a7a40f2f49b57910276fef3c1f78ee925a73e66b02574",
+      "tr-public:16a1a2f29f99ea4453feb2e04fd66d5f1f5ea2a9c47820b7a558fa191f63c324",
+      "tr-public:171363a29ac058db0659e55ffabbc85b2b42a342daaa9fbb74868e3c68c7a07b",
+      "tr-public:1a87d5307b6bf14edf45389646182dfc9eb4454c4c1cce0f9fc8b219b79aa9af",
+      "tr-public:23dd21bd87e8ba0aea33e0c07f3db644f607f45432808bcff9b61f86cb9e933e",
+      "tr-public:245250745840fbde9328f2beea02dc1747640a4d2554e58caeb837e62e8d5d89",
+      "tr-public:2b9ea0867a8002ecba75d80fde0154f3785508098f5f28e6266bb037aade96ea",
+      "tr-public:2f12528f9a5786b20b100f9c288ba4db5814763c8cab062f3ccb4a8154159949",
+      "tr-public:3b245cae3e2d721a6a197eeafb6592c9708b12a9964752d589223ee4b2fec175",
+      "tr-public:3d9f444d336c6894931c10cf55a684054842f8a84138a06eaedb8fb7e8b64469",
+      "tr-public:3e28f8b17e6712a7601295739b0d5189a29b9e31e0aabbe23151b773472d2a5f",
+      "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
+      "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
+      "tr-public:5fb01011e27e4a7965f4fe8e9423bbd6b84da64bef1c269f67f0a35fad62cd6a",
+      "tr-public:628a0d1928eb1bcf8764dabcb2238ccb99149a3bfe34e4e1e227bd177f4b0cd5",
+      "tr-public:67298978a6a0ba4657939810e07f8d5b4fbb7ed024dac2fc5a4f39c3acd4ac4c",
+      "tr-public:689a8a200d1d34a29cb441182a555ccec1b0b5d1c840b7d7251939895f32b369",
+      "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb",
+      "tr-public:726df89fecd033200504b03ce86872d69fc4920610e7de9f42789732cde8d02a",
+      "tr-public:7faa15068449b7762c5a39d76a85ddc27b62e8d04d9c2a267a0131a515ca3e81",
+      "tr-public:89fbe75d51a88a0bf871adf6f9839319a74768948009768303188f3f32211d5a",
+      "tr-public:930ef58daf98bd8c5d4f6f629ff5322fcc76c515f5f8ebdb0ec05a7614482d23",
+      "tr-public:9405da8468015f4346d6e64f8760bbc6f8faae930cd0f56f18753e3385675637",
+      "tr-public:9c2301cbd8578a023578bd18cd94debdc8f0c7739817e88210537ebc0a7f0d6e",
+      "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df",
+      "tr-public:a287bd781975ba35d86ecf9c0190e14e09b781366d1aaabf079a081931111d8b",
+      "tr-public:adcb6980dc3090c1676e3b8f2648713dc703efc221649bbed85132965a16684a",
+      "tr-public:afafcf50bbf5f64f1b8854f9edfec3657914289442184e46bfdbbfe5f9bb3656",
+      "tr-public:b617a25be71d467f92c10ba9e8ba94129233573fc94dbc7a6d9b4f18d01a0cae",
+      "tr-public:c1e827dd6602687cf6539e585fd0d3164d0c9c7d1fb13f3f6c46442c6f0d3527",
+      "tr-public:c4c1009c840f661b25c073124d7b06ef95ef54d5b30edf36e8afb23278fdb481",
+      "tr-public:c7b4882e03173112a006f5821f431f8f4c232cc515b0445bd65af6a8752db953",
+      "tr-public:dfed5ce6684add0237df751aa4ee21218037c743f942f0a44158581c7eb0d4ef",
+      "tr-public:e8c380e7607fe670b6c3b1764dec3d558c2a882a00f7f2e797013836794c572f",
+      "tr-public:ed2b69437dfba1c65e9da5479d1e702b88d933481d8d84c3fca4307649d75cff"
+    ],
+    "restOnlyCapabilityIds": [
+      "tr-public:019c2fafd8fe7e4d88fd0133b115de021e4ccc0d7fc2c60a9df850899674b1df",
+      "tr-public:01d22054ac012389ea2a1be847c4dfd7c486794d53f1574bc4665c0a417de1aa",
+      "tr-public:02025ca125048d78e5728112377ad717d3d1a57697870d0af7b8a441693608c7",
+      "tr-public:02ccf4ae17b782e325fcd18d5e2325ca86c1185268b11cc9757eeff5fe594f10",
+      "tr-public:02efecd4f962323edf88489c8757bc793000c07560616933542f4249b8013398",
+      "tr-public:0418977c432ee2653328bb1f9884366b9eb06990708e5656d724119361292478",
+      "tr-public:066fc33e01e010064f93f16f70bd95f2b855ddac7e599f4d8ffafd372b56ac3a",
+      "tr-public:088f8c2f9eb4d037a7a1bcca3ddc8395778f4fa8bcb35da87b7d5f7058f44173",
+      "tr-public:09056c43387f6aa9ee9a9576463459d54731384254221530c4183ea5dc473c2e",
+      "tr-public:0ca6fa4a9848e00ba95ef5b7f935e05540f4b191cdaa92dc83c1039996067e13",
+      "tr-public:0d1ccaeb73950d650996cb5d4d5d6c4805927d4263599128b4510771e4e462e5",
+      "tr-public:0ee28c9c211569c36e5386ced181d49ea7f3114cd31c430bdc65db0df10631cc",
+      "tr-public:0ef339289b178e90a3fb03f91cc56cad0cb60d4d440db5bc77b0e3549d532c29",
+      "tr-public:0f4ec9cd33ac93c83f32ffb0288ef1f158c300399389361c98e67cd9037df308",
+      "tr-public:11914c048325673886f3c4c260f78ca2b977f44fec2cad25295c57a34d589a2f",
+      "tr-public:11ac922f163be70cfafd889e46876fe8ea69f97a38d78e54ccad951be497accd",
+      "tr-public:15d963b86118b675af8526ad72dadd246794686efe90477e3de3ee82bfaa9e79",
+      "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
+      "tr-public:1695395855be10d159b7799c9318781e6b305712ed972d9e3e5eeb413c2562a5",
+      "tr-public:1824d117ffaf26acca0e3c90338b70c53fe9d34503659543dcd4c312d244e6b8",
+      "tr-public:1850ae3e2ec9006c74929ae77f47b6d758d3e3abe9eaf9fe4fb9d6459441edd7",
+      "tr-public:18d7afd2f7379332c78f723c6e8d86e75ac3c232657aaba95a8750849316107d",
+      "tr-public:19799da909b673a28cea981974e864db6474a2843cd15c0e6a05971dd2b80ebf",
+      "tr-public:19d4ef3f8533bfa836a7e40cc79335e1b4bc6f9f8dabefce3180d9a9ee671657",
+      "tr-public:1ab0ea7ae96b98559166f72d1488cdd506d79ed7e3ab1c113dc73a1e0f0eb3a7",
+      "tr-public:1b02d9ca23b3de4d6f56c8106c1e4f5b45185208675a026130239296dd30b29f",
+      "tr-public:1b6a3ab8931ad978183c1c2b2b1c4ac7bfa93bbc510a6edef10d00ebe90a8413",
+      "tr-public:1c5e8c9491bffa2c9dbd11178bcf0a01ee98b2b739aee182bd0623b308a33d5f",
+      "tr-public:1d30cf150fcf3aa86fa76aec54d31a10007e80d5b8c53cbb534f9b83afba3911",
+      "tr-public:1d414b49b64fbf52d37f2ef544ed3c0f8b9d0c9c0f8840bc4c3d3cb9fc1a10c3",
+      "tr-public:1e9ec2a553e0841eb550184c0a68c5be851ebfdb300b20548bc6e0dd06f96087",
+      "tr-public:212a6f5734b92f6baf5144f5b7c8ec27af4c9038ee957df8a7f85a2f9efc7bf1",
+      "tr-public:23da78cc539f95a12f0f666c82907cf76be3af84960c7bb738b6e7583b26da3b",
+      "tr-public:29d4fc3380c8740e2d065c4eff8fba9af8277b2e78ca3bf3bcad1e46ea6f2f77",
+      "tr-public:2b5d3b5d664f5f09d8cea8e03d5d7a8b557ce02ab57c795adb4a51da9a45b6fe",
+      "tr-public:2cf41778609f4d4421d4ea632c5c011b8f053df3a2a6d2360f8171bc572509d6",
+      "tr-public:2d6a4c8d394867bd8033492552def8fa9fc462bbce5d6651f13bcf9e6c8221de",
+      "tr-public:2dec477fe704860226f8f80c819d1ddf34ee593df5040fbeecc6ce1984b3b94a",
+      "tr-public:2df4f8d5214a5f2b192dd070b88b348a205e347ac9d43f0d72daff6a60b4e433",
+      "tr-public:2f95f7c9401b83b55f8c159f3f89cffc2c073a952b215ee2e2e3fbbc3ee1c0ed",
+      "tr-public:301ba0481f85644d0d749030abd14f8c6b7873f2607ca4f4a8a6f771d5259365",
+      "tr-public:34221463685874719d05f871997b94122e7b50d003cd003e41a4abebff033942",
+      "tr-public:3475269c7618915048237ad8abae6af62b8be813cc3e8bed91c843ee97b026bd",
+      "tr-public:35b26bd95c6e7fec073062a814dec65790b0c4ec28789684855853d259023d2d",
+      "tr-public:367aaa97f94d7cd6b8cb1f32c36f3e05446741edb6d2d2d20eaef03862d75476",
+      "tr-public:372021de87536a915c863d19c911bac89bfdae99ec17b304f7d297a7c65ddaf0",
+      "tr-public:397dd1caade999c7b4c6fe58a9ed61b6d16b1ce7ee1f58b8beef827e9f216ee6",
+      "tr-public:398b46abcbcac59da669812535dc87357ab428a313700d99089b3bbae1a95531",
+      "tr-public:39f505285dc82aac9465b661660fb5b8702e157ec1dde9d6c1f949c40f5c7b7f",
+      "tr-public:3af31c761be7a11a982853ec1b36c4b5044e2b0f45248f3b370565a9f5edd8c7",
+      "tr-public:3c224d737afaebc760970cd990359116b4aad52d31eba690abca216f4c8a637b",
+      "tr-public:3c980c474c5415ca1ed1c18865e6ea93e957cfb4c196dd223d98df82a3a1b2df",
+      "tr-public:3d9d71c1d481767586dfca0cdc6a91c72b0e4f7a2d87a229306a440dcf295a47",
+      "tr-public:3ddd8127d16c23f46521c42d3c75339524f12259a52d9e5fbbc6152222067102",
+      "tr-public:3fbb666acd641881323217a1379b3f869a97d6cd4c6ee6a1b17c1bed96ba6ba9",
+      "tr-public:3ffcaef17434b83b794e94fcfeb3915ed06f2abf2e5b8c111f1e52a00a4ee036",
+      "tr-public:425bdf12662d2137b23bdc62af4f7ba021e5ae92c1b853e90efc5d33c6f17daa",
+      "tr-public:44295e5f73d8e4c055a13309d9eadbd8465fa17e6a5b7de84b927e705a1e472f",
+      "tr-public:450f5d1426582db54402e110f0b09a49c0e380e304783bf5504fa852acd6f974",
+      "tr-public:4517a71b8a3ff157bcfde4d55d876d54428ecd496d4a31de1167d77b9627bf57",
+      "tr-public:46148779c4b41c6c4e9803c6889df1a1a80601833b8ba572b03da44c33bf1777",
+      "tr-public:477ff2b6fe16e0f0ee666147c2416f0ea32b0145e1d5c3e1967b39ba16f236d6",
+      "tr-public:47f0aa7a78f5e1a8e343fb54715112a85cd679f604a8088c65a82a3106f05132",
+      "tr-public:47f7c672bd8cd52a37f0b411b4ce9b8501899f1486ea58f6fb8ff5a1c3c12589",
+      "tr-public:4866c1f9e5762a98295e07621f8ee6599a46b9c1382da9690c454711e009f1da",
+      "tr-public:491f1d5fc422051bab0806c1161d86bf18875acbbfc4625b72d5cc20114cf95b",
+      "tr-public:4bf3f181116305ea2f94881ba3a44a7f25f39a1726f9b2bfa61a05421c883083",
+      "tr-public:4c6fe1da7b90e521ef62c71553ddd6db746ba95c28e0a0de8601ae5fde23d4bd",
+      "tr-public:4c759448e1823ce3e31e7ac924ee90398758f91a046875ddff96148a41af8522",
+      "tr-public:4ce44ea76be035724f10c110e432c919b865f18a32b0b59d13b6deba3b2c01c6",
+      "tr-public:4ce86fcff9f619845ef394bab18f2ef6930f220664467b34f66759c82b604e56",
+      "tr-public:4cf1f0001aaf120525bd5c040a0f106ca242d8659d94fd1514bdec728e4be568",
+      "tr-public:4d42a609f8de34ba67b7e6d9e857fc5977404d1d83aef509904aefbe0a00ff6d",
+      "tr-public:4f3f7f7fea7845ebb47f2ca5825f30e06c9706f8e498ed61b384a1dd267ee96d",
+      "tr-public:521ac12560d0c7e759aa1fc5f6fdfef372a47e167670cd082475328d8ae8c2dc",
+      "tr-public:52bb7b6a34efb862f7db54e05e2e9449ba5f46fecde841b6ed9ea1f93b17432f",
+      "tr-public:538e193263349374652024d6f6477ac61eb4bbf06470aa0e6205fca7a87dff6a",
+      "tr-public:54a6826566afe35dc6692a3a2013e8e46ead9ac6721b18a734a5b1c8a3b37b6d",
+      "tr-public:54cc605926f826909d03050861d2f5b0e5e8fb603739498d1000c337c2775383",
+      "tr-public:55ab141b72aaaf76e2c31671fe4fcc85515173adcca56a3d3b8a37cabf755a5e",
+      "tr-public:5660630c0c91c722a7f64f573efff90d681bf6697c55ec2337424e4cccd45a40",
+      "tr-public:5707420c876f1e2c9cf80eecbc68048d36ab340a591d31a36ad49c49b2caa8d3",
+      "tr-public:58e61d086890359b4083126add83d605e487f949813aebc1bbf27402872212a1",
+      "tr-public:5919adf2fa77e617468f78ef0c75c6261e5c23404bf5f8eca5724b6392dc980d",
+      "tr-public:5b0e646f54bcf96b4db1c1ffcf7e2e8b9e00c6f519b75af5f043fa94f0337e6b",
+      "tr-public:5ba419b53bff6d8756c9b71883ca403f3dbe2436d55bd437b12a83ff4c45183e",
+      "tr-public:5cd43ce8ca36f8fa7641652d2494bfd215cbe2e43eb6000d6ebec6384d0ed30d",
+      "tr-public:5da51b1f2b7d9baa4bc5e7814ad06c8784450b7694f453ef1a0e75c9ef82343e",
+      "tr-public:6070d71ba18aacae077fb37482e8c2f2bbf508e3a0900f5a6f6bb0cb21f380d2",
+      "tr-public:60aa8d42c5652e6e9f103698dafa2f7ec7239f2c6cc69335c5ef8683e179d9d7",
+      "tr-public:60d6c8914db0f66e89d328f92b671a1c6965e7eb4d2ef5e5e2171f657473c5a5",
+      "tr-public:6328ad313042c2d7e4e8f4fafa2d9bb8ab3d89442c8ac73963d412022fa4100c",
+      "tr-public:6350e9a95e4eb53fb3f29e16b79282aeb5af08803dbff75db2ee3e3ab99ae8c7",
+      "tr-public:6582a31efa95c8cc4d5ae695fa5fd03608be7fc40ac9a314f90ae545502ee526",
+      "tr-public:65c3e8928c3a5fe4f070e9ae5c2c8c56acdabd3db9d79f52b7f5c6382526fd7d",
+      "tr-public:6771a07f4efc31b81607914dc161628efa1f0542fa3d5fdedf341ee66090f137",
+      "tr-public:68a35dcc8dd687ee9b0c6f1cd666e6668cf6c9d2fdd555f350ab7acad137036f",
+      "tr-public:69cd0f994999a0612122ee5704d5c9d85fef98ac03eab50b6e178b823ff3bd52",
+      "tr-public:69ece5b3554a4fedf075a2ab13b0948fa8f09f9586edb63d6432143b815a313e",
+      "tr-public:69fe578013e47402254fdbe7ad1c9fbe58fe8cf48b6f432dcc22cc128629ed21",
+      "tr-public:6baf8abdc8f3b2e172fe12cee521d31ddbf88194a446ef24275b74b024a50ce9",
+      "tr-public:6e12838cc215d1bf27bd62d87b3240849307bf338c2d4fbb5f5453f01165c86d",
+      "tr-public:6e5fa759e68ee3c51a0b30c2d7e4df7ee3411c736e219bf7d3ffff3abce99c86",
+      "tr-public:6ffcf37a770794e7b2736191ba27fe14d78df84482ce20be9a098f83f6058c16",
+      "tr-public:71520c8b60cc253dc838d90b8a62c09c3ed6a475678ac5b1d839a872c91ac537",
+      "tr-public:71f86c49fd18b0904efed98cb69a31b20c8793c86a3ff8c62234b980e0957459",
+      "tr-public:7552dfde078bccf56d1f5031d176c9a94253dc610ee15994512e8d2498859a45",
+      "tr-public:75de8000ce0d97b9ee0244231c3a7b63997e1578dc870ae2040ebbb2dd2eb850",
+      "tr-public:761c1fc0791c01d5d8ae6fdfa7d009c4a90a815d7aba020f9b7c68c0b6234edb",
+      "tr-public:790b544cc6aa236adea23fafc930e0b278b9cde90609faf024c6321b30e83feb",
+      "tr-public:7b330ef14f8eea23e39b6596f6357ddb95c6574becdc10de8044c88c769b1e64",
+      "tr-public:7bfe219391fe266ad7c9efbc40bc358d54072f470bd0d5c864d99a5c0f5e9cc1",
+      "tr-public:7c25a4da55bd2c06ab07c4df19a1a5a4e0a260d5afd6168b32421a171e2516f3",
+      "tr-public:7d63f049bce42bfd36fdd96902f81675a4cf8b734d9203acb8f91f81068864da",
+      "tr-public:7d9340af2be883d98ea28e6a207161143dbc3856a37d3445fc269ca09801319f",
+      "tr-public:7f4fde66f3e7147bd326ed43769480856b714c1583050b8f501c71883198079a",
+      "tr-public:7fd432c78926b3196049a2f977dd3b8b0db27eea985a7bd1b9f39af69774deb0",
+      "tr-public:80bed0a7912b626ae3dc9bb1810af45fa12b7432b0b8e3277c5f6650ba3a700c",
+      "tr-public:81395d86379021779bf09eca27c376a6afc58b53f6e6f11ffc23be7168347504",
+      "tr-public:81d964924f356a5c75d0ca693375fad50b365b5bb9bda733f04d9860f1f3d75f",
+      "tr-public:830718e27190a52be961de2ebaf45b290a885a1768d281ba263949cdd84d1baf",
+      "tr-public:83f58fa0d3451eed04a24766b70d0867b92a3240e217b5ccf0c0845c6cf47fbc",
+      "tr-public:85e05dc55d58d1def0ee5b997c6b7a8ad2562f61afc8bdba0cea0ba028baa72f",
+      "tr-public:862ae6a3ce20da42379295af8b6edbbb16056a5b841d133f1db16daeab418fb1",
+      "tr-public:87efd9639d01b9903b78861f0228565777376d7aee8f9570ed74b80267495de8",
+      "tr-public:8895dbca54b717eba687f5b2299bc7f7e8faf0c8a1b821399d06824875f3ad10",
+      "tr-public:89551e369c106b592dfabb865c009a5ca925637b987bcf5a6064840d33e7936d",
+      "tr-public:8bba00eb8657bda7cdf5b98d826875d7a08921cedaf231711de312b6f0aca85c",
+      "tr-public:8bcc263569894e4f13bbb893961f90bb86e396eac430029d16993631f694eb76",
+      "tr-public:8be3df6a21583a631541672cf60b25fc63bd4f00f99f73e86f234f1df322ea54",
+      "tr-public:8c15aab2f0dd2716c69d2c55a29cfea161fbe5cbad960a1f5e713454c9865e78",
+      "tr-public:8ce207c747b77fd59d28431ee352ad28dc7625dda66345b3668871a9ff13a2ca",
+      "tr-public:8d954b9c42b857b19cb7c494dc7c387d42a7e97b422f61d96808330809ea2588",
+      "tr-public:8dfb0d0cf503aedc60e49d6f91cc95c27fc98b48cafed831c4e3fcd32b6a0b1f",
+      "tr-public:8e88c5ea67c7ac2214c009fd3aedefb24042380d9627ceb5843b416379b1fcce",
+      "tr-public:8ec61d6179c5b38a1df313dd86a7709d69a0cad9fb6ea09a4e043797e1332bcc",
+      "tr-public:8fc975c533eb9764b40fec9ca57120e65bf22ff8a85c2fa6b8ca0b6ea21bf10b",
+      "tr-public:907153033b7143a3371eb168b7aca830121a0ae3b5ffa23bf30a15161afac069",
+      "tr-public:92a1ab6984a55651cb23ac400e3b2d50353468bad1742da848ed3988cfc4e122",
+      "tr-public:92ba938f6d1f5161882db1107f8c185fcf93bb0edfd22bc0b920f6d4239b6f49",
+      "tr-public:9374ff1a83d02a0faa1cfb87a167566a5c87f8ac5048c21e9ee704f8f861789f",
+      "tr-public:944ec7073649a0ea5efe9ea93f8ed9385da1996c651b8ab2c148ea42890bcf40",
+      "tr-public:954b0fe67674a3fd7fa47bff8a87ba76f7ee787abf4a42ee7765c46ed4c95932",
+      "tr-public:982afadb5259b026f46f5a87a035cde4e6282481e76b02ad2adc721e1ad7aacc",
+      "tr-public:984a9474657c6b0f5482a2194f31aac36886eda3bceeeeffffd644cf3485ee9a",
+      "tr-public:9a9befd40a206ad3e54e09cc390ae4b71b563097c76b91b076bdf594f11c39d4",
+      "tr-public:9c3ce2109bae33b74a78bdd4292f14c45f20d91c445aa13296c2428c5980a1a1",
+      "tr-public:9cd32e4a2ac33e6d3f5cef3254cef40988e4dc0f4615cca3e5761bb8c52a0ffc",
+      "tr-public:9ce0470a6db43c29eb2df7ce24c1ffb54b1c1783ef8b212e5537f5468d02ab10",
+      "tr-public:9cf6ccca72db47034d6c45b332c5404fd26e9064b8e34ef65745436fa5ed61d7",
+      "tr-public:9e35fb5fa31facce0081dcbc6a386a025e7609bdd1c31db726e135c4e1ac04e9",
+      "tr-public:9e73de9163f9cd50a9273309d2645806e8e5c898f779ff32f6ebb86bbb71fff5",
+      "tr-public:9ebe7c0c58ad45bb072b1d156b7ef9fcc8bdbfa4b455c421123a5d18a4bd1aad",
+      "tr-public:9ff16efad9fad65a6eedeb587a26571b9bfdfab5c7730c0d66ce61481990ac89",
+      "tr-public:a01846a7e0dc83316239cf7c65e75ed2e21c3e63468e74a569fa912cc91e2ae5",
+      "tr-public:a03605b79f0ec8e4d8d513196bcc1a12b694312ff13a2f35c11d209ea53e4d47",
+      "tr-public:a06ff3c8f8d10d53e4990823738d46b57f0b5b1ed5e2befb6e271b356484b196",
+      "tr-public:a0ac8de918ff43bab80f03addc97029a70407fdf0cd23f55d28ff8c4848b19a1",
+      "tr-public:a1835f5ae9aef32fe9f7b58c7b286a0ab44cb56f1a5c34c0642995573e675810",
+      "tr-public:a1c255d546d27b02feeb6806a6c1c4b8fbbac6f82ee901032dc1d7d22fff57a7",
+      "tr-public:a2031c6a45a195bd2fe34879362a7090a3268e57bd1b81147e446aa0db217eb8",
+      "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9",
+      "tr-public:a3a69204236202b926a9fa88755d514769327e5b3e9aa8d699d0160604b23896",
+      "tr-public:a48e546ed3d08a2dd608a9fab1247c79fd3569157d3764086519770599d58a3d",
+      "tr-public:a5807040c2ce588134850c587576583236a770ec4c330991a6ba1b2483096104",
+      "tr-public:a5e5a4be3ad921206d0793a0f55b566d9f995db6368abe84888ad540ebc1d7d0",
+      "tr-public:a685d83916f82b7a5f5dadd5364a102a666208a85866190d5bdbc9efc6d34326",
+      "tr-public:a773471ba6cb666e70f8069e13604d48759cb795bb7c1bbc1cbf6b2f0faa8dac",
+      "tr-public:a7b58ff0ff53eea5ec82e29d6ab6253036da79e4288abad955e27e5f66d32851",
+      "tr-public:a7d1383594091749404be0e4bd1b66d43d3e968330cf7285186aaa5eb09b3622",
+      "tr-public:a8b2f5c6b9502a13d66a46663acd10f7c2f1f874df0d2d56978c19187d38b5a8",
+      "tr-public:a8d10f46be8935ca07dbbc07f768b385bc9a2e4aaef3e78eee9f83bfb7473c3a",
+      "tr-public:a9ca05100c2b9d6efbb9047b791b03883331bccaf3a1e1d8cd75952f86d49c41",
+      "tr-public:abb6bae93b9b2bd3d73badde1372bfabec65d5acbed1c6be9895c6d549ef152b",
+      "tr-public:ac47ece6cc32f936c82c444c80812fcc596283c3054f612a2e3fa8f8652cbff1",
+      "tr-public:ae1155be98f5ce46332a3cf0c39f76d637c79ac2cbfafb24245217543d2a4d9a",
+      "tr-public:ae69008e6f342cf46a88b0f74b62ea7f714265cfc4416f48e321b6b4e3075267",
+      "tr-public:ae6e6ddd57a3ce4bee251da0fc0d94daa93f9f556cb38e4e52f72104becece32",
+      "tr-public:b0fb13cc90607fe0b046e282a7ab84de6e72aefc3a44551a02342bc73d73d5bd",
+      "tr-public:b174446b51e82a77aba40a4cb48d360f4a3d9f8faaac0e323b229d0ea55c4690",
+      "tr-public:b249beb5d1c35c47892ae40a7b67e1dc46ddbc5d051b3d36c63665e31fbb30b1",
+      "tr-public:b25fc49ee2519537cb989f395e9f87a0b8af6646098956f412d50bd980268b3f",
+      "tr-public:b313baa1a0e09e3bf78f16cc9eb518ff1ad1e2ff318ff14ebb796eacb2cc830c",
+      "tr-public:b31f9be67754613c37c839117ea7b9ee11f7192abb2e00360df951d0825ca2b0",
+      "tr-public:b521ee7f0aff805c63c610514001fd6a19d6dbee2588ff384bd332a566970d7a",
+      "tr-public:b6073dcf89bb77e57c30219e99ca9fd0fbca2017b8f88c4ad16c86c6420f935a",
+      "tr-public:b690d0bb95dd45aa8a424087a7e55387ae91aa86d60e6f8c591038c31cea5129",
+      "tr-public:b6dbbd0ed3de56235ca773a8afcbbd4199bddbe5c11a94af4e460781ae203775",
+      "tr-public:b7d384b4dd73b628612a7e97b5d78a14643b30f1e69acdfa01bcd2af46371021",
+      "tr-public:b94b2f83156b77218fdb5a114ed085716a22caccf8d17d7bcbe736e963bc8cd3",
+      "tr-public:b9979dc7d4ca9283b1dda740b9f531e2e9f2d367f0d853c3d616190a5994501e",
+      "tr-public:ba43845045dddb477ca23727979933a8218401dfcb8fcd3810b9de8daa4e61c4",
+      "tr-public:bac62f4d3ebc801beee296eb3c5e639bd3bf3b434bc6f06bbaf039a431fcf008",
+      "tr-public:bc7115c1ba9412ae11074632ed1f2d88e632d6f97d8469822be6228cd584d619",
+      "tr-public:bf371d96d69859c56a23d0c4f7aba9274ac8493843c53343065ed2a6307a43f9",
+      "tr-public:bff9462a13c83bbac6e79e2d328add10092bf705c077af1f1c5cf0ae5f6f207b",
+      "tr-public:c07de8a8f486e53a1fa377e907878be13f82450910d40711b4bf9858f51fd6b1",
+      "tr-public:c09b1b3c4efd7f8ac07c925dc5e46864ed2e1d4b72c369b15ec540cf4b603e95",
+      "tr-public:c1ade6520fc505240d39bd269fcadec8beb97c5f046975bc83a41761032e7b08",
+      "tr-public:c311e7e633856e3866046ec6a8b012fdc64e5e71b7f268e1bcc51cb87bae68a0",
+      "tr-public:c410724a7d10d1d4cf99d9af4c9adcb7e6c8487291f21cd12ae47dae64c52bf5",
+      "tr-public:c62a1a4a5a8b4d7e3dcdcf1a6173c399850ea68b56f6250773a78b414db64bde",
+      "tr-public:c681ec36d0f317fd3b19dc61be06cb1f36f16f737ca8e53738c25e760270dce8",
+      "tr-public:c7053d59657acba223037f337daa7266d6378baf3881106175f0bb74a032feff",
+      "tr-public:cb663567d9be8e67b758e6477768d051094648a0bae52b3169bd34889803e1a6",
+      "tr-public:cb70f8a1e20e2c22f7e9dd4c483a6ddc9e044c849258519ca58c7d0499a43612",
+      "tr-public:ce4d2779915ae3e420d31cddabe2529804c8e51ef806db19126e41f3fad4f8b9",
+      "tr-public:cf9f3db9e6a8cd93f3a0fa3d26ad83f9c037d9e487440917e6a000855e83e307",
+      "tr-public:cfc1e1594e833f5ff650a9476cffd0fedc6b8f1ef7c05d7767cc0adde26410c8",
+      "tr-public:d0fdfa50314a8dffe89c61974c88747bdc4728f2eb27aa81c09ddec14bd5ffb9",
+      "tr-public:d18c332f01b271dc8c6ceb2f89dd518648a660e172e00ac91f3fa24b219b1d9c",
+      "tr-public:d1a7f7fc95c6278ca480765a2f0a60fb4330a35f76df83a864ac53bcc71c5d92",
+      "tr-public:d23c08d1512d2891833d7841dd8d12d8027cadd563c2c25e7ee2d98bc07441e3",
+      "tr-public:d30134a3b929b823d86b19487e9589787722b298d2db48a59409d467f6326efd",
+      "tr-public:d305bfe684294ccf245a50fa9ffe1712fc54e8a103ce60d2165ee5993bd219a6",
+      "tr-public:d41c7893870afb2c45470d61f1122d4e769a0cdb84c118d44b3c72067af4df4c",
+      "tr-public:d4275892213544e2d2edaa9e615e82da2484332e6a3354369bffb55e2ab5d9ff",
+      "tr-public:d49d847755f0b0b489a4b2f67aeb89aeed875d12601d2abd8e50c06f08e9714a",
+      "tr-public:d5f0453d8951be0fe967f0c871d0a28a546089905b7a7715c932c54c59e5a105",
+      "tr-public:d65da0b779ff4067058b41325d88f6f6eead60dfbd75d86a9dc740ba1cedf0bb",
+      "tr-public:d969a4e107fd86bc287094c532e5389dd23e631d0c475af3517248863dd91991",
+      "tr-public:d9e5c9a5e3612b549443e639d03b4e7432d81503ad88491048f3d4cc865f4659",
+      "tr-public:da96f9db2482950c9d04fd1e9ee1e82e2b92c2c9934bcc43629326b0b7ecfe8a",
+      "tr-public:dcdb50836a4492b5343e98140cf9fddfb097a4dcb6d65185342d14028b7e6fac",
+      "tr-public:dd11bb2965ac49fb0bcc40644cdf452b5aa94ca596bc7a6d1f24fc8270d2c66a",
+      "tr-public:dd9b19bad0e1dddfc4e1d6aec1fadb1caaca09519e9f8361def8d7f72b22a159",
+      "tr-public:ddd39b80026f845a20aadcc11ee13fe6f3ec53c5451c44be705cc1e196d51408",
+      "tr-public:de2a28e57d1f6f5f42890af0d2087c73e742044330cf589963b4661300a09733",
+      "tr-public:dff60fd227d89b169d1bf8436c97f70fb0b4230e62aa1d1a423b4074deed9639",
+      "tr-public:e01058db55ac9355af943ccb29c0b7512e34c280e2117738fb1f56ad26bdf88d",
+      "tr-public:e02d5177f8c9128f20a8fa01f943ecead5dba13636606b61b3557d07393edca8",
+      "tr-public:e08bf2af0505c45ea9a6ba9b3ff275a45dadfacbdfcb570a308dacadd4f3262a",
+      "tr-public:e17b5b687a3104361ba6d283619b51f190e1ab996e4555cc69ea18fa2ab6946b",
+      "tr-public:e19c31bb6138bbabbefdc1c1277f5dbf1eb56479eda5062e2c708d89a990373f",
+      "tr-public:e1e2328df0ec823ac387258563f1928dc87e6cae13e3429a832d08befe8584dd",
+      "tr-public:e3269262e7d6b6cb02f5768ae80c1b3fae12646c065b110d537c1d0d90ccd149",
+      "tr-public:e368c1172b92cdb4d75a4aa5ea519913ea6c5d51e6cd6dab4ddad30c9f6871f7",
+      "tr-public:e429aab46ce501c810996e6bfc79196f4d092224bb1e7d2e23bbbb8ac342f10c",
+      "tr-public:e465621cd8d28599cb439575dbe0f95073408d36dd1a12fefcbb43935c4b4c02",
+      "tr-public:e66ae1c9579bbf0f6142489967b516fc7a4e8d9d7877512adbe532d2d7ae03ac",
+      "tr-public:e7284a8b2efda2c5b5475cac4f68b4d861fa1e44c715d79f6d86760299d2514e",
+      "tr-public:eeaea91b73b7e12c7f4ecee8bc35393f4849cfd5c93cf79d9cdff14be8c44c31",
+      "tr-public:ef315b6023f6d39ff6632234743e443f7b530df62a0d20ee7e4fcec3947529cc",
+      "tr-public:ef781cf108f0a44ffa3409ec2e746d8aca91ecd7467ddc8f873581ecf744a5d8",
+      "tr-public:ef786f25c6badfecf0687cd10dcd56b9caa091da41df3fbfe6b9983503f33c71",
+      "tr-public:efd3d5a0c927901a3fbcde22c48aa7dd23435d773119a49c5c082540912a1c2b",
+      "tr-public:efe4a51071ec2165ba3f6f02c564623b12793bdfe8a1ae7cc15303808e008bcf",
+      "tr-public:f02ec0ad4cf5689a698407f9acb9a07accc754b5fe8b86bb2428f0db1cd0eed3",
+      "tr-public:f16b5a8494dcb25d6790ef700d6f5c1b476792947ae4c57c3c2895bfae4dc57f",
+      "tr-public:f16bc6357dfb36c6b1403cda5c5fef3e92f190273b26ee486285bcb389480d76",
+      "tr-public:f2850904518f60cc159016b4ec81aa7770c4d44e2e1f3fa0df50892285684d85",
+      "tr-public:f3ba7eb4b9c97e7e569f8b4f849a5a0036c8eef33014738496ea42af5f70501d",
+      "tr-public:f40d0e33a8662ed3fa6ca4e9dcfd0d64988e182444234a32341876328df4efea",
+      "tr-public:f483ca4a296e39d2eda5e526ff7fecb87bc1873e64ab6c44f72414dd48738d40",
+      "tr-public:f4d323bd72c8d1b6a7cd2f515f3fff203f91f8b111db761dee38ef32ea0bb047",
+      "tr-public:f613f618e11e6ce8e6f88cd22b1aa34031d8ddc8752d8f1032386b477ff4ca29",
+      "tr-public:f618cc8a39061b30958474ac9bbddb3607e9a01ffe3ae5fecfee135718d0ee6f",
+      "tr-public:f94df7509509c1c98a16486e034f433527733d33cdb425b3b758305a525097fe",
+      "tr-public:fa6653c63aa59e8032755eab4b12eed96840e66b5d73a67b303bd60e86271a62",
+      "tr-public:fc7ecf1f984d9325ee9da56b582ac08edd8996791cfb120c838c765a5419214c",
+      "tr-public:fd4123b8d0b2e37c3648edab40906eb325c849486f6cdfc791ea21893bf9c531"
+    ]
+  },
+  "schemaVersion": 1,
+  "source": {
+    "accessLevel": "SIGNED_IN_USERS",
+    "contentUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published",
+    "credentialFreeContentStatus": "HTTP 401",
+    "id": "mcp-highq-highq-mcp",
+    "observedAt": "2026-08-18T15:36:13Z",
+    "pageShellEtag": "013c6ac295a410a503739074ce44330d",
+    "pageShellLastModified": "2026-06-10T22:10:21Z",
+    "pageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+    "rawContentSha256": null,
+    "rawVendorContentCommitted": false,
+    "redistributionRightsDocumented": false,
+    "searchIndexedAt": "2026-08-18T15:12:49Z",
+    "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+    "searchPublishedAt": "2026-08-18T15:12:33Z",
+    "searchTransactionId": "2685121",
+    "sourceType": "MCP"
+  },
+  "summary": {
+    "documentedAdministratorAuditToolCount": 4,
+    "documentedCoreToolCount": 26,
+    "documentedPromptCount": 0,
+    "documentedResourceCount": 0,
+    "documentedToolCount": 30,
+    "doubleCountedCapabilityCount": 0,
+    "granularityWarning": "MCP counts are documented tool/group counts while REST counts are operations; they are reported separately and are not added together.",
+    "highqRestCapabilityCount": 300,
+    "mcpOnlyGroupCount": 3,
+    "normalizedCapabilityGroupCount": 12,
+    "overlapGroupCount": 9,
+    "overlappedRestCapabilityCount": 39,
+    "restOnlyCapabilityCount": 261
+  },
+  "validation": {
+    "capabilityGroupsValidated": 12,
+    "liveCallsMade": 0,
+    "overlapMappingsValidated": 39,
+    "publicProvenanceRecordsValidated": 12,
+    "readOnlyGroupsValidated": 12,
+    "restPartitionValidated": 300,
+    "valid": true
+  }
+}

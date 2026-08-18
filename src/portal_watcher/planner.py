@@ -302,6 +302,13 @@ def build_runtime_plan(
             "phase": phase["id"],
             "step_id": activity["id"],
             "capability_id": capability_id,
+            "source_type": provenance[capability_id].get("source_type", "REST"),
+            "selection_role": (
+                "primary"
+                if capability_id
+                == activity.get("primary_capability_id", activity["capability_ids"][0])
+                else "fallback"
+            ),
         }
         for index, (phase, activity, capability_id) in enumerate(
             (
@@ -330,10 +337,33 @@ def build_runtime_plan(
         "approval_resolution": approval_resolution,
         "phases": phases,
         "ordered_capabilities": ordered_capabilities,
+        "execution_sources": {
+            "available_source_types": sorted(
+                {item.get("source_type", "REST") for item in workflow["evidence"]}
+            ),
+            "mcp_preferred_step_ids": sorted(
+                item["id"]
+                for field in ("discovery_steps", "execution_steps", "verification_steps")
+                for item in workflow[field]
+                if item.get("source_preference") == "prefer_mcp_with_rest_fallback"
+            ),
+            "rest_fallback_capability_ids": sorted(
+                {
+                    capability_id
+                    for field in ("discovery_steps", "execution_steps", "verification_steps")
+                    for item in workflow[field]
+                    for capability_id in item.get("fallback_capability_ids") or []
+                    if capability_id.startswith("tr-public:")
+                }
+            ),
+            "live_adapters_validated": False,
+        },
         "verification_criteria": [
             {
                 "step_id": item["id"],
                 "capability_id": item["capability_id"],
+                "fallback_capability_ids": item.get("fallback_capability_ids", []),
+                "source_preference": item.get("source_preference"),
                 "success_criteria": item["success_criteria"],
                 "verification_level": item["verification_level"],
             }
@@ -388,7 +418,10 @@ def validate_runtime_plan(
                 raise PlannerValidationError(
                     f"runtime activity lacks canonical capability traceability: {activity.get('id')}"
                 )
-            if any(not item.startswith("tr-public:") for item in capability_ids):
+            if any(
+                not item.startswith(("tr-public:", "mcp-public:"))
+                for item in capability_ids
+            ):
                 raise PlannerValidationError("runtime plan contains a non-canonical capability")
             if not set(capability_ids).issubset(required):
                 raise PlannerValidationError("runtime plan uses a capability outside the workflow")
@@ -437,6 +470,8 @@ def validate_runtime_plan(
         {
             "step_id": item["id"],
             "capability_id": item["capability_id"],
+            "fallback_capability_ids": item.get("fallback_capability_ids", []),
+            "source_preference": item.get("source_preference"),
             "success_criteria": item["success_criteria"],
             "verification_level": item["verification_level"],
         }
@@ -757,7 +792,14 @@ def _profile_score(normalized: str, profile: dict[str, Any]) -> tuple[int, list[
 
 
 def _resolve_context(workflow: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
-    discovery_capabilities = [item["capability_id"] for item in workflow["discovery_steps"]]
+    discovery_capabilities = [
+        capability_id
+        for item in workflow["discovery_steps"]
+        for capability_id in [
+            item["capability_id"],
+            *(item.get("fallback_capability_ids") or []),
+        ]
+    ]
     execution_capabilities = [item["capability_id"] for item in workflow["execution_steps"]]
     resolved = []
     to_discover = []
@@ -882,7 +924,10 @@ def _expand_phases(
             f"discovery:{item['id']}",
             "capability",
             item["intent"],
-            [item["capability_id"]],
+            [item["capability_id"], *(item.get("fallback_capability_ids") or [])],
+            primary_capability_id=item["capability_id"],
+            fallback_capability_ids=item.get("fallback_capability_ids", []),
+            source_preference=item.get("source_preference"),
         )
         for item in workflow["discovery_steps"]
     ]
@@ -963,13 +1008,23 @@ def _expand_phases(
             f"verification:{item['id']}",
             "readback",
             item["intent"],
-            [item["capability_id"]],
+            [item["capability_id"], *(item.get("fallback_capability_ids") or [])],
+            primary_capability_id=item["capability_id"],
+            fallback_capability_ids=item.get("fallback_capability_ids", []),
+            source_preference=item.get("source_preference"),
             success_criteria=item["success_criteria"],
             verification_level=item["verification_level"],
         )
         for item in workflow["verification_steps"]
     ]
-    verification_ids = [item["capability_id"] for item in workflow["verification_steps"]]
+    verification_ids = [
+        capability_id
+        for item in workflow["verification_steps"]
+        for capability_id in [
+            item["capability_id"],
+            *(item.get("fallback_capability_ids") or []),
+        ]
+    ]
     outcome = [
         activity(
             "outcome:report",
@@ -1002,6 +1057,9 @@ def _provenance_record(evidence: dict[str, Any]) -> dict[str, Any]:
             "sha256",
             "semantic_review_id",
             "semantic_review_status",
+            "source_type",
+            "source_id",
+            "hash_scope",
         )
         if key in evidence
     }

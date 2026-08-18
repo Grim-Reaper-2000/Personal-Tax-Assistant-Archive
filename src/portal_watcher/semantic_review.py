@@ -211,6 +211,10 @@ def validate_semantic_review(review: dict[str, Any], registry: dict[str, Any]) -
     for item in items:
         capability_id = item.get("capabilityId")
         operation = flagged[capability_id]
+        if item.get("sourceType") != (operation.get("sourceType") or "REST"):
+            raise SemanticReviewValidationError(
+                f"semantic review lost source_type: {capability_id}"
+            )
         review_id = item.get("reviewId")
         canonical_id = (item.get("identity") or {}).get("canonicalId")
         if not review_id or review_id in review_ids:
@@ -303,6 +307,7 @@ def build_reconciliation_template(review: dict[str, Any], review_sha256: str) ->
                     "canonicalId": item["identity"]["canonicalId"],
                     "vendorOperationId": item["identity"]["vendorOperationId"],
                     "capabilityId": item["capabilityId"],
+                    "sourceType": item["sourceType"],
                     "products": item["products"],
                     "apiTitle": item["api"]["title"],
                     "apiVersion": item["api"]["version"],
@@ -348,6 +353,8 @@ def render_semantic_review_report(review: dict[str, Any]) -> str:
         "evidence only. It does not establish live behavior, access, licensing, or maturity.",
         "",
         f"- Reviewed operations: **{summary['reviewItemCount']}**",
+        f"- Source types: **REST {summary['sourceTypeCounts']['REST']}**, "
+        f"**MCP {summary['sourceTypeCounts']['MCP']}**",
         f"- Confirmed: **{summary['statusCounts']['confirmed']}**",
         f"- Corrected: **{summary['statusCounts']['corrected']}**",
         f"- Ambiguous: **{summary['statusCounts']['ambiguous']}**",
@@ -627,6 +634,7 @@ def _review_operation(
     return {
         "reviewId": review_id,
         "capabilityId": operation["capabilityId"],
+        "sourceType": operation.get("sourceType") or "REST",
         "identity": {
             "canonicalId": canonical_id,
             "identifierKind": identity_kind,
@@ -777,6 +785,10 @@ def _summary(items: list[dict[str, Any]], all_products: Iterable[str] = ()) -> d
         )
     return {
         "reviewItemCount": len(items),
+        "sourceTypeCounts": {
+            source_type: sum(item.get("sourceType") == source_type for item in items)
+            for source_type in ("REST", "MCP")
+        },
         "statusCounts": {status: status_counts[status] for status in STATUSES},
         "semanticClassCounts": {
             semantic_class: class_counts[semantic_class] for semantic_class in SEMANTIC_CLASSES

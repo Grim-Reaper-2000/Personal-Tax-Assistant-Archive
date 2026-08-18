@@ -23,6 +23,7 @@ from .client import (
     parse_openapi,
 )
 from .semantic import build_signature, semantic_diff
+from .mcp import extract_mcp_document_facts
 
 
 SCHEMA_VERSION = 1
@@ -146,6 +147,7 @@ def run_watch(
     products: Iterable[str] = DEFAULT_PRODUCTS,
     client: PublicPortalClient | None = None,
     discovered_catalog: list[dict[str, Any]] | None = None,
+    discovered_mcp_catalog: list[dict[str, Any]] | None = None,
     workflow_registry: dict[str, Any] | None = None,
     planner_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -173,12 +175,25 @@ def run_watch(
             _retrieve_entry(catalog_entry, client, state_dir, current_signatures)
         )
 
+    if discovered_mcp_catalog is not None:
+        mcp_catalog = discovered_mcp_catalog
+    elif hasattr(client, "discover_mcp_catalog"):
+        mcp_catalog = client.discover_mcp_catalog(products)
+    else:
+        mcp_catalog = []
+    current_mcp_sources = [
+        _retrieve_mcp_source(item, client, state_dir) for item in mcp_catalog
+    ]
+
     current_manifest = {
         "schemaVersion": SCHEMA_VERSION,
         "generatedAt": _utc_now(),
         "source": "live public Developer Portal watch",
         "scope": {"products": sorted(set(products))},
         "entries": sorted(current_entries, key=lambda item: item["apiPageId"].lower()),
+        "mcpSources": sorted(
+            current_mcp_sources, key=lambda item: item["sourceId"].lower()
+        ),
     }
     report = compare_snapshots(
         previous_manifest,
@@ -214,8 +229,57 @@ def compare_snapshots(
     catalog_changes: list[dict[str, Any]] = []
     spec_changes: list[dict[str, Any]] = []
     semantic_changes: list[dict[str, Any]] = []
+    mcp_changes: list[dict[str, Any]] = []
     old_entries = {entry["apiPageId"]: entry for entry in previous.get("entries", [])}
     new_entries = {entry["apiPageId"]: entry for entry in current.get("entries", [])}
+    old_mcp = {entry["sourceId"]: entry for entry in previous.get("mcpSources", [])}
+    new_mcp = {entry["sourceId"]: entry for entry in current.get("mcpSources", [])}
+
+    for source_id in sorted(set(old_mcp) - set(new_mcp)):
+        mcp_changes.append(_event("mcp_source_removed", source_id, old_mcp[source_id], None))
+    for source_id in sorted(set(new_mcp) - set(old_mcp)):
+        mcp_changes.append(_event("mcp_source_added", source_id, None, new_mcp[source_id]))
+    for source_id in sorted(set(old_mcp).intersection(new_mcp)):
+        before = old_mcp[source_id]
+        after = new_mcp[source_id]
+        if before.get("retrievalStatus") != after.get("retrievalStatus"):
+            mcp_changes.append(
+                _event(
+                    "mcp_access_status_changed",
+                    source_id,
+                    before.get("retrievalStatus"),
+                    after.get("retrievalStatus"),
+                )
+            )
+        if before.get("httpStatus") != after.get("httpStatus"):
+            mcp_changes.append(
+                _event(
+                    "mcp_http_status_changed",
+                    source_id,
+                    before.get("httpStatus"),
+                    after.get("httpStatus"),
+                )
+            )
+        if before.get("contentSha256") != after.get("contentSha256") and (
+            before.get("contentSha256") or after.get("contentSha256")
+        ):
+            mcp_changes.append(
+                _event(
+                    "mcp_content_hash_changed",
+                    source_id,
+                    before.get("contentSha256"),
+                    after.get("contentSha256"),
+                )
+            )
+        if before.get("catalogFingerprint") != after.get("catalogFingerprint"):
+            mcp_changes.append(
+                _event(
+                    "mcp_catalog_metadata_changed",
+                    source_id,
+                    before.get("catalogFingerprint"),
+                    after.get("catalogFingerprint"),
+                )
+            )
 
     for api_id in sorted(set(old_entries) - set(new_entries)):
         catalog_changes.append(_event("catalog_entry_removed", api_id, old_entries[api_id], None))
@@ -299,11 +363,12 @@ def compare_snapshots(
 
     semantic_change_count = sum(item["changeCount"] for item in semantic_changes)
     breaking_change_count = sum(item["breakingChangeCount"] for item in semantic_changes)
-    meaningful = bool(catalog_changes or spec_changes or semantic_change_count)
+    meaningful = bool(catalog_changes or spec_changes or semantic_change_count or mcp_changes)
     stable_payload = {
         "catalogChanges": catalog_changes,
         "specificationChanges": spec_changes,
         "semanticDiffs": semantic_changes,
+        "mcpChanges": mcp_changes,
     }
     return {
         "schemaVersion": SCHEMA_VERSION,
@@ -314,8 +379,10 @@ def compare_snapshots(
             "specificationChangeCount": len(spec_changes),
             "semanticChangeCount": semantic_change_count,
             "likelyBreakingChangeCount": breaking_change_count,
+            "mcpChangeCount": len(mcp_changes),
             "currentCatalogEntryCount": len(new_entries),
             "currentSpecificationCount": len(new_specs),
+            "currentMcpSourceCount": len(new_mcp),
         },
         **stable_payload,
         "changeFingerprint": _sha256_text(_canonical_json(stable_payload)),
@@ -325,7 +392,7 @@ def compare_snapshots(
 def render_markdown(report: dict[str, Any]) -> str:
     summary = report["summary"]
     lines = [
-        "# Thomson Reuters public API watch",
+        "# Thomson Reuters public API and MCP watch",
         "",
         f"Generated: `{report['generatedAt']}`",
         "",
@@ -337,13 +404,16 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| Specification changes | {summary['specificationChangeCount']} |",
         f"| Semantic changes | {summary['semanticChangeCount']} |",
         f"| Likely breaking changes | {summary['likelyBreakingChangeCount']} |",
+        f"| MCP source changes | {summary['mcpChangeCount']} |",
         f"| Current catalogue entries | {summary['currentCatalogEntryCount']} |",
         f"| Current published specifications | {summary['currentSpecificationCount']} |",
+        f"| Current MCP sources | {summary['currentMcpSourceCount']} |",
         "",
     ]
     for heading, key in (
         ("Catalogue changes", "catalogChanges"),
         ("Specification changes", "specificationChanges"),
+        ("MCP source changes", "mcpChanges"),
     ):
         lines.extend([f"## {heading}", ""])
         events = report[key]
@@ -413,9 +483,10 @@ def render_markdown(report: dict[str, Any]) -> str:
             "## Provenance and limitations",
             "",
             "This report uses only the public Developer Portal search, published "
-            "metadata, and public API-reference endpoints. It uses no Thomson Reuters "
-            "credentials or internal endpoints. A 401 or missing API Reference is "
-            "recorded as unavailable; authentication is not attempted.",
+            "metadata, public API-reference endpoints, and the credential-free search index's "
+            "MCP publication records. It uses no Thomson Reuters credentials or internal endpoints. "
+            "A 401, including from an MCP content endpoint marked SIGNED_IN_USERS, is recorded as "
+            "access-restricted; authentication is not attempted.",
             "",
             f"Change fingerprint: `{report['changeFingerprint']}`",
             "",
@@ -429,7 +500,11 @@ def write_csv_summary(report: dict[str, Any], target: Path) -> None:
     with target.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["group", "category", "subject", "breaking"])
         writer.writeheader()
-        for group, key in (("catalog", "catalogChanges"), ("specification", "specificationChanges")):
+        for group, key in (
+            ("catalog", "catalogChanges"),
+            ("specification", "specificationChanges"),
+            ("mcp", "mcpChanges"),
+        ):
             for event in report[key]:
                 writer.writerow(
                     {"group": group, "category": event["category"], "subject": event["subject"], "breaking": ""}
@@ -521,6 +596,83 @@ def _retrieve_entry(
         entry.update(retrievalStatus="retrieved", reason="; ".join(failures))
     else:
         entry.update(retrievalStatus="not-retrieved", reason="; ".join(failures))
+    return entry
+
+
+def _retrieve_mcp_source(
+    catalog_entry: dict[str, Any],
+    client: PublicPortalClient,
+    state_dir: Path,
+) -> dict[str, Any]:
+    """Retrieve an MCP document when credential-free, retaining raw data only in ignored state."""
+
+    stable_catalog = {
+        key: catalog_entry.get(key)
+        for key in (
+            "sourceId",
+            "sourceType",
+            "title",
+            "products",
+            "description",
+            "capabilities",
+            "pageUrl",
+            "contentUrl",
+            "accessLevel",
+            "searchPermanentId",
+            "searchTransactionId",
+            "searchIndexedAtEpochMs",
+            "searchPublishedAtEpochMs",
+        )
+    }
+    meaningful_catalog_fields = (
+        "sourceId",
+        "sourceType",
+        "title",
+        "products",
+        "description",
+        "capabilities",
+        "pageUrl",
+        "contentUrl",
+        "accessLevel",
+        "searchPermanentId",
+    )
+    entry = {
+        **stable_catalog,
+        "catalogFingerprint": _sha256_text(
+            _canonical_json(
+                {key: stable_catalog.get(key) for key in meaningful_catalog_fields}
+            )
+        ),
+        "catalogFingerprintScope": list(meaningful_catalog_fields),
+        "contentSha256": None,
+        "extractedFacts": None,
+        "httpStatus": None,
+    }
+    try:
+        document = client.get_mcp_metadata(str(entry["sourceId"]))
+        client.pause()
+    except PublicPortalError as error:
+        entry.update(
+            retrievalStatus="catalog-metadata-only",
+            reason=f"Public MCP content request failed: {error}",
+            httpStatus=error.status,
+        )
+        return entry
+    canonical = _pretty_json(document)
+    digest = _sha256_text(canonical)
+    archive_path = state_dir / "mcp" / _slug(str(entry["sourceId"])) / f"{digest}.json"
+    archive_io_path = _io_path(archive_path)
+    archive_io_path.parent.mkdir(parents=True, exist_ok=True)
+    if not archive_io_path.exists():
+        archive_io_path.write_text(canonical, encoding="utf-8")
+    entry.update(
+        retrievalStatus="retrieved",
+        reason="",
+        httpStatus=200,
+        contentSha256=digest,
+        localArchivePath=archive_path.relative_to(state_dir).as_posix(),
+        extractedFacts=extract_mcp_document_facts(document),
+    )
     return entry
 
 

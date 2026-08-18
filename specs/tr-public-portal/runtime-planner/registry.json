@@ -122,6 +122,9 @@
       },
       {
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -252,9 +255,9 @@
     "kind": "deterministic plan-only orchestration over clean-room public workflow metadata",
     "live_execution_enabled": false,
     "llm_required_for_correctness": false,
-    "source_semantic_review_canonical_sha256": "2a17fb7d6dd6a1734217a6a9ca060265f992590f627fed836259fcab46636aa9",
+    "source_semantic_review_canonical_sha256": "8433eae1764eb7e8af4f6189bc343a05a6a0b9e2f37a02cf42083abfaa601423",
     "source_workflow_count": 15,
-    "source_workflow_registry_canonical_sha256": "4bb36f6c5a0d3b42e06f58d04bde0e5b669668bd9f389a475ded938fb5e4628e"
+    "source_workflow_registry_canonical_sha256": "813a2eacd49aa14527feea05db921e3642e4a8a7ea85b3d5f348d1111aa99250"
   },
   "evaluations": [
     {

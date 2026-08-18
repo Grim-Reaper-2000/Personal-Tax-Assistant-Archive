@@ -9,13 +9,16 @@ Each run:
 
 1. requests the credential-free search token used by the public portal;
 2. queries the portal's public catalogue search and filters it to the configured
-   ONESOURCE and HighQ products;
+   ONESOURCE and HighQ products, plus the HighQ MCP source;
 3. loads each published public catalogue metadata record;
 4. discovers API Reference links from the record;
 5. downloads every public OpenAPI/Swagger record exposed by each reference;
-6. canonicalizes the JSON, computes SHA-256, and archives every version under a
+6. retrieves the HighQ MCP content without credentials when public, otherwise
+   records its public search identifiers, timestamps, access level, and HTTP
+   status;
+7. canonicalizes retrievable JSON, computes SHA-256, and archives every version under a
    hash-qualified local path; and
-7. compares the new catalogue, hashes, versions, and semantic signatures with
+8. compares the new catalogue, MCP provenance, hashes, versions, and semantic signatures with
    the previous state.
 
 The public source chain is:
@@ -24,6 +27,9 @@ The public source chain is:
 public catalogue search
   -> /developer-experience/content/v1/strapi/apis/{apiPageId}?status=published
   -> /developer-experience/content/v1/documents/api-reference/{referenceId}
+
+public MCP search result
+  -> /developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published
 ```
 
 An absent reference, public HTTP failure, or HTTP 401 is recorded as unavailable.
@@ -45,7 +51,11 @@ python -m portal_watcher.cli watch `
 ```
 
 Use repeated `--product "Product name"` options to override the default scope.
-Raw specifications remain in the ignored state directory.
+Raw specifications remain in the ignored state directory. Any retrievable raw
+MCP document is likewise stored only in the ignored
+`.portal-watcher/state/mcp/` archive. The current content endpoint returns 401
+without credentials, so the committed baseline intentionally carries only
+public search/page provenance and the access observation.
 
 Pass the committed workflow registry to add specification-to-workflow impact to
 `report.json` and `report.md`:
@@ -93,7 +103,10 @@ for a GitHub Issue, and `report.csv` is a flat review list. Reports cover:
 - added/removed/changed parameters, including optional-to-required changes;
 - added/removed schemas and properties, property type/format/reference changes;
 - enum values added or removed; and
-- a conservative `breaking` classification for removals and tightened contracts.
+- a conservative `breaking` classification for removals and tightened contracts;
+- HighQ MCP source addition/removal, access-level or HTTP-status changes,
+  stable public identity/metadata changes, and content-hash changes when content is
+  anonymously retrievable;
 - registered workflow IDs affected through capability/specification dependency
   indexing when `--workflow-registry` is supplied.
 - linked runtime-planner intent profiles and evaluation IDs requiring review when
@@ -101,6 +114,9 @@ for a GitHub Issue, and `report.csv` is a flat review list. Reports cover:
 
 Descriptions, examples, ordering, and formatting-only changes can alter a raw
 hash without producing a semantic change. The hash change is still reported.
+Search transaction IDs and index/publish timestamps are retained in provenance
+but excluded from the MCP meaningful-change fingerprint because routine portal
+re-indexing changes them without changing the documented capability surface.
 
 ## Scheduled operation and issue permissions
 
@@ -123,5 +139,8 @@ artifact. A maintainer can review or create an issue manually from that report.
 - Public search indexing can lag the catalogue's content store.
 - Entries without API Reference links cannot be semantically inspected.
 - References that return 401 remain recorded but are never authenticated.
+- HighQ MCP search metadata can be monitored anonymously, but the detailed
+  content endpoint currently returns 401; exact tool names and schemas therefore
+  cannot be semantically diffed until they are published credential-free.
 - Semantic classification is intentionally conservative and cannot determine
   request-versus-response usage for every shared schema.

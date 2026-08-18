@@ -68,6 +68,10 @@
   },
   "summary": {
     "reviewItemCount": 194,
+    "sourceTypeCounts": {
+      "REST": 194,
+      "MCP": 0
+    },
     "statusCounts": {
       "confirmed": 160,
       "corrected": 26,
@@ -408,6 +412,7 @@
     {
       "reviewId": "semantic-review:8f7b913706c091a7df2a8e4645e08a182213e4adfc7bb767306bca0405292081",
       "capabilityId": "tr-public:2cf41778609f4d4421d4ea632c5c011b8f053df3a2a6d2360f8171bc572509d6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e9285643aaca79cc213729027b4756eac7aaf2c237e08212f3cdead684892de6",
         "identifierKind": "vendor-operation-id",
@@ -619,6 +624,7 @@
     {
       "reviewId": "semantic-review:763cfc6c6f679b3e4cb951970bd50617ed074fc7c4676cdd6ece9671917d197d",
       "capabilityId": "tr-public:81395d86379021779bf09eca27c376a6afc58b53f6e6f11ffc23be7168347504",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3f7a23cd7c28e964ca4be6dab4e5facecc47bb76ab662641019c736e0387c096",
         "identifierKind": "vendor-operation-id",
@@ -829,6 +835,7 @@
     {
       "reviewId": "semantic-review:215591f9a541be8183913194037c8680fb7001a21926dcb696e6fd00d895af53",
       "capabilityId": "tr-public:dd97fb3770b2d8689949de89b1778db09b5d263fdb572ae5f8223b0007a0fb0d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f71c8a5fd96eb0332e76cd2fbe10391744758b160bf92627fe6776e42e1bb5cc",
         "identifierKind": "vendor-operation-id",
@@ -1030,6 +1037,7 @@
     {
       "reviewId": "semantic-review:1ef8a5706bf0048f91e7cbc0b3fc5b1babd97526725013095da1b987ac5a183c",
       "capabilityId": "tr-public:d80931f1ad85213b972acd3f5b08b9defc2c4edd61e8ba0ebef76c12acf9972f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d6c7576e2b0cfb2516d09895bbb1daf7c8d38dc8906e36d223c278a9fc5ea1e0",
         "identifierKind": "internal-canonical-id",
@@ -1226,6 +1234,7 @@
     {
       "reviewId": "semantic-review:ee3a6dd567ba3e6246ba0fbe3edf524d1eeab2a45c1c1687f3962651f022339e",
       "capabilityId": "tr-public:80853078f1a976a1d052283d13264d0ee53af0488ecfa87f38e2b4904948bd5c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:62dfcfef603981e14ef8fda6bd6d3331f878d582676d527f626efdb6b00d1e93",
         "identifierKind": "internal-canonical-id",
@@ -1418,6 +1427,7 @@
     {
       "reviewId": "semantic-review:3ab0abf7acf8162c8a9df2df74fe54b9180a50f2730cbb27f4a13e5e2daa3698",
       "capabilityId": "tr-public:25a3a49713ea1d5659f32e404db27b8c7d0c00f05284726cbc8432c6645fae3e",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4dddc1b9a74b5f4aa183e96bf19d65d9fa94251dc7ac38e25dc52c14b2d449d4",
         "identifierKind": "internal-canonical-id",
@@ -1602,6 +1612,7 @@
     {
       "reviewId": "semantic-review:411d74d6e08467607fb809b058bb53cd9217c69d6e657069662105e4ca718528",
       "capabilityId": "tr-public:da237f64c6e57329dd5470ebf09dd1b9a505773455a51dc4c8eda22ce9fbc0f7",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:356299fcb4a6adc9dee0c1442294290dc4c02b379fa9e5f1f8ac34f67047fbcf",
         "identifierKind": "internal-canonical-id",
@@ -1794,6 +1805,7 @@
     {
       "reviewId": "semantic-review:7d317a70e1def8458b0ae9b69232dcb210617b307e2047e82becf225a731472d",
       "capabilityId": "tr-public:36466edbe1b8b4f10b4db685a740525fdc8c95ddfd8839d92ba7ea9d372ea9f8",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4fcbbc495f9fef9ef7fa2c5c90b4ef461bd38279c93f6c0bb40fa49a906097dd",
         "identifierKind": "internal-canonical-id",
@@ -1986,6 +1998,7 @@
     {
       "reviewId": "semantic-review:6980e332abc7e184a02af1d6251ad3d6c9c1346f930ed8513508c5256a99edc5",
       "capabilityId": "tr-public:bad2c6b5b6404a068e7e1b4df51f9e446229bf9a1ac3af0eadf3c9cc5435f931",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e07d6424855349e22085180a601988147ec912db749b4682aa55f2daf7b04265",
         "identifierKind": "internal-canonical-id",
@@ -2178,6 +2191,7 @@
     {
       "reviewId": "semantic-review:ca2f035066a870028b10d2ffece746017122eeb99df51905850412429aa18c36",
       "capabilityId": "tr-public:71520c8b60cc253dc838d90b8a62c09c3ed6a475678ac5b1d839a872c91ac537",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:9f8eae931064714be1274d2918838a6087f86ce2df16bc776429694bcbadda25",
         "identifierKind": "vendor-operation-id",
@@ -2392,6 +2406,7 @@
     {
       "reviewId": "semantic-review:8f7883e02c86f82f270a533104d86b7837e8ab767082cd434b13b8dea6bd53b8",
       "capabilityId": "tr-public:1430a611303668cb9e7da9715f0e712f570b34bffe9e1a1a3005fc406116056d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:76c64e5288d241a46e1e5703e7258372680478f0ee1daaf98268bc6e9c5c2941",
         "identifierKind": "vendor-operation-id",
@@ -2623,6 +2638,7 @@
     {
       "reviewId": "semantic-review:39e02c7183a68fb371bb374db32c3209b19450d63655bfa43f8db4e32b3333ae",
       "capabilityId": "tr-public:dcdb50836a4492b5343e98140cf9fddfb097a4dcb6d65185342d14028b7e6fac",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b039383b6d8b207016a043cc8a524b39ccd499b495036bddefa86ff3aa6eab72",
         "identifierKind": "vendor-operation-id",
@@ -2847,6 +2863,7 @@
     {
       "reviewId": "semantic-review:f0a38d9828ac8f7f5c4dc5448e3c140eeb87c6bc86215449d9d39a8325a3ac4f",
       "capabilityId": "tr-public:3e28f8b17e6712a7601295739b0d5189a29b9e31e0aabbe23151b773472d2a5f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0d1cca1735cb6f9201245777f9bd4c6edacba9c268e454ad211a2b723b35b0e4",
         "identifierKind": "vendor-operation-id",
@@ -3078,6 +3095,7 @@
     {
       "reviewId": "semantic-review:b3634ab802180d6cfeeacf69648e2ec04bf4e7a5e4f4c43f5914ad5aecee9e30",
       "capabilityId": "tr-public:4c6fe1da7b90e521ef62c71553ddd6db746ba95c28e0a0de8601ae5fde23d4bd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:12f1e07360d718808beafbffecf9feecbd596b9032c90996cba954464eaafd7f",
         "identifierKind": "vendor-operation-id",
@@ -3275,6 +3293,7 @@
     {
       "reviewId": "semantic-review:5ae25b6f9a58090bd42a99294f2b6131ba98547be60be8fdbb3aea36c53fea8d",
       "capabilityId": "tr-public:cb663567d9be8e67b758e6477768d051094648a0bae52b3169bd34889803e1a6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c61675cf67ddaf7a149d324a95983b022435d9fc2140c44f907bccdb8bab7cb8",
         "identifierKind": "vendor-operation-id",
@@ -3472,6 +3491,7 @@
     {
       "reviewId": "semantic-review:1fdaceac471d3ec1266713745d911c6d2394fc37da24d1a658e5597f056051a6",
       "capabilityId": "tr-public:39f505285dc82aac9465b661660fb5b8702e157ec1dde9d6c1f949c40f5c7b7f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f303efb5ff637a3325e1f1890b40e212fc681cc9a5bac651c8e0416a0b6a7d19",
         "identifierKind": "vendor-operation-id",
@@ -3669,6 +3689,7 @@
     {
       "reviewId": "semantic-review:033b55d1556dcd867620104fc4b96f7dd86a3d5779af1150c19347461b5c7f92",
       "capabilityId": "tr-public:75de8000ce0d97b9ee0244231c3a7b63997e1578dc870ae2040ebbb2dd2eb850",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:85a446c391fbee7ebc2f2a522dcaba5343dd9030c72715229dabe84ef9e5952b",
         "identifierKind": "vendor-operation-id",
@@ -3825,6 +3846,7 @@
     {
       "reviewId": "semantic-review:7117bb18e48fb07fd3cad762f57302d4a0b9abe7f2cdbc370512aed88eb99a1c",
       "capabilityId": "tr-public:477ff2b6fe16e0f0ee666147c2416f0ea32b0145e1d5c3e1967b39ba16f236d6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c048923669dceb1ef74c2dd221a32d8ccd055a481260642962a1c807cf38b3c2",
         "identifierKind": "vendor-operation-id",
@@ -4034,6 +4056,7 @@
     {
       "reviewId": "semantic-review:ae37becb0a41537aa844b35ba1782984d6b48b16b7bdbb9894e01e54f68d8160",
       "capabilityId": "tr-public:11ac922f163be70cfafd889e46876fe8ea69f97a38d78e54ccad951be497accd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0a9bb48ed59016665243aa13a8732f153e29ce0d6475535a1b675772f86008be",
         "identifierKind": "vendor-operation-id",
@@ -4243,6 +4266,7 @@
     {
       "reviewId": "semantic-review:d6ca8b9417dcc4f7320a91884d4a4a6c491ac9d1929866a506f4459aa47d1911",
       "capabilityId": "tr-public:8d50c177f3d2041947d1c214e1439e1a5ba86c32ed1117fda1b56f105eb9465f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48862897a4c788c275e1be78cf71519499bab8511b97f0a94278541afcdae723",
         "identifierKind": "vendor-operation-id",
@@ -4449,6 +4473,7 @@
     {
       "reviewId": "semantic-review:30b38086bd8fcfc10364bf9c5c7cfe6155a4ebb9e0614ae8262b722111835a10",
       "capabilityId": "tr-public:58c17192f9aac56298cee0cf7f277f8e6df0e8391b98e63f8e85590ce1eac037",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0f39285c822514ff9a6f4a6f6d52d00e762f35eeab2e2a0a208103c16d988434",
         "identifierKind": "vendor-operation-id",
@@ -4640,6 +4665,7 @@
     {
       "reviewId": "semantic-review:ce9487c2066dce37a039d67ace18409559c7bf592a96f5ee76f96d667854de89",
       "capabilityId": "tr-public:65a00e63abfae57eff88b3840d784e380cebd1d056abcd66ba1cad17a782773a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:72991e64f4b5fb264749bf64288237abe30f81d379d4290b7e918bafc24e4365",
         "identifierKind": "internal-canonical-id",
@@ -4800,6 +4826,7 @@
     {
       "reviewId": "semantic-review:ed351f1a855b754217d58e1714e7595e825d2e217e93a81ef3d66b3491f793d6",
       "capabilityId": "tr-public:3f28835f0116c19eb2f5f1a60d94cfd610f1a3f207c2c659fff62e241a543dd5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a93ee6a8af26c0d18b4ae87d8595cd23a72f1376f95a9da62a1d6e25f141bb0a",
         "identifierKind": "vendor-operation-id",
@@ -4998,6 +5025,7 @@
     {
       "reviewId": "semantic-review:9f498b9d786ce47bc60b6a38c2e64f0942ff95ba1a69f95bf7dc6cd1d87f8ce9",
       "capabilityId": "tr-public:d42d4f72fe679a5ce8fa61a816a191241d76d91b37d8ed3e4713d9c871c0bf38",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0807fd06006f18dccbb0778c40f7efed49256be2495ea5bc6fd1eb30f6589243",
         "identifierKind": "vendor-operation-id",
@@ -5184,6 +5212,7 @@
     {
       "reviewId": "semantic-review:83ffb4e7a96bc08d92a5905930a437857d34076aab72f0263dbd83c80942845d",
       "capabilityId": "tr-public:645865e6bd0f4c0b783fc3ba67998b1706f964520f1baabf6f9fbbffcd664246",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:467b3517cda0564f75238372b88e5692a23197d89880c317d02a9774df271b62",
         "identifierKind": "vendor-operation-id",
@@ -5370,6 +5399,7 @@
     {
       "reviewId": "semantic-review:6c6f753b65930d507c2e547d81f949e0e8b9c39bddda952f58f0aee03d3986bd",
       "capabilityId": "tr-public:9feaee2ccffbacb39a72aec239a3c241aa4253514dfd6e134d4b78b81f30303b",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:46e9b1507a833114c9bb9a9e1bb62c2aa593e35be4ada3067b599dfd72162f09",
         "identifierKind": "vendor-operation-id",
@@ -5556,6 +5586,7 @@
     {
       "reviewId": "semantic-review:47b42cafcc80bed8a7352a8098118c684bb69bb193b9fef771e9d55948b97bff",
       "capabilityId": "tr-public:d2b8fb77e9ba7398e7635bfa41bef0efc190c4230c1f7d79d5c0325ab5cdf747",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:493a788c351c82ac658e9310425c2f3ff5a713b4dc9d59fc5768ed254e116f71",
         "identifierKind": "vendor-operation-id",
@@ -5763,6 +5794,7 @@
     {
       "reviewId": "semantic-review:bdeeb927dc36cfd8ad30467ad45dffc256ff17c57350fd607ef46934a5506693",
       "capabilityId": "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4cca12c9d97875ccd62dc63999dbffea17aa19b89a015f51dd80f5d2c7dd5d23",
         "identifierKind": "vendor-operation-id",
@@ -5932,6 +5964,7 @@
     {
       "reviewId": "semantic-review:45d6d2f0c2496e04ba483648dc53ea55f311b507e65e5fd2f81c2616356eebc4",
       "capabilityId": "tr-public:1730929071a5e5dc7627ff0ee2c11ec22032ba0e61a0778a0db6c5564806bebb",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e2ef581af99b0382155d5b98aa06e7525b3b23eab3412a869848216ca0d60fc3",
         "identifierKind": "vendor-operation-id",
@@ -6117,6 +6150,7 @@
     {
       "reviewId": "semantic-review:a312544de48e52da3421228a108affbbd4916b42e80d1bad0cd7b62596d7d66a",
       "capabilityId": "tr-public:6deeecb83367db8e90a898da60fe9e17a82346c38431b5beaee1ecd77a4be3fc",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7bb82004588e1f1377f21b13659c13ca3495744a0e2579beae0a1c9880869f53",
         "identifierKind": "vendor-operation-id",
@@ -6315,6 +6349,7 @@
     {
       "reviewId": "semantic-review:2dc0e61c80fb2513d755541716ab10bc74f48efbe7cc3ee8ead783a7ae42eca2",
       "capabilityId": "tr-public:5c54e3528bfd6e3c828d4e01f03a298d2cdb7d3aa1914124512e7e7cdaf8d0fe",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b3cc3e7a6b7800edb7ef0a9af038eb1c0d35945c1cbe6a900b7a6275d473d771",
         "identifierKind": "vendor-operation-id",
@@ -6472,6 +6507,7 @@
     {
       "reviewId": "semantic-review:ed001639922d64f2163ad1c277fa676bca8d9a4223aea121f6e5e386f079bcf8",
       "capabilityId": "tr-public:e4bf593cca13f8bd2372c6a0d561c58abdd2045f3ac17f7dea6050f41bef8a29",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b3cc3e7a6b7800edb7ef0a9af038eb1c0d35945c1cbe6a900b7a6275d473d771",
         "identifierKind": "vendor-operation-id",
@@ -6629,6 +6665,7 @@
     {
       "reviewId": "semantic-review:3a15c7220028122acd125e783f9be7508781c77bb54d7267bcfeb657b3c44b6f",
       "capabilityId": "tr-public:976bcd7f91420774664952a6d208f83871e86dae141e464368560ea846a941ce",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a8ba7f38a9c93421e6fd9900e5edd76bfd4f4b62f82035b7e80f3b52a9646113",
         "identifierKind": "vendor-operation-id",
@@ -6793,6 +6830,7 @@
     {
       "reviewId": "semantic-review:366079c43662b653e89f5a93dca6a04864aca26540fe94ae466923f1a81159eb",
       "capabilityId": "tr-public:29550d12c3c5a96af93e949d5097198e91b8d5c60b9c0d80f4aa55c7030445c4",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f44de8a03f15f0e975cbad41c6e25362a169aa5364d86dc3ecb87381dd2d340b",
         "identifierKind": "vendor-operation-id",
@@ -6966,6 +7004,7 @@
     {
       "reviewId": "semantic-review:d486b39cffdc88fce00148f418c4fbee5853ae645bd673f95b22d808789c76d6",
       "capabilityId": "tr-public:e1d85abda0cb8c4dc9108b975e219a20b1f1abeeba68447b5e434535df86300d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f44de8a03f15f0e975cbad41c6e25362a169aa5364d86dc3ecb87381dd2d340b",
         "identifierKind": "vendor-operation-id",
@@ -7139,6 +7178,7 @@
     {
       "reviewId": "semantic-review:911f177c01ce0c721dac6fa7b4604b38d69ea1d8f7ba0c3206f1df7801dee056",
       "capabilityId": "tr-public:1d5be79c3e0f1f08021ca0b3503587ff5e1a4f2da4fd7a3d75ee9c39d4d8ae2a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
         "identifierKind": "internal-canonical-id",
@@ -7299,6 +7339,7 @@
     {
       "reviewId": "semantic-review:2c655032a7f70d7741e84c420bd9b2ebb0ea1cb14e312e7628f70a4f1bfd02bb",
       "capabilityId": "tr-public:9621bc30f791d94f05bb1305133b1710b4aa808f58cd5845c067f4a6b47af7dd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
         "identifierKind": "internal-canonical-id",
@@ -7459,6 +7500,7 @@
     {
       "reviewId": "semantic-review:f228de9cef90f5b0c8d1f7b4d72a4d1521671f742110b072c117f781a17049c7",
       "capabilityId": "tr-public:760d60991ac2c156079b46ce64a8a778fbe0b758a0e5c23f9b6dd203c18a4510",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
         "identifierKind": "internal-canonical-id",
@@ -7619,6 +7661,7 @@
     {
       "reviewId": "semantic-review:1b675750dfbe36ac06c216b00b7729f502798bcc016a35bda9aa75f5b435928d",
       "capabilityId": "tr-public:c32ee0da1512cb0507e907145f49636a5578ea9fd2ef680445388005c72e930d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
         "identifierKind": "internal-canonical-id",
@@ -7779,6 +7822,7 @@
     {
       "reviewId": "semantic-review:1d5dd6e2c7f6e6f2b7428c705836abf3debf3d013b5d4754cc69f8caf558e152",
       "capabilityId": "tr-public:af5357bcf092dd3230590d8a0e30b129773ead4ff43c546ac0c138b296d05c1d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
         "identifierKind": "vendor-operation-id",
@@ -7951,6 +7995,7 @@
     {
       "reviewId": "semantic-review:98a037435baca1c11c79a253a6eb8beb754f52d1b37a8b825307eb5b51ada28d",
       "capabilityId": "tr-public:d95b6985845b830e958ab92aa8883d57606302ae0b8557a967b78018d270a503",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
         "identifierKind": "vendor-operation-id",
@@ -8123,6 +8168,7 @@
     {
       "reviewId": "semantic-review:5857bbb017a9cf6fe89d2a67bd20a2b85b0928dcf47c17fea9d7d972347e95cb",
       "capabilityId": "tr-public:563632195b4de0b717ad901f49c043acda24e1e8f419b8e4f7e8e2702629175a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
         "identifierKind": "vendor-operation-id",
@@ -8278,6 +8324,7 @@
     {
       "reviewId": "semantic-review:60940da154df346fc08f97096a8b5d7a785e8742220967dd4353934df9d5a810",
       "capabilityId": "tr-public:89f57c0cd238634d2344281bc98267e6486b60732fa6b7dd911dd95808d65847",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
         "identifierKind": "vendor-operation-id",
@@ -8433,6 +8480,7 @@
     {
       "reviewId": "semantic-review:09d434512e3b128f52bf5d07bc6f5605b4888329844a58184558f1843949b352",
       "capabilityId": "tr-public:2d54f4f5ed8f5609f8f688b532993ec1ddf2edee5adfb36115cbb4323e62b2b1",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
         "identifierKind": "vendor-operation-id",
@@ -8605,6 +8653,7 @@
     {
       "reviewId": "semantic-review:4fc04bc512f8d3dff0889e2442e7317b728458b23dffb68d704253ed79c8b579",
       "capabilityId": "tr-public:8894fc142199207ea3d18af2a727384534cfe092c661689156fd75a829583da1",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
         "identifierKind": "vendor-operation-id",
@@ -8777,6 +8826,7 @@
     {
       "reviewId": "semantic-review:6cb1d078375b69893d10afa62c01ec6d5fcff0bef20bea3a65dd9612cf512de9",
       "capabilityId": "tr-public:2428c182f52f4d56b08b653cbbfe0934dcd781063e80eecbffa9ba60b44cafa5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
         "identifierKind": "vendor-operation-id",
@@ -8929,6 +8979,7 @@
     {
       "reviewId": "semantic-review:a3120ae9207afbb42a2a9598bcdcd1d6fca3664f640b26c42752d2608083c759",
       "capabilityId": "tr-public:2aa8d189adcb9f354ec9c7457a0d6c81ab3cbd445d860dfeb5749ad13c3eca20",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
         "identifierKind": "vendor-operation-id",
@@ -9081,6 +9132,7 @@
     {
       "reviewId": "semantic-review:e615a5429b3b63ec5900cc2d3aa38783c93c18478d244db0f21208156c7e693f",
       "capabilityId": "tr-public:9c934dd01ec7d3768558465a2e4cd56562ffa381882741a78f475175cd300b08",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
         "identifierKind": "vendor-operation-id",
@@ -9222,6 +9274,7 @@
     {
       "reviewId": "semantic-review:76f8eba535695031c84fe76e0c570111dd721408bc52b724298d98bd6b69d5c6",
       "capabilityId": "tr-public:c06520e6311cbeb92520ca9aafb16fcee73120a69b5c3156bebed0da8882fa80",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
         "identifierKind": "vendor-operation-id",
@@ -9363,6 +9416,7 @@
     {
       "reviewId": "semantic-review:75eeb44fd4925eab63f744bded5d7c3876af2727c15c9501b44bde7be4f52927",
       "capabilityId": "tr-public:1c6f33d277905c695f50daed9d24b26d41259a1793c99668daa0cd6c598e05d9",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ca4752ad7dd5c7f304588097307e4136acb3de196963ec5e60afee176a2da056",
         "identifierKind": "vendor-operation-id",
@@ -9520,6 +9574,7 @@
     {
       "reviewId": "semantic-review:94a4720cbaf115ca737a9d2a3f60d925b802415bc94ef6b6f2aeb90cc2d05947",
       "capabilityId": "tr-public:f8e7a7aae76a014a3a06b1cf3f44110a82f5dd660fb2e5ad2ecd28812e863502",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7d5496c8fa43058dc59236f50bad45b6681b4959983d68d3a54a3a61f48bbf41",
         "identifierKind": "vendor-operation-id",
@@ -9693,6 +9748,7 @@
     {
       "reviewId": "semantic-review:1746fb704081d16962652ba2a9004c1cc31d3f9d7954a66e0e3f4d6351d38fc8",
       "capabilityId": "tr-public:68979cdddc075666217c7db20dec2d2248bc1d075df7f7e89c13424d0f2f9681",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:cb11cb2f409632cc26fce5b736cecf97f6fbc200e0eac374bbdabcb5be1c6ca0",
         "identifierKind": "vendor-operation-id",
@@ -9878,6 +9934,7 @@
     {
       "reviewId": "semantic-review:21fee938a2912464f577382000a9cfc2e1c583e19b41af426032bebb550e29ec",
       "capabilityId": "tr-public:24df198f0a1dc098ee3b14d3e4db6eeea5b2b2dbf4a64e5322c2c30618530978",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:13993c15b46af714e6637581d1e1c95f64c309215d3bd723776d320d78967638",
         "identifierKind": "internal-canonical-id",
@@ -10059,6 +10116,7 @@
     {
       "reviewId": "semantic-review:a125c4b6ec6177b7c015f83c783440e9c005353e8d1bdd32692e1b8daf17d2f8",
       "capabilityId": "tr-public:b80c1eac8699b5a77019d47fef19f9e5aa9c18f160684830dc6dd75de1d5414c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:1886f1c2784f29ffc615f2a680c64ebfaee1daf66fd7fe8fe787a28cc4c34095",
         "identifierKind": "internal-canonical-id",
@@ -10240,6 +10298,7 @@
     {
       "reviewId": "semantic-review:71be09e140af3660d27bfc46acb59164e8165ca8b6790f8fe2b9358b4b43d58c",
       "capabilityId": "tr-public:819fea241a88ec9635c5bb39cd4ecabd40decef17dfba77fde881cd52c76627c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8dd94467afb951d7bfac228ffe88eba02383af9537a10bde9006bcf8eb554409",
         "identifierKind": "internal-canonical-id",
@@ -10421,6 +10480,7 @@
     {
       "reviewId": "semantic-review:cf647c82a2baa4000a696e2424cb45b2b9dbb3950772ae9c5c2eec51e33edd59",
       "capabilityId": "tr-public:caa4979f2b46a9cddce2e93d2d65e9f69f6348fc3f749a6b44fece54d49d2eed",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d155821415632159ccf99f29a09b807ff3d7114f0e57814ecf7eb1baf13244ec",
         "identifierKind": "internal-canonical-id",
@@ -10602,6 +10662,7 @@
     {
       "reviewId": "semantic-review:2092b0572c607694dbd4e3d2c1f32e856733a8526f2ed67f957ee52bda59eb1c",
       "capabilityId": "tr-public:a5ac9b62fd0b91e4d14d0be3b6fc030e64cc5ebe75c5f643fa1192fa8f056f79",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ffc418f6832270bd23154791c49ac64b2578f54d0612ba6a476cf6fcbdb37660",
         "identifierKind": "internal-canonical-id",
@@ -10780,6 +10841,7 @@
     {
       "reviewId": "semantic-review:45adaa82d5bfd832f41b7321c4776ab74366b09cf79194b4ca757183ea2f48d9",
       "capabilityId": "tr-public:4eb810069ceb1404718c713f4f7f383e8614d19d4b93576c165bb9e296253b4d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:db8dbefc59d6a8a005e291ebacf286b03ebb16e87defa3de259566e1a6a289cb",
         "identifierKind": "internal-canonical-id",
@@ -10968,6 +11030,7 @@
     {
       "reviewId": "semantic-review:e7a1ee9d74875c1f92d629088af04d7075f5685a9cdcf21cb1cc0d086dfba88d",
       "capabilityId": "tr-public:4452ec614044d8b87d8f89c4014390c3cbc2997fd14efbd165b4c4b52d1fc7c0",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:631a2292a9c2588c401706516b75b41a6d52e3148d22362453ca4ab6a13c038a",
         "identifierKind": "vendor-operation-id",
@@ -11173,6 +11236,7 @@
     {
       "reviewId": "semantic-review:37c59fcf15a10a3838f89dced4f3211b46087944f104a7a6e4b73665ac423a79",
       "capabilityId": "tr-public:d43f6e6ef81c47703b9ff7ce8aee1dede3c0b0478d1685f8f2d04ebb5e39626f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:22895e013fce663f4373fd03a9021b2e21865b8494d371dce84c38b23125aa91",
         "identifierKind": "vendor-operation-id",
@@ -11385,6 +11449,7 @@
     {
       "reviewId": "semantic-review:747601272d0cd2da557d60e260af556e38fd376de2730fa8f4e13679aeba69f9",
       "capabilityId": "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0eed175fed97c875ae3fab590093dcf38d6fa827448ecdd64bf9e4901f362574",
         "identifierKind": "vendor-operation-id",
@@ -11519,6 +11584,7 @@
     {
       "reviewId": "semantic-review:dc20762f26704c1ffe8ea5f6ca881867166a604fa32ca51eca695f2cf90e30a0",
       "capabilityId": "tr-public:e429aab46ce501c810996e6bfc79196f4d092224bb1e7d2e23bbbb8ac342f10c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d7c62647d48c5780ad0e178aeb72128ba730f2e714707268b7b7ce94cef92635",
         "identifierKind": "vendor-operation-id",
@@ -11736,6 +11802,7 @@
     {
       "reviewId": "semantic-review:30566dc852d51403648efd5e159455abdda68806571ea435da090cf2b4b76ea9",
       "capabilityId": "tr-public:1b6a3ab8931ad978183c1c2b2b1c4ac7bfa93bbc510a6edef10d00ebe90a8413",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d842e205fa219d6b7c466dcf7f48d3d5ea9e7a0bbc65ed66feb838d362a905aa",
         "identifierKind": "vendor-operation-id",
@@ -11966,6 +12033,7 @@
     {
       "reviewId": "semantic-review:c9ba28ab6c71ae273bf1af8f6f823beb4e672a2dc87764e435aa793085dba592",
       "capabilityId": "tr-public:2cb636d3cdb179107f8bed869332fbb126597fa2f665a3aedc2608e3ea816e40",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
         "identifierKind": "vendor-operation-id",
@@ -12111,6 +12179,7 @@
     {
       "reviewId": "semantic-review:510c1da2457e6471204ae8c9b1b587ae6a75e29e2a676be32a6da0592fd30e3f",
       "capabilityId": "tr-public:ab0836068f7da204d20a90e7096f57bbf8ddd0e6fa48c62bb48a984d4f754df6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
         "identifierKind": "vendor-operation-id",
@@ -12256,6 +12325,7 @@
     {
       "reviewId": "semantic-review:0c394dfef88c68731b93ddba867248467683132181a572bb527b3ec43ee7907a",
       "capabilityId": "tr-public:70abf0a9104c9fa0085d55030a279d46a207c8575497d26d39d4653feaa46cf4",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a846dbdedf7d14745fd472b386293d9702662aa84ed7ea82ec413f0395d06d9a",
         "identifierKind": "internal-canonical-id",
@@ -12455,6 +12525,7 @@
     {
       "reviewId": "semantic-review:4c11ae0c9115dc9c2877711448e773aa82631a48ad44608f9d06473239e6e047",
       "capabilityId": "tr-public:14924cc189ff47c6cedfb29821750819ab5cd10b9ef632b922a27952e970176d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c00b23ea5607c08ec2595573e07d26b452137b00b3c44d85919ee1c1f29d8279",
         "identifierKind": "internal-canonical-id",
@@ -12633,6 +12704,7 @@
     {
       "reviewId": "semantic-review:3f8b4a2695b2890c9d24316760aac4b893a34394412d37e399c1b72563292c4f",
       "capabilityId": "tr-public:856bc1df7128b6541d500cafd7b8df2e7ef7c63bfc37f6b3a5bb8e2e98320e16",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:93b0b8fb91700a0b5a39fed15a5915225f558fa4de8d8e14d5851efd6dfd11d1",
         "identifierKind": "internal-canonical-id",
@@ -12793,6 +12865,7 @@
     {
       "reviewId": "semantic-review:1076c2a7815015b4ab87b8a3ae9340a60cfd7db5ffee804116316870d7bdf942",
       "capabilityId": "tr-public:5a5f6f9fe9e7f021dc17affc95d5e8246dd48ce87ffa7e606854a6db81c29307",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:784c4767ce86ad0988ec91c3e30dcfba3820352619bd570ff5076e76fa09038a",
         "identifierKind": "vendor-operation-id",
@@ -12957,6 +13030,7 @@
     {
       "reviewId": "semantic-review:a52e74a0334216adc6cb45490137a288602a9071bf1d33a3a0c7e7cb43c7308a",
       "capabilityId": "tr-public:826583bcf5b4280f81706350fe500c982922d4ca549f5d6d7c3fbd55c2e1c855",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:784c4767ce86ad0988ec91c3e30dcfba3820352619bd570ff5076e76fa09038a",
         "identifierKind": "vendor-operation-id",
@@ -13121,6 +13195,7 @@
     {
       "reviewId": "semantic-review:113ad12eb7c266d1854c236c44be9abe1a51217517a113041e23058e2d195fb1",
       "capabilityId": "tr-public:2700024a41d2a75e663b137ac02e265b37f4e1e53810cf14c8f828c9e4143c4a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d3adc752e88712742c80e03941770f51a8c76ca75df1d47f140d1246d663aeaa",
         "identifierKind": "internal-canonical-id",
@@ -13281,6 +13356,7 @@
     {
       "reviewId": "semantic-review:3d3fe9e7804ca4747a3fea08edab906d708b5755d2fd881166b077787dc0c1f4",
       "capabilityId": "tr-public:4961c4e853991b9b978797ef8b8615814c783bcf86add10fbcc867ddee80b178",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:fc4824f7adccb9d10c4ce6af866522ddb8ba93eee5662bedc47db1d41ca71362",
         "identifierKind": "vendor-operation-id",
@@ -13445,6 +13521,7 @@
     {
       "reviewId": "semantic-review:b8a834f3338e03440ae58b201b832aaa5af60d176dacd3580d730e904cdb9295",
       "capabilityId": "tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b2f3a1297ca050dbd8aadfb01cb449a63b7531d46e42cf5212c791fee150ad88",
         "identifierKind": "vendor-operation-id",
@@ -13616,6 +13693,7 @@
     {
       "reviewId": "semantic-review:595e0661f2cd134e2a6f7607ff7373f494fe69a8e7310e68124a001423fb005c",
       "capabilityId": "tr-public:cab80bd4c904ef2ec64dafd657f0b55af695049cc07ab3fd2fe30a2d2dc314bd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4b86e4fed7cfe5125485f016de1a5ac76481df0202e5ccde63f40a5c89c66014",
         "identifierKind": "internal-canonical-id",
@@ -13786,6 +13864,7 @@
     {
       "reviewId": "semantic-review:c25cd035d4142d2d1e576156ab571e32107ac4660a851d47b3345ae02de838a0",
       "capabilityId": "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:45c2cf1ffa36c783551922157f92eac31c74d96c4c2afada1532311275424a2b",
         "identifierKind": "internal-canonical-id",
@@ -13956,6 +14035,7 @@
     {
       "reviewId": "semantic-review:d7566b859887116dbaedf5824267251ec078237e48191272932d57d72cab2de2",
       "capabilityId": "tr-public:fde9daf3ae322973842d532208c63b95a030eb3727db390513e3e37d81c20ff3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:456a8e276a927f6d404bb6ac793757d9466c5cfc17b52d8ab10e11aa2efe66a8",
         "identifierKind": "internal-canonical-id",
@@ -14110,6 +14190,7 @@
     {
       "reviewId": "semantic-review:116ca9945b127d3c8a703d45d10ad14bcdbdb74988dd8a678df7b3c5614528e1",
       "capabilityId": "tr-public:da8007aaa21c4c85edc71481b775a19c481dd0fe4e1333675a914762beba4ea3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d2c5db5ede9420dccb22477980dd3efcc54b6a497d794d6ca62684db7208d342",
         "identifierKind": "internal-canonical-id",
@@ -14264,6 +14345,7 @@
     {
       "reviewId": "semantic-review:36a467c2f575ec36160dd197f4e5d447dbbc054323399d00405ab5366ed3f22a",
       "capabilityId": "tr-public:2757345f1e1c688ea71dfc8ca66db90ca1402fe9e8d0c353f83c11fcd9592a15",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:15134203c252d1dec405d11052f5c884c41c5c70b172f7e83111ba0335e8a224",
         "identifierKind": "internal-canonical-id",
@@ -14434,6 +14516,7 @@
     {
       "reviewId": "semantic-review:4c2932d5dc03e475499853bad1594daf951dd9e644d4a902cb7da4dec7d4ee5c",
       "capabilityId": "tr-public:cdd9759cd576220357dcc666f6c8187f94424c6bb139e7119b0eddfbf078d0bf",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:84d7385c6bc529eb6efee0c94789e6bd1dd6c9c6de5e0b5eb856b592899d6122",
         "identifierKind": "internal-canonical-id",
@@ -14603,6 +14686,7 @@
     {
       "reviewId": "semantic-review:f8731fab05f21f87d3a3ce7e00329a808df0985ae501369ed7a4242c63408791",
       "capabilityId": "tr-public:b0f956e73cba99701575567ac80ad7d1a698e6bcd227e0a0a946126d50bc33c6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f8cdb37f2e0f93e75fc1cc86403863795a56678371ba9d88417a309d36b4ff59",
         "identifierKind": "internal-canonical-id",
@@ -14786,6 +14870,7 @@
     {
       "reviewId": "semantic-review:dc9dc12a9c98f746f6eadfef4cd299ff4084ff377e4f54fc92592fce4accad48",
       "capabilityId": "tr-public:24f23e4ade158ee72cb415a6c30cf3e0328e567fa92ddf047371c15fb6194a53",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7ff3916e172da42c33c54d0f651e4eda4f46d17998cf1a1c69a667995bf3529f",
         "identifierKind": "internal-canonical-id",
@@ -14929,6 +15014,7 @@
     {
       "reviewId": "semantic-review:57f3426e4ab27f1db9d965b3b784daab5dd81ddd1805bc4e26d686523c067efe",
       "capabilityId": "tr-public:71fddbd6334c6aece45d97bc524f418fbaf10b08e2176bcb01717346c66b65f5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:83f2f786a33e450bca4a507fa557b4f5594b8ba41b9c0216469361955cf3bcea",
         "identifierKind": "internal-canonical-id",
@@ -15111,6 +15197,7 @@
     {
       "reviewId": "semantic-review:4161a096790b682e90c70e5820b64f159cd91e5d7f04f9098d668baa86f55f26",
       "capabilityId": "tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:bcb22485c6640d63cd95af99464ad8d15e32acf5c03de9adc6e0eec2d8c10a63",
         "identifierKind": "internal-canonical-id",
@@ -15244,6 +15331,7 @@
     {
       "reviewId": "semantic-review:4d866fc13f80064e75260fae733f8b05fd37b520cb2d5d79ca8e8fba8b451f6a",
       "capabilityId": "tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3f9d2950f451176fd400fac02319767554fd167b8fdae4584261bee95f637d75",
         "identifierKind": "internal-canonical-id",
@@ -15402,6 +15490,7 @@
     {
       "reviewId": "semantic-review:a41522fc08e37b2ed10a25b02760d8161b8ed1e59183a9ba6dff6bbf1eccf168",
       "capabilityId": "tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7774c32bc97e636a243ec9729b82cad3a03602551a78eb52a5132198721ccf84",
         "identifierKind": "internal-canonical-id",
@@ -15566,6 +15655,7 @@
     {
       "reviewId": "semantic-review:e0ab97c6adc6dfdfb8bdd96d48c3a1a0b53b8b867ea9b5206c9911833e434b52",
       "capabilityId": "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:527a0b7a9963838249d086f8b5374d85d9e220c08268200d19a64de1387f0c02",
         "identifierKind": "internal-canonical-id",
@@ -15707,6 +15797,7 @@
     {
       "reviewId": "semantic-review:e07f867a2e2f722a425e743a8e1f0d05de577dfc9caa92ed7ffc70a70bcc65bc",
       "capabilityId": "tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:760e920f3231c25f17a4ac1478da07fd69574c4308e73ca0ea26390d49601d21",
         "identifierKind": "internal-canonical-id",
@@ -15875,6 +15966,7 @@
     {
       "reviewId": "semantic-review:c05db75ccae958a55c16dc3538adb807fbf3f0d010f01ba7352c211919a6c8e0",
       "capabilityId": "tr-public:271c7df465c560b90f735f6797b382298edb25684e2e654a5ffba27214648f16",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:71d5e32d4c95ea547587f8f17c60b130a37333abe9f54b16c257cfdbfce56cc5",
         "identifierKind": "internal-canonical-id",
@@ -16015,6 +16107,7 @@
     {
       "reviewId": "semantic-review:4ac822a29015fad58ee49a545d532f046a0584f729fe731249d77dfcc5f5ef36",
       "capabilityId": "tr-public:ab7054159591c8931684394851a3d927af273fdeb7ce9bbce9afc95e3577f508",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f630f52d8157b98d0ff59132c23083e7e0af15d4e9b5289b5622f9395de776f6",
         "identifierKind": "internal-canonical-id",
@@ -16154,6 +16247,7 @@
     {
       "reviewId": "semantic-review:3fbf58dacdd77c0e4b7d038b7c43ef982013e4af78dfa4ed194f8d86d5d9e13d",
       "capabilityId": "tr-public:cc0a551430fc861d7308f899799e2ba849c3be6fefeaf17c268de80b487b9e03",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a1cd27a9842f3d367091665a32e7c7d8dd59a78de3f211feb118b3cd228f507f",
         "identifierKind": "internal-canonical-id",
@@ -16303,6 +16397,7 @@
     {
       "reviewId": "semantic-review:28177ae1bde4ec6a0125deeb59bece4360df631efba956065d5aabb8134f8dd7",
       "capabilityId": "tr-public:c36ccc292d402bb046b7235251ed2135ebe7d99f1cee7232682bbbe110686e7f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:07a2d640a03f6474c8fec5e9d75e572f42a3104fbd4876f4b455c70ddf32f167",
         "identifierKind": "internal-canonical-id",
@@ -16458,6 +16553,7 @@
     {
       "reviewId": "semantic-review:59d2f54697b6c1e1eac2e1cb601e496cc0c28e263caee0e97b2868a21f38d4af",
       "capabilityId": "tr-public:5700a6b6e3937b28db624574fb92697a0362b27b74fd37f16ae9e0645639e8ff",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:dc51bd74a96aa7bc66f1b0101bd3fdefac9db7faad22993f64e6c008ac1bfe6f",
         "identifierKind": "internal-canonical-id",
@@ -16599,6 +16695,7 @@
     {
       "reviewId": "semantic-review:3441b73407a07021ba155fc65d42740d1df12622eed13139f3a8334aa81f68ac",
       "capabilityId": "tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8c5f3a994b618be12194eff524d98ebdc0f36a9d9f77bf4a166eab37815d65b4",
         "identifierKind": "internal-canonical-id",
@@ -16758,6 +16855,7 @@
     {
       "reviewId": "semantic-review:14d246e89e157edc7bbcd6ad7ffb0a7cd0234353acd52a81ded3ce3cb41ead38",
       "capabilityId": "tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e3dce464521e1aff8211e35d35df332983b00260022bb463cd33a8d869edcb2c",
         "identifierKind": "internal-canonical-id",
@@ -16929,6 +17027,7 @@
     {
       "reviewId": "semantic-review:c2933fc8085edf12f17efb86466d047d8b143d27572154aa5d51ccba59f85e91",
       "capabilityId": "tr-public:240c36694bb9e1100b2c592ff8ad28a532fbb44f0542f16a246ce5c82dbbddec",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
         "identifierKind": "internal-canonical-id",
@@ -17059,6 +17158,7 @@
     {
       "reviewId": "semantic-review:adc3af6410aa7f43aa0503ef8b5bbdcf4b64f2c8c3c180725233114aa3a616fe",
       "capabilityId": "tr-public:9b0cb718a723c62e1a6c333daccf4b2d3233c4d8713cc7a7ad80ce1af29ce57d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
         "identifierKind": "internal-canonical-id",
@@ -17189,6 +17289,7 @@
     {
       "reviewId": "semantic-review:94e59028772102da75c5a7e9267a71712e5467d36af5b2e0840ffe85d9fc9593",
       "capabilityId": "tr-public:c31982d01c794488380f49814ddded3b3f3b3a9ea53dc2e7c92353f02819c1e2",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b9342db344cc6167fe37f2fedfafc64b47a41267cabbe46574c54d9601cc31ed",
         "identifierKind": "internal-canonical-id",
@@ -17361,6 +17462,7 @@
     {
       "reviewId": "semantic-review:4dadc0efc32d37831730a041bcf66a8eb9811d766fcc92fed466e478282cc023",
       "capabilityId": "tr-public:9fefd19d57360d8ca5fcb83a875a2b6b3abb194c021831114a326b38d5adefa3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:5bafd2b16ad809a5db98fc58d7cee26fa61bbace7624fc8893917277b12b67ee",
         "identifierKind": "internal-canonical-id",
@@ -17534,6 +17636,7 @@
     {
       "reviewId": "semantic-review:bb2150b520d85da193fab21fc801d2f9bdec6953cd7790ddb15483428f9a3940",
       "capabilityId": "tr-public:ccc5d88c52a93ecb89c04862066823760200eaf7ace571bce4050587d8f5a09a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:590b7f066c89e69babba30cff7504c75faf88a7f6aa3d05dd0d413319fa73ce5",
         "identifierKind": "internal-canonical-id",
@@ -17714,6 +17817,7 @@
     {
       "reviewId": "semantic-review:7053ea5562af5b0f1f73c8e6f63e41d49cd201ab9fff1ed37790f1e2eb56c119",
       "capabilityId": "tr-public:9db33f4b3c2b04d3f3a5515a5eb0983d2ba3571fc8c5dccc0a75d83eb07d563d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:44fbc9716fe4a5bfd4e79cb2d7cce991f52552ae65aa4fcfbb3a11b92c49e026",
         "identifierKind": "internal-canonical-id",
@@ -17883,6 +17987,7 @@
     {
       "reviewId": "semantic-review:694a6a898ac8bb48b041685ec144eb14661102b0e97e33b59a6975a3977df637",
       "capabilityId": "tr-public:6499796f24006eff9117331c99d2a053b01f9126352e8d7e54a32c85de28cf83",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:2bc05b44aa88e75dfb7af6f666081fd71ddd3823f85314baa1c86f402afd6b71",
         "identifierKind": "internal-canonical-id",
@@ -18053,6 +18158,7 @@
     {
       "reviewId": "semantic-review:71e2e262a407e5e1f3829bbc17d7642ed439292b2dbdee69835da46e07f45ae3",
       "capabilityId": "tr-public:84d60e7a1144cf3ea4bc8156d9c227767f919cd65275fe7e07446d034948edb4",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b19cfc4f9e2edf3ba933bbda5a5ecd39c299a53992f5cfa94cc9854511b38178",
         "identifierKind": "internal-canonical-id",
@@ -18245,6 +18351,7 @@
     {
       "reviewId": "semantic-review:d3b94014ef46307f2dc6a0cf114c37b88b70a76cc485b939c46befdb457f2965",
       "capabilityId": "tr-public:91748cad51aaeb70881bac35925c9cc2d842cbdf78763612fbd9f536c9e82771",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ed891867116790d9b2c40ca5ea1aa483b7e90d027b46674cc889775e21a73bad",
         "identifierKind": "internal-canonical-id",
@@ -18419,6 +18526,7 @@
     {
       "reviewId": "semantic-review:03d2610863a4d6d16861655b72546df79973210c2d6c1014b4e25cb7d56d1847",
       "capabilityId": "tr-public:7ebdc6bf5b5ee539c0758ab3ff144287d8fd9b25b55dab9d2a3d846601b9899c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:74bd681640b8c751b6da1a2ee3a240d759c01a953f2ab9111530f9ad96b68018",
         "identifierKind": "internal-canonical-id",
@@ -18603,6 +18711,7 @@
     {
       "reviewId": "semantic-review:bf16d04dc798afe6ac028bfdc654100501d1dfbecd6d4e169de20d3172d6fd88",
       "capabilityId": "tr-public:1df8abe1064bc7f72921af5279f822836a2822ec07d9257150d2c771a2b80043",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:55960964d3d27f19303fb3a2832f88f04eae1d4c9de35431195c2ca3477db50e",
         "identifierKind": "internal-canonical-id",
@@ -18776,6 +18885,7 @@
     {
       "reviewId": "semantic-review:7e6db91bcc45cb0544f1e9e372d73c166b239310b18c61c81d347a90770265a1",
       "capabilityId": "tr-public:389b6856821f48e8dc220b2fe08806320cf482a8bab315e202d825e04a3e8bc5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:32593d124eeaf17280ed4cb0449429b331a88df6e30bfb1ad442fe8320dfb1b0",
         "identifierKind": "internal-canonical-id",
@@ -18942,6 +19052,7 @@
     {
       "reviewId": "semantic-review:60d275b491f07a3e8b37ef7cb3165b81c6ef381471857aced1d8ca0b4f2fe122",
       "capabilityId": "tr-public:d4ede24790e24eb6cf370db0182cf0a8dd95bac4adf4e46289f91c661c259176",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:1af6feb4a214551fa8f3d0b3d1d46e7f469a4f8a088b1614bdda09a61d26586a",
         "identifierKind": "internal-canonical-id",
@@ -19122,6 +19233,7 @@
     {
       "reviewId": "semantic-review:62caec9494c583b12528e6f012445eb2407f6c3adcb35a58a0051ce3d7f779ad",
       "capabilityId": "tr-public:d61d4fdf53aabd866c3d115b28cd0dcee3ce250873938c1cf09e2049b3942857",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e019a9a5518b1251fea38e7d2eb836cdfb59611a6402789fdec477a79bed8578",
         "identifierKind": "internal-canonical-id",
@@ -19288,6 +19400,7 @@
     {
       "reviewId": "semantic-review:852f651b0b18e4981cdd3bcb57849239560f1eb440f3c65b67fae672864fbe61",
       "capabilityId": "tr-public:a267f7612365cecf7d1814725ecb3387eb1aae606e1de5e42c37e271e78ff371",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:84004008ef9c1b6db77b3308cb03159df209cff1b6eef56ea11757b4d85207cf",
         "identifierKind": "internal-canonical-id",
@@ -19453,6 +19566,7 @@
     {
       "reviewId": "semantic-review:f6820daf97fbfcf9680dd726eeded226bff78d8422b7c196c5dd8ce6de0b7b82",
       "capabilityId": "tr-public:dfc49bd0d5d11de1f2714cd50978244ee36b83862d30343414b1263e820292a7",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:380a3d30c43082d43f153b936cc73ea6179366419752b8d972cbfd2eb4574184",
         "identifierKind": "internal-canonical-id",
@@ -19619,6 +19733,7 @@
     {
       "reviewId": "semantic-review:5148459571d9f0d41baef6269374ef6727d77ecdc0b33a022adbb8edc25f2973",
       "capabilityId": "tr-public:725ad81f019113245ec1bb1c995e6378e68297284c57e4b1d6bb646487d9500c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:192ad882135b36cd8ab469768334652bd5b7968849d9acb769d204ad8b20a92c",
         "identifierKind": "internal-canonical-id",
@@ -19784,6 +19899,7 @@
     {
       "reviewId": "semantic-review:5410add623548e7ef93eaadd404f7ef67468c97aef407ad3e7dfecd8a3951a0e",
       "capabilityId": "tr-public:9dac38b0623a1490dae93f42e8420eb0f063b7d04e14680e8802bcf3143fa4af",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:193940557b65663c9eff36502176a8b0068496c52b7d082978c5f6c083abddbb",
         "identifierKind": "internal-canonical-id",
@@ -19950,6 +20066,7 @@
     {
       "reviewId": "semantic-review:801b905222a4fb203dfcf591fe60846b31af8b18463b6c7f8dc45f5b4b284e02",
       "capabilityId": "tr-public:07dcecffd76f81efa7ad4e35049970c6967786000958ed062d24172031d705df",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:9da16baea438d170d4a968c634b8a37f425618e15d0ca2904baf4fa3eb03a08c",
         "identifierKind": "internal-canonical-id",
@@ -20115,6 +20232,7 @@
     {
       "reviewId": "semantic-review:1dd5dc82534e964f611631367eff593990ca771294c623ab27b6f7b94f32ddf5",
       "capabilityId": "tr-public:39379e3ae7c25f746ddf4bf1dcf253139046a405b1b2a413e789205ddcab10ea",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:419c27e6f7bcba55162979cd72a71f9a83249c1440d5edcfb6be954bde2dfc00",
         "identifierKind": "internal-canonical-id",
@@ -20289,6 +20407,7 @@
     {
       "reviewId": "semantic-review:cc328a09e7c76d3dd0684be40fc29ab2a64731e897efb4619cdb72cb3c9b2ee3",
       "capabilityId": "tr-public:bcfe778fa68973c43416f46cce72c9e0d6223ac26b40057f4362c28af2e079b3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:11a1a4252b73c04aac8e3abba176c4da07b6855e402e2e0a58338702d77c9d28",
         "identifierKind": "internal-canonical-id",
@@ -20468,6 +20587,7 @@
     {
       "reviewId": "semantic-review:309ce9a1b78429c96d812bead2aed22031824e8f5ac2bebd92a8da54f45ad778",
       "capabilityId": "tr-public:848593019b476314532a12bd6e8d867931208b9cc59911b24ada03210a2a60f2",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:f86ccbeccc84a3b9c1ce383cef4dec1ed9b3f6f55d714a9bbd9ebda1bdd33425",
         "identifierKind": "internal-canonical-id",
@@ -20634,6 +20754,7 @@
     {
       "reviewId": "semantic-review:81a551a9a1be4403e58398d20fa9baafce5388ec810d1955dd4a2ba8b1a90440",
       "capabilityId": "tr-public:eefacd9d2807d4760f886d47423eeff17041cc0cfbdd18d339f4d25329638826",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:5eacf00db4b23f5f67204834b50b1bd53bea2244c3c965ca0dc6343744d451c4",
         "identifierKind": "internal-canonical-id",
@@ -20799,6 +20920,7 @@
     {
       "reviewId": "semantic-review:5f37e2f65281607dba5a7a8b61dcca72d4bffd85f09cbecda31f29aab9527e9f",
       "capabilityId": "tr-public:03d7319858fa8a7c07f255b07b30917789f7aedea3dc669a1a62b030f7990083",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:47bab4b8f3f916472d2d5fa46786bbb7ff9abee1b935b6fc125acb0753126233",
         "identifierKind": "internal-canonical-id",
@@ -20973,6 +21095,7 @@
     {
       "reviewId": "semantic-review:99f6ec00107fba86bb2db7898f1c8eb9161188a2a5ae2c200eb4007dc2329681",
       "capabilityId": "tr-public:e964c0daf00723b61bc8414fd333737dca0e8cf567d10f923c39199ba4bd8b31",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:395f2db8245fb1f55dfec014c8a607cc6a9846927a5dbee73c840f738eaa8bae",
         "identifierKind": "internal-canonical-id",
@@ -21153,6 +21276,7 @@
     {
       "reviewId": "semantic-review:22e887f6c70423438e8f8c28d19f15c19cacd2c74b9551dc49575498621659d9",
       "capabilityId": "tr-public:12ef1106b80865056cab919e706d51335c8d36b78868305f00b3b468a9c44b76",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7d86b843dadaf9fd726bf068bf17058c1865048184a96480027b3b873375a560",
         "identifierKind": "internal-canonical-id",
@@ -21319,6 +21443,7 @@
     {
       "reviewId": "semantic-review:5888a68b136016c95200b153d2779ec26a3c86c9e293f5df929b12964a49748d",
       "capabilityId": "tr-public:d114560ebe965477057a3d289b1b8faef9feefb97618105ebbb61409090c0698",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:e56613927fc27ef723a6ce03db34dc615748843cc574076e259ae35b9ba21f98",
         "identifierKind": "internal-canonical-id",
@@ -21485,6 +21610,7 @@
     {
       "reviewId": "semantic-review:e3f99b4631cb9b8b93f7ea6d8adca37fa2e74852da43feca6bd4ea3a5bb9c5f1",
       "capabilityId": "tr-public:074874db08c5cb63c64fbac218b3cfffa3f8f47b942da50f5e37b281923fe53e",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3bf6962fc92ef9746a6c94616f2183a185d6bec690e2916159592f95f3c845b1",
         "identifierKind": "internal-canonical-id",
@@ -21677,6 +21803,7 @@
     {
       "reviewId": "semantic-review:054e124f35bf3fddb6a7c8910aea83390c11bf98790bab3eb533709b75204145",
       "capabilityId": "tr-public:a25d8538c694683bc03c001d5ec9b7c2720e82b60e434521aa8fc136fa365084",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:74f459210548297477e6bb9f734b21e5db13d508accb78d9c5ad098b1e168d99",
         "identifierKind": "internal-canonical-id",
@@ -21856,6 +21983,7 @@
     {
       "reviewId": "semantic-review:d8c08fce70466cf91a6a052d4bf7423635d2b9698fc6350a92abe5eb71f5c56c",
       "capabilityId": "tr-public:ab76dd12ace016be43f8e2ae889bae3e75bd3a13eff2a9c311961007bcbacb2c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0c3b0f9bdd4f554927753e78cca288d207823b71d3d95bd83c704e5ac9ceaf90",
         "identifierKind": "internal-canonical-id",
@@ -22035,6 +22163,7 @@
     {
       "reviewId": "semantic-review:67d8f912f0e98014d02cee75fea2459794a9c46a35336349f35542f503c8670f",
       "capabilityId": "tr-public:bdd06a4bd72d0f52526e05ecc3b7d8d1ae50b648072c33bbd85cf2afb06f2395",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4a25c5b480a010ba0593ceee01600f3c336100cca2b8b951bc40656eca20a1f5",
         "identifierKind": "internal-canonical-id",
@@ -22200,6 +22329,7 @@
     {
       "reviewId": "semantic-review:daa0c0bd6478cb72fbd9a087757a04384c62573d6e9dd5220b697485773d48a8",
       "capabilityId": "tr-public:72ea1209523a73ecf768985f2dc511a1aa6757dd4c021b870d09f5fba32101ab",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:5840798bf5885e8a0db275d5903f03090393cd7dcce0f4bcbf4b39acca1096f5",
         "identifierKind": "internal-canonical-id",
@@ -22373,6 +22503,7 @@
     {
       "reviewId": "semantic-review:b1333cb6a1a5b8491854770d44957dbd203dbbabebcebe2c5763f2fc44e56adf",
       "capabilityId": "tr-public:4108dcda713edeb40fe315a7ae7a158d4a0d5330b8b28a6c8fc6ab274241d1a0",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:57c56e4f2245ec2c0017da3d3111af174b8c34dad662e9afcf1f6d6c144f72f0",
         "identifierKind": "internal-canonical-id",
@@ -22538,6 +22669,7 @@
     {
       "reviewId": "semantic-review:edb49cb7b1971df5d5d5ba340ae0177b31ef456c8861f06b46c591163f5fbe5e",
       "capabilityId": "tr-public:4aa03d5d7a49947f6a6bfc2906fff136cb40741f2b85b4fcef3d1c9fe04d6e42",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0b8d0d5b7a7e30e8fc3b2b176cdfadf6af2f8894b00485dc68fbce463b3aea16",
         "identifierKind": "internal-canonical-id",
@@ -22703,6 +22835,7 @@
     {
       "reviewId": "semantic-review:94f9c1318aca5e1069b9fc6c01368339fce4a35c06f0a81f353d43b5e042d13f",
       "capabilityId": "tr-public:20aefd9dc86d639d4ed16487d966bd317afb42aa2511add2e543a656aae3b966",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:5dfead401a23984c0cb0c802beef9a3a9b74f7689d10481352c420506021a788",
         "identifierKind": "internal-canonical-id",
@@ -22869,6 +23002,7 @@
     {
       "reviewId": "semantic-review:6c9732ce2060699c490bf04fe826e470a1c252aed9b1c3c9b306ca55ff51d0aa",
       "capabilityId": "tr-public:1212161f200ade87ac54f67587c2eece3bd108c1eecd8dda11c996bfacecbd76",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:adad7b9d91502b02f4965ab2d48b5739fd2933380723fc8cfdc8da79359f426f",
         "identifierKind": "internal-canonical-id",
@@ -23033,6 +23167,7 @@
     {
       "reviewId": "semantic-review:b35aa6ed6d784ea3e9084c6780677a73a9436e79ccd08eb28d2f1893d88e96aa",
       "capabilityId": "tr-public:ab0aabac50c93a9ba0f0f82a7a81efb2ec51b6b8b74ef807228fd9d86a480573",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a5439276637b7ecfc3a97fba848afbb3179348abbfa16fd2f14f32d586333528",
         "identifierKind": "internal-canonical-id",
@@ -23200,6 +23335,7 @@
     {
       "reviewId": "semantic-review:c55d38ffd1af792447d7bc1d6c55df4b94f401c0949e8033794c23037c012751",
       "capabilityId": "tr-public:cd628387858c9ce1d0c60cfa8423934d783d35382bde78ed60c2a04d6328c179",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ed0c5ff66e58853bcf3c964ac014185208658104f8d62a747c42135be7ccfac5",
         "identifierKind": "internal-canonical-id",
@@ -23392,6 +23528,7 @@
     {
       "reviewId": "semantic-review:c721a6d03e5bcc8e0d0f0e9a6b414768f0e6cf7fc2e67e3d0f100ffe5ac360ca",
       "capabilityId": "tr-public:47ffa6de92db84eed9c05926ef06a986e34ef9495c26f16832623016cb03eb3e",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:2faf628bc9618856db3602ecf1fbed8fb5f66e6facc7975e65c7d888cf43ae69",
         "identifierKind": "internal-canonical-id",
@@ -23572,6 +23709,7 @@
     {
       "reviewId": "semantic-review:e656b552d3100bcc967037276cdf3b2cf57d90fb975034ae82f358fceeda93cd",
       "capabilityId": "tr-public:30ea84a51dd637bcdcae1cce1677391182bcaeb37be2f8a77a1235e0049a1c62",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:6b3297b3acb2a5955615a8eff6e8b5d063058a55f0422acaa6148004c931a29e",
         "identifierKind": "internal-canonical-id",
@@ -23729,6 +23867,7 @@
     {
       "reviewId": "semantic-review:851e52a14eeb2d205338a101ae2f69c8a36c94164f4785d2ff3322720fb7fc79",
       "capabilityId": "tr-public:7aacf17edf5986e87733b370a621f4b553447c1b7a036bce80a610cbf5d0af26",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8dba9e51bfa2bd51c54fe4e825c1a16ca74cb67fe07265a12be7c28da36d170c",
         "identifierKind": "internal-canonical-id",
@@ -23886,6 +24025,7 @@
     {
       "reviewId": "semantic-review:c0878ad433c19f00205a1242a3e8464127a92c69016878241af86e9ca0116476",
       "capabilityId": "tr-public:ba9385491a586aef9258b369ea9c6e42bb639b41be9020a03a586592e57d7248",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:1a9114944daa4907d88854c0fe852cd6a7e99a6d36fbfea0ec8721d3c92c0b88",
         "identifierKind": "internal-canonical-id",
@@ -24043,6 +24183,7 @@
     {
       "reviewId": "semantic-review:cffb717228e8790fbde591bb7bb0dde79b447b8f69ae07b6f5f1ab186d92a420",
       "capabilityId": "tr-public:fe162eff2c5d5bd4e6e70f6a336975f6aad281aefbb9b5d9245fac445281f5b6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:2a5bf7e56ccc4c8b4bf17076cdc0a3bdf5c7d21ba7e4cdd08f91d9169e956dfb",
         "identifierKind": "internal-canonical-id",
@@ -24200,6 +24341,7 @@
     {
       "reviewId": "semantic-review:037ba39a1a53d4f33f88778842759627b8207c555bea37403d997425033fe8a5",
       "capabilityId": "tr-public:06619005a97a595d7fabc3bbfb70070cf593a1b007f09033f853e8be1d8b9525",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4ef8eb7c6ea17d20b23df1af6d3d2ef10418376029574c5a6e96b319b4031147",
         "identifierKind": "internal-canonical-id",
@@ -24357,6 +24499,7 @@
     {
       "reviewId": "semantic-review:2363028be3683735f3cbc0f9c0f2c64d7fbf5ef016f4c7ebf323d699bbee2119",
       "capabilityId": "tr-public:39b7152b4dd049d5a373eff5411606c5673c117c8f68d877714210ab1abb8120",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:51a5d8c237b5509779678856271eaf2f66579a421fcd78eb31c89a7d9cb69732",
         "identifierKind": "internal-canonical-id",
@@ -24514,6 +24657,7 @@
     {
       "reviewId": "semantic-review:605d2def1f5dcdc800315a57d98e621c8ee89e0e421b3c8fa8c729f86b4aa833",
       "capabilityId": "tr-public:84cacb2a2fce88cb8b633a495ee3a157a91f252f108189eeedf5a1edbf59a85c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:60eee4bcca723643580246bbc713c686c6985a1a68161aa937dea9f45ed50232",
         "identifierKind": "internal-canonical-id",
@@ -24671,6 +24815,7 @@
     {
       "reviewId": "semantic-review:ec97a06d86173c1fbc1d77db38075b1446c55d62224e6a1a4dd75913c89a79bc",
       "capabilityId": "tr-public:db0301da66f24ce7569caf49eb87946cd0b060127cc409afadc134abb5b3937b",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:835bf30a9bb91853562c8d3a8586c8e90683ad39f915950b50992e08a059b871",
         "identifierKind": "internal-canonical-id",
@@ -24828,6 +24973,7 @@
     {
       "reviewId": "semantic-review:3ded34e39056e77b11d9bd37382b609ba4d6700bf4b30e39da0976453ef90172",
       "capabilityId": "tr-public:4f4b98102588a53cea9d21c2571b100ecfeeae7abdda11fab20a487803b89fed",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ce82917868cab1ed4c2fa9cbbc10564a315cf7776939c3d47c6511e0aba95b77",
         "identifierKind": "internal-canonical-id",
@@ -24985,6 +25131,7 @@
     {
       "reviewId": "semantic-review:d90fd9918a9af0a754d66082f7290d267f89a76f78244cc4f28d073edff1d969",
       "capabilityId": "tr-public:3262989517620cedb92e0871ba1756f3b633f9c91719bacef788a7be64dcabfe",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8dcf274f0fac3c61b96ff3acb1ceec4cd9b702253fa610679d0611ba5f6d6a26",
         "identifierKind": "internal-canonical-id",
@@ -25142,6 +25289,7 @@
     {
       "reviewId": "semantic-review:411223371211908d87ef080d2df711eacfc275c3577e8d374a756f714a5a22d9",
       "capabilityId": "tr-public:4ef72eaa21655f698d91a5443d89b485ba0f9887e57d2d3b9d8d3e8110399fe5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:329c555e673f1cb4ff4e13220465389542c2c91342674435d4acac5d21b2e032",
         "identifierKind": "internal-canonical-id",
@@ -25299,6 +25447,7 @@
     {
       "reviewId": "semantic-review:7c6314ac7b242ad0bea7ee0fc836be31a89d5a2e5f5361d267b756abfce1b22a",
       "capabilityId": "tr-public:9f2a5a8cfaf9da1ee05d7737ac25f5f1a2f86c8e37705a8887c5276ecd42ad25",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4b1112da6c0c5c8eb1379fcb520cee73dcfc8bd78f42b2adf7926d38792b4ccc",
         "identifierKind": "internal-canonical-id",
@@ -25460,6 +25609,7 @@
     {
       "reviewId": "semantic-review:7a6a10441871a0825033bcb8fcdc7d2c7c8b5ee50ce526565220f6d212b7f733",
       "capabilityId": "tr-public:91b25b202e0c162cc35d029410b22155a0faa9d28d2d7bc8db3cfbb36e345b87",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48d0a7e5ae67f13628292803fc880b5d4bea8c0b194f7ab2b12bb330223afde0",
         "identifierKind": "internal-canonical-id",
@@ -25621,6 +25771,7 @@
     {
       "reviewId": "semantic-review:8921ad3bad2ee0f465c9235ed7cb83c07ae4b8ec8740ea8c03149a1cb7953385",
       "capabilityId": "tr-public:46c23fac47b4ad8b462d09bb8844a7915bda87b3bfad005a3eadbfa381101e99",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:750370bd5bb699660ca5d237ba5112d9c52ada558ce5204f3f2658e58fef4a01",
         "identifierKind": "internal-canonical-id",
@@ -25782,6 +25933,7 @@
     {
       "reviewId": "semantic-review:da255f17ff25e3d71a7a7ad23e10b3c613fbf7ab32b31e26f54f8fa9fe917478",
       "capabilityId": "tr-public:aaf013cbb3b268f9758fbaf228ca8dba807203083cd8b32d6499e88090752aed",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0627caf052534e24503ee1757dc1f4a06902a0c3fb6533c54f30eb797be1901f",
         "identifierKind": "internal-canonical-id",
@@ -25943,6 +26095,7 @@
     {
       "reviewId": "semantic-review:96c818ba661d62286b8f7f001f672abfcc23774ab16d198bd3aa4c20c9d6d655",
       "capabilityId": "tr-public:63cfe064d070fe0842017e2aa0fe8b06c5ca6be2815c547d5ac79332c659233a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ed21391aebd607491dad69f78f5e37bcf228813e79008ccb813c4223d1924a83",
         "identifierKind": "internal-canonical-id",
@@ -26104,6 +26257,7 @@
     {
       "reviewId": "semantic-review:7e26f569022a6165d6fc6e657548f9940b18362612969a335a63dfd8d7ac2a5a",
       "capabilityId": "tr-public:7b9862339935cab4649d27d521449a6be069946262fabb1c866651664664e15c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c25ecf2307b7b149750c56c7e74a2342298e8239df8008d8b18d49598f09c1c6",
         "identifierKind": "internal-canonical-id",
@@ -26265,6 +26419,7 @@
     {
       "reviewId": "semantic-review:50c3a6f01a70a3a3fd39f554202f0a53b0e121267adb57e61558592444fcbee0",
       "capabilityId": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a817b8aca4080c66726fb9c041b924931d86a2304fa87c4d634dedbb8146326e",
         "identifierKind": "internal-canonical-id",
@@ -26428,6 +26583,7 @@
     {
       "reviewId": "semantic-review:c6da4feac2f0003d0b9a097b0a5621df0cdecd30a191c17c9305d8268b21ffe0",
       "capabilityId": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ad3ca76819635848ee2fb584d66f3c9c256ab48112d7600f85f02173f1817525",
         "identifierKind": "internal-canonical-id",
@@ -26585,6 +26741,7 @@
     {
       "reviewId": "semantic-review:e70897862a4ec3872aef82b20ef16628e7b0918bb2cf082ffccae8b80f05a50a",
       "capabilityId": "tr-public:7904fa11249f84ecaec43dc315f80d9eaf171808917b839e8c5252509a8af5f1",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:80f870ad81f89b273cdd44e5649fa126b50e923fbc3f1275643316176010ee0d",
         "identifierKind": "internal-canonical-id",
@@ -26746,6 +26903,7 @@
     {
       "reviewId": "semantic-review:7bca1038dd6f6cf670e69024d7863ae2536e4f8a7f87500d58c3820225173bda",
       "capabilityId": "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:9233759fda12d1fd273c95b8aee577d1eb550833af9df5c8bd7c4e72c3a66049",
         "identifierKind": "internal-canonical-id",
@@ -26903,6 +27061,7 @@
     {
       "reviewId": "semantic-review:4ec417c17dc4ae28cd1d8c97898d605c0978283c95cc7faa184a92078e538cfc",
       "capabilityId": "tr-public:8359a64300dc7308c690de8de76ef8170ab32303e685f600be3d580bb045d103",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:9bf651357c26bc84651ca9ca3a0b83db9feed5af336088e32c68aef70e0af496",
         "identifierKind": "internal-canonical-id",
@@ -27071,6 +27230,7 @@
     {
       "reviewId": "semantic-review:6d9b8adc7118e59d1eb8560bfbca1c41b4a2478431d7bdc48380789ac18616a1",
       "capabilityId": "tr-public:2766d6a7a2f9a36b825269417384a4e835b7a8cce5095575ecf531478bcd3bf3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:82412b26b958c775705e10784805eff47f0c221ea2a4cc08c110186ca00cd613",
         "identifierKind": "internal-canonical-id",
@@ -27239,6 +27399,7 @@
     {
       "reviewId": "semantic-review:5fb5cefa4759e639ef67dca6e3f201017a4d1c9c9a783530ecc1efdd3f245d93",
       "capabilityId": "tr-public:392bb810f9d2cfb577b6a9130cdfc0ef50af66b298ee496bb921df70eb992b47",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:b8e5de0d28ec99b84a2dc7521889f6ab882506049d9171604b838a3a922cdde1",
         "identifierKind": "internal-canonical-id",
@@ -27411,6 +27572,7 @@
     {
       "reviewId": "semantic-review:ccf9fcc29903c7513c4454eb19b337f3cafd9b2b6a5e83e10a8642ba4e79c579",
       "capabilityId": "tr-public:cc6ea225fc1fe82b0ccb4fceb7254644b2ba404f13dde91d8569b72742b1e78d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:771697bb1f272707f19a36869fb1b37c2fffcebb716a61797d6467012381403b",
         "identifierKind": "internal-canonical-id",
@@ -27579,6 +27741,7 @@
     {
       "reviewId": "semantic-review:9116b69d496be16f3da6043bf7d8b885d2f123f4e2ea5acf6e4c1669dab10248",
       "capabilityId": "tr-public:bb617f326ad8ec34dd82ec067e37472d75df2d4e91582bccb587785571ad4ca8",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ba729d74bcd338470f8b9858d0f81145a2bab21349d88c7191adb5e07e3e043a",
         "identifierKind": "internal-canonical-id",
@@ -27751,6 +27914,7 @@
     {
       "reviewId": "semantic-review:f09314f8b6c0c6eae17e5b79e473191155fd48c3bee4ff02662536e306e349c4",
       "capabilityId": "tr-public:6d90d8037eed3969ac500a91c770d6a7b51b201c4c038bcf77377e637fbb2c48",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48f00d1bdea142965fd1bef9ff12ee1ad4d488f6e669e0dfa6ff646cd2adb836",
         "identifierKind": "internal-canonical-id",
@@ -27933,6 +28097,7 @@
     {
       "reviewId": "semantic-review:92b796982b64793081d5a4d8dd4aae931779f82018b8f69707f195837e6d2b11",
       "capabilityId": "tr-public:90450bf05cfc514474ec3cc990b862487aae98e96a09671830409f5778ed9e8d",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:def697aaaf4ad0b319c183ac7787a4014889f452efa7798c014d15813761deca",
         "identifierKind": "internal-canonical-id",
@@ -28132,6 +28297,7 @@
     {
       "reviewId": "semantic-review:81353daf0a1f1cf24c540f158d157538479c546251a0dce1a901f35578eb6b42",
       "capabilityId": "tr-public:514cfcafc582d051f16f2a3e8cf26c6e7cdf2b3cc1f2156482ebde2489ed23bd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:82825cfc6b0e9b8c227a5bf1a8a9a47175f12bbf454ca0c2f37a2732ab4f5686",
         "identifierKind": "internal-canonical-id",
@@ -28304,6 +28470,7 @@
     {
       "reviewId": "semantic-review:019ff171238524d00163992c95d17e6b864fd5d3d814647133f5dbd1cad571b0",
       "capabilityId": "tr-public:b39c457b66faeae3a025de8ca90b4d7f4abe016e591c97b4aca80dd414855f94",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:82825cfc6b0e9b8c227a5bf1a8a9a47175f12bbf454ca0c2f37a2732ab4f5686",
         "identifierKind": "internal-canonical-id",
@@ -28476,6 +28643,7 @@
     {
       "reviewId": "semantic-review:476229991c04dea7ed7d86489f3e2189e44d5da72553b8d0ec7550283f3843e6",
       "capabilityId": "tr-public:3bda701935de2d4459738d230ac30fd475d5cf1a155e242171ab4d16789dcc49",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:90173fac1d594f4e8dbd0c9b6455ad4b7738046693a21f50f6157a387e44df88",
         "identifierKind": "internal-canonical-id",
@@ -28651,6 +28819,7 @@
     {
       "reviewId": "semantic-review:9e35f1e901fe9ef9772e6f764b83c01e11309f9a4ec6b680a7185873e20aba28",
       "capabilityId": "tr-public:45054522e6e901b2efbf07e60234b15404d26b6e3c4c4ea9e742324dc0bc13e8",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:81e2839a3305e87147ad3f38b3f286f66ed125493d3a367b0b71e1c9410857a6",
         "identifierKind": "internal-canonical-id",
@@ -28823,6 +28992,7 @@
     {
       "reviewId": "semantic-review:28be7302c40abb56838bfe348de2230b2e98a45e1f8e839fc143b67b81a5d8b3",
       "capabilityId": "tr-public:5b03a56a2013e20f1db141e4f64184669e0d94bdcd8e46920ba0eceeb74301be",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3b1a25e9907f93f570e6c68f9cc246c5240c76b0ff73657fef9f035dc252fc82",
         "identifierKind": "internal-canonical-id",
@@ -28995,6 +29165,7 @@
     {
       "reviewId": "semantic-review:bb7c3fb6d6ad6b0862ccd11e14047e447a906b1f09c3a19dcfd4ea09ba09b83c",
       "capabilityId": "tr-public:60fec7cd44fb3b12a320f7b13b71114d2d2fd3d07c35ccfcbf13aada87156b63",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4d6c983271b0b290cb9d3ebe651c9262a7cc1e3815836ed35a0a08e3134998f2",
         "identifierKind": "internal-canonical-id",
@@ -29159,6 +29330,7 @@
     {
       "reviewId": "semantic-review:645a11a7c18d4c553c0a5348b42af451fa4fc50e44cab458c2817cac7d5ed216",
       "capabilityId": "tr-public:d1e4e66aed9037034b867240584e37aeee2e49971be340c6ef6368bb8accafd7",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:5289fc3012ccac2f6113a297c4d895eb606c449183095dd72654d8b8feb8f499",
         "identifierKind": "internal-canonical-id",
@@ -29329,6 +29501,7 @@
     {
       "reviewId": "semantic-review:1b1c4ff0ddadcb2a8f4d46bf7777e622251b099b40a28d280c51590ecb9bc986",
       "capabilityId": "tr-public:1a431661870154976fdb0a22c5acf98c00fd16abf6cbef2a0e533f09897f02c9",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4101ce433bbd90a274115b4b7ff56b4ad84d2687059c55a34f3f4aaac928c841",
         "identifierKind": "internal-canonical-id",
@@ -29490,6 +29663,7 @@
     {
       "reviewId": "semantic-review:bbe4240a2db4fcccf8dd0ed8e98f7b78e8ea974bf1377bb32a1f57445ef2e888",
       "capabilityId": "tr-public:87c60604e0f8b7773bf782fa7f28ee00ec5934d842da7274f2a47f871d10cc7b",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4101ce433bbd90a274115b4b7ff56b4ad84d2687059c55a34f3f4aaac928c841",
         "identifierKind": "internal-canonical-id",
@@ -29651,6 +29825,7 @@
     {
       "reviewId": "semantic-review:1ceb8521dc2a395154e80d877f22804c0ec69d575b08c39c065711da38d436f8",
       "capabilityId": "tr-public:28ce7b2c7acef63f58c6b2c50471a8bd948a628c2901086c1bc598ba23e57137",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7d5fe8e3711cacab260429cc6ef5119cdea444d530d6d10ec30cb42545645f25",
         "identifierKind": "internal-canonical-id",
@@ -29823,6 +29998,7 @@
     {
       "reviewId": "semantic-review:29911498bd45a613c7d178cffbd8f6bd95f8cff74284b190dd2e6b53eb1d86d4",
       "capabilityId": "tr-public:f42ef69892e404c568eb25b3a6e83d786c556d033c2b7c6dad1dcbbbe306fc6e",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7d5fe8e3711cacab260429cc6ef5119cdea444d530d6d10ec30cb42545645f25",
         "identifierKind": "internal-canonical-id",
@@ -29995,6 +30171,7 @@
     {
       "reviewId": "semantic-review:443dd0c6a907c22d7a42a8ce5deee4dc95ee051ac0991b2c2c3bc25a445d1d48",
       "capabilityId": "tr-public:0822b3570207e673f7d034d3b708621f3e1cb5d776b2a193460245e589530aa3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8e25570eaf686480e438381fce91d6feeebb651e9b9362fa911b6d501128de37",
         "identifierKind": "internal-canonical-id",
@@ -30168,6 +30345,7 @@
     {
       "reviewId": "semantic-review:7ea162d2c0c3c36c2b76cdab4407a325fd1325559393bc8bb094bbacd6f760da",
       "capabilityId": "tr-public:a8f7310deac89fe03947d34eef89c589bcb47ecb66a1f7653406359b1fccacb7",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8e25570eaf686480e438381fce91d6feeebb651e9b9362fa911b6d501128de37",
         "identifierKind": "internal-canonical-id",
@@ -30341,6 +30519,7 @@
     {
       "reviewId": "semantic-review:99d1bf3dddf53ec44c3bf07a9e70c7e3ea7d0e737ec962ebfff603b855ccf7bb",
       "capabilityId": "tr-public:5ea6fc6957ca0ca97d7c3033add4df58e5ce5f2fe1fe4548223bb6fa56440050",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a7b17fc9858fb90c2cc34212df36a981957b4a02a043179f9078127ab502d6f5",
         "identifierKind": "internal-canonical-id",
@@ -30513,6 +30692,7 @@
     {
       "reviewId": "semantic-review:68b57915c65aef41c70957f93994ea932980d76ae1f48edbf27dcc38abacfa38",
       "capabilityId": "tr-public:c79989fff3656e8c43ca920ddde8eebc33d585841651f14210ad2003a2a0cac6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a7b17fc9858fb90c2cc34212df36a981957b4a02a043179f9078127ab502d6f5",
         "identifierKind": "internal-canonical-id",
@@ -30685,6 +30865,7 @@
     {
       "reviewId": "semantic-review:64f35d66d09a45f3246d6939ee78976cd9d3f16d0d066a38207083ed64c90297",
       "capabilityId": "tr-public:3d1cb8b6d45158a0d3a323c9a9b680e196e328a22a3dffad7b2100879510ba54",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:52e6d876e07db1a259e57d41684e435275ca7dd98eb4d6485d54df644e26d901",
         "identifierKind": "internal-canonical-id",
@@ -30848,6 +31029,7 @@
     {
       "reviewId": "semantic-review:d6059dbc80f78fb9c15863db369a7fed78a7fabfef784a378bf7ba72b1132a5c",
       "capabilityId": "tr-public:c1e9a92aca5a3bfeda33964c66bbbea8aee602ba3afc700268e7d21b1a7dd97a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:52e6d876e07db1a259e57d41684e435275ca7dd98eb4d6485d54df644e26d901",
         "identifierKind": "internal-canonical-id",
@@ -31011,6 +31193,7 @@
     {
       "reviewId": "semantic-review:4d717ab5225affff8d2063a64e746974d4944dabfa40d64213268146b94f98ff",
       "capabilityId": "tr-public:03b1d0a55ce86218d88a1a60a6fbd75a421ca7af07ebb03a5fc691cc0de3041e",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3131c8d202a96b9e6ff1b2aadcbdc6e18b556b40b5f47dac0ddc5d82a255081a",
         "identifierKind": "internal-canonical-id",
@@ -31183,6 +31366,7 @@
     {
       "reviewId": "semantic-review:d8dc92cd5c15c19550fc970d2abd7204c3420bd925eb31991567f2e2ac8a0778",
       "capabilityId": "tr-public:ce749e14f022bd56116cd51ff68e5a93488c7389a40b8a8ba225f6c98835262c",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:3131c8d202a96b9e6ff1b2aadcbdc6e18b556b40b5f47dac0ddc5d82a255081a",
         "identifierKind": "internal-canonical-id",
@@ -31356,6 +31540,7 @@
     {
       "reviewId": "semantic-review:6be206e8b88d07c6fcb4ef6822e2d46149f56285dd418827c2f91d568ef56c44",
       "capabilityId": "tr-public:3713862a5fcbac39e110be1ce8c64c80d3b0e68473f3423fd275f73f924b331a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:66e08edf959da96021bf3543402a0533751d2c64417af7ef6f4ac492fa65349e",
         "identifierKind": "internal-canonical-id",
@@ -31524,6 +31709,7 @@
     {
       "reviewId": "semantic-review:366c0121a9e5d903be1e8f3ca6710737778b1bbcb58375a19a55aa709b1eb7f7",
       "capabilityId": "tr-public:c6cd965fe9f2e6276f10974e7374f019169553b7791e33a84c76b4103b5aa5d6",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:127aa8d64772acca2b5718762654e5cfe7effbec552fe4964b6e78b62425ba86",
         "identifierKind": "internal-canonical-id",
@@ -31691,6 +31877,7 @@
     {
       "reviewId": "semantic-review:61e91051da75809388b1c9235baccfcc630941a917876403bae723ccc835969f",
       "capabilityId": "tr-public:0f5da89cbc405d2e72d9a6123843acfa985505ed243019fc75852a2499b56dbe",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d3f4bcad133a208bb83539e67683cc556736c14bf86129e8ad8e79df73bc4504",
         "identifierKind": "internal-canonical-id",
@@ -31865,6 +32052,7 @@
     {
       "reviewId": "semantic-review:b26ab5d5bfcff1722ac1932f0335c1c12ec3f5bca912d27783f344fcecbe3ab0",
       "capabilityId": "tr-public:b7649b747f1c1f80770c76222bee8bfd98a1d625d4296616b16cf369c30ad63b",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:6a8bca671cf44f77fbccc01e3efcd97b16c7bea87e563e8f33e9ad68c3d6d630",
         "identifierKind": "internal-canonical-id",
@@ -32051,6 +32239,7 @@
     {
       "reviewId": "semantic-review:0df090b5a8a4b40b191492d82bdfad6e607a5366de22c701bea6e9941d96b3a4",
       "capabilityId": "tr-public:fd5e52e34c5b99f0b9259aa8ce83791be6427b1fde249fb5db0398109b5cf3e2",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7d6ad25b41c1a9b3b90781bb474ad1198bb43f14c416d035da88c2d21342d10d",
         "identifierKind": "internal-canonical-id",
@@ -32224,6 +32413,7 @@
     {
       "reviewId": "semantic-review:294ddcf62acc721d236ccadd47f5ced1b3284da15429b3c78dd501b55e4f3811",
       "capabilityId": "tr-public:14f3716442c4391f29cff35c40e3cb846a250083bb36ba1315748a09ea7ac758",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:7a218eeff086a46cc8b088ef09e059e9dff632b91532a5ea3479d73d65501fc6",
         "identifierKind": "internal-canonical-id",
@@ -32398,6 +32588,7 @@
     {
       "reviewId": "semantic-review:6d016c47d43a5e94f798550062b102b14a1df57a31b2fd76e0f07f98e28d8762",
       "capabilityId": "tr-public:c267e24d64ed42264e21d02982b16799cb3a1020f1315500963f882b78c1adb0",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:8b97f1ba9e0de60f0cd775c75cca49575c0e70d2f8b674a52b71586d2955eec1",
         "identifierKind": "internal-canonical-id",
@@ -32571,6 +32762,7 @@
     {
       "reviewId": "semantic-review:7ea4fd9261aef9213a0a2fdcca9014294d54044cf0a8285c263d3f886979f359",
       "capabilityId": "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:6d7055e7e3c5d2b1e378f65e274d9a947dd009e84e042afbf09f377b932fa278",
         "identifierKind": "internal-canonical-id",
@@ -32743,6 +32935,7 @@
     {
       "reviewId": "semantic-review:9a73198973f317b4dd82012e0a1d52066d541bee506139db211c94aa1b0a72f1",
       "capabilityId": "tr-public:d1fdebfd991ef50b618c886c3a5601c6a223c8d1d1e827385ec6a5a82b994f67",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:4fa01f2c15a168d20114715dd5899ddfb7b11a57bb07a3a32ffed3f59e535476",
         "identifierKind": "internal-canonical-id",
@@ -32914,6 +33107,7 @@
     {
       "reviewId": "semantic-review:4c133f501fddd850789c0f647c1eb4e979e078cf842d8dbecef41335c806d241",
       "capabilityId": "tr-public:3245917053e7e22627405ae7093f52a14db50c652087804bdc97ec4a1df3dfe5",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:fe6c3fecc22f917c1d20975198afdccd0dbe2f73c5498f396a3bed120769d5fb",
         "identifierKind": "internal-canonical-id",
@@ -33085,6 +33279,7 @@
     {
       "reviewId": "semantic-review:b919469a380c2052ee18a93a2956646140ec667833878f062acd2ea5b74f2004",
       "capabilityId": "tr-public:0a6069c288a0e038045f456a93c32ffc37cb98d9913a3ec2de1729d289c1d73a",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:ff4612bef14038eae237c7724c5868494c30f5ce6a649d49f8302989e379f9f4",
         "identifierKind": "internal-canonical-id",
@@ -33248,6 +33443,7 @@
     {
       "reviewId": "semantic-review:9e734bb79a43d8364be12d7cf15c4db4899e67eb985f9572edaa54a70bf35220",
       "capabilityId": "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:d08bc320333e3f0d32869130f98e6838e2f38677f9d0a6123142c73b77ce9e73",
         "identifierKind": "internal-canonical-id",
@@ -33420,6 +33616,7 @@
     {
       "reviewId": "semantic-review:8ca856e88497d1f82705dc71c38d415bc41c47b39e0748d48bf3f5388723c89c",
       "capabilityId": "tr-public:51c56970bf748fa388404da21425affa70c865a63bd28819bba336e61d51abf3",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0fbf7ce4d731836bfc9cb47024624dec9167a0deca24d736f4a01e3c7b940b27",
         "identifierKind": "internal-canonical-id",
@@ -33603,6 +33800,7 @@
     {
       "reviewId": "semantic-review:dea7d1ac8743feed5011ab28985ce48e60c226119bea61e88c1edc9ec1820310",
       "capabilityId": "tr-public:90f4a70c93d75870212858bec71837efaf05ca977fc76b9ca91138e5f7297570",
+      "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:da8b45d7a6436649e36c22b37211995b4c866fd2ecea3210d8c53b6b31388e57",
         "identifierKind": "internal-canonical-id",

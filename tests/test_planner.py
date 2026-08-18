@@ -188,6 +188,31 @@ class RuntimePlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(PlannerValidationError, "verification semantics"):
             validate_runtime_plan(missing_verification, workflow, self.semantic_review)
 
+    def test_highq_plan_exposes_mcp_first_with_rest_fallback_and_rest_write(self) -> None:
+        plan = self.build_plan("Create a HighQ iSheet record")
+        self.assertEqual(plan["execution_sources"]["available_source_types"], ["MCP", "REST"])
+        self.assertTrue(plan["execution_sources"]["mcp_preferred_step_ids"])
+        self.assertTrue(plan["execution_sources"]["rest_fallback_capability_ids"])
+        for activity in plan["phases"][0]["activities"]:
+            self.assertTrue(activity["primary_capability_id"].startswith("mcp-public:"))
+            self.assertEqual(activity["source_preference"], "prefer_mcp_with_rest_fallback")
+            self.assertTrue(
+                all(item.startswith("tr-public:") for item in activity["fallback_capability_ids"])
+            )
+        execution = plan["phases"][3]["activities"]
+        self.assertTrue(execution)
+        self.assertTrue(
+            all(
+                capability_id.startswith("tr-public:")
+                for activity in execution
+                for capability_id in activity["capability_ids"]
+            )
+        )
+        self.assertEqual(
+            {item["source_type"] for item in plan["ordered_capabilities"]},
+            {"MCP", "REST"},
+        )
+
     def test_blocked_and_unresolved_workflows_cannot_be_promoted(self) -> None:
         plan = self.build_plan("Impersonate a HighQ user")
         self.assertEqual(plan["selection"]["decision"], "blocked")

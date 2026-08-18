@@ -9,5 +9,9 @@
   "zipSha256": "54d8ac8f8e7945c48edf140b587ee0e6770e3cf64cf83cdff467443a5e0d3de8",
   "catalogEntryCount": 65,
   "verifiedSpecificationCount": 60,
-  "rawSpecificationsCommitted": false
+  "rawSpecificationsCommitted": false,
+  "mcpSourceCount": 1,
+  "mcpRawDocumentsCommitted": false,
+  "mcpCredentialFreeContentStatus": "HTTP 401",
+  "mcpChangeSignal": "credential-free public search index metadata"
 }

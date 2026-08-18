@@ -6,10 +6,15 @@ publicly documented vendor APIs and user-authorised services.
 ## Project status
 
 The repository includes a credential-free Thomson Reuters Developer Portal
-watcher and a canonical capability registry derived from its public contracts.
+watcher and canonical REST and MCP capability registries derived from public
+contracts and documentation.
 The current committed registry preserves all 60 distinct specification records
 and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
-remain gitignored and uncommitted. A deterministic semantic review layer resolves
+remain gitignored and uncommitted. The separate HighQ MCP registry records 30
+documented read-only tools as 12 normalized public capability groups: 9 overlap
+HighQ REST coverage and 3 are MCP-only at the documented category level. Of the
+300 HighQ REST operations, 39 are mapped to overlapping MCP groups and 261 remain
+REST-only. A deterministic semantic review layer resolves
 or explicitly leaves open all 194 operations flagged by the registry heuristics.
 The canonical business-workflow layer currently adds 10 contract-tested/synthetic
 runnable plans and 5 explicitly blocked journeys across Calendar, DataFlow,
@@ -25,8 +30,8 @@ API reachability or business success.
 
 - Configuration for runtime settings and user-supplied credentials
 - A pluggable LLM provider interface
-- Public API/OpenAPI specification ingestion and normalized capability registry
-- Scheduled public catalogue and OpenAPI change monitoring
+- Public REST/OpenAPI and MCP documentation ingestion with distinct normalized registries
+- Scheduled public catalogue, OpenAPI, and HighQ MCP change monitoring
 - Canonical business workflows with approval, partial-failure, and verification policy
 - Deterministic intent selection and plan-only workflow orchestration
 - Future provider-neutral live execution adapters (not yet implemented)
@@ -48,6 +53,9 @@ See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
 [capability registry guide](docs/capability-registry.md) documents regeneration,
 validation, schema, and classification limits. The
+[HighQ MCP guide](docs/highq-mcp.md) documents the public-source boundary,
+normalized capability groups, REST reconciliation, watcher signals, and public
+documentation gaps. The
 [semantic review guide](specs/tr-public-portal/semantic-review/README.md) explains
 the product-semantic statuses, evidence model, risk ordering, and unresolved
 workflow blockers. The [business workflow guide](docs/business-workflows.md)
@@ -109,6 +117,18 @@ python -m portal_watcher.cli semantic-review `
   --output-reconciliation handover/templates/AGENT-JOSH-SEMANTIC-RECONCILIATION.template.json
 ```
 
+Regenerate the distinct HighQ MCP registry from the committed public facts and
+REST capability registry:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli mcp-registry `
+  --source-facts specs/tr-public-portal/highq-mcp/source-facts.json `
+  --rest-registry specs/tr-public-portal/capability-registry/registry.json `
+  --output-json specs/tr-public-portal/highq-mcp/registry.json `
+  --output-report specs/tr-public-portal/highq-mcp/report.md
+```
+
 Regenerate the canonical workflow registry after the capability registry and
 semantic review are current:
 
@@ -117,6 +137,7 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.cli workflow-registry `
   --capability-registry specs/tr-public-portal/capability-registry/registry.json `
   --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --mcp-registry specs/tr-public-portal/highq-mcp/registry.json `
   --output-json specs/tr-public-portal/business-workflows/registry.json `
   --output-report specs/tr-public-portal/business-workflows/report.md
 ```

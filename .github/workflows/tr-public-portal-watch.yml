@@ -1,4 +1,4 @@
-name: TR public API watch
+name: TR public API and MCP watch
 
 on:
   schedule:
@@ -31,7 +31,7 @@ jobs:
           restore-keys: |
             tr-public-portal-state-
 
-      - name: Watch public ONESOURCE and HighQ contracts
+      - name: Watch public ONESOURCE, HighQ REST, and HighQ MCP sources
         id: watcher
         run: >-
           python -m portal_watcher.cli watch
@@ -49,7 +49,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const title = 'TR Public API Watch — meaningful changes detected';
+            const title = 'TR Public API and MCP Watch - meaningful changes detected';
             const body = fs.readFileSync('portal-watcher-report/report.md', 'utf8');
             const { owner, repo } = context.repo;
             const issues = await github.paginate(github.rest.issues.listForRepo, {

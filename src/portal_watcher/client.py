@@ -35,6 +35,12 @@ DEFAULT_PRODUCTS = (
     "ONESOURCE Tax Provision Classic",
     "ONESOURCE Workflow",
 )
+HIGHQ_MCP_PAGE_ID = "mcp-highq-highq-mcp"
+HIGHQ_MCP_PAGE_URL = f"{PORTAL_BASE}/pages/mcps/{HIGHQ_MCP_PAGE_ID}"
+HIGHQ_MCP_CONTENT_URL = (
+    f"{CONTENT_BASE}/strapi/mcp/{HIGHQ_MCP_PAGE_ID}?"
+    + urlencode({"status": "published"})
+)
 
 
 @dataclass(frozen=True)
@@ -168,6 +174,71 @@ class PublicPortalClient:
             }
         return sorted(discovered.values(), key=lambda item: item["apiPageId"].lower())
 
+    def discover_mcp_catalog(
+        self, products: Iterable[str] = ("HighQ",)
+    ) -> list[dict[str, Any]]:
+        """Discover published MCP entries through the credential-free portal search index."""
+
+        token_document = self.request_json(
+            TOKEN_URL,
+            method="POST",
+            body={"searchHub": "TRDevXSearch"},
+        )
+        token = token_document.get("token") if isinstance(token_document, dict) else None
+        if not token:
+            raise PublicPortalError("public catalogue token was not returned", url=TOKEN_URL)
+        search = self.request_json(
+            COVEO_SEARCH_URL,
+            method="POST",
+            headers={"Authorization": f"Bearer {token}"},
+            body={
+                "searchHub": "TRDevXSearch",
+                "aq": "@tr_devx_type==mcp",
+                "fieldsToInclude": [
+                    "tr_devx_products",
+                    "tr_devx_capabilities",
+                    "tr_devx_description",
+                    "tr_devx_acc_level",
+                    "tr_devx_type",
+                    "permanentid",
+                    "transactionid",
+                    "sysindexeddate",
+                    "rsspublishdate",
+                ],
+                "numberOfResults": 1000,
+            },
+        )
+        allowed = set(products)
+        entries = []
+        for result in search.get("results", []):
+            raw = result.get("raw") or {}
+            result_products = sorted(allowed.intersection(_strings(raw.get("tr_devx_products"))))
+            if not result_products:
+                continue
+            raw_url = str(result.get("clickUri") or raw.get("clickableuri") or "")
+            page_id = raw_url.rstrip("/").rsplit("/", 1)[-1] if raw_url else ""
+            if not page_id:
+                continue
+            page_url = f"{PORTAL_BASE}/pages/mcps/{page_id}"
+            entries.append(
+                {
+                    "sourceId": page_id,
+                    "sourceType": "MCP",
+                    "title": result.get("title") or raw.get("tr_devx_title") or page_id,
+                    "products": result_products,
+                    "description": result.get("excerpt") or raw.get("description") or "",
+                    "capabilities": sorted(_strings(raw.get("tr_devx_capabilities"))),
+                    "pageUrl": page_url,
+                    "contentUrl": f"{CONTENT_BASE}/strapi/mcp/{page_id}?status=published",
+                    "accessLevel": raw.get("tr_devx_acc_level"),
+                    "searchPermanentId": raw.get("permanentid"),
+                    "searchTransactionId": str(raw.get("transactionid") or "") or None,
+                    "searchIndexedAtEpochMs": raw.get("sysindexeddate"),
+                    "searchPublishedAtEpochMs": raw.get("rsspublishdate"),
+                }
+            )
+        return sorted(entries, key=lambda item: item["sourceId"].lower())
+
     def get_metadata(self, api_page_id: str) -> Any:
         return self.request_json(
             f"{CONTENT_BASE}/strapi/apis/{api_page_id}?"
@@ -177,6 +248,12 @@ class PublicPortalClient:
     def get_reference(self, reference_id: str) -> Any:
         return self.request_json(
             f"{CONTENT_BASE}/documents/api-reference/{reference_id}"
+        )
+
+    def get_mcp_metadata(self, source_id: str) -> Any:
+        return self.request_json(
+            f"{CONTENT_BASE}/strapi/mcp/{source_id}?"
+            + urlencode({"status": "published"})
         )
 
     def pause(self) -> None:

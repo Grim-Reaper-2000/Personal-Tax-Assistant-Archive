@@ -17,17 +17,24 @@ Defines a provider-neutral interface for model requests and responses. Concrete
 adapters may support external or local providers, but application workflows do
 not depend on a specific vendor or internal corporate service.
 
-### API specification ingestion
+### Public capability ingestion
 
 Imports explicitly approved, publicly available API/OpenAPI specifications,
 validates their structure, records their public provenance and version, and
 normalises supported operations. Specifications are descriptive inputs, never a
 source of credentials.
 
+HighQ MCP is a separate documentation-derived source. Its registry preserves
+the public page and search identifiers, timestamps, access status, hashes where
+available, documented tool count, capability-group descriptions, and stated
+input/output intent. It does not merge MCP groups into REST operation counts or
+invent unpublished tool names and schemas.
+
 ### Public Developer Portal watcher
 
 The first ingestion adapter monitors the public Thomson Reuters Developer
-Portal for the configured ONESOURCE product families and HighQ. Catalogue
+Portal for the configured ONESOURCE product families and HighQ, including the
+HighQ MCP page. Catalogue
 discovery is dynamic: it uses the same public search flow as the portal, then
 follows only published public metadata and API Reference endpoints.
 
@@ -37,8 +44,9 @@ The watcher separates three forms of state:
    their hashes, and normalized semantic signatures.
 2. **Ignored local state** contains raw downloaded JSON and a hash-qualified
    archive that preserves multiple published versions.
-3. **Reports** contain catalogue events, specification hash/version events, and
-   semantic OpenAPI changes with likely-breaking classifications.
+3. **Reports** contain catalogue events, specification hash/version events,
+   semantic OpenAPI changes with likely-breaking classifications, plus HighQ
+   MCP discovery, access, identifier, timestamp, and content-hash changes.
 
 The scheduled GitHub Actions run restores ignored state from the Actions cache.
 It attempts to open or update a single issue only for meaningful changes and
@@ -66,6 +74,20 @@ test suite validates the committed artifact without raw sources and, when the
 ignored corpus is available, verifies all 60 hashes and reproduces the committed
 registry from scratch.
 
+### HighQ MCP capability registry
+
+The MCP builder consumes only committed paraphrased public facts and the REST
+registry. It emits stable `mcp-public:<sha256>` capability-group IDs with
+`source_type: MCP`, provenance, documentation confidence, described inputs and
+outputs, and an explicit flag showing that per-tool schemas are not published
+in the anonymously accessible source.
+
+Reconciliation maps each MCP group to exact REST capability IDs where the
+publicly described business surface overlaps. Counts are partitioned into MCP
+groups with REST overlap, MCP-only groups, mapped REST operations, and REST-only
+operations. Validation rejects unknown REST IDs and duplicate mappings, so MCP
+and REST coverage cannot be added together as if independent.
+
 ### Product-semantic review layer
 
 The semantic-review builder consumes exactly the registry operations marked for
@@ -90,9 +112,10 @@ corporate status, disposition, action, and test field null.
 
 ### Canonical business-workflow layer
 
-The workflow builder consumes the committed capability registry and semantic
-review directly. Workflow definitions reference only canonical public capability
-IDs; source methods and paths are not copied into a second knowledge base.
+The workflow builder consumes the committed REST capability registry, HighQ MCP
+registry, and semantic review directly. Workflow definitions reference only
+canonical public capability IDs; source methods and paths are not copied into a
+second knowledge base.
 Generation derives each capability's semantic class, review status, public
 reference, specification/family key, and source SHA-256 from those two inputs.
 
@@ -108,7 +131,13 @@ values. Final-state, terminal-result, and contract-state-observation maturity ar
 distinct. An API response alone is never success, and contract-tested/synthetic
 maturity never implies credentials, access, live testing, or business outcome.
 
-The dependency index maps capabilities, specification keys, and stable
+HighQ workflows may prefer a documented MCP read/discovery capability and name
+an exact REST fallback. REST remains primary for writes and for coverage absent
+from the documented MCP surface. Every dependency and fallback retains its
+`source_type`; preference is planning policy, not a claim that MCP is live or
+authenticated.
+
+The dependency index maps capabilities, source types, specification keys, and stable
 specification-family keys to workflows. The portal watcher can use it to flag
 impacted workflows for review when a public specification changes; it does not
 rewrite or re-enable them automatically.
@@ -127,7 +156,8 @@ workflow.
 For a selected workflow, the planner expands seven ordered phases: discovery,
 business-input collection, exact-scope approval, execution, bounded async
 completion, verification/readback, and final outcome reporting. Every activity
-references canonical capability IDs and their public provenance. Discovery-
+references canonical REST or MCP capability IDs, fallback IDs, source preference,
+and public provenance. Discovery-
 sourced inputs are discovered and then business-confirmed; only genuinely
 missing user-sourced business inputs become questions. Technical identifiers
 are never requested when registered discovery capabilities can resolve them.
@@ -140,7 +170,9 @@ context and exact-scope approvals, completion without all required verification,
 and retry/continuation after partial failure unless workflow evidence explicitly
 permits it. Current workflows permit neither automatic retry nor continuation.
 
-The layer has no product adapter and makes no live API calls. Its output is a
+Plans expose available execution source types and MCP-preferred steps with REST
+fallbacks, making a first-class source selector possible without changing the
+safety lifecycle. The layer has no product adapter and makes no live API calls. Its output is a
 deterministic proposal/explanation suitable for UX and reconciliation, not
 execution authority, live maturity, or evidence of business success.
 
@@ -188,7 +220,7 @@ appropriately licensed environment.
 ## Intended dependency direction
 
 ```text
-configuration + public specifications
+configuration + public REST specifications + public MCP documentation
                 |
                 v
        canonical capability registry
@@ -218,6 +250,8 @@ The public-specification input is maintained through this independent flow:
 public catalogue -> published metadata -> public API references
         |                    |                    |
         +---------- provenance + hashes --------+
+        |
+        +-> public HighQ MCP page/search metadata -> distinct MCP registry
                              |
                              v
                  ignored version archive
@@ -226,7 +260,7 @@ public catalogue -> published metadata -> public API references
              semantic signatures and reports
                              |
                              v
-        canonical normalized capability registry
+     REST capability registry + HighQ MCP capability registry
                              |
                              v
            evidence-bearing semantic review layer

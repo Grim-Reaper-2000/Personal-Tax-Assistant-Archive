@@ -48,10 +48,17 @@ Every selected or blocked workflow expands into the same ordered phases:
 6. required verification/readback; and
 7. final outcome reporting.
 
-Every activity carries one or more canonical `tr-public:<sha256>` capability IDs
-and public provenance. The explanation view includes why the workflow matched,
+Every activity carries one or more canonical `tr-public:<sha256>` or
+`mcp-public:<sha256>` capability IDs, source preference, REST fallbacks where
+defined, and public provenance. The explanation view includes why the workflow matched,
 known and discoverable context, missing business inputs, approval scopes,
 ordered capabilities, verification criteria, blockers, maturity, and provenance.
+
+HighQ plans expose an `execution_sources` section with available source types,
+MCP-preferred step IDs, REST fallback capability IDs, and an explicit false
+`live_adapters_validated` flag. This is sufficient for a UI to present MCP as a
+first-class planned execution source; a runtime executor still needs source
+selection, availability/authentication checks, and adapter implementation.
 
 ## Lifecycle and safety guards
 

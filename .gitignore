@@ -31,7 +31,7 @@ logs/
 tmp/
 *.log
 
-# Public portal watcher (raw vendor specifications and mutable state)
+# Public portal watcher (raw vendor specifications/MCP documents and mutable state)
 specs/local/
 .portal-watcher/
 portal-watcher-report/

@@ -6,13 +6,15 @@ business-intent-oriented plans. It consumes only:
 1. `capability-registry/registry.json`, derived from the clean-room public
    OpenAPI/Swagger corpus; and
 2. `semantic-review/review.json`, the evidence-bearing resolution of the 194
-   operations flagged by contract heuristics.
+   operations flagged by contract heuristics; and
+3. `highq-mcp/registry.json`, the distinct public-documentation MCP surface and
+   its explicit reconciliation to HighQ REST capabilities.
 
 The pipeline is:
 
 ```text
-public contract
-  -> canonical public capability
+public REST contract / public MCP documentation
+  -> distinct canonical public capabilities
   -> product-semantic review
   -> business workflow
   -> exact-scope approval policy
@@ -33,10 +35,16 @@ make live calls.
   per-product summary of workflow counts, capabilities, approval points,
   verification maturity, and blockers.
 
-Workflow steps reference only `tr-public:<sha256>` capability IDs. Method/path
+Workflow steps reference only `tr-public:<sha256>` or `mcp-public:<sha256>`
+capability IDs. Method/path
 facts are never restated in workflow definitions. Evidence records, public
 reference URLs, source specification/family keys, and SHA-256 values are copied
 deterministically from the capability and semantic registries during generation.
+
+Dependencies identify `source_type` as `REST` or `MCP`. A HighQ read/discovery
+step can prefer MCP and list an exact REST fallback, while writes and uncovered
+operations remain REST. This avoids double-counting coverage and does not imply
+that a live MCP server, authentication, or successful invocation was validated.
 
 ## Safety and maturity
 
@@ -96,10 +104,11 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.cli workflow-registry `
   --capability-registry specs/tr-public-portal/capability-registry/registry.json `
   --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --mcp-registry specs/tr-public-portal/highq-mcp/registry.json `
   --output-json specs/tr-public-portal/business-workflows/registry.json `
   --output-report specs/tr-public-portal/business-workflows/report.md
 ```
 
 Generation is deterministically sorted and serialized with LF newlines. The
-tests rebuild the committed artifacts from the 1,027-operation registry and the
-194-item review and compare them byte-for-byte.
+tests rebuild the committed artifacts from the 1,027-operation REST registry,
+12-group MCP registry, and 194-item review and compare them byte-for-byte.

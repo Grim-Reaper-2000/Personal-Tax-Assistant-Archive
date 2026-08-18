@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "mcp-highq-highq-mcp",
+    "sourceType": "MCP",
+    "pageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+    "contentUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published",
+    "observedAt": "2026-08-18T15:36:13Z",
+    "accessLevel": "SIGNED_IN_USERS",
+    "credentialFreeContentStatus": "HTTP 401",
+    "rawContentSha256": null,
+    "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+    "searchTransactionId": "2685121",
+    "searchIndexedAt": "2026-08-18T15:12:49Z",
+    "searchPublishedAt": "2026-08-18T15:12:33Z",
+    "pageShellEtag": "013c6ac295a410a503739074ce44330d",
+    "pageShellLastModified": "2026-06-10T22:10:21Z",
+    "redistributionRightsDocumented": false,
+    "rawVendorContentCommitted": false
+  },
+  "publication": {
+    "title": "HighQ MCP",
+    "lastUpdated": "2026-07-20",
+    "documentedToolCount": 30,
+    "documentedCoreToolCount": 26,
+    "documentedAdministratorAuditToolCount": 4,
+    "documentedResourceCount": 0,
+    "documentedPromptCount": 0,
+    "resourceSurfaceStatus": "not documented",
+    "promptSurfaceStatus": "not documented",
+    "readOnly": true,
+    "authentication": "OAuth 2.0",
+    "permissionModel": "authenticated-user HighQ permissions",
+    "transport": "HTTPS/TLS",
+    "liveAvailabilityValidated": false,
+    "authenticationValidated": false,
+    "successValidated": false
+  },
+  "capabilityGroups": [
+    {
+      "id": "audit-content-activity",
+      "name": "Administrator audit: content activity",
+      "description": "Administrator oversight of content activity across a HighQ instance.",
+      "inputs": "Administrator-authorised instance, site, content, actor, and time filters where supported.",
+      "outputs": "Read-only content activity audit results.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": true,
+      "restOperationIds": [
+        "getRecentActivity",
+        "getRecentActivityFilterList",
+        "getRecentActivityList"
+      ]
+    },
+    {
+      "id": "audit-membership-activity",
+      "name": "Administrator audit: membership activity",
+      "description": "Administrator oversight of membership activity across a HighQ instance.",
+      "inputs": "Administrator-authorised instance, site, member, and time filters where supported.",
+      "outputs": "Read-only membership activity audit results.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": true,
+      "restOperationIds": []
+    },
+    {
+      "id": "audit-sign-in-access-activity",
+      "name": "Administrator audit: sign-in and access activity",
+      "description": "Administrator oversight of sign-in and access activity across a HighQ instance.",
+      "inputs": "Administrator-authorised instance, actor, access, and time filters where supported.",
+      "outputs": "Read-only sign-in and access activity audit results.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": true,
+      "restOperationIds": []
+    },
+    {
+      "id": "audit-site-lifecycle-events",
+      "name": "Administrator audit: site lifecycle events",
+      "description": "Administrator oversight of site lifecycle events across a HighQ instance.",
+      "inputs": "Administrator-authorised instance, site, event, and time filters where supported.",
+      "outputs": "Read-only site lifecycle audit results.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": true,
+      "restOperationIds": []
+    },
+    {
+      "id": "content-search",
+      "name": "Content search",
+      "description": "Search permitted HighQ content with constrained location, date, and result limits.",
+      "inputs": "Search text plus a permitted site or register scope, optional date filters, and an explicit result limit.",
+      "outputs": "Matching read-only content or register results within the authenticated user's permissions.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "businessWorkflowSheetItemSearch",
+        "getFileList",
+        "sheetItemSearch"
+      ]
+    },
+    {
+      "id": "document-links-relationships",
+      "name": "Document links and relationships",
+      "description": "Read links, attachments, previews, and register relationships associated with permitted documents.",
+      "inputs": "A permitted document or content identity and the relationship scope to inspect.",
+      "outputs": "Read-only relationship, attachment, preview, or linked-register information.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "getAllAttachments",
+        "getImageForLinkPreview",
+        "getIsheetRecordID"
+      ]
+    },
+    {
+      "id": "document-reading-summarization",
+      "name": "Document reading and summarization",
+      "description": "Read permitted document metadata and content so an AI assistant can summarize a bounded selection.",
+      "inputs": "A permitted document identity or a bounded document selection.",
+      "outputs": "Document metadata or content suitable for read-only analysis and summarization.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "downloadDocumentAPI",
+        "getDocumentInfo",
+        "getFileList"
+      ]
+    },
+    {
+      "id": "folder-document-navigation",
+      "name": "Folder and document navigation",
+      "description": "Browse permitted folder structures and the documents contained within them.",
+      "inputs": "A permitted site and folder scope, with bounded navigation or listing criteria.",
+      "outputs": "Folder paths, child folders, document listings, and related metadata.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "getCollabFoldersAndDocumentsStructure",
+        "getCollobFoldersDetails",
+        "getFolderInfo",
+        "getFolderList",
+        "getFolderLocation",
+        "getFolders"
+      ]
+    },
+    {
+      "id": "matter-data-registers-isheets",
+      "name": "Matter data and registers (iSheets)",
+      "description": "Read and query permitted iSheets, columns, and records using bounded filters and limits.",
+      "inputs": "A permitted site and iSheet, optional record filters, and an explicit result limit.",
+      "outputs": "Read-only iSheet metadata, columns, records, and query results.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "businessWorkflowSheetItemSearch",
+        "getColumns",
+        "getISheetItem",
+        "getISheetItemByExternalId",
+        "getISheetItems",
+        "getISheets_1",
+        "getIsheetColumns",
+        "getSheetExternalIDs",
+        "sheetItemSearch"
+      ]
+    },
+    {
+      "id": "people-access-lookups",
+      "name": "People and access lookups",
+      "description": "Read permitted people, group, membership, and access information.",
+      "inputs": "A permitted site, user, group, file, or folder identity and the access scope to inspect.",
+      "outputs": "Read-only user, group, membership, and permission information.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "getAllGroup",
+        "getAllSiteGroups",
+        "getAllSiteUsers",
+        "getAllSystemUsers",
+        "getAllUser",
+        "getFileUserGroupPermission",
+        "getFolderUserGroupsPermission",
+        "getModulePermissionForUser",
+        "getSiteGroupParticipants",
+        "getUser_1"
+      ]
+    },
+    {
+      "id": "record-change-history-isheets",
+      "name": "Record change history (iSheets)",
+      "description": "Read iSheet-level and item-level change history for permitted registers.",
+      "inputs": "A permitted iSheet and, for item history, a record identity.",
+      "outputs": "Read-only iSheet or record audit history.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "getISheetItemLevelAuditHistory",
+        "getISheetLevelAuditHistory"
+      ]
+    },
+    {
+      "id": "site-finder-overview",
+      "name": "Site finder and overview",
+      "description": "Locate permitted HighQ sites and read site-level overview information.",
+      "inputs": "A site name or bounded site filter within the authenticated user's permissions.",
+      "outputs": "Permitted site identifiers, names, owners, status, modules, and overview metadata where available.",
+      "documentedToolAllocation": null,
+      "administratorAuditSurface": false,
+      "restOperationIds": [
+        "getPermittedSitesForUser",
+        "getSite",
+        "getSites"
+      ]
+    }
+  ],
+  "publicDocumentationGaps": [
+    "The public page reports 26 core tools and 4 administrator audit tools but does not publish the complete exact tool-name list.",
+    "Exact MCP input schemas, output schemas, error contracts, pagination contracts, and per-tool identifiers are not published on the page.",
+    "No MCP resources or prompts are documented; zero is a documentation count, not proof that the live server exposes none.",
+    "The detailed content endpoint is indexed as SIGNED_IN_USERS and returns HTTP 401 to the credential-free watcher, so no raw content hash is available.",
+    "The public page does not identify exact REST operations behind each MCP tool; overlap is an explicit category-to-operation reconciliation and not an asserted implementation mapping.",
+    "The documentation does not prove connector enablement, licensing for a specific tenant, server availability, authentication success, or live result correctness."
+  ]
+}

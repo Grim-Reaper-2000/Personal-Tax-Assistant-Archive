@@ -39,6 +39,14 @@ covering the selected ONESOURCE product families and HighQ:
 - ONESOURCE Income Tax Return Live returned HTTP 401 and remains explicitly
   tracked as unavailable.
 
+The HighQ MCP page is also publicly discoverable. Its page and public search
+metadata identify 30 read-only tools (26 core and 4 administrative), but the
+detailed content endpoint returned HTTP 401 without credentials. The committed
+MCP source facts therefore contain only public identifiers, timestamps, access
+observations, hashes where obtainable, and independently paraphrased capability
+groups. No raw page body or vendor tool schema is committed, and no
+redistribution right is assumed.
+
 The commit-safe original README and manifests are under
 `specs/tr-public-portal/extraction-2026-08-18/`. The companion archive SHA-256 is
 `54d8ac8f8e7945c48edf140b587ee0e6770e3cf64cf83cdff467443a5e0d3de8`.
@@ -95,18 +103,38 @@ and provenance fields. Corporate status, disposition, recommendation, and test
 requirements are deliberately null and may be populated only in the corporate
 environment under its normal controls.
 
+## HighQ MCP derivation
+
+`specs/tr-public-portal/highq-mcp/registry.json` is generated from
+`source-facts.json` and the committed REST capability registry. The source facts
+were obtained only from the public Developer Portal page and its credential-free
+search results; no corporate repository, credential, private endpoint, or
+copied vendor document was used.
+
+The source advertises 30 tools but does not expose a complete anonymous list of
+tool names or JSON input/output schemas. To avoid fabrication, the registry
+normalizes 12 documented functional groups, marks exact schemas unpublished,
+and records three MCP-only groups at that documentation granularity. Nine groups
+map to 39 exact HighQ REST capability IDs; the remaining 261 HighQ REST
+operations are REST-only. These are reconciliation partitions, not claims of
+runtime equivalence or successful availability.
+
 ## Business-workflow derivation
 
 `specs/tr-public-portal/business-workflows/registry.json` is generated only from
-the committed clean-room capability registry and semantic-review artifacts. Its
-workflow steps reference canonical `tr-public:<sha256>` capability IDs. Public
+the committed clean-room REST registry, MCP registry, and semantic-review artifacts. Its
+workflow steps reference canonical `tr-public:<sha256>` or
+`mcp-public:<sha256>` capability IDs. Public
 reference URLs, specification/family keys, SHA-256 values, review IDs/statuses,
 and semantic classes are derived from the two source registries rather than
 being copied from raw contracts or another repository.
 
 The initial workflows use no Thomson Reuters-owned repository, internal source,
-credential, private endpoint, customer data, or runtime observation. The
-dependency index maps public contract sources to workflows so public portal
+credential, private endpoint, customer data, or runtime observation. Each
+dependency declares `source_type` as `REST` or `MCP`. HighQ workflows may prefer
+MCP for read/discovery steps while retaining exact REST fallbacks; this does not
+assert that either adapter is configured or reachable. The dependency index
+maps public contract sources to workflows so public portal
 changes can require workflow review.
 
 All evaluations are deterministic and synthetic. `contract_tested_synthetic`
@@ -162,7 +190,9 @@ The watcher may access only:
 - the public Developer Portal catalogue search used by the website;
 - public published catalogue metadata under the Developer Experience content
   API; and
-- public API Reference records under that content API.
+- public API Reference records under that content API; and
+- the public HighQ MCP page, credential-free search metadata, and its documented
+  published content endpoint.
 
 It must not use Thomson Reuters credentials, internal hosts, private endpoints,
 corporate source repositories, or copied corporate code. Public HTTP 401 is an

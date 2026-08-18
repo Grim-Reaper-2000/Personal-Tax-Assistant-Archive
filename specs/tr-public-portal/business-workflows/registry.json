@@ -2,11 +2,49 @@
   "dependency_index": {
     "capabilities": [
       {
+        "blocked_workflow_ids": [],
+        "capability_id": "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+        "runnable_workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ],
+        "source_id": "mcp-highq-highq-mcp",
+        "source_type": "MCP",
+        "workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+        "runnable_workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ],
+        "source_id": "mcp-highq-highq-mcp",
+        "source_type": "MCP",
+        "workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
+        "runnable_workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ],
+        "source_id": "mcp-highq-highq-mcp",
+        "source_type": "MCP",
+        "workflow_ids": [
+          "highq.create_isheet_record.v1"
+        ]
+      },
+      {
         "blocked_workflow_ids": [
           "corporate_tax.download_generated_print.v1"
         ],
         "capability_id": "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.download_generated_print.v1"
         ]
@@ -17,6 +55,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -27,6 +67,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -37,6 +79,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -47,6 +91,8 @@
         ],
         "capability_id": "tr-public:1730929071a5e5dc7627ff0ee2c11ec22032ba0e61a0778a0db6c5564806bebb",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.download_generated_print.v1"
         ]
@@ -57,6 +103,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -67,6 +115,8 @@
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.schedule_due_date.v1"
         ]
@@ -77,6 +127,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
         ]
@@ -87,6 +139,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
         ]
@@ -97,6 +151,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -107,6 +163,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -117,6 +175,8 @@
         ],
         "capability_id": "tr-public:3245917053e7e22627405ae7093f52a14db50c652087804bdc97ec4a1df3dfe5",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ]
@@ -127,6 +187,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ]
@@ -137,6 +199,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -147,6 +211,8 @@
         ],
         "capability_id": "tr-public:3713862a5fcbac39e110be1ce8c64c80d3b0e68473f3423fd275f73f924b331a",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
         ]
@@ -157,6 +223,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ]
@@ -167,6 +235,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ]
@@ -179,6 +249,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1",
           "highq.generate_impersonation_context.v1"
@@ -190,6 +262,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -200,6 +274,8 @@
         "runnable_workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ]
@@ -210,6 +286,8 @@
         "runnable_workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ]
@@ -220,6 +298,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -230,6 +310,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
         ]
@@ -240,6 +322,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ]
@@ -250,6 +334,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -260,6 +346,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -270,6 +358,8 @@
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.schedule_due_date.v1"
         ]
@@ -280,6 +370,8 @@
         ],
         "capability_id": "tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.calculate_obligation_due_dates.v1"
         ]
@@ -290,6 +382,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -300,6 +394,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -310,6 +406,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ]
@@ -320,6 +418,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -330,6 +430,8 @@
         "runnable_workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ]
@@ -342,6 +444,8 @@
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.calculate_obligation_due_dates.v1",
           "calendar.schedule_due_date.v1"
@@ -353,6 +457,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ]
@@ -363,6 +469,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ]
@@ -373,6 +481,8 @@
         ],
         "capability_id": "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ]
@@ -383,6 +493,8 @@
         ],
         "capability_id": "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ]
@@ -393,6 +505,8 @@
         "runnable_workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ]
@@ -403,6 +517,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ]
@@ -413,6 +529,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ]
@@ -423,6 +541,8 @@
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.create_isheet_record.v1"
         ]
@@ -433,6 +553,8 @@
         ],
         "capability_id": "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "highq.generate_impersonation_context.v1"
         ]
@@ -443,6 +565,8 @@
         ],
         "capability_id": "tr-public:a5ac9b62fd0b91e4d14d0be3b6fc030e64cc5ebe75c5f643fa1192fa8f056f79",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
         ]
@@ -453,6 +577,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ]
@@ -463,6 +589,8 @@
         "runnable_workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ]
@@ -473,6 +601,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_report.v1"
         ]
@@ -484,6 +614,8 @@
           "tax_provision_classic.run_bridge_import.v1",
           "tax_provision_classic.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1",
           "tax_provision_classic.run_report.v1"
@@ -495,6 +627,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
         ]
@@ -507,6 +641,8 @@
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.calculate_obligation_due_dates.v1",
           "calendar.schedule_due_date.v1"
@@ -518,6 +654,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
         ]
@@ -528,6 +666,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -538,6 +678,8 @@
         ],
         "capability_id": "tr-public:c267e24d64ed42264e21d02982b16799cb3a1020f1315500963f882b78c1adb0",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ]
@@ -548,6 +690,8 @@
         ],
         "capability_id": "tr-public:c6cd965fe9f2e6276f10974e7374f019169553b7791e33a84c76b4103b5aa5d6",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
         ]
@@ -558,6 +702,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -568,6 +714,8 @@
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
         ]
@@ -578,6 +726,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -588,6 +738,8 @@
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
         ]
@@ -598,6 +750,8 @@
         ],
         "capability_id": "tr-public:d2b8fb77e9ba7398e7635bfa41bef0efc190c4230c1f7d79d5c0325ab5cdf747",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.download_generated_print.v1"
         ]
@@ -608,6 +762,8 @@
         "runnable_workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
         ]
@@ -618,6 +774,8 @@
         ],
         "capability_id": "tr-public:da8007aaa21c4c85edc71481b775a19c481dd0fe4e1333675a914762beba4ea3",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
         ]
@@ -628,6 +786,8 @@
         "runnable_workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision.trigger_datalake_sync.v1"
         ]
@@ -638,6 +798,8 @@
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "calendar.schedule_due_date.v1"
         ]
@@ -648,6 +810,8 @@
         ],
         "capability_id": "tr-public:fd5e52e34c5b99f0b9259aa8ce83791be6427b1fde249fb5db0398109b5cf3e2",
         "runnable_workflow_ids": [],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ]
@@ -658,6 +822,8 @@
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "dataflow.create_request.v1"
         ]
@@ -668,6 +834,8 @@
         "runnable_workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ],
+        "source_id": null,
+        "source_type": "REST",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
         ]
@@ -680,6 +848,9 @@
           "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
           "tr-public:c267e24d64ed42264e21d02982b16799cb3a1020f1315500963f882b78c1adb0",
           "tr-public:fd5e52e34c5b99f0b9259aa8ce83791be6427b1fde249fb5db0398109b5cf3e2"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
         "workflow_ids": [
@@ -697,6 +868,9 @@
           "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df",
           "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
         "workflow_ids": [
           "highq.create_isheet_record.v1",
@@ -711,6 +885,9 @@
           "tr-public:aa565f96b891c3c13a591d401dea79407cfb786c66ebbadd2cab2fb3f3388b43",
           "tr-public:b5c39bd26ded689e24554154bb8c21fdf1c5da5400aba9724c5a757b828800ac"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
@@ -721,6 +898,9 @@
           "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
           "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
           "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
         "workflow_ids": [
@@ -737,6 +917,9 @@
           "tr-public:c96263504863748edbab4f42706154bb64b086c282cb38a04ffcf8d99998bf55",
           "tr-public:d3b3c720847047953bb81b171f8b211747b6c21d3ef6469fecc1c54cc784f72e"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
@@ -750,6 +933,9 @@
           "tr-public:b98e4999d5563f5861921770b344483a9f7b9ce4530ce73d5478d76a1ebf8e68",
           "tr-public:d17a5e74040f1214abf56a0e39b0eba6bfd5a7c7ed4a7998b54c0d1600ab39e2"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
@@ -761,6 +947,9 @@
           "tr-public:5700a6b6e3937b28db624574fb92697a0362b27b74fd37f16ae9e0645639e8ff",
           "tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040",
           "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
         "workflow_ids": [
@@ -775,6 +964,9 @@
           "tr-public:872a505184e65971caab3e1ceb787e75ecc19a1035e314059e9d2024b81fdc61",
           "tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
@@ -787,6 +979,9 @@
           "tr-public:c6cd965fe9f2e6276f10974e7374f019169553b7791e33a84c76b4103b5aa5d6",
           "tr-public:da8007aaa21c4c85edc71481b775a19c481dd0fe4e1333675a914762beba4ea3"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
@@ -796,6 +991,9 @@
         "capability_ids": [
           "tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec",
           "tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1",
         "workflow_ids": [
@@ -813,6 +1011,9 @@
           "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
           "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
         "workflow_ids": [
           "dataflow.create_request.v1"
@@ -825,6 +1026,9 @@
           "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
           "tr-public:cab80bd4c904ef2ec64dafd657f0b55af695049cc07ab3fd2fe30a2d2dc314bd"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
@@ -836,6 +1040,9 @@
           "tr-public:90f4a70c93d75870212858bec71837efaf05ca977fc76b9ca91138e5f7297570",
           "tr-public:b0f956e73cba99701575567ac80ad7d1a698e6bcd227e0a0a946126d50bc33c6"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1",
         "workflow_ids": [
           "tax_provision_classic.run_report.v1"
@@ -844,6 +1051,9 @@
       {
         "capability_ids": [
           "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1",
         "workflow_ids": [
@@ -854,6 +1064,9 @@
         "capability_ids": [
           "tr-public:b39c457b66faeae3a025de8ca90b4d7f4abe016e591c97b4aca80dd414855f94"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1",
@@ -863,6 +1076,9 @@
       {
         "capability_ids": [
           "tr-public:3bda701935de2d4459738d230ac30fd475d5cf1a155e242171ab4d16789dcc49"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_family_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2",
         "workflow_ids": [
@@ -875,9 +1091,26 @@
           "tr-public:1730929071a5e5dc7627ff0ee2c11ec22032ba0e61a0778a0db6c5564806bebb",
           "tr-public:d2b8fb77e9ba7398e7635bfa41bef0efc190c4230c1f7d79d5c0325ab5cdf747"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_family_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1",
         "workflow_ids": [
           "corporate_tax.download_generated_print.v1"
+        ]
+      },
+      {
+        "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0"
+        ],
+        "source_types": [
+          "MCP"
+        ],
+        "spec_family_key": "mcp|mcp-highq-highq-mcp",
+        "workflow_ids": [
+          "highq.create_isheet_record.v1"
         ]
       }
     ],
@@ -888,6 +1121,9 @@
           "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
           "tr-public:c267e24d64ed42264e21d02982b16799cb3a1020f1315500963f882b78c1adb0",
           "tr-public:fd5e52e34c5b99f0b9259aa8ce83791be6427b1fde249fb5db0398109b5cf3e2"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
         "workflow_ids": [
@@ -905,6 +1141,9 @@
           "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df",
           "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
         "workflow_ids": [
           "highq.create_isheet_record.v1",
@@ -919,6 +1158,9 @@
           "tr-public:aa565f96b891c3c13a591d401dea79407cfb786c66ebbadd2cab2fb3f3388b43",
           "tr-public:b5c39bd26ded689e24554154bb8c21fdf1c5da5400aba9724c5a757b828800ac"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
@@ -929,6 +1171,9 @@
           "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
           "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
           "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
         "workflow_ids": [
@@ -945,6 +1190,9 @@
           "tr-public:c96263504863748edbab4f42706154bb64b086c282cb38a04ffcf8d99998bf55",
           "tr-public:d3b3c720847047953bb81b171f8b211747b6c21d3ef6469fecc1c54cc784f72e"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
         "workflow_ids": [
           "general_ledger_manager.publish_master_trial_balance.v1"
@@ -958,6 +1206,9 @@
           "tr-public:b98e4999d5563f5861921770b344483a9f7b9ce4530ce73d5478d76a1ebf8e68",
           "tr-public:d17a5e74040f1214abf56a0e39b0eba6bfd5a7c7ed4a7998b54c0d1600ab39e2"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
@@ -969,6 +1220,9 @@
           "tr-public:5700a6b6e3937b28db624574fb92697a0362b27b74fd37f16ae9e0645639e8ff",
           "tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040",
           "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
         "workflow_ids": [
@@ -983,6 +1237,9 @@
           "tr-public:872a505184e65971caab3e1ceb787e75ecc19a1035e314059e9d2024b81fdc61",
           "tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
         "workflow_ids": [
           "income_tax.generate_tax_return_document.v1"
@@ -995,6 +1252,9 @@
           "tr-public:c6cd965fe9f2e6276f10974e7374f019169553b7791e33a84c76b4103b5aa5d6",
           "tr-public:da8007aaa21c4c85edc71481b775a19c481dd0fe4e1333675a914762beba4ea3"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
         "workflow_ids": [
           "tax_provision_classic.export_single_data_type.v1"
@@ -1004,6 +1264,9 @@
         "capability_ids": [
           "tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec",
           "tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1|v1|Calendar Global Content Management API",
         "workflow_ids": [
@@ -1021,6 +1284,9 @@
           "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
           "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
         "workflow_ids": [
           "dataflow.create_request.v1"
@@ -1033,6 +1299,9 @@
           "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
           "tr-public:cab80bd4c904ef2ec64dafd657f0b55af695049cc07ab3fd2fe30a2d2dc314bd"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
@@ -1044,6 +1313,9 @@
           "tr-public:90f4a70c93d75870212858bec71837efaf05ca977fc76b9ca91138e5f7297570",
           "tr-public:b0f956e73cba99701575567ac80ad7d1a698e6bcd227e0a0a946126d50bc33c6"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1|v1|Tax Provision - Report API",
         "workflow_ids": [
           "tax_provision_classic.run_report.v1"
@@ -1052,6 +1324,9 @@
       {
         "capability_ids": [
           "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1|v1|OTP Classic API - Units",
         "workflow_ids": [
@@ -1062,6 +1337,9 @@
         "capability_ids": [
           "tr-public:b39c457b66faeae3a025de8ca90b4d7f4abe016e591c97b4aca80dd414855f94"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1|v1|OTP Classic API - Datasets",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1",
@@ -1071,6 +1349,9 @@
       {
         "capability_ids": [
           "tr-public:3bda701935de2d4459738d230ac30fd475d5cf1a155e242171ab4d16789dcc49"
+        ],
+        "source_types": [
+          "REST"
         ],
         "spec_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2|v1|OTP Classic API - Datasets",
         "workflow_ids": [
@@ -1083,9 +1364,26 @@
           "tr-public:1730929071a5e5dc7627ff0ee2c11ec22032ba0e61a0778a0db6c5564806bebb",
           "tr-public:d2b8fb77e9ba7398e7635bfa41bef0efc190c4230c1f7d79d5c0325ab5cdf747"
         ],
+        "source_types": [
+          "REST"
+        ],
         "spec_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1|v1|Prints API",
         "workflow_ids": [
           "corporate_tax.download_generated_print.v1"
+        ]
+      },
+      {
+        "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0"
+        ],
+        "source_types": [
+          "MCP"
+        ],
+        "spec_key": "mcp|mcp-highq-highq-mcp|2026-07-20",
+        "workflow_ids": [
+          "highq.create_isheet_record.v1"
         ]
       }
     ]
@@ -1096,8 +1394,11 @@
     "live_execution_validated": false,
     "source_capability_registry_canonical_sha256": "82e808eec7b794696892e0ce65a88b08f932dfafe0da1a714f3bcb7879a6f4f9",
     "source_capability_registry_schema_version": 1,
-    "source_operation_count": 1027,
-    "source_semantic_review_canonical_sha256": "2a17fb7d6dd6a1734217a6a9ca060265f992590f627fed836259fcab46636aa9",
+    "source_mcp_capability_group_count": 12,
+    "source_mcp_registry_canonical_sha256": "f9b22c83e61e454c4841fb2903e10ab15ff4b7649618801e132ac28ea04edbd6",
+    "source_operation_count": 1039,
+    "source_rest_operation_count": 1027,
+    "source_semantic_review_canonical_sha256": "8433eae1764eb7e8af4f6189bc343a05a6a0b9e2f37a02cf42083abfaa601423",
     "source_semantic_review_count": 194,
     "source_semantic_review_schema_version": 1,
     "source_unresolved_semantic_count": 8,
@@ -2361,6 +2662,9 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -2390,6 +2694,9 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -2417,6 +2724,9 @@
         "approval_grants": [],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -2446,6 +2756,9 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
@@ -2476,6 +2789,9 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -2505,6 +2821,9 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -2532,6 +2851,9 @@
           "claim_success_without_verification"
         ],
         "capability_ids": [
+          "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
           "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
           "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
           "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -3781,7 +4103,7 @@
         "family": "HighQ",
         "product": "HighQ",
         "runnable_workflow_count": 1,
-        "unique_capability_count": 8,
+        "unique_capability_count": 11,
         "verification_maturity_counts": {
           "contract_state_observation": 1,
           "final_state_readback": 1
@@ -3909,14 +4231,14 @@
       }
     ],
     "runnable_workflow_count": 10,
-    "unique_capability_count": 66,
+    "unique_capability_count": 69,
     "verification_step_count": 26,
     "workflow_count": 15
   },
   "validation": {
     "approval_boundaries_validated": 18,
     "blocked_workflows_validated": 5,
-    "capability_references_traced": 70,
+    "capability_references_traced": 73,
     "deterministic_ordering_verified": true,
     "runnable_workflows_validated": 10,
     "synthetic_evaluations_passed": 105,
@@ -3968,6 +4290,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bd23823b-7e37-4e74-b292-53a6259a1628",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628",
@@ -3979,12 +4302,15 @@
           "semantic_review_id": "semantic-review:14d246e89e157edc7bbcd6ad7ffb0a7cd0234353acd52a81ded3ce3cb41ead38",
           "semantic_review_status": "needs_manual_review",
           "sha256": "b7d39dbf85ec7cd66bc0d195f88393249ec78f69916849150f235de4b0777ac6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1",
           "spec_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1|v1|Calendar Global Content Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628"
         },
         {
           "capability_id": "tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bd23823b-7e37-4e74-b292-53a6259a1628",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628",
@@ -3995,12 +4321,15 @@
           "semantic_review_id": "semantic-review:3441b73407a07021ba155fc65d42740d1df12622eed13139f3a8334aa81f68ac",
           "semantic_review_status": "confirmed",
           "sha256": "b7d39dbf85ec7cd66bc0d195f88393249ec78f69916849150f235de4b0777ac6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1",
           "spec_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1|v1|Calendar Global Content Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628"
         },
         {
           "capability_id": "tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
@@ -4011,6 +4340,8 @@
           "semantic_review_id": "semantic-review:e07f867a2e2f722a425e743a8e1f0d05de577dfc9caa92ed7ffc70a70bcc65bc",
           "semantic_review_status": "confirmed",
           "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
           "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
@@ -4128,6 +4459,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:271c7df465c560b90f735f6797b382298edb25684e2e654a5ffba27214648f16",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
@@ -4139,12 +4471,15 @@
           "semantic_review_id": "semantic-review:c05db75ccae958a55c16dc3538adb807fbf3f0d010f01ba7352c211919a6c8e0",
           "semantic_review_status": "confirmed",
           "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
           "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
         },
         {
           "capability_id": "tr-public:5700a6b6e3937b28db624574fb92697a0362b27b74fd37f16ae9e0645639e8ff",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
@@ -4154,12 +4489,15 @@
           "semantic_review_id": "semantic-review:59d2f54697b6c1e1eac2e1cb601e496cc0c28e263caee0e97b2868a21f38d4af",
           "semantic_review_status": "confirmed",
           "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
           "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
         },
         {
           "capability_id": "tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bd23823b-7e37-4e74-b292-53a6259a1628",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628",
@@ -4170,12 +4508,15 @@
           "semantic_review_id": "semantic-review:3441b73407a07021ba155fc65d42740d1df12622eed13139f3a8334aa81f68ac",
           "semantic_review_status": "confirmed",
           "sha256": "b7d39dbf85ec7cd66bc0d195f88393249ec78f69916849150f235de4b0777ac6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1",
           "spec_key": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1|v1|Calendar Global Content Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628"
         },
         {
           "capability_id": "tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
@@ -4186,12 +4527,15 @@
           "semantic_review_id": "semantic-review:e07f867a2e2f722a425e743a8e1f0d05de577dfc9caa92ed7ffc70a70bcc65bc",
           "semantic_review_status": "confirmed",
           "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
           "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
         },
         {
           "capability_id": "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
@@ -4201,6 +4545,8 @@
           "semantic_review_id": "semantic-review:e0ab97c6adc6dfdfb8bdd96d48c3a1a0b53b8b867ea9b5206c9911833e434b52",
           "semantic_review_status": "confirmed",
           "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
           "spec_key": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
@@ -4336,6 +4682,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "93814f8e-5881-48e3-aed8-f4544c9cd690",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690",
@@ -4349,12 +4696,15 @@
           "semantic_review_id": "semantic-review:bdeeb927dc36cfd8ad30467ad45dffc256ff17c57350fd607ef46934a5506693",
           "semantic_review_status": "ambiguous",
           "sha256": "8f15fbeaa3b02c5a4d71ee33daae79989e5ad22b4c0a6d546f90e0a8a5ddb492",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1",
           "spec_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1|v1|Prints API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690"
         },
         {
           "capability_id": "tr-public:1730929071a5e5dc7627ff0ee2c11ec22032ba0e61a0778a0db6c5564806bebb",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "93814f8e-5881-48e3-aed8-f4544c9cd690",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690",
@@ -4365,12 +4715,15 @@
           "semantic_review_id": "semantic-review:45d6d2f0c2496e04ba483648dc53ea55f311b507e65e5fd2f81c2616356eebc4",
           "semantic_review_status": "corrected",
           "sha256": "8f15fbeaa3b02c5a4d71ee33daae79989e5ad22b4c0a6d546f90e0a8a5ddb492",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1",
           "spec_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1|v1|Prints API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690"
         },
         {
           "capability_id": "tr-public:d2b8fb77e9ba7398e7635bfa41bef0efc190c4230c1f7d79d5c0325ab5cdf747",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "93814f8e-5881-48e3-aed8-f4544c9cd690",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690",
@@ -4382,6 +4735,8 @@
           "semantic_review_id": "semantic-review:47b42cafcc80bed8a7352a8098118c684bb69bb193b9fef771e9d55948b97bff",
           "semantic_review_status": "corrected",
           "sha256": "8f15fbeaa3b02c5a4d71ee33daae79989e5ad22b4c0a6d546f90e0a8a5ddb492",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1",
           "spec_key": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1|v1|Prints API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690"
@@ -4504,6 +4859,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:28ba4d56f5e01c499abf2934d2643530757d654e29923a623a5ad69a65a6e050",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
@@ -4513,12 +4869,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
           "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
         },
         {
           "capability_id": "tr-public:2b17191249a08355343fa4549a580cd7a6a7a73d3f449a659c5c2e5ffcb10ea2",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
@@ -4529,12 +4888,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
           "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
         },
         {
           "capability_id": "tr-public:50317ea9645102c944925d91b389cfa77afd1ed037227c228ce57a302ec07573",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
@@ -4544,12 +4906,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
           "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
         },
         {
           "capability_id": "tr-public:b98e4999d5563f5861921770b344483a9f7b9ce4530ce73d5478d76a1ebf8e68",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
@@ -4559,12 +4924,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
           "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
         },
         {
           "capability_id": "tr-public:d17a5e74040f1214abf56a0e39b0eba6bfd5a7c7ed4a7998b54c0d1600ab39e2",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
@@ -4574,6 +4942,8 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
           "spec_key": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
@@ -4695,6 +5065,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:32c75469377028e47379834992830621ed764a752c04663e6807f7abb959b11c",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
@@ -4704,12 +5075,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
           "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
         },
         {
           "capability_id": "tr-public:3f28835f0116c19eb2f5f1a60d94cfd610f1a3f207c2c659fff62e241a543dd5",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
@@ -4720,12 +5094,15 @@
           "semantic_review_id": "semantic-review:ed351f1a855b754217d58e1714e7595e825d2e217e93a81ef3d66b3491f793d6",
           "semantic_review_status": "corrected",
           "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
           "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
         },
         {
           "capability_id": "tr-public:9d7488c49b7f7c491419d5c732099d14ac54a7f74be6c1401364ad122d660336",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
@@ -4735,12 +5112,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
           "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
         },
         {
           "capability_id": "tr-public:aa565f96b891c3c13a591d401dea79407cfb786c66ebbadd2cab2fb3f3388b43",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
@@ -4750,12 +5130,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
           "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
         },
         {
           "capability_id": "tr-public:b5c39bd26ded689e24554154bb8c21fdf1c5da5400aba9724c5a757b828800ac",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
@@ -4765,6 +5148,8 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
           "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
@@ -4900,6 +5285,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4910,12 +5296,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4925,12 +5314,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4941,12 +5333,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4956,12 +5351,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4972,12 +5370,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -4988,12 +5389,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
         },
         {
           "capability_id": "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
@@ -5004,6 +5408,8 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
           "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
@@ -5140,6 +5546,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:10244a936ea22378f24909c9494e5001f842066227bf9769af357d340464a363",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5149,12 +5556,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:30a3d2c08def61be8d3a4e81c63dec5a08db6402a3d8ac13ad1ee9cd265536fa",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5165,12 +5575,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:33fd585744ea9d09d282c24c199b553ee22b3f3bea07e245bde0a2b51cdc96dc",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5180,12 +5593,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:4579b11da211ba6288805b25b8ec1a6b723d536b845cfe501fc86ca2d156dc87",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5195,12 +5611,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:bfa5eabbb2990414931713079246f840cbdb4925b36b9790053143123a022712",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5211,12 +5630,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:c96263504863748edbab4f42706154bb64b086c282cb38a04ffcf8d99998bf55",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5226,12 +5648,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
         },
         {
           "capability_id": "tr-public:d3b3c720847047953bb81b171f8b211747b6c21d3ef6469fecc1c54cc784f72e",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
@@ -5242,6 +5667,8 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
           "spec_key": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
@@ -5366,6 +5793,8 @@
         }
       ],
       "assumptions": [
+        "MCP connector availability and authentication are runtime checks, not assumptions; REST fallback remains registered.",
+        "MCP is preferred only for documented read-only discovery/readback; the create and progress operations remain REST-only.",
         "The create response or approved external ID can identify the new record for audit readback."
       ],
       "async_behaviour": {
@@ -5391,24 +5820,91 @@
       "business_goal": "Discover a permitted site and iSheet structure, create one externally identifiable record, and verify it by external ID and audit history.",
       "discovery_steps": [
         {
-          "capability_id": "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
+          "capability_id": "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "fallback_capability_ids": [
+            "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2"
+          ],
           "id": "discover-permitted-sites",
-          "intent": "Discover only sites permitted to the current user."
+          "intent": "Prefer the agent-native MCP site finder for permitted sites; retain REST discovery fallback.",
+          "source_preference": "prefer_mcp_with_rest_fallback"
         },
         {
-          "capability_id": "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
+          "capability_id": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "fallback_capability_ids": [
+            "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792"
+          ],
           "id": "discover-isheets",
-          "intent": "Discover iSheets in the selected site."
+          "intent": "Prefer the agent-native MCP register surface for iSheet discovery; retain REST fallback.",
+          "source_preference": "prefer_mcp_with_rest_fallback"
         },
         {
-          "capability_id": "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df",
+          "capability_id": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "fallback_capability_ids": [
+            "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df"
+          ],
           "id": "discover-columns",
-          "intent": "Discover columns and validate intended values."
+          "intent": "Prefer the agent-native MCP register surface for column discovery; retain REST fallback.",
+          "source_preference": "prefer_mcp_with_rest_fallback"
         }
       ],
       "evidence": [
         {
+          "capability_id": "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+          "hash_scope": "normalized-derived-source-facts",
+          "live_behaviour_validated": false,
+          "reference_id": null,
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+          "semantic_classes": [
+            "discovery/read"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "documented-read-only-group",
+          "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+          "source_id": "mcp-highq-highq-mcp",
+          "source_type": "MCP",
+          "spec_family_key": "mcp|mcp-highq-highq-mcp",
+          "spec_key": "mcp|mcp-highq-highq-mcp|2026-07-20",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+        },
+        {
+          "capability_id": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "hash_scope": "normalized-derived-source-facts",
+          "live_behaviour_validated": false,
+          "reference_id": null,
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+          "semantic_classes": [
+            "discovery/read"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "documented-read-only-group",
+          "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+          "source_id": "mcp-highq-highq-mcp",
+          "source_type": "MCP",
+          "spec_family_key": "mcp|mcp-highq-highq-mcp",
+          "spec_key": "mcp|mcp-highq-highq-mcp|2026-07-20",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+        },
+        {
+          "capability_id": "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
+          "hash_scope": "normalized-derived-source-facts",
+          "live_behaviour_validated": false,
+          "reference_id": null,
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+          "semantic_classes": [
+            "discovery/read"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "documented-read-only-group",
+          "sha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
+          "source_id": "mcp-highq-highq-mcp",
+          "source_type": "MCP",
+          "spec_family_key": "mcp|mcp-highq-highq-mcp",
+          "spec_key": "mcp|mcp-highq-highq-mcp|2026-07-20",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published"
+        },
+        {
           "capability_id": "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5418,12 +5914,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5433,12 +5932,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5449,12 +5951,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:4f3f7f7fea7845ebb47f2ca5825f30e06c9706f8e498ed61b384a1dd267ee96d",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5465,12 +5970,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5480,12 +5988,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5496,12 +6007,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5511,6 +6025,8 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
@@ -5555,6 +6071,9 @@
       },
       "product": "HighQ",
       "required_capabilities": [
+        "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6",
+        "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+        "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
         "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
         "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709",
         "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
@@ -5589,16 +6108,24 @@
           "verification_level": "terminal_state"
         },
         {
-          "capability_id": "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b",
+          "capability_id": "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c",
+          "fallback_capability_ids": [
+            "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b"
+          ],
           "id": "readback-by-external-id",
-          "intent": "Read the record by approved external ID.",
+          "intent": "Prefer MCP readback of the approved external ID; retain the exact REST operation as fallback.",
+          "source_preference": "prefer_mcp_with_rest_fallback",
           "success_criteria": "A single record matches the approved external ID and column/value payload.",
           "verification_level": "final_state"
         },
         {
-          "capability_id": "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb",
+          "capability_id": "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0",
+          "fallback_capability_ids": [
+            "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb"
+          ],
           "id": "readback-audit",
-          "intent": "Read item-level audit history.",
+          "intent": "Prefer MCP record-change history; retain the exact REST item-audit operation as fallback.",
+          "source_preference": "prefer_mcp_with_rest_fallback",
           "success_criteria": "Audit history contains a creation event correlated to the verified item.",
           "verification_level": "audit_readback"
         }
@@ -5646,6 +6173,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5656,12 +6184,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
         },
         {
           "capability_id": "tr-public:a24c71dbf4cd3bea8e11a0787766fde3778f4c5ae6ccf8b8282d1b4d721d2db9",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
@@ -5671,6 +6202,8 @@
           "semantic_review_id": "semantic-review:747601272d0cd2da557d60e260af556e38fd376de2730fa8f4e13679aeba69f9",
           "semantic_review_status": "ambiguous",
           "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
           "spec_key": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
@@ -5791,6 +6324,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:47d0add16b79515e7bdba8bda32f746a9129d487178439d332a414d8d6ff4f23",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9c8e1652-48bd-400e-9965-ce2a1d5123d4",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4",
@@ -5800,12 +6334,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "55a4f38652acaea3dd4dcf3b480490c7016bdd1e4652a5a5369112dbe4a54ae4",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
           "spec_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4"
         },
         {
           "capability_id": "tr-public:4961c4e853991b9b978797ef8b8615814c783bcf86add10fbcc867ddee80b178",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9c8e1652-48bd-400e-9965-ce2a1d5123d4",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4",
@@ -5816,12 +6353,15 @@
           "semantic_review_id": "semantic-review:3d3fe9e7804ca4747a3fea08edab906d708b5755d2fd881166b077787dc0c1f4",
           "semantic_review_status": "confirmed",
           "sha256": "55a4f38652acaea3dd4dcf3b480490c7016bdd1e4652a5a5369112dbe4a54ae4",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
           "spec_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4"
         },
         {
           "capability_id": "tr-public:872a505184e65971caab3e1ceb787e75ecc19a1035e314059e9d2024b81fdc61",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9c8e1652-48bd-400e-9965-ce2a1d5123d4",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4",
@@ -5831,12 +6371,15 @@
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
           "sha256": "55a4f38652acaea3dd4dcf3b480490c7016bdd1e4652a5a5369112dbe4a54ae4",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
           "spec_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4"
         },
         {
           "capability_id": "tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "9c8e1652-48bd-400e-9965-ce2a1d5123d4",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4",
@@ -5847,6 +6390,8 @@
           "semantic_review_id": "semantic-review:b8a834f3338e03440ae58b201b832aaa5af60d176dacd3580d730e904cdb9295",
           "semantic_review_status": "confirmed",
           "sha256": "55a4f38652acaea3dd4dcf3b480490c7016bdd1e4652a5a5369112dbe4a54ae4",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
           "spec_key": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4"
@@ -5982,6 +6527,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
@@ -5991,12 +6537,15 @@
           "semantic_review_id": "semantic-review:c6da4feac2f0003d0b9a097b0a5621df0cdecd30a191c17c9305d8268b21ffe0",
           "semantic_review_status": "confirmed",
           "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
           "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
         },
         {
           "capability_id": "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
@@ -6008,12 +6557,15 @@
           "semantic_review_id": "semantic-review:7bca1038dd6f6cf670e69024d7863ae2536e4f8a7f87500d58c3820225173bda",
           "semantic_review_status": "confirmed",
           "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
           "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
         },
         {
           "capability_id": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
@@ -6023,6 +6575,8 @@
           "semantic_review_id": "semantic-review:50c3a6f01a70a3a3fd39f554202f0a53b0e121267adb57e61558592444fcbee0",
           "semantic_review_status": "confirmed",
           "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
           "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
@@ -6176,6 +6730,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:3245917053e7e22627405ae7093f52a14db50c652087804bdc97ec4a1df3dfe5",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
@@ -6187,12 +6742,15 @@
           "semantic_review_id": "semantic-review:4c133f501fddd850789c0f647c1eb4e979e078cf842d8dbecef41335c806d241",
           "semantic_review_status": "needs_manual_review",
           "sha256": "54550c7f132808922d30dbade7ccdcfa2fcfcb0e30d5efcae46d9456caffaaa1",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
           "spec_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
         },
         {
           "capability_id": "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "0a81f186-61d9-41c0-bb69-26750038f7ae",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/0a81f186-61d9-41c0-bb69-26750038f7ae",
@@ -6203,12 +6761,15 @@
           "semantic_review_id": "semantic-review:9e734bb79a43d8364be12d7cf15c4db4899e67eb985f9572edaa54a70bf35220",
           "semantic_review_status": "confirmed",
           "sha256": "e92d0c9f7be19537fd98048ce0a98c718a855049d5d95ab69c82578f7c425768",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1",
           "spec_key": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1|v1|OTP Classic API - Units",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/0a81f186-61d9-41c0-bb69-26750038f7ae"
         },
         {
           "capability_id": "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
@@ -6220,12 +6781,15 @@
           "semantic_review_id": "semantic-review:7ea4fd9261aef9213a0a2fdcca9014294d54044cf0a8285c263d3f886979f359",
           "semantic_review_status": "needs_manual_review",
           "sha256": "54550c7f132808922d30dbade7ccdcfa2fcfcb0e30d5efcae46d9456caffaaa1",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
           "spec_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
         },
         {
           "capability_id": "tr-public:c267e24d64ed42264e21d02982b16799cb3a1020f1315500963f882b78c1adb0",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
@@ -6236,12 +6800,15 @@
           "semantic_review_id": "semantic-review:6d016c47d43a5e94f798550062b102b14a1df57a31b2fd76e0f07f98e28d8762",
           "semantic_review_status": "confirmed",
           "sha256": "54550c7f132808922d30dbade7ccdcfa2fcfcb0e30d5efcae46d9456caffaaa1",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
           "spec_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
         },
         {
           "capability_id": "tr-public:fd5e52e34c5b99f0b9259aa8ce83791be6427b1fde249fb5db0398109b5cf3e2",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
@@ -6252,6 +6819,8 @@
           "semantic_review_id": "semantic-review:0df090b5a8a4b40b191492d82bdfad6e607a5366de22c701bea6e9941d96b3a4",
           "semantic_review_status": "confirmed",
           "sha256": "54550c7f132808922d30dbade7ccdcfa2fcfcb0e30d5efcae46d9456caffaaa1",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
           "spec_key": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
@@ -6388,6 +6957,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:3713862a5fcbac39e110be1ce8c64c80d3b0e68473f3423fd275f73f924b331a",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "e0e1af11-1d10-4013-87b0-de672c8f69ba",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba",
@@ -6399,12 +6969,15 @@
           "semantic_review_id": "semantic-review:6be206e8b88d07c6fcb4ef6822e2d46149f56285dd418827c2f91d568ef56c44",
           "semantic_review_status": "confirmed",
           "sha256": "17384194c5e4edf0488eeef349a09f120b738ffd2105f2b4cd70227b7736f8c6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
           "spec_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba"
         },
         {
           "capability_id": "tr-public:a5ac9b62fd0b91e4d14d0be3b6fc030e64cc5ebe75c5f643fa1192fa8f056f79",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "e0e1af11-1d10-4013-87b0-de672c8f69ba",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba",
@@ -6417,12 +6990,15 @@
           "semantic_review_id": "semantic-review:2092b0572c607694dbd4e3d2c1f32e856733a8526f2ed67f957ee52bda59eb1c",
           "semantic_review_status": "ambiguous",
           "sha256": "17384194c5e4edf0488eeef349a09f120b738ffd2105f2b4cd70227b7736f8c6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
           "spec_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba"
         },
         {
           "capability_id": "tr-public:c6cd965fe9f2e6276f10974e7374f019169553b7791e33a84c76b4103b5aa5d6",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "e0e1af11-1d10-4013-87b0-de672c8f69ba",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba",
@@ -6435,12 +7011,15 @@
           "semantic_review_id": "semantic-review:366c0121a9e5d903be1e8f3ca6710737778b1bbcb58375a19a55aa709b1eb7f7",
           "semantic_review_status": "confirmed",
           "sha256": "17384194c5e4edf0488eeef349a09f120b738ffd2105f2b4cd70227b7736f8c6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
           "spec_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba"
         },
         {
           "capability_id": "tr-public:da8007aaa21c4c85edc71481b775a19c481dd0fe4e1333675a914762beba4ea3",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "e0e1af11-1d10-4013-87b0-de672c8f69ba",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba",
@@ -6451,6 +7030,8 @@
           "semantic_review_id": "semantic-review:116ca9945b127d3c8a703d45d10ad14bcdbdb74988dd8a678df7b3c5614528e1",
           "semantic_review_status": "confirmed",
           "sha256": "17384194c5e4edf0488eeef349a09f120b738ffd2105f2b4cd70227b7736f8c6",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
           "spec_key": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba"
@@ -6595,6 +7176,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:3bda701935de2d4459738d230ac30fd475d5cf1a155e242171ab4d16789dcc49",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "7844a7b6-9f20-5fa5-9052-ac462c002ba6",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6",
@@ -6606,12 +7188,15 @@
           "semantic_review_id": "semantic-review:476229991c04dea7ed7d86489f3e2189e44d5da72553b8d0ec7550283f3843e6",
           "semantic_review_status": "confirmed",
           "sha256": "a5cfe02f24962e97a7f09692e55c9fd45e0c09661703ace0656d64c45ab30e80",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2",
           "spec_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2|v1|OTP Classic API - Datasets",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6"
         },
         {
           "capability_id": "tr-public:6d90d8037eed3969ac500a91c770d6a7b51b201c4c038bcf77377e637fbb2c48",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "d6e45c45-7e16-557c-bc78-8effbdc040a0",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0",
@@ -6625,12 +7210,15 @@
           "semantic_review_id": "semantic-review:f09314f8b6c0c6eae17e5b79e473191155fd48c3bee4ff02662536e306e349c4",
           "semantic_review_status": "confirmed",
           "sha256": "534d40bb47324fdfe5dcaa2f4b8d933e0939b4724bdf1f03674e47e844cf3c28",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
           "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0"
         },
         {
           "capability_id": "tr-public:90450bf05cfc514474ec3cc990b862487aae98e96a09671830409f5778ed9e8d",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "d6e45c45-7e16-557c-bc78-8effbdc040a0",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0",
@@ -6644,12 +7232,15 @@
           "semantic_review_id": "semantic-review:92b796982b64793081d5a4d8dd4aae931779f82018b8f69707f195837e6d2b11",
           "semantic_review_status": "confirmed",
           "sha256": "534d40bb47324fdfe5dcaa2f4b8d933e0939b4724bdf1f03674e47e844cf3c28",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
           "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0"
         },
         {
           "capability_id": "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "d6e45c45-7e16-557c-bc78-8effbdc040a0",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0",
@@ -6661,12 +7252,15 @@
           "semantic_review_id": "semantic-review:c25cd035d4142d2d1e576156ab571e32107ac4660a851d47b3345ae02de838a0",
           "semantic_review_status": "confirmed",
           "sha256": "534d40bb47324fdfe5dcaa2f4b8d933e0939b4724bdf1f03674e47e844cf3c28",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
           "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0"
         },
         {
           "capability_id": "tr-public:b39c457b66faeae3a025de8ca90b4d7f4abe016e591c97b4aca80dd414855f94",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "7844a7b6-9f20-5fa5-9052-ac462c002ba6",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6",
@@ -6677,12 +7271,15 @@
           "semantic_review_id": "semantic-review:019ff171238524d00163992c95d17e6b864fd5d3d814647133f5dbd1cad571b0",
           "semantic_review_status": "confirmed",
           "sha256": "00786ce546206bd4e8bf090b7c8a64cbb5981d36ea9990e5238094cca0a95974",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1",
           "spec_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1|v1|OTP Classic API - Datasets",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6"
         },
         {
           "capability_id": "tr-public:cab80bd4c904ef2ec64dafd657f0b55af695049cc07ab3fd2fe30a2d2dc314bd",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "d6e45c45-7e16-557c-bc78-8effbdc040a0",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0",
@@ -6694,6 +7291,8 @@
           "semantic_review_id": "semantic-review:595e0661f2cd134e2a6f7607ff7373f494fe69a8e7310e68124a001423fb005c",
           "semantic_review_status": "confirmed",
           "sha256": "534d40bb47324fdfe5dcaa2f4b8d933e0939b4724bdf1f03674e47e844cf3c28",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
           "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0"
@@ -6838,6 +7437,7 @@
       "evidence": [
         {
           "capability_id": "tr-public:51c56970bf748fa388404da21425affa70c865a63bd28819bba336e61d51abf3",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "06c670ab-d4fb-4bae-ae1e-f80f3a953798",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798",
@@ -6849,12 +7449,15 @@
           "semantic_review_id": "semantic-review:8ca856e88497d1f82705dc71c38d415bc41c47b39e0748d48bf3f5388723c89c",
           "semantic_review_status": "confirmed",
           "sha256": "e067f614a8b4c01f8242ebb52b1fd9065c74c82df2569d4ef9db70beacb916cb",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1",
           "spec_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1|v1|Tax Provision - Report API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798"
         },
         {
           "capability_id": "tr-public:90f4a70c93d75870212858bec71837efaf05ca977fc76b9ca91138e5f7297570",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "06c670ab-d4fb-4bae-ae1e-f80f3a953798",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798",
@@ -6864,12 +7467,15 @@
           "semantic_review_id": "semantic-review:dea7d1ac8743feed5011ab28985ce48e60c226119bea61e88c1edc9ec1820310",
           "semantic_review_status": "confirmed",
           "sha256": "e067f614a8b4c01f8242ebb52b1fd9065c74c82df2569d4ef9db70beacb916cb",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1",
           "spec_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1|v1|Tax Provision - Report API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798"
         },
         {
           "capability_id": "tr-public:b0f956e73cba99701575567ac80ad7d1a698e6bcd227e0a0a946126d50bc33c6",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "06c670ab-d4fb-4bae-ae1e-f80f3a953798",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798",
@@ -6879,12 +7485,15 @@
           "semantic_review_id": "semantic-review:f8731fab05f21f87d3a3ce7e00329a808df0985ae501369ed7a4242c63408791",
           "semantic_review_status": "confirmed",
           "sha256": "e067f614a8b4c01f8242ebb52b1fd9065c74c82df2569d4ef9db70beacb916cb",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1",
           "spec_key": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1|v1|Tax Provision - Report API",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798"
         },
         {
           "capability_id": "tr-public:b39c457b66faeae3a025de8ca90b4d7f4abe016e591c97b4aca80dd414855f94",
+          "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
           "reference_id": "7844a7b6-9f20-5fa5-9052-ac462c002ba6",
           "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6",
@@ -6895,6 +7504,8 @@
           "semantic_review_id": "semantic-review:019ff171238524d00163992c95d17e6b864fd5d3d814647133f5dbd1cad571b0",
           "semantic_review_status": "confirmed",
           "sha256": "00786ce546206bd4e8bf090b7c8a64cbb5981d36ea9990e5238094cca0a95974",
+          "source_id": null,
+          "source_type": "REST",
           "spec_family_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1",
           "spec_key": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1|v1|OTP Classic API - Datasets",
           "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6"

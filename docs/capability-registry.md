@@ -3,7 +3,9 @@
 The committed registry is a deterministic, operation-level view of the public
 ONESOURCE and HighQ contracts retained by the portal watcher. The current corpus
 contains 60 distinct OpenAPI/Swagger records and 1,027 operations across 12
-products.
+products. HighQ MCP is deliberately held in a separate registry documented in
+[highq-mcp.md](highq-mcp.md); its groups are not added to these REST operation
+counts.
 
 ## Outputs
 

@@ -1968,5 +1968,45 @@
         }
       ]
     }
+  ],
+  "mcpSources": [
+    {
+      "sourceId": "mcp-highq-highq-mcp",
+      "sourceType": "MCP",
+      "title": "HighQ MCP",
+      "products": [
+        "HighQ"
+      ],
+      "description": "Connect HighQ Collaborate to AI assistants like Claude & ChatGPT, integrated with your Thomson Reuters HighQ license.",
+      "capabilities": [
+        "Data & document management",
+        "Data access"
+      ],
+      "pageUrl": "https://developers.thomsonreuters.com/pages/mcps/mcp-highq-highq-mcp",
+      "contentUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published",
+      "accessLevel": "SIGNED_IN_USERS",
+      "searchPermanentId": "dbd2fe12b5f4a8891a40753dd64dc60b8759968c3e565bde259c8d525e92",
+      "searchTransactionId": "2685121",
+      "searchIndexedAtEpochMs": 1787065969000,
+      "searchPublishedAtEpochMs": 1787065953000,
+      "catalogFingerprint": "db0d8878f4d899fa0d799029b3700dc355d0abbe07c8fc8dd49f8a1b6a554f3f",
+      "catalogFingerprintScope": [
+        "sourceId",
+        "sourceType",
+        "title",
+        "products",
+        "description",
+        "capabilities",
+        "pageUrl",
+        "contentUrl",
+        "accessLevel",
+        "searchPermanentId"
+      ],
+      "contentSha256": null,
+      "extractedFacts": null,
+      "httpStatus": 401,
+      "retrievalStatus": "catalog-metadata-only",
+      "reason": "Public MCP content request failed: HTTP 401: public request was rejected"
+    }
   ]
 }

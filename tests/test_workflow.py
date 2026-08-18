@@ -23,6 +23,7 @@ CAPABILITIES = ROOT / "specs/tr-public-portal/capability-registry/registry.json"
 SEMANTIC_REVIEW = ROOT / "specs/tr-public-portal/semantic-review/review.json"
 WORKFLOWS = ROOT / "specs/tr-public-portal/business-workflows/registry.json"
 WORKFLOW_REPORT = ROOT / "specs/tr-public-portal/business-workflows/report.md"
+MCP_REGISTRY = ROOT / "specs/tr-public-portal/highq-mcp/registry.json"
 
 
 class WorkflowCommittedArtifactTests(unittest.TestCase):
@@ -30,11 +31,15 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.capability_registry = json.loads(CAPABILITIES.read_text(encoding="utf-8"))
         cls.semantic_review = json.loads(SEMANTIC_REVIEW.read_text(encoding="utf-8"))
+        cls.mcp_registry = json.loads(MCP_REGISTRY.read_text(encoding="utf-8"))
         cls.workflow_registry = json.loads(WORKFLOWS.read_text(encoding="utf-8"))
 
     def test_committed_registry_rebuilds_from_1027_operations_and_194_reviews(self) -> None:
         validation = validate_workflow_registry(
-            self.workflow_registry, self.capability_registry, self.semantic_review
+            self.workflow_registry,
+            self.capability_registry,
+            self.semantic_review,
+            mcp_registry=self.mcp_registry,
         )
         self.assertEqual(self.capability_registry["summary"]["operationCount"], 1027)
         self.assertEqual(self.semantic_review["summary"]["reviewItemCount"], 194)
@@ -47,7 +52,11 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         self.assertEqual(validation["synthetic_evaluations_passed"], 105)
         self.assertEqual(
             self.workflow_registry,
-            build_workflow_registry(self.capability_registry, self.semantic_review),
+            build_workflow_registry(
+                self.capability_registry,
+                self.semantic_review,
+                mcp_registry=self.mcp_registry,
+            ),
         )
         self.assertEqual(
             WORKFLOW_REPORT.read_text(encoding="utf-8"),
@@ -85,7 +94,12 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
             )
             for evidence in workflow["evidence"]:
                 self.assertTrue(evidence["spec_key"])
-                self.assertTrue(evidence["reference_id"])
+                self.assertIn(evidence["source_type"], {"REST", "MCP"})
+                if evidence["source_type"] == "REST":
+                    self.assertTrue(evidence["reference_id"])
+                else:
+                    self.assertIsNone(evidence["reference_id"])
+                    self.assertEqual(evidence["hash_scope"], "normalized-derived-source-facts")
                 self.assertTrue(evidence["sha256"])
 
     def test_runnable_workflow_with_unresolved_dependency_is_hard_rejected(self) -> None:
@@ -103,7 +117,12 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(
             WorkflowValidationError, "runnable workflow depends on unresolved capability"
         ):
-            validate_workflow_registry(invalid, self.capability_registry, self.semantic_review)
+            validate_workflow_registry(
+                invalid,
+                self.capability_registry,
+                self.semantic_review,
+                mcp_registry=self.mcp_registry,
+            )
 
     def test_skipped_approval_and_missing_verification_are_rejected(self) -> None:
         skipped_approval = copy.deepcopy(self.workflow_registry)
@@ -111,7 +130,10 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         workflow["execution_steps"][0]["approval_boundary_id"] = None
         with self.assertRaisesRegex(WorkflowValidationError, "lacks approval boundary"):
             validate_workflow_registry(
-                skipped_approval, self.capability_registry, self.semantic_review
+                skipped_approval,
+                self.capability_registry,
+                self.semantic_review,
+                mcp_registry=self.mcp_registry,
             )
 
         missing_verification = copy.deepcopy(self.workflow_registry)
@@ -119,7 +141,10 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         workflow["verification_steps"] = []
         with self.assertRaisesRegex(WorkflowValidationError, "no final-state verification"):
             validate_workflow_registry(
-                missing_verification, self.capability_registry, self.semantic_review
+                missing_verification,
+                self.capability_registry,
+                self.semantic_review,
+                mcp_registry=self.mcp_registry,
             )
 
     def test_all_synthetic_evaluation_categories_execute_for_every_workflow(self) -> None:
@@ -169,6 +194,26 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
             {item["workflow_id"] for item in impact["impacted_workflows"]},
         )
 
+    def test_highq_mcp_watcher_change_invalidates_highq_workflow(self) -> None:
+        impact = assess_watcher_impact(
+            {
+                "specificationChanges": [],
+                "semanticDiffs": [],
+                "mcpChanges": [
+                    {
+                        "category": "mcp_catalog_metadata_changed",
+                        "subject": "mcp-highq-highq-mcp",
+                    }
+                ],
+            },
+            self.workflow_registry,
+        )
+        self.assertTrue(impact["review_required"])
+        self.assertIn(
+            "highq.create_isheet_record.v1",
+            {item["workflow_id"] for item in impact["impacted_workflows"]},
+        )
+
     def test_generation_is_byte_stable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -179,6 +224,7 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
                 generate_workflow_registry(
                     capability_registry_path=CAPABILITIES,
                     semantic_review_path=SEMANTIC_REVIEW,
+                    mcp_registry_path=MCP_REGISTRY,
                     output_json=json_path,
                     output_report=report_path,
                 )

@@ -37,6 +37,7 @@ def generate_workflow_registry(
     *,
     capability_registry_path: Path,
     semantic_review_path: Path,
+    mcp_registry_path: Path | None = None,
     output_json: Path,
     output_report: Path,
 ) -> dict[str, Any]:
@@ -44,7 +45,10 @@ def generate_workflow_registry(
 
     capability_registry = _read_json(capability_registry_path)
     semantic_review = _read_json(semantic_review_path)
-    workflow_registry = build_workflow_registry(capability_registry, semantic_review)
+    mcp_registry = _read_json(mcp_registry_path) if mcp_registry_path else None
+    workflow_registry = build_workflow_registry(
+        capability_registry, semantic_review, mcp_registry=mcp_registry
+    )
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(_pretty_json(workflow_registry), encoding="utf-8", newline="\n")
     output_report.parent.mkdir(parents=True, exist_ok=True)
@@ -58,6 +62,7 @@ def build_workflow_registry(
     capability_registry: dict[str, Any],
     semantic_review: dict[str, Any],
     *,
+    mcp_registry: dict[str, Any] | None = None,
     blueprints: Iterable[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Build the workflow registry from capability IDs and semantic decisions."""
@@ -66,6 +71,12 @@ def build_workflow_registry(
         operation["capabilityId"]: operation
         for operation in capability_registry.get("operations") or []
     }
+    capabilities.update(
+        {
+            item["capabilityId"]: item
+            for item in (mcp_registry or {}).get("capabilities") or []
+        }
+    )
     reviews = {
         item["capabilityId"]: item for item in semantic_review.get("items") or []
     }
@@ -96,6 +107,13 @@ def build_workflow_registry(
             "source_semantic_review_schema_version": semantic_review.get("schemaVersion"),
             "source_semantic_review_canonical_sha256": _sha256_canonical(semantic_review),
             "source_operation_count": len(capabilities),
+            "source_rest_operation_count": len(capability_registry.get("operations") or []),
+            "source_mcp_capability_group_count": len(
+                (mcp_registry or {}).get("capabilities") or []
+            ),
+            "source_mcp_registry_canonical_sha256": (
+                _sha256_canonical(mcp_registry) if mcp_registry else None
+            ),
             "source_semantic_review_count": len(reviews),
             "source_unresolved_semantic_count": len(unresolved),
             "classification_basis": "public contract and committed semantic-review evidence only",
@@ -115,7 +133,7 @@ def build_workflow_registry(
         "evaluations": evaluations,
     }
     registry["validation"] = validate_workflow_registry(
-        registry, capability_registry, semantic_review
+        registry, capability_registry, semantic_review, mcp_registry=mcp_registry
     )
     return registry
 
@@ -124,6 +142,8 @@ def validate_workflow_registry(
     workflow_registry: dict[str, Any],
     capability_registry: dict[str, Any],
     semantic_review: dict[str, Any],
+    *,
+    mcp_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate traceability, policy, verification, blockers, and ordering."""
 
@@ -131,6 +151,12 @@ def validate_workflow_registry(
         operation["capabilityId"]: operation
         for operation in capability_registry.get("operations") or []
     }
+    capabilities.update(
+        {
+            item["capabilityId"]: item
+            for item in (mcp_registry or {}).get("capabilities") or []
+        }
+    )
     reviews = {
         item["capabilityId"]: item for item in semantic_review.get("items") or []
     }
@@ -148,6 +174,9 @@ def validate_workflow_registry(
         semantic_review
     ):
         raise WorkflowValidationError("workflow registry source semantic-review hash mismatch")
+    expected_mcp_hash = _sha256_canonical(mcp_registry) if mcp_registry else None
+    if derivation.get("source_mcp_registry_canonical_sha256") != expected_mcp_hash:
+        raise WorkflowValidationError("workflow registry source MCP hash mismatch")
 
     workflows = workflow_registry.get("workflows") or []
     if workflows != sorted(workflows, key=lambda item: item.get("id") or ""):
@@ -239,6 +268,11 @@ def assess_watcher_impact(
 
     changed_spec_keys: set[str] = set()
     changed_family_keys: set[str] = set()
+    changed_mcp_source_ids = {
+        str(event["subject"])
+        for event in watcher_report.get("mcpChanges") or []
+        if event.get("subject")
+    }
     for event in watcher_report.get("specificationChanges") or []:
         if event.get("subject"):
             changed_spec_keys.add(str(event["subject"]))
@@ -265,10 +299,20 @@ def assess_watcher_impact(
                 impacted.setdefault(workflow_id, set()).add(
                     f"specification_family:{entry['spec_family_key']}"
                 )
+    for entry in index.get("capabilities") or []:
+        if (
+            entry.get("source_type") == "MCP"
+            and entry.get("source_id") in changed_mcp_source_ids
+        ):
+            for workflow_id in entry["workflow_ids"]:
+                impacted.setdefault(workflow_id, set()).add(
+                    f"mcp_source:{entry['source_id']}"
+                )
     return {
         "review_required": bool(impacted),
         "changed_spec_keys": sorted(changed_spec_keys),
         "changed_spec_family_keys": sorted(changed_family_keys),
+        "changed_mcp_source_ids": sorted(changed_mcp_source_ids),
         "impacted_workflow_count": len(impacted),
         "impacted_workflows": [
             {"workflow_id": workflow_id, "reasons": sorted(reasons)}
@@ -367,9 +411,13 @@ def _materialize_workflow(
     workflow = copy.deepcopy(blueprint)
     referenced = sorted(
         {
-            step["capability_id"]
+            capability_id
             for field in ("discovery_steps", "execution_steps", "verification_steps")
             for step in workflow.get(field) or []
+            for capability_id in [
+                step["capability_id"],
+                *(step.get("fallback_capability_ids") or []),
+            ]
         }
     )
     workflow["required_capabilities"] = referenced
@@ -440,14 +488,21 @@ def _evidence_reference(
     review = reviews.get(capability_id)
     return {
         "capability_id": capability_id,
+        "source_type": operation.get("sourceType") or provenance.get("sourceType") or "REST",
+        "source_id": provenance.get("sourceId"),
         "spec_key": provenance.get("specKey"),
         "spec_family_key": provenance.get("specFamilyKey"),
         "reference_id": provenance.get("referenceId"),
         "reference_page_url": provenance.get("referencePageUrl"),
         "specification_source_url": provenance.get("specificationSourceUrl"),
         "sha256": provenance.get("sha256"),
+        "hash_scope": provenance.get("hashScope") or "raw-public-specification",
         "semantic_review_id": review.get("reviewId") if review else None,
-        "semantic_review_status": review.get("status") if review else "not_flagged",
+        "semantic_review_status": (
+            review.get("status")
+            if review
+            else (operation.get("review") or {}).get("status", "not_flagged")
+        ),
         "semantic_classes": _effective_semantic_classes(operation, review),
         "live_behaviour_validated": False,
     }
@@ -480,6 +535,34 @@ def _effective_semantic_classes(
     if (indicators.get("pagination") or {}).get("inferred"):
         classes.append("pagination")
     return sorted(set(classes))
+
+
+def _validate_read_fallbacks(
+    step: dict[str, Any],
+    workflow_id: str,
+    capabilities: dict[str, dict[str, Any]],
+    reviews: dict[str, dict[str, Any]],
+) -> None:
+    fallbacks = step.get("fallback_capability_ids") or []
+    if fallbacks != sorted(set(fallbacks)):
+        raise WorkflowValidationError(
+            f"workflow fallbacks are not canonical: {workflow_id}: {step['id']}"
+        )
+    for capability_id in fallbacks:
+        classes = _effective_semantic_classes(
+            capabilities[capability_id], reviews.get(capability_id)
+        )
+        if "discovery/read" not in classes:
+            raise WorkflowValidationError(
+                f"workflow fallback is consequential or ambiguous: {workflow_id}: {step['id']}"
+            )
+    if fallbacks and step.get("source_preference") not in {
+        "prefer_mcp_with_rest_fallback",
+        "prefer_rest_with_mcp_fallback",
+    }:
+        raise WorkflowValidationError(
+            f"workflow fallback lacks source preference: {workflow_id}: {step['id']}"
+        )
 
 
 def _validate_workflow(
@@ -557,6 +640,12 @@ def _validate_workflow(
         raise WorkflowValidationError(f"workflow step IDs are absent or duplicated: {workflow_id}")
     if any(step.get("capability_id") not in required for step in all_steps):
         raise WorkflowValidationError(f"workflow step is outside required capabilities: {workflow_id}")
+    if any(
+        fallback not in required
+        for step in all_steps
+        for fallback in step.get("fallback_capability_ids") or []
+    ):
+        raise WorkflowValidationError(f"workflow fallback is outside required capabilities: {workflow_id}")
 
     boundaries = {item["id"]: item for item in workflow["approval_boundaries"]}
     if len(boundaries) != len(workflow["approval_boundaries"]):
@@ -571,6 +660,7 @@ def _validate_workflow(
             )
         if step.get("approval_boundary_id"):
             raise WorkflowValidationError(f"read/discovery step requires approval: {workflow_id}")
+        _validate_read_fallbacks(step, workflow_id, capabilities, reviews)
     for step in workflow["execution_steps"]:
         capability_id = step["capability_id"]
         classes = _effective_semantic_classes(capabilities[capability_id], reviews.get(capability_id))
@@ -616,6 +706,7 @@ def _validate_workflow(
             )
         if not step.get("success_criteria"):
             raise WorkflowValidationError(f"verification lacks criteria: {workflow_id}: {step['id']}")
+        _validate_read_fallbacks(step, workflow_id, capabilities, reviews)
 
     failure = workflow["partial_failure_behaviour"]
     if failure.get("continue_after_failure") or failure.get("automatic_retry"):
@@ -671,6 +762,10 @@ def _build_dependency_index(
                 "workflow_ids": sorted(item["id"] for item in items),
                 "runnable_workflow_ids": sorted(item["id"] for item in items if item["runnable"]),
                 "blocked_workflow_ids": sorted(item["id"] for item in items if not item["runnable"]),
+                "source_type": capabilities[capability_id].get("sourceType")
+                or capabilities[capability_id].get("provenance", {}).get("sourceType")
+                or "REST",
+                "source_id": capabilities[capability_id].get("provenance", {}).get("sourceId"),
             }
             for capability_id, items in sorted(by_capability.items())
         ],
@@ -679,6 +774,14 @@ def _build_dependency_index(
                 "spec_key": spec_key,
                 "workflow_ids": sorted(values["workflows"]),
                 "capability_ids": sorted(values["capabilities"]),
+                "source_types": sorted(
+                    {
+                        capabilities[capability_id].get("sourceType")
+                        or capabilities[capability_id].get("provenance", {}).get("sourceType")
+                        or "REST"
+                        for capability_id in values["capabilities"]
+                    }
+                ),
             }
             for spec_key, values in sorted(by_spec.items())
         ],
@@ -687,6 +790,14 @@ def _build_dependency_index(
                 "spec_family_key": family_key,
                 "workflow_ids": sorted(values["workflows"]),
                 "capability_ids": sorted(values["capabilities"]),
+                "source_types": sorted(
+                    {
+                        capabilities[capability_id].get("sourceType")
+                        or capabilities[capability_id].get("provenance", {}).get("sourceType")
+                        or "REST"
+                        for capability_id in values["capabilities"]
+                    }
+                ),
             }
             for family_key, values in sorted(by_family.items())
         ],
@@ -1238,6 +1349,9 @@ def _tpc_assign_units_blocked() -> dict[str, Any]:
 def _highq_create_isheet_record() -> dict[str, Any]:
     create = "tr-public:4f3f7f7fea7845ebb47f2ca5825f30e06c9706f8e498ed61b384a1dd267ee96d"
     progress = "tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709"
+    mcp_sites = "mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6"
+    mcp_isheets = "mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c"
+    mcp_history = "mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0"
     return _base_workflow(
         workflow_id="highq.create_isheet_record.v1",
         product="HighQ",
@@ -1245,22 +1359,60 @@ def _highq_create_isheet_record() -> dict[str, Any]:
         business_goal="Discover a permitted site and iSheet structure, create one externally identifiable record, and verify it by external ID and audit history.",
         runnable=True,
         discovery_steps=[
-            _step("discover-permitted-sites", "tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2", "Discover only sites permitted to the current user."),
-            _step("discover-isheets", "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792", "Discover iSheets in the selected site."),
-            _step("discover-columns", "tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df", "Discover columns and validate intended values."),
+            _step(
+                "discover-permitted-sites",
+                mcp_sites,
+                "Prefer the agent-native MCP site finder for permitted sites; retain REST discovery fallback.",
+                fallback_capability_ids=["tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2"],
+                source_preference="prefer_mcp_with_rest_fallback",
+            ),
+            _step(
+                "discover-isheets",
+                mcp_isheets,
+                "Prefer the agent-native MCP register surface for iSheet discovery; retain REST fallback.",
+                fallback_capability_ids=["tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792"],
+                source_preference="prefer_mcp_with_rest_fallback",
+            ),
+            _step(
+                "discover-columns",
+                mcp_isheets,
+                "Prefer the agent-native MCP register surface for column discovery; retain REST fallback.",
+                fallback_capability_ids=["tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df"],
+                source_preference="prefer_mcp_with_rest_fallback",
+            ),
         ],
         user_inputs=[_input("isheet_selection", "User-confirmed permitted site and iSheet.", "discovery"), _input("record_scope", "Exact external ID and approved column/value payload.")],
         approval_boundaries=[_approval("approve-isheet-record-create", [create], "Create exactly one iSheet record in the selected permitted site/iSheet with the approved external ID and values.", ["isheet_selection", "record_scope"])],
         execution_steps=[_step("create-isheet-record", create, "Create the approved externally identifiable iSheet record.", approval_boundary_id="approve-isheet-record-create", on_failure="halt")],
         verification_steps=[
             _step("poll-progress-key", progress, "Poll the returned progressive key within policy bounds.", success_criteria="A documented successful terminal state is observed; unknown or partial states are not success.", verification_level="terminal_state"),
-            _step("readback-by-external-id", "tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b", "Read the record by approved external ID.", success_criteria="A single record matches the approved external ID and column/value payload.", verification_level="final_state"),
-            _step("readback-audit", "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb", "Read item-level audit history.", success_criteria="Audit history contains a creation event correlated to the verified item.", verification_level="audit_readback"),
+            _step(
+                "readback-by-external-id",
+                mcp_isheets,
+                "Prefer MCP readback of the approved external ID; retain the exact REST operation as fallback.",
+                fallback_capability_ids=["tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b"],
+                source_preference="prefer_mcp_with_rest_fallback",
+                success_criteria="A single record matches the approved external ID and column/value payload.",
+                verification_level="final_state",
+            ),
+            _step(
+                "readback-audit",
+                mcp_history,
+                "Prefer MCP record-change history; retain the exact REST item-audit operation as fallback.",
+                fallback_capability_ids=["tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb"],
+                source_preference="prefer_mcp_with_rest_fallback",
+                success_criteria="Audit history contains a creation event correlated to the verified item.",
+                verification_level="audit_readback",
+            ),
         ],
         verification_maturity="final_state_readback",
         async_behaviour=_bounded_async(["create-isheet-record"], [progress], ["tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b"], "the create response exposes a progressive key; exact terminal values are not normalized"),
         forbidden_behaviours=[{"code": "create_without_external_id", "description": "Do not create a record without a stable external ID usable for readback."}],
-        assumptions=["The create response or approved external ID can identify the new record for audit readback."],
+        assumptions=[
+            "The create response or approved external ID can identify the new record for audit readback.",
+            "MCP is preferred only for documented read-only discovery/readback; the create and progress operations remain REST-only.",
+            "MCP connector availability and authentication are runtime checks, not assumptions; REST fallback remains registered.",
+        ],
     )
 
 

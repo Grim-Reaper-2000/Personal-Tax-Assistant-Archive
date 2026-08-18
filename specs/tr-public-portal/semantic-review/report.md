@@ -3,6 +3,7 @@
 This report reviews the capability registry's flagged operations using public contract evidence only. It does not establish live behavior, access, licensing, or maturity.
 
 - Reviewed operations: **194**
+- Source types: **REST 194**, **MCP 0**
 - Confirmed: **160**
 - Corrected: **26**
 - Ambiguous: **3**

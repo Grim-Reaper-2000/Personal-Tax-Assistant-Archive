@@ -5,14 +5,14 @@ The workflows are deterministic plans derived only from the clean-room public ca
 - Workflows: **15**
 - Runnable contract-tested/synthetic plans: **10**
 - Blocked by unresolved public semantics: **5**
-- Referenced public capabilities: **66**
+- Referenced public capabilities: **69**
 - Explicit approval boundaries: **18**
 
 ## By product
 
 | Product | Family | Workflows | Runnable | Blocked | Capabilities | Approvals | Verification maturity |
 |---|---|---:|---:|---:|---:|---:|---|
-| HighQ | HighQ | 2 | 1 | 1 | 8 | 2 | contract_state_observation: 1, final_state_readback: 1 |
+| HighQ | HighQ | 2 | 1 | 1 | 11 | 2 | contract_state_observation: 1, final_state_readback: 1 |
 | ONESOURCE Calendar | ONESOURCE | 2 | 1 | 1 | 6 | 2 | contract_state_observation: 1, final_state_readback: 1 |
 | ONESOURCE Corporate Tax | ONESOURCE | 3 | 2 | 1 | 13 | 3 | contract_state_observation: 1, terminal_result_readback: 2 |
 | ONESOURCE DataFlow | ONESOURCE | 1 | 1 | 0 | 7 | 1 | final_state_readback: 1 |
@@ -28,9 +28,9 @@ The workflows are deterministic plans derived only from the clean-room public ca
 
 Discover a permitted site and iSheet structure, create one externally identifiable record, and verify it by external ID and audit history.
 
-- Required capabilities (7): `tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b`, `tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709`, `tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2`, `tr-public:4f3f7f7fea7845ebb47f2ca5825f30e06c9706f8e498ed61b384a1dd267ee96d`, `tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792`, `tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb`, `tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df`
+- Required capabilities (10): `mcp-public:06851a22a70f505e534c806853b0f3a6b495abb1d5b94965fa68cdfea9ccb3b6`, `mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c`, `mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0`, `tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b`, `tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709`, `tr-public:4409a24f064dd79809db212b79a90dea8c036c091b1322b84d9f59b2309fcfe2`, `tr-public:4f3f7f7fea7845ebb47f2ca5825f30e06c9706f8e498ed61b384a1dd267ee96d`, `tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792`, `tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb`, `tr-public:9e5fa415348bfede99bab7712bfe83d3cb31a37ce4ebe7b701df027cda9ff0df`
 - Approval points: `approve-isheet-record-create` — Create exactly one iSheet record in the selected permitted site/iSheet with the approved external ID and values.
-- Verification: `final_state_readback` via `tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709`, `tr-public:0e3c67480ff797d6e5735cf524367119f3b025f8c05fbf5de3ca5cff89a11e6b`, `tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb`
+- Verification: `final_state_readback` via `tr-public:1654eff1622a758c1172d965f8628b0ddd4b68e3c0ffd83002118db509279709`, `mcp-public:ab91de62464e7d6ad1698d0536fad313c4269090352b17cf049444d1b956851c`, `mcp-public:af879ebc6efbb06acb77d31324ca69afefa1c12a5dc3c641b3b8274a52c6d6d0`
 
 ### `highq.generate_impersonation_context.v1` — BLOCKED
 

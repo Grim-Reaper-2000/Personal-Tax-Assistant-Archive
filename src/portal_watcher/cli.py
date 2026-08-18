@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .client import DEFAULT_PRODUCTS, PublicPortalClient
+from .mcp import generate_mcp_registry
 from .planner import build_runtime_plan, generate_planner_registry
 from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
@@ -64,6 +65,15 @@ def build_parser() -> argparse.ArgumentParser:
     registry.add_argument("--output-json", type=Path, required=True)
     registry.add_argument("--output-report", type=Path, required=True)
 
+    mcp_registry = subparsers.add_parser(
+        "mcp-registry",
+        help="generate the normalized HighQ MCP registry and REST reconciliation",
+    )
+    mcp_registry.add_argument("--source-facts", type=Path, required=True)
+    mcp_registry.add_argument("--rest-registry", type=Path, required=True)
+    mcp_registry.add_argument("--output-json", type=Path, required=True)
+    mcp_registry.add_argument("--output-report", type=Path, required=True)
+
     semantic_review = subparsers.add_parser(
         "semantic-review",
         help="review flagged registry operations using public contract semantics",
@@ -79,6 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     workflow_registry.add_argument("--capability-registry", type=Path, required=True)
     workflow_registry.add_argument("--semantic-review", type=Path, required=True)
+    workflow_registry.add_argument("--mcp-registry", type=Path)
     workflow_registry.add_argument("--output-json", type=Path, required=True)
     workflow_registry.add_argument("--output-report", type=Path, required=True)
 
@@ -134,10 +145,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(json.dumps(review["summary"], indent=2))
         return 0
+    if args.command == "mcp-registry":
+        registry = generate_mcp_registry(
+            source_facts_path=args.source_facts,
+            rest_registry_path=args.rest_registry,
+            output_json=args.output_json,
+            output_report=args.output_report,
+        )
+        print(json.dumps(registry["summary"], indent=2))
+        return 0
     if args.command == "workflow-registry":
         workflow_registry = generate_workflow_registry(
             capability_registry_path=args.capability_registry,
             semantic_review_path=args.semantic_review,
+            mcp_registry_path=args.mcp_registry,
             output_json=args.output_json,
             output_report=args.output_report,
         )
