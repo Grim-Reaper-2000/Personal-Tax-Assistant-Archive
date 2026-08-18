@@ -15,6 +15,11 @@ The canonical business-workflow layer currently adds 10 contract-tested/syntheti
 runnable plans and 5 explicitly blocked journeys across Calendar, DataFlow,
 General Ledger Manager, Corporate Tax, Income Tax, Tax Provision, Tax Provision
 Classic, and HighQ.
+The deterministic runtime-planning layer adds 15 intent profiles, 30 business-
+prompt evaluations, discovery-first context resolution, exact-scope approval
+gates, ordered plan phases, and a validated 12-state lifecycle. It remains
+plan-only: no live adapter is implemented and no synthetic result is evidence of
+API reachability or business success.
 
 ## Planned components
 
@@ -23,6 +28,8 @@ Classic, and HighQ.
 - Public API/OpenAPI specification ingestion and normalized capability registry
 - Scheduled public catalogue and OpenAPI change monitoring
 - Canonical business workflows with approval, partial-failure, and verification policy
+- Deterministic intent selection and plan-only workflow orchestration
+- Future provider-neutral live execution adapters (not yet implemented)
 - Synthetic test fixtures and automated tests
 
 ## Repository layout
@@ -46,6 +53,9 @@ the product-semantic statuses, evidence model, risk ordering, and unresolved
 workflow blockers. The [business workflow guide](docs/business-workflows.md)
 documents deterministic journeys, approval and readback rules, synthetic
 evaluations, dependency indexing, and contract-only maturity. The
+[runtime planning guide](docs/runtime-planning.md) documents intent selection,
+context resolution, approvals, phases, lifecycle states, explanation output,
+and the live-adapter boundary. The
 [two-way handover guide](docs/handover.md) describes the Personal-to-TR
 integration pack, mandatory corporate reconciliation, and source-code-free
 sanitized return path.
@@ -109,4 +119,26 @@ python -m portal_watcher.cli workflow-registry `
   --semantic-review specs/tr-public-portal/semantic-review/review.json `
   --output-json specs/tr-public-portal/business-workflows/registry.json `
   --output-report specs/tr-public-portal/business-workflows/report.md
+```
+
+Regenerate the runtime-planner registry after the workflow or semantic-review
+artifacts change:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli runtime-planner `
+  --workflow-registry specs/tr-public-portal/business-workflows/registry.json `
+  --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --output-json specs/tr-public-portal/runtime-planner/registry.json `
+  --output-report specs/tr-public-portal/runtime-planner/report.md
+```
+
+Build a plan-only result for one request (without calling a product API):
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli plan "Create a DataFlow request" `
+  --workflow-registry specs/tr-public-portal/business-workflows/registry.json `
+  --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --planner-registry specs/tr-public-portal/runtime-planner/registry.json
 ```

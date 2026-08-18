@@ -20,6 +20,11 @@ public contract
   -> bounded polling/readback verification
 ```
 
+The next layer, documented in [runtime-planning.md](runtime-planning.md), maps
+natural-language business intent onto these workflows and expands a selected
+workflow into guarded runtime phases. It does not alter workflow authority or
+make live calls.
+
 ## Outputs
 
 - `specs/tr-public-portal/business-workflows/registry.json` is the canonical
@@ -80,6 +85,9 @@ python -m portal_watcher.cli watch `
 
 An impacted workflow is review-required; the watcher does not automatically
 rewrite, approve, or re-enable it.
+When the runtime-planner registry is also supplied, the watcher maps each
+impacted workflow to its intent profile and evaluation cases so they are reviewed
+together.
 
 ## Regenerate
 

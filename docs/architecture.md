@@ -113,6 +113,37 @@ specification-family keys to workflows. The portal watcher can use it to flag
 impacted workflows for review when a public specification changes; it does not
 rewrite or re-enable them automatically.
 
+### Deterministic runtime-planning layer
+
+The runtime planner consumes the workflow registry and semantic review. A
+registry-driven matcher scores normalized business phrases, product terms,
+actions, and business objects. It returns `selected`, `blocked`, `ambiguous`,
+`no_match`, or `informational`; technical API questions are informational and
+cannot trigger execution. Correctness does not require an LLM. A provider-neutral
+candidate-ranker protocol is reserved for future ranking, but it may only reorder
+the candidates found by deterministic rules and cannot create or authorize a
+workflow.
+
+For a selected workflow, the planner expands seven ordered phases: discovery,
+business-input collection, exact-scope approval, execution, bounded async
+completion, verification/readback, and final outcome reporting. Every activity
+references canonical capability IDs and their public provenance. Discovery-
+sourced inputs are discovered and then business-confirmed; only genuinely
+missing user-sourced business inputs become questions. Technical identifiers
+are never requested when registered discovery capabilities can resolve them.
+
+The lifecycle is `planned`, `discovering`, `awaiting_input`,
+`awaiting_approval`, `ready_to_execute`, `executing`,
+`awaiting_async_completion`, `verifying`, `completed`, `partial_failure`,
+`failed`, or `blocked`. Transition validation prevents execution without full
+context and exact-scope approvals, completion without all required verification,
+and retry/continuation after partial failure unless workflow evidence explicitly
+permits it. Current workflows permit neither automatic retry nor continuation.
+
+The layer has no product adapter and makes no live API calls. Its output is a
+deterministic proposal/explanation suitable for UX and reconciliation, not
+execution authority, live maturity, or evidence of business success.
+
 ### Handover and reconciliation boundary
 
 The clean-room repository never reads a corporate repository. A Personal-to-TR
@@ -169,10 +200,13 @@ configuration + public specifications
        business workflow registry
                 |
                 v
-LLM adapter -> proposal -> approval policy -> execution plan -> verification
-                                              |
-                                              v
-                                      redacted audit event
+optional ranker -> deterministic intent selection -> runtime plan
+                                                     |
+                                                     v
+                      approval policy -> future live adapter -> verification
+                                                     |
+                                                     v
+                                             redacted audit event
 ```
 
 The LLM may help form proposals, but it cannot bypass validation, capability
@@ -201,7 +235,10 @@ public catalogue -> published metadata -> public API references
           canonical business-workflow registry
                              |
                              v
-       dependency impact + synthetic policy evaluations
+          deterministic runtime-planner registry
+                             |
+                             v
+ intent evaluations + dependency impact + plan explanations
 ```
 
 Portal monitoring does not grant runtime API access and never supplies product
@@ -214,3 +251,7 @@ generation until manually resolved.
 The workflow layer adds policy-validated plans, not a live executor. Its
 `contract_tested_synthetic` label must not be described as live-tested or
 success-validated maturity.
+The runtime-planner layer further expands and validates those plans, but still
+does not execute them. Only a future separately tested public adapter may cross
+that boundary, and it must preserve the same context, approval, state, and
+verification guards.

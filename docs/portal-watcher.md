@@ -59,6 +59,19 @@ python -m portal_watcher.cli watch `
   --workflow-registry specs/tr-public-portal/business-workflows/registry.json
 ```
 
+Add the runtime-planner registry to invalidate linked intent profiles and
+evaluations at the same time:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli watch `
+  --baseline-dir specs/tr-public-portal/baseline `
+  --state-dir .portal-watcher/state `
+  --report-dir portal-watcher-report `
+  --workflow-registry specs/tr-public-portal/business-workflows/registry.json `
+  --planner-registry specs/tr-public-portal/runtime-planner/registry.json
+```
+
 Impact is review-only. A changed capability or source specification does not
 automatically update, approve, or re-enable any workflow.
 
@@ -83,6 +96,8 @@ for a GitHub Issue, and `report.csv` is a flat review list. Reports cover:
 - a conservative `breaking` classification for removals and tightened contracts.
 - registered workflow IDs affected through capability/specification dependency
   indexing when `--workflow-registry` is supplied.
+- linked runtime-planner intent profiles and evaluation IDs requiring review when
+  both registries are supplied.
 
 Descriptions, examples, ordering, and formatting-only changes can alter a raw
 hash without producing a semantic change. The hash change is still reported.

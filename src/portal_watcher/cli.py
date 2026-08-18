@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .client import DEFAULT_PRODUCTS, PublicPortalClient
+from .planner import build_runtime_plan, generate_planner_registry
 from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
 from .semantic_review import generate_semantic_review
@@ -44,6 +45,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="optional committed workflow registry used to flag impacted workflows",
     )
+    watch.add_argument(
+        "--planner-registry",
+        type=Path,
+        help="optional runtime-planner registry used to flag impacted intents and evaluations",
+    )
 
     diff = subparsers.add_parser("semantic-diff", help="diff two local OpenAPI JSON files")
     diff.add_argument("before", type=Path)
@@ -75,6 +81,27 @@ def build_parser() -> argparse.ArgumentParser:
     workflow_registry.add_argument("--semantic-review", type=Path, required=True)
     workflow_registry.add_argument("--output-json", type=Path, required=True)
     workflow_registry.add_argument("--output-report", type=Path, required=True)
+
+    planner_registry = subparsers.add_parser(
+        "runtime-planner",
+        help="generate deterministic intent profiles, runtime policy, and evaluations",
+    )
+    planner_registry.add_argument("--workflow-registry", type=Path, required=True)
+    planner_registry.add_argument("--semantic-review", type=Path, required=True)
+    planner_registry.add_argument("--output-json", type=Path, required=True)
+    planner_registry.add_argument("--output-report", type=Path, required=True)
+
+    plan = subparsers.add_parser(
+        "plan",
+        help="build one deterministic plan-only runtime plan from business intent",
+    )
+    plan.add_argument("request")
+    plan.add_argument("--workflow-registry", type=Path, required=True)
+    plan.add_argument("--semantic-review", type=Path, required=True)
+    plan.add_argument("--planner-registry", type=Path, required=True)
+    plan.add_argument("--known-context", type=Path)
+    plan.add_argument("--approval-grants", type=Path)
+    plan.add_argument("--output-json", type=Path)
     return parser
 
 
@@ -116,6 +143,48 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(json.dumps(workflow_registry["summary"], indent=2))
         return 0
+    if args.command == "runtime-planner":
+        planner_registry = generate_planner_registry(
+            workflow_registry_path=args.workflow_registry,
+            semantic_review_path=args.semantic_review,
+            output_json=args.output_json,
+            output_report=args.output_report,
+        )
+        print(json.dumps(planner_registry["summary"], indent=2))
+        return 0
+    if args.command == "plan":
+        planner_registry = json.loads(
+            args.planner_registry.read_text(encoding="utf-8-sig")
+        )
+        workflow_registry = json.loads(
+            args.workflow_registry.read_text(encoding="utf-8-sig")
+        )
+        semantic_review = json.loads(
+            args.semantic_review.read_text(encoding="utf-8-sig")
+        )
+        plan = build_runtime_plan(
+            args.request,
+            planner_registry=planner_registry,
+            workflow_registry=workflow_registry,
+            semantic_review=semantic_review,
+            known_context=(
+                json.loads(args.known_context.read_text(encoding="utf-8-sig"))
+                if args.known_context
+                else None
+            ),
+            approval_grants=(
+                json.loads(args.approval_grants.read_text(encoding="utf-8-sig"))
+                if args.approval_grants
+                else None
+            ),
+        )
+        rendered = json.dumps(plan, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        if args.output_json:
+            args.output_json.parent.mkdir(parents=True, exist_ok=True)
+            args.output_json.write_text(rendered, encoding="utf-8", newline="\n")
+        else:
+            print(rendered, end="")
+        return 0
     if args.command == "watch":
         report = run_watch(
             baseline_dir=args.baseline_dir,
@@ -130,6 +199,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             workflow_registry=(
                 json.loads(args.workflow_registry.read_text(encoding="utf-8-sig"))
                 if args.workflow_registry
+                else None
+            ),
+            planner_registry=(
+                json.loads(args.planner_registry.read_text(encoding="utf-8-sig"))
+                if args.planner_registry
                 else None
             ),
         )

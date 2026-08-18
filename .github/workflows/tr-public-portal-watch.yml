@@ -38,6 +38,8 @@ jobs:
           --baseline-dir specs/tr-public-portal/baseline
           --state-dir .portal-watcher/state
           --report-dir portal-watcher-report
+          --workflow-registry specs/tr-public-portal/business-workflows/registry.json
+          --planner-registry specs/tr-public-portal/runtime-planner/registry.json
           --github-output "$GITHUB_OUTPUT"
 
       - name: Open or update the meaningful-change issue

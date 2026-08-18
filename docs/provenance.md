@@ -116,6 +116,29 @@ workflow was invoked, licensed, authorised, reachable, idempotent, operationally
 safe, or successful against a live service. Blocked workflows retain unresolved
 public semantics explicitly and cannot be treated as runnable.
 
+## Runtime-planner derivation
+
+`specs/tr-public-portal/runtime-planner/registry.json` is generated only from the
+committed clean-room business-workflow registry and semantic review. Its intent
+phrases and rules are independently written business-language mappings to the
+registered workflow IDs. Runtime activities inherit canonical capability IDs,
+public reference URLs, specification/family keys, source SHA-256 values, and
+semantic-review identities from workflow evidence.
+
+The planner does not consult a Thomson Reuters-owned repository, internal model,
+private prompt, credential, customer data source, or live product. Its 30 intent
+evaluations use synthetic requests and context. Rule-based matching is the
+correctness baseline; the future candidate-ranker extension cannot add an
+unregistered candidate or bypass context, approval, blocking, state-transition,
+or verification policy.
+
+`plan_only_no_live_api_calls`, `ready_to_execute`, and a passed synthetic intent
+case describe planning state only. They do not prove authorization, licensed
+availability, API success, idempotency, correctness of returned data, or safe
+production execution. A future live adapter requires its own public provenance,
+implementation review, contract tests, approved non-production validation, and
+runtime credentials.
+
 ## Handover provenance
 
 Every Personal-to-TR pack records the original source and last-export baseline

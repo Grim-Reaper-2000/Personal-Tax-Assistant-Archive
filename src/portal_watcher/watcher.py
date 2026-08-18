@@ -147,6 +147,7 @@ def run_watch(
     client: PublicPortalClient | None = None,
     discovered_catalog: list[dict[str, Any]] | None = None,
     workflow_registry: dict[str, Any] | None = None,
+    planner_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one complete watch, preserving raw versions only in ignored state."""
 
@@ -189,6 +190,12 @@ def run_watch(
         from .workflow import assess_watcher_impact
 
         report["workflowImpact"] = assess_watcher_impact(report, workflow_registry)
+        if planner_registry is not None:
+            from .planner import assess_planner_impact
+
+            report["plannerImpact"] = assess_planner_impact(
+                report["workflowImpact"], planner_registry
+            )
     _write_json(state_dir / "manifest.json", current_manifest)
     _write_json(state_dir / "semantic-signatures.json", current_signatures)
     _write_json(report_dir / "report.json", report)
@@ -378,6 +385,27 @@ def render_markdown(report: dict[str, Any]) -> str:
             for item in impact["impacted_workflows"]:
                 lines.append(
                     f"- `{item['workflow_id']}` - " + "; ".join(item["reasons"])
+                )
+        lines.append("")
+    if "plannerImpact" in report:
+        impact = report["plannerImpact"]
+        lines.extend(["## Runtime-planner impact", ""])
+        if not impact["impacted_planner_assets"]:
+            lines.extend(["No planner intents or evaluations are linked to the changed workflows.", ""])
+        else:
+            lines.extend(
+                [
+                    f"**{impact['impacted_intent_profile_count']} intent profile(s) and "
+                    f"{impact['impacted_evaluation_count']} evaluation(s) require review.**",
+                    "",
+                ]
+            )
+            for item in impact["impacted_planner_assets"]:
+                lines.append(
+                    f"- `{item['workflow_id']}` - profiles: "
+                    + ", ".join(f"`{value}`" for value in item["intent_profile_ids"])
+                    + "; evaluations: "
+                    + ", ".join(f"`{value}`" for value in item["evaluation_ids"])
                 )
             lines.append("")
     lines.extend(
