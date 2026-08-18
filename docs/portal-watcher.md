@@ -47,6 +47,11 @@ python -m portal_watcher.cli watch `
 Use repeated `--product "Product name"` options to override the default scope.
 Raw specifications remain in the ignored state directory.
 
+After a successful watch, regenerate and review the committed normalized
+capability registry with the command in `docs/capability-registry.md`. The
+registry builder verifies all manifest hashes and never copies raw contracts to
+the committed output.
+
 ## Change model
 
 `report.json` is the complete machine-readable result. `report.md` is suitable

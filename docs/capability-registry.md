@@ -1,0 +1,59 @@
+# Canonical capability registry
+
+The committed registry is a deterministic, operation-level view of the public
+ONESOURCE and HighQ contracts retained by the portal watcher. The current corpus
+contains 60 distinct OpenAPI/Swagger records and 1,027 operations across 12
+products.
+
+## Outputs
+
+- `specs/tr-public-portal/capability-registry/registry.json` is the canonical
+  machine-readable registry.
+- `specs/tr-public-portal/capability-registry/report.md` is the generated product
+  and API/version summary, including the later-review queue.
+
+Raw contracts are inputs only. They remain under `.portal-watcher/state/specs/`,
+which is gitignored.
+
+## Regenerate
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli registry `
+  --manifest .portal-watcher/state/manifest.json `
+  --spec-root .portal-watcher/state `
+  --output-json specs/tr-public-portal/capability-registry/registry.json `
+  --output-report specs/tr-public-portal/capability-registry/report.md
+```
+
+Generation fails when a source is absent, escapes the supplied source root, has
+a different canonical SHA-256, disagrees with the manifest's format/title/version,
+duplicates a specification or capability identity, or produces an operation
+that cannot trace back to one manifest specification and hash.
+
+## Operation model
+
+Each capability preserves product and ONESOURCE/HighQ family, catalogue entry,
+API title/version and format, public provenance identifiers and URLs, SHA-256,
+operation ID, method/path, summary/description, parameters, request-body shape,
+responses, security requirements and deprecation state. Distinct manifest
+records and API versions remain distinct even when their routes overlap.
+
+Indicators for pagination, async/job processing, progressive keys, file/binary
+responses and bulk/batch behavior include the matched contract evidence.
+Read/write classification follows the HTTP method; destructive classification
+uses DELETE and explicit destructive action wording. These are transparent,
+deterministic heuristics, not behavioral findings.
+
+## Review and limitations
+
+The current later-review queue has 194 operations. It includes 142 operations
+without an `operationId`, 51 write-method operations with read-like wording, 20
+read-method operations with write-like wording, and 9 non-DELETE operations with
+destructive wording; an operation can have more than one reason.
+
+The registry does not establish that an endpoint is live, licensed, accessible
+with a particular credential, semantically safe, idempotent, correctly described,
+or production-ready. No live smoke-test maturity may be inferred. A later policy
+and review layer must refine ambiguous classifications and attach approval and
+verification requirements before execution.

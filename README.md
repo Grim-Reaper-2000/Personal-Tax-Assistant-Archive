@@ -5,18 +5,18 @@ publicly documented vendor APIs and user-authorised services.
 
 ## Project status
 
-The repository now includes the first public-source ingestion component: a
-credential-free Thomson Reuters Developer Portal watcher for the selected
-ONESOURCE product families and HighQ. It preserves the original extraction's
-provenance and hashes without committing raw vendor OpenAPI files.
+The repository includes a credential-free Thomson Reuters Developer Portal
+watcher and a canonical capability registry derived from its public contracts.
+The current committed registry preserves all 60 distinct specification records
+and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
+remain gitignored and uncommitted.
 
 ## Planned components
 
 - Configuration for runtime settings and user-supplied credentials
 - A pluggable LLM provider interface
-- Public API/OpenAPI specification ingestion
+- Public API/OpenAPI specification ingestion and normalized capability registry
 - Scheduled public catalogue and OpenAPI change monitoring
-- A capability registry derived from approved specifications
 - An approval, execution, and verification workflow
 - Synthetic test fixtures and automated tests
 
@@ -32,7 +32,9 @@ tests/   Synthetic and automated tests
 
 See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/architecture.md](docs/architecture.md) for the design, and
-[docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation.
+[docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
+[capability registry guide](docs/capability-registry.md) documents regeneration,
+validation, schema, and classification limits.
 
 ## Development principles
 
@@ -46,4 +48,15 @@ Run the synthetic tests with Python 3.11 or newer:
 ```powershell
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
+```
+
+Regenerate the committed registry from the existing ignored watcher state:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli registry `
+  --manifest .portal-watcher/state/manifest.json `
+  --spec-root .portal-watcher/state `
+  --output-json specs/tr-public-portal/capability-registry/registry.json `
+  --output-report specs/tr-public-portal/capability-registry/report.md
 ```

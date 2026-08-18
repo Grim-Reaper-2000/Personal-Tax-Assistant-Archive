@@ -46,9 +46,25 @@ always uploads the report as the review fallback.
 
 ### Capability registry
 
-Builds a controlled catalogue of operations from approved specifications. Each
-capability describes its inputs, required permissions, expected effects, and
-verification method. Only registered capabilities can be proposed for use.
+The registry builder reads only the watcher provenance manifest and its ignored,
+hash-qualified local specification archive. It verifies each canonical source
+hash before emitting a committed, raw-free registry. Every operation traces to
+the catalogue entry, API Reference and source-record identifiers, distinct API
+version, specification key, and SHA-256 from which it was normalized.
+
+The normalized operation record captures parameters, request bodies, responses,
+security requirements, deprecation and method/path identity. It also emits
+evidence-bearing indicators for pagination, asynchronous/job patterns,
+progressive keys, binary/file responses and bulk/batch shapes. Read/write and
+destructive labels are deliberately conservative contract heuristics. Conflicts
+and absent operation IDs enter a later-review queue rather than being treated as
+verified runtime facts.
+
+Sorting and capability IDs are deterministic. A clean regeneration from the
+same manifest and local archive produces byte-identical JSON and Markdown. The
+test suite validates the committed artifact without raw sources and, when the
+ignored corpus is available, verifies all 60 hashes and reproduces the committed
+registry from scratch.
 
 ### Approval, execution, and verification
 
@@ -102,7 +118,12 @@ public catalogue -> published metadata -> public API references
                              |
                              v
              semantic signatures and reports
+                             |
+                             v
+        canonical normalized capability registry
 ```
 
 Portal monitoring does not grant runtime API access and never supplies product
-credentials to the execution layer.
+credentials to the execution layer. Likewise, a registry entry does not show
+that an endpoint is reachable, licensed, correctly documented, or successfully
+smoke-tested.

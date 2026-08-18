@@ -51,6 +51,28 @@ redistribution right has been assumed. Local copies must remain under
 semantic signature file contains only the normalized contract facts needed for
 change detection.
 
+## Capability registry derivation
+
+`specs/tr-public-portal/capability-registry/registry.json` is generated only from
+the public provenance manifest and the corresponding hash-qualified files under
+the ignored watcher state. The generator verifies every canonical OpenAPI JSON
+SHA-256 and checks the manifest's recorded format, API title, and API version
+before normalization. Each emitted operation retains the source specification
+key, family key, catalogue and reference identifiers, public source URLs,
+source-record identity where published, record ordinal, and SHA-256.
+
+The registry is derived data, not a redistribution of the raw contracts: it
+retains operation-level contract facts but does not commit reusable schemas,
+examples, servers, vendor extensions, or the source documents. Its companion
+Markdown report summarizes counts and the heuristic review queue by product and
+API version.
+
+All classification fields are contract-derived heuristics. They must not be
+presented as observations of live API behavior, runtime authorization,
+licensing, endpoint availability, successful execution, or smoke-test maturity.
+An additional review/policy layer is required before capabilities can drive
+execution.
+
 ## Watcher source boundary
 
 The watcher may access only:

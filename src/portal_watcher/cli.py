@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .client import DEFAULT_PRODUCTS, PublicPortalClient
+from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
 from .watcher import ingest_extraction, run_watch, write_csv_summary
 
@@ -40,6 +41,15 @@ def build_parser() -> argparse.ArgumentParser:
     diff = subparsers.add_parser("semantic-diff", help="diff two local OpenAPI JSON files")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
+
+    registry = subparsers.add_parser(
+        "registry",
+        help="generate the canonical capability registry from ignored public-spec state",
+    )
+    registry.add_argument("--manifest", type=Path, required=True)
+    registry.add_argument("--spec-root", type=Path, required=True)
+    registry.add_argument("--output-json", type=Path, required=True)
+    registry.add_argument("--output-report", type=Path, required=True)
     return parser
 
 
@@ -53,6 +63,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         before = json.loads(args.before.read_text(encoding="utf-8-sig"))
         after = json.loads(args.after.read_text(encoding="utf-8-sig"))
         print(json.dumps(semantic_diff(build_signature(before), build_signature(after)), indent=2))
+        return 0
+    if args.command == "registry":
+        registry = generate_registry(
+            manifest_path=args.manifest,
+            spec_root=args.spec_root,
+            output_json=args.output_json,
+            output_report=args.output_report,
+        )
+        print(json.dumps(registry["summary"], indent=2))
         return 0
     if args.command == "watch":
         report = run_watch(
