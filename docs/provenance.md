@@ -27,6 +27,25 @@ Contributors should record the public source and version of any API
 specification used. If provenance is uncertain, do not add the material until
 its permitted public source has been established.
 
+## Settings-model provenance
+
+The settings implementation is original clean-room code informed by application
+requirements and the repository's committed public-source boundaries. It was
+not copied, translated, or inspected from any Thomson Reuters-owned repository
+or earlier proprietary implementation. Historical screenshots or descriptions
+may communicate user needs only; they are not source-code or schema inputs.
+
+The EMEA, AMER, and APAC ONESOURCE API origins are explicit configuration
+constants and no conflicting regional host evidence appears in the committed
+public-derived artifacts. They are routing configuration, not proof that a
+tenant is licensed, reachable, or authorized. Named-tenant behavior appears
+only in synthetic tests/examples and is not hard-coded as global product truth.
+
+Committed configuration contains no live tenant, HighQ, or model credential.
+Only secret-reference names may persist. Runtime environment variables,
+keyrings, or credential-store implementations remain outside Git, and sanitized
+summaries expose configuration presence rather than values or reference names.
+
 ## Public Developer Portal extraction: 18 August 2026
 
 The first external input is a public Thomson Reuters Developer Portal extraction

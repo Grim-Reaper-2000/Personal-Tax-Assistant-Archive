@@ -5,6 +5,7 @@
 highq-live-*.json
 *.pem
 *.key
+.pta/
 
 # Python
 __pycache__/

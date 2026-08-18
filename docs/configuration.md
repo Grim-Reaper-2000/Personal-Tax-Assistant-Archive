@@ -1,0 +1,137 @@
+# Shared settings and configuration
+
+The settings layer is one backend contract for responsive web, mobile, and
+browser-extension clients. Clients render forms and send structured settings;
+they do not own tenant routing, provider selection, or secret handling.
+
+## Local persistence and secrets
+
+`JsonConfigStore` persists versioned non-secret JSON. A recommended application
+location is `.pta/settings.json`, which is ignored by Git. The committed
+`config/settings.example.json` is synthetic and validates against the same
+model.
+
+Credential values are never fields in that JSON. A tenant, HighQ connection, or
+AI provider may contain only a reference such as:
+
+```json
+{"kind": "env", "name": "OPENAI_API_KEY"}
+```
+
+The runtime resolves that reference through `SecretStore`. The built-in
+`EnvironmentSecretStore` supports environment variables; `keyring` and
+`credential_store` are reserved reference kinds for desktop/mobile host
+adapters. Sanitized responses remove the reference name as well as the value and
+expose only `*_configured` booleans. Persistence rejects raw fields such as
+`api_key`, `client_secret`, `token`, and `password`, plus recognizable bearer or
+provider-key strings.
+
+## ONESOURCE tenants
+
+Each ONESOURCE tenant contains a stable local ID, friendly label, tenant code,
+region, optional UI/deep-link URL, non-secret client ID, client-secret
+reference, description, default/fallback metadata, and a tenant-level Client
+Manager availability flag.
+
+The API origin is derived and cannot be edited independently:
+
+| Region | Derived API origin |
+| --- | --- |
+| EMEA | `https://api-emea.onesourcetax.com` |
+| AMER | `https://api.onesourcetax.com` |
+| APAC | `https://api-apac.onesourcetax.com` |
+
+Submitting a different origin for a region fails validation. An optional UI URL
+is separate because a browser deep link is not an API origin.
+
+## Product routing
+
+Routes override the global default tenant for each product family: OCT / Corporate
+Tax, OSR / Statutory Reporting, OTP / Tax Provision Classic, Tax Provision,
+DataFlow, Data Hub, Calendar, Platform / Administration, GLM, Income Tax / OIT,
+and Workflow.
+
+A route may carry a product-specific instance ID, edition, mode, ordered tenant
+fallbacks, and per-surface availability. Tax Provision Classic requires an
+instance ID so its native instance model cannot be flattened into a generic
+tenant connection. Marking its `odata` surface `disabled` produces
+`skipped_by_tenant_configuration`, not a failed probe.
+
+Client Manager has two independent facts: the tenant may make it available, and
+a product may be `supported`, `unsupported`, or `runtime_detect`. The effective
+route is Client Manager only when both facts allow it. Unknown or negative
+product capability falls back to native discovery. For example, an OSR route can
+remain native on a Client-Manager-enabled tenant, while another product on the
+same tenant can opt into runtime detection. These are route settings and
+synthetic examples, not global claims about a named customer.
+
+## HighQ connections
+
+HighQ is a separate registry. Each record contains a label, HTTPS base URL,
+site ID, REST/MCP availability metadata, credential reference, default flag,
+and fallback order. Selection is deterministic: default first, then explicit
+fallback order, then stable ID. No HighQ tenant or demo credential is committed
+as an application default.
+
+## AI providers
+
+The provider model supports OpenAI, Anthropic, OpenArena, Azure OpenAI, and a
+generic OpenAI-compatible/custom HTTPS endpoint. Each provider has a type,
+model, secret reference, optional base URL, organization/project/account
+metadata, enabled/default flags, and fallback order. Azure OpenAI and custom
+compatible configurations require an explicit base URL. Account metadata
+rejects credential-like field names.
+
+`ProviderRuntime` owns optional model calls and tries enabled providers in
+deterministic default/fallback order. Adapters are injected by provider type.
+`SettingsService.test_provider` uses the same injected-adapter boundary for a
+bounded connection test and redacts both successful and failed adapter output.
+No vendor-specific live HTTP adapter is assumed by the base package.
+
+The deterministic planner does not import the provider runtime. Model ranking
+therefore remains optional and cannot create workflows, bypass approval,
+authorize execution, or determine safety correctness.
+
+## Service contract for clients
+
+`SettingsService.schema()` exposes the region, product, provider, Client
+Manager, discovery, and API-surface enums plus supported operations. The service
+supports CRUD/default operations for ONESOURCE, product route set/delete/resolve,
+HighQ CRUD and failover selection, and AI-provider CRUD, selection, and testing.
+
+The same service can sit behind HTTP endpoints, a native bridge, or an extension
+message channel. A future transport should map authentication and authorization
+around this service rather than duplicating the configuration model in each UI.
+
+## First-run and onboarding contract
+
+`SettingsService.onboarding_readiness()` is the frontend-safe first-run contract.
+It returns configuration version; Commander-name/profile status; AI provider
+configuration, default, secret-reference/presence, and last-test status;
+ONESOURCE tenant count, default, and credential readiness; selected-product
+route completeness and unresolved product IDs; optional HighQ status; overall
+`setup_complete`; and one deterministic `next_required_step`.
+
+It never returns the Commander name, a secret value, or a secret-reference name.
+Test metadata is limited to timestamp, normalized result code, and connected
+status. HighQ remains optional and does not block core setup.
+
+Onboarding progress is derived from durable configuration rather than a second
+wizard database. `resume_onboarding()` can therefore be called after any reload
+or interruption. Profile updates, product-route writes, and tenant/provider/
+HighQ upserts are idempotent and use the same service operations available in
+normal settings after onboarding. Repeating an identical provider or HighQ
+upsert preserves its test result; changing connection material invalidates the
+old result and makes retesting the next required step.
+
+## Synthetic example and validation
+
+Load the committed example without resolving any credential:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -c "from pathlib import Path; from portal_watcher.configuration import JsonConfigStore; JsonConfigStore(Path('config/settings.example.json')).load().validate()"
+```
+
+Copy the example to an ignored local path before editing it. Put any real secret
+only in an environment variable, OS keyring, or credential-store adapter.

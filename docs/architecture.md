@@ -11,11 +11,36 @@ Loads non-secret settings from files or environment variables and reads
 user-supplied credentials only at runtime. Configuration validates required
 values without logging secret material.
 
+The versioned model is shared across client types. It contains regional
+ONESOURCE tenants, product-to-tenant/instance routes, a separate HighQ registry,
+and optional AI provider records. EMEA, AMER, and APAC API origins are derived
+from the region rather than accepted as free-form input. Product routes carry
+their own Client Manager support and native/runtime discovery metadata, so
+tenant capability never implies product capability. OTP remains
+instance-addressable and surfaces such as OData can be disabled and classified
+as skipped.
+
+`JsonConfigStore` writes credential references only to ignored local JSON.
+`SecretStore` resolves values from the environment or future host adapters.
+Serialization validation and response redaction provide separate defences.
+`SettingsService` supplies CRUD, default, route resolution, fallback,
+connection-test, sanitized-summary, and UX-schema operations to every client.
+Its first-run readiness view is derived from that same durable configuration and
+contains only status booleans, counts, stable IDs, normalized test metadata, and
+the next required step. Idempotent upserts allow an interrupted wizard to resume
+without creating a parallel onboarding state model.
+
 ### LLM provider abstraction
 
 Defines a provider-neutral interface for model requests and responses. Concrete
 adapters may support external or local providers, but application workflows do
 not depend on a specific vendor or internal corporate service.
+
+OpenAI, Anthropic, OpenArena, Azure OpenAI, and custom OpenAI-compatible
+configurations share one model. Provider factories are injected by type and the
+runtime uses deterministic default/fallback order. Connection testers cross a
+redacted service boundary. No live vendor adapter is required for planning, and
+the deterministic planner does not import the optional provider runtime.
 
 ### Public capability ingestion
 
@@ -220,6 +245,10 @@ appropriately licensed environment.
 ## Intended dependency direction
 
 ```text
+secret refs -> shared configuration service <- web/mobile/browser extension
+                         |
+                         +-> optional provider adapters
+                         |
 configuration + public REST specifications + public MCP documentation
                 |
                 v

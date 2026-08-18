@@ -8,6 +8,14 @@ publicly documented vendor APIs and user-authorised services.
 The repository includes a credential-free Thomson Reuters Developer Portal
 watcher and canonical REST and MCP capability registries derived from public
 contracts and documentation.
+It now also includes a versioned, secret-safe settings service shared by future
+web, mobile, and browser-extension clients: regional ONESOURCE tenant records,
+per-product tenant/instance routing, a separate HighQ registry, and a
+provider-neutral optional AI runtime. Configuration persists credential
+references only; deterministic planning remains fully operational without an
+LLM. A sanitized, resumable first-run readiness contract exposes setup status
+and the next required step without exposing profile names, secret values, or
+secret-reference names.
 The current committed registry preserves all 60 distinct specification records
 and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
 remain gitignored and uncommitted. The separate HighQ MCP registry records 30
@@ -31,10 +39,11 @@ reads are independently marked live-smoke-tested in sanitized validation
 metadata; the MCP endpoint was reachable but did not authenticate with the REST
 bearer token.
 
-## Planned components
+## Components and planned adapters
 
-- Configuration for runtime settings and user-supplied credentials
-- A pluggable LLM provider interface
+- Shared runtime settings and secret-reference persistence
+- ONESOURCE, per-product route, HighQ, and AI-provider registries
+- A pluggable LLM provider interface with deterministic fallback ordering
 - Public REST/OpenAPI and MCP documentation ingestion with distinct normalized registries
 - Scheduled public catalogue, OpenAPI, and HighQ MCP change monitoring
 - Canonical business workflows with approval, partial-failure, and verification policy
@@ -56,6 +65,8 @@ tests/   Synthetic and automated tests
 
 See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/architecture.md](docs/architecture.md) for the design, and
+[docs/configuration.md](docs/configuration.md) for the shared settings schema,
+secret boundary, routing model, and client service contract, and
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
 [capability registry guide](docs/capability-registry.md) documents regeneration,
 validation, schema, and classification limits. The

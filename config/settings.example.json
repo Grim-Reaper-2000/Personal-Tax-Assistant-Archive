@@ -1,0 +1,81 @@
+{
+  "ai_providers": [
+    {
+      "account": {},
+      "base_url": null,
+      "enabled": true,
+      "fallback_order": null,
+      "id": "example-openai",
+      "is_default": true,
+      "label": "Example OpenAI",
+      "model": "configured-at-deployment",
+      "organization": null,
+      "project": null,
+      "provider_type": "openai",
+      "secret_ref": {"kind": "env", "name": "OPENAI_API_KEY"}
+    }
+  ],
+  "highq_connections": [
+    {
+      "auth_ref": {"kind": "env", "name": "PTA_EXAMPLE_HIGHQ_AUTH"},
+      "base_url": "https://example.highq.test",
+      "fallback_order": null,
+      "id": "example-highq",
+      "is_default": true,
+      "is_fallback": false,
+      "label": "Example HighQ",
+      "mcp_available": false,
+      "rest_available": true,
+      "site_id": "synthetic-site"
+    }
+  ],
+  "product_routes": [
+    {
+      "client_manager_support": "runtime_detect",
+      "discovery_mode": "runtime_detect",
+      "edition": null,
+      "fallback_tenant_ids": [],
+      "instance_id": null,
+      "mode": null,
+      "product": "corporate_tax",
+      "surfaces": {},
+      "tenant_id": "example-emea"
+    },
+    {
+      "client_manager_support": "unsupported",
+      "discovery_mode": "native",
+      "edition": "classic",
+      "fallback_tenant_ids": [],
+      "instance_id": "synthetic-otp-instance",
+      "mode": "native_instance",
+      "product": "tax_provision_classic",
+      "surfaces": {"odata": "disabled", "rest": "runtime_detect"},
+      "tenant_id": "example-emea"
+    }
+  ],
+  "profile": {
+    "commander_name": null,
+    "enabled_products": [
+      "corporate_tax",
+      "tax_provision_classic"
+    ]
+  },
+  "connection_tests": [],
+  "schema_version": 1,
+  "tenants": [
+    {
+      "client_id": "synthetic-public-client-id",
+      "client_manager_enabled": true,
+      "client_secret_ref": {"kind": "env", "name": "PTA_EXAMPLE_EMEA_CLIENT_SECRET"},
+      "code": "EXAMPLE",
+      "description": "Synthetic example only; replace locally.",
+      "fallback_order": null,
+      "id": "example-emea",
+      "is_default": true,
+      "is_fallback": false,
+      "label": "Example EMEA tenant",
+      "region": "EMEA",
+      "ui_url": null
+    }
+  ]
+}
