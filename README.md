@@ -50,6 +50,9 @@ bearer token.
 - Deterministic intent selection and plan-only workflow orchestration
 - Future provider-neutral live execution adapters (not yet implemented)
 - A secret-safe, read-only HighQ live-smoke adapter and sanitized maturity evidence
+- A registry-driven GXJ live-validation harness with read-only defaults, explicit
+  synthetic writes, before/action/readback enforcement, cleanup verification,
+  and JSON/CSV/Markdown capability evidence
 - Synthetic test fixtures and automated tests
 
 ## Repository layout
@@ -76,6 +79,9 @@ documentation gaps. The
 [HighQ live-validation guide](docs/highq-live-validation.md) documents the
 environment adapter, fixed read allowlist, sanitized evidence, and separate
 contract/live maturity fields. The
+[GXJ live-validation guide](docs/gxj-live-validation.md) documents the scoped
+ONESOURCE capability ledger, OTP/OData exclusion, safe-write policy, route
+detection, evidence outputs, and rerun controls. The
 [semantic review guide](specs/tr-public-portal/semantic-review/README.md) explains
 the product-semantic statuses, evidence model, risk ordering, and unresolved
 workflow blockers. The [business workflow guide](docs/business-workflows.md)

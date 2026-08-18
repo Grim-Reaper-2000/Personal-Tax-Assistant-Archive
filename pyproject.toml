@@ -12,6 +12,7 @@ dependencies = []
 [project.scripts]
 tr-portal-watch = "portal_watcher.cli:main"
 tr-handover = "portal_watcher.handover_cli:main"
+tr-gxj-live-validate = "portal_watcher.onesource_live:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
