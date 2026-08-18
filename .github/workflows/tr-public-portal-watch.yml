@@ -1,0 +1,75 @@
+name: TR public API watch
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore previous private watcher state
+        uses: actions/cache@v4
+        with:
+          path: .portal-watcher/state
+          key: tr-public-portal-state-${{ github.run_id }}
+          restore-keys: |
+            tr-public-portal-state-
+
+      - name: Watch public ONESOURCE and HighQ contracts
+        id: watcher
+        run: >-
+          python -m portal_watcher.cli watch
+          --baseline-dir specs/tr-public-portal/baseline
+          --state-dir .portal-watcher/state
+          --report-dir portal-watcher-report
+          --github-output "$GITHUB_OUTPUT"
+
+      - name: Open or update the meaningful-change issue
+        if: steps.watcher.outputs.meaningful_changes == 'true'
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const title = 'TR Public API Watch — meaningful changes detected';
+            const body = fs.readFileSync('portal-watcher-report/report.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find((issue) => !issue.pull_request && issue.title === title);
+            if (existing) {
+              if (existing.body !== body) {
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+              }
+            } else {
+              await github.rest.issues.create({ owner, repo, title, body });
+            }
+
+      - name: Upload machine-readable and human-readable reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tr-public-portal-watch-${{ github.run_id }}
+          path: portal-watcher-report/
+          if-no-files-found: warn
+          retention-days: 30

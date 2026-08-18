@@ -1,0 +1,15 @@
+[
+  {
+    "documentId": "synthetic-document-v1",
+    "title": "Synthetic Returns API",
+    "version": "1.0",
+    "default": true,
+    "openApi": "{\"openapi\":\"3.0.1\",\"info\":{\"title\":\"Synthetic Returns API\",\"version\":\"1.0\"},\"paths\":{}}"
+  },
+  {
+    "documentId": "synthetic-document-v2",
+    "title": "Synthetic Returns API",
+    "version": "2.0",
+    "openApi": {"openapi": "3.0.1", "info": {"title": "Synthetic Returns API", "version": "2.0"}, "paths": {}}
+  }
+]

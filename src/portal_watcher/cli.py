@@ -1,0 +1,82 @@
+"""Command-line interface for public portal ingestion and watching."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Sequence
+
+from .client import DEFAULT_PRODUCTS, PublicPortalClient
+from .semantic import build_signature, semantic_diff
+from .watcher import ingest_extraction, run_watch, write_csv_summary
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="tr-portal-watch",
+        description="Watch public ONESOURCE and HighQ Developer Portal contracts.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    ingest = subparsers.add_parser(
+        "ingest",
+        help="verify a completed extraction and build a raw-free semantic baseline",
+    )
+    ingest.add_argument("--source", type=Path, required=True)
+    ingest.add_argument("--baseline-dir", type=Path, required=True)
+    ingest.add_argument("--zip", type=Path)
+
+    watch = subparsers.add_parser("watch", help="run one live public portal watch")
+    watch.add_argument("--baseline-dir", type=Path, required=True)
+    watch.add_argument("--state-dir", type=Path, required=True)
+    watch.add_argument("--report-dir", type=Path, required=True)
+    watch.add_argument("--product", action="append", dest="products")
+    watch.add_argument("--timeout", type=float, default=30.0)
+    watch.add_argument("--retries", type=int, default=3)
+    watch.add_argument("--request-delay", type=float, default=0.1)
+    watch.add_argument("--github-output", type=Path)
+
+    diff = subparsers.add_parser("semantic-diff", help="diff two local OpenAPI JSON files")
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command == "ingest":
+        provenance = ingest_extraction(args.source, args.baseline_dir, zip_path=args.zip)
+        print(json.dumps(provenance, indent=2))
+        return 0
+    if args.command == "semantic-diff":
+        before = json.loads(args.before.read_text(encoding="utf-8-sig"))
+        after = json.loads(args.after.read_text(encoding="utf-8-sig"))
+        print(json.dumps(semantic_diff(build_signature(before), build_signature(after)), indent=2))
+        return 0
+    if args.command == "watch":
+        report = run_watch(
+            baseline_dir=args.baseline_dir,
+            state_dir=args.state_dir,
+            report_dir=args.report_dir,
+            products=args.products or DEFAULT_PRODUCTS,
+            client=PublicPortalClient(
+                timeout=args.timeout,
+                retries=args.retries,
+                delay=args.request_delay,
+            ),
+        )
+        write_csv_summary(report, args.report_dir / "report.csv")
+        if args.github_output:
+            with args.github_output.open("a", encoding="utf-8") as handle:
+                handle.write(
+                    f"meaningful_changes={str(report['meaningfulChanges']).lower()}\n"
+                    f"change_fingerprint={report['changeFingerprint']}\n"
+                )
+        print(json.dumps(report["summary"], indent=2))
+        return 0
+    raise AssertionError(f"unhandled command: {args.command}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

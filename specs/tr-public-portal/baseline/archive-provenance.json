@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-18T10:33:13.335Z",
+  "extractionDirectoryName": "tr-developer-portal-openapi",
+  "sourceManifestSha256": "830b4b83ddef54fbc79b124fc11929feeeb2dd60cfc0c7230282a9b95f298ae2",
+  "sourceCsvSha256": "42df24cf7c19f9ed5198a37543a86bfff2b118fb78c6537706f65df4fcdc7abb",
+  "sourceReadmeSha256": "7e015dac94a0c823c4ef4adfb05718bc33141223111dab1319fb0f025d3d3daa",
+  "zipFileName": "tr-developer-portal-openapi.zip",
+  "zipSha256": "54d8ac8f8e7945c48edf140b587ee0e6770e3cf64cf83cdff467443a5e0d3de8",
+  "catalogEntryCount": 65,
+  "verifiedSpecificationCount": 60,
+  "rawSpecificationsCommitted": false
+}

@@ -1,0 +1,1972 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-18T10:33:13.335Z",
+  "source": "completed public Developer Portal extraction",
+  "scope": {
+    "products": [
+      "HighQ",
+      "ONESOURCE",
+      "ONESOURCE Administration",
+      "ONESOURCE Calendar",
+      "ONESOURCE Corporate Tax",
+      "ONESOURCE Data Hub",
+      "ONESOURCE DataFlow",
+      "ONESOURCE Documents",
+      "ONESOURCE General Ledger Manager",
+      "ONESOURCE Income Tax",
+      "ONESOURCE Statutory Reporting",
+      "ONESOURCE Tax Provision",
+      "ONESOURCE Tax Provision Classic",
+      "ONESOURCE Workflow"
+    ],
+    "catalogUrls": {
+      "onesource": "https://developers.thomsonreuters.com/pages/api-catalog?numberOfResults=100&Products=ONESOURCE&Products=ONESOURCE+Administration&Products=ONESOURCE+Calendar&Products=ONESOURCE+Corporate+Tax&Products=ONESOURCE+Data+Hub&Products=ONESOURCE+DataFlow&Products=ONESOURCE+Documents&Products=ONESOURCE+General+Ledger+Manager&Products=ONESOURCE+Income+Tax&Products=ONESOURCE+Statutory+Reporting&Products=ONESOURCE+Tax+Provision+Classic&Products=ONESOURCE+Workflow&Products=ONESOURCE+Tax+Provision",
+      "highq": "https://developers.thomsonreuters.com/pages/api-catalog?numberOfResults=100&Products=HighQ"
+    }
+  },
+  "entries": [
+    {
+      "apiPageId": "05c686e2-a39c-5ca6-a284-840e2cb455f0",
+      "catalogTitle": "ONESOURCE Tax Provision Classic: Subconsolidations",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/05c686e2-a39c-5ca6-a284-840e2cb455f0",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/05c686e2-a39c-5ca6-a284-840e2cb455f0?status=published",
+      "referenceIds": [
+        "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1|v1|OTP Classic API - Subconsolidations",
+          "specFamilyKey": "05c686e2-a39c-5ca6-a284-840e2cb455f0|6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3|ordinal-1",
+          "apiPageId": "05c686e2-a39c-5ca6-a284-840e2cb455f0",
+          "referenceId": "6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Subconsolidations",
+          "sha256": "54550c7f132808922d30dbade7ccdcfa2fcfcb0e30d5efcae46d9456caffaaa1",
+          "originalFile": "specs/onesource-tax-provision-classic/onesource-tax-provision-classic-subconsolidations__v1__6d7d6fe3.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/6d7d6fe3-67de-4da7-9d63-387b9ac0c5c3"
+        }
+      ]
+    },
+    {
+      "apiPageId": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066",
+      "catalogTitle": "HighQ API",
+      "products": [
+        "HighQ"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/07e5e4d3-ed2b-4c95-9eb3-90dea6240066",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/07e5e4d3-ed2b-4c95-9eb3-90dea6240066?status=published",
+      "referenceIds": [
+        "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1|monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1|Monument Collaborate UAT",
+          "specFamilyKey": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066|bf5a65d2-7bbd-4164-9596-eb6591c4cb1b|ordinal-1",
+          "apiPageId": "07e5e4d3-ed2b-4c95-9eb3-90dea6240066",
+          "referenceId": "bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "Swagger",
+          "specVersion": "2.0",
+          "apiVersion": "monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1",
+          "specTitle": "Monument Collaborate UAT",
+          "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d",
+          "originalFile": "specs/highq/highq-api__monumentuat-5-3-1-1-uatapp2a-sg2-t335-uatdb2i1__bf5a65d2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b"
+        }
+      ]
+    },
+    {
+      "apiPageId": "160c07bb-df1b-5196-91a3-e4001d302c53",
+      "catalogTitle": "ONESOURCE E-Filing Manager API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/160c07bb-df1b-5196-91a3-e4001d302c53",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/160c07bb-df1b-5196-91a3-e4001d302c53?status=published",
+      "referenceIds": [
+        "527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-1|v1|TRTA.Efiler.Services.PublicApi",
+          "specFamilyKey": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-1",
+          "apiPageId": "160c07bb-df1b-5196-91a3-e4001d302c53",
+          "referenceId": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "TRTA.Efiler.Services.PublicApi",
+          "sha256": "262592059de288f5ed28f811f1f5cdd735a453e503e52fc96c216fcd2a1cf081",
+          "originalFile": "specs/onesource-corporate-tax/onesource-e-filing-manager-api__v1__527a52d5__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
+        },
+        {
+          "specKey": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
+          "specFamilyKey": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
+          "apiPageId": "160c07bb-df1b-5196-91a3-e4001d302c53",
+          "referenceId": "527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "E-Filing API",
+          "sha256": "c185398e04c7ab41a3d5753b1da7e2219d38edf9c315299bac55c3207ca40f8a",
+          "originalFile": "specs/onesource-corporate-tax/onesource-e-filing-manager-api__v1__527a52d5__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/527a52d5-0cc9-5208-beb5-6bf2ea5e1001"
+        }
+      ]
+    },
+    {
+      "apiPageId": "19F5E439-B724-4CB1-B71C-4A5BD7C765CB",
+      "catalogTitle": "ONESOURCE Income Tax Import-Export API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/19F5E439-B724-4CB1-B71C-4A5BD7C765CB",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/19F5E439-B724-4CB1-B71C-4A5BD7C765CB?status=published",
+      "referenceIds": [
+        "168ef595-afa0-4239-bea1-d310047c92e9"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "19F5E439-B724-4CB1-B71C-4A5BD7C765CB|168ef595-afa0-4239-bea1-d310047c92e9|ordinal-1|v1|ONESOURCE Income Tax - Tax Return Import Export APIs",
+          "specFamilyKey": "19F5E439-B724-4CB1-B71C-4A5BD7C765CB|168ef595-afa0-4239-bea1-d310047c92e9|ordinal-1",
+          "apiPageId": "19F5E439-B724-4CB1-B71C-4A5BD7C765CB",
+          "referenceId": "168ef595-afa0-4239-bea1-d310047c92e9",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax - Tax Return Import Export APIs",
+          "sha256": "eab88f3b85b022e048acb5158eebab7008511b9f958004918b617a6a3c3bc79f",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-import-export-api__v1__168ef595.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/168ef595-afa0-4239-bea1-d310047c92e9",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/168ef595-afa0-4239-bea1-d310047c92e9"
+        }
+      ]
+    },
+    {
+      "apiPageId": "1d6d579c-a4c7-539c-9515-e33c299df468",
+      "catalogTitle": "Domains API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/1d6d579c-a4c7-539c-9515-e33c299df468",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/1d6d579c-a4c7-539c-9515-e33c299df468?status=published",
+      "referenceIds": [
+        "853acad0-2138-49da-a005-9d0643a85928"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "1d6d579c-a4c7-539c-9515-e33c299df468|853acad0-2138-49da-a005-9d0643a85928|ordinal-1|2.0|Swagger documentation for Graph services",
+          "specFamilyKey": "1d6d579c-a4c7-539c-9515-e33c299df468|853acad0-2138-49da-a005-9d0643a85928|ordinal-1",
+          "apiPageId": "1d6d579c-a4c7-539c-9515-e33c299df468",
+          "referenceId": "853acad0-2138-49da-a005-9d0643a85928",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "Swagger",
+          "specVersion": "2.0",
+          "apiVersion": "2.0",
+          "specTitle": "Swagger documentation for Graph services",
+          "sha256": "4f633dc8dee60127c5b90f60be8934db05e0229bbdd4818990c990f6c0e8437c",
+          "originalFile": "specs/onesource-administration/domains-api__2-0__853acad0__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/853acad0-2138-49da-a005-9d0643a85928",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/853acad0-2138-49da-a005-9d0643a85928"
+        },
+        {
+          "specKey": "1d6d579c-a4c7-539c-9515-e33c299df468|853acad0-2138-49da-a005-9d0643a85928|ordinal-2|2.0|API documentation for Domains services",
+          "specFamilyKey": "1d6d579c-a4c7-539c-9515-e33c299df468|853acad0-2138-49da-a005-9d0643a85928|ordinal-2",
+          "apiPageId": "1d6d579c-a4c7-539c-9515-e33c299df468",
+          "referenceId": "853acad0-2138-49da-a005-9d0643a85928",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.1",
+          "apiVersion": "2.0",
+          "specTitle": "API documentation for Domains services",
+          "sha256": "62bb8824a9e5821b4a85595fb7f2915f0ee4c9cf46a81e11d317b12feed0e1a7",
+          "originalFile": "specs/onesource-administration/domains-api__2-0__853acad0__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/853acad0-2138-49da-a005-9d0643a85928",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/853acad0-2138-49da-a005-9d0643a85928"
+        }
+      ]
+    },
+    {
+      "apiPageId": "2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E",
+      "catalogTitle": "ONESOURCE Data Intelligence API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E?status=published",
+      "referenceIds": [
+        "35dbe741-6a00-49df-b12c-fb600fe5e32d"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E|35dbe741-6a00-49df-b12c-fb600fe5e32d|ordinal-1|1.0|Predictive Mapping service",
+          "specFamilyKey": "2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E|35dbe741-6a00-49df-b12c-fb600fe5e32d|ordinal-1",
+          "apiPageId": "2074AAC5-1C5E-2FF4-01D9-3B3E12470E4E",
+          "referenceId": "35dbe741-6a00-49df-b12c-fb600fe5e32d",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Predictive Mapping service",
+          "sha256": "da70f13377eac24d950f28eb680e1e9079359cc0672ce4a81bf79e6497b3092f",
+          "originalFile": "specs/onesource-administration/onesource-data-intelligence-api__1-0__35dbe741.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/35dbe741-6a00-49df-b12c-fb600fe5e32d",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/35dbe741-6a00-49df-b12c-fb600fe5e32d"
+        }
+      ]
+    },
+    {
+      "apiPageId": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "catalogTitle": "ONESOURCE Entities APIs",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/22172088-83f0-5c0a-b3fd-45a6f9c97a73?status=published",
+      "referenceIds": [
+        "930f24c2-cf1b-58dc-bec9-01fc2a10ed32"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "22172088-83f0-5c0a-b3fd-45a6f9c97a73|930f24c2-cf1b-58dc-bec9-01fc2a10ed32|ordinal-1|1.0|Common Entities service",
+          "specFamilyKey": "22172088-83f0-5c0a-b3fd-45a6f9c97a73|930f24c2-cf1b-58dc-bec9-01fc2a10ed32|ordinal-1",
+          "apiPageId": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+          "referenceId": "930f24c2-cf1b-58dc-bec9-01fc2a10ed32",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Common Entities service",
+          "sha256": "c9d82819224d856ff087bf7544b0a4f2fa50b64c74697d407473108502648d0d",
+          "originalFile": "specs/onesource-administration/onesource-entities-apis__1-0__930f24c2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/930f24c2-cf1b-58dc-bec9-01fc2a10ed32",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/930f24c2-cf1b-58dc-bec9-01fc2a10ed32"
+        }
+      ]
+    },
+    {
+      "apiPageId": "237f8c17-bdda-58b0-a36f-32e84a63a6a4",
+      "catalogTitle": "Authorities API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/237f8c17-bdda-58b0-a36f-32e84a63a6a4",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/237f8c17-bdda-58b0-a36f-32e84a63a6a4?status=published",
+      "referenceIds": [
+        "d44a3774-1075-48c9-a4a8-75f2cf1c266c"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "237f8c17-bdda-58b0-a36f-32e84a63a6a4|d44a3774-1075-48c9-a4a8-75f2cf1c266c|ordinal-1|2.0|API documentation for Authorities services",
+          "specFamilyKey": "237f8c17-bdda-58b0-a36f-32e84a63a6a4|d44a3774-1075-48c9-a4a8-75f2cf1c266c|ordinal-1",
+          "apiPageId": "237f8c17-bdda-58b0-a36f-32e84a63a6a4",
+          "referenceId": "d44a3774-1075-48c9-a4a8-75f2cf1c266c",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "2.0",
+          "specTitle": "API documentation for Authorities services",
+          "sha256": "8254ca10e6aa52c3e9cf2395e6aac56e2e57f6cbd96ca4a576a7e667b9350aca",
+          "originalFile": "specs/onesource-administration/authorities-api__2-0__d44a3774__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/d44a3774-1075-48c9-a4a8-75f2cf1c266c",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d44a3774-1075-48c9-a4a8-75f2cf1c266c"
+        },
+        {
+          "specKey": "237f8c17-bdda-58b0-a36f-32e84a63a6a4|d44a3774-1075-48c9-a4a8-75f2cf1c266c|ordinal-2|2.0|Authorities services",
+          "specFamilyKey": "237f8c17-bdda-58b0-a36f-32e84a63a6a4|d44a3774-1075-48c9-a4a8-75f2cf1c266c|ordinal-2",
+          "apiPageId": "237f8c17-bdda-58b0-a36f-32e84a63a6a4",
+          "referenceId": "d44a3774-1075-48c9-a4a8-75f2cf1c266c",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "2.0",
+          "specTitle": "Authorities services",
+          "sha256": "0fd2e09ff6829566b3a725579ffe09f7496c2a4a3513d66dde90cc247a754ac4",
+          "originalFile": "specs/onesource-administration/authorities-api__2-0__d44a3774__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/d44a3774-1075-48c9-a4a8-75f2cf1c266c",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d44a3774-1075-48c9-a4a8-75f2cf1c266c"
+        }
+      ]
+    },
+    {
+      "apiPageId": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "catalogTitle": "Financial Hierarchy API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2A8320F8-60E8-2D73-A3F0-0D097B720566?status=published",
+      "referenceIds": [
+        "3aa5390e-f599-4be6-b49e-742dc9653ef2"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "2A8320F8-60E8-2D73-A3F0-0D097B720566|3aa5390e-f599-4be6-b49e-742dc9653ef2|ordinal-1|1.0|ReferenceData Financial Hierarchy Service",
+          "specFamilyKey": "2A8320F8-60E8-2D73-A3F0-0D097B720566|3aa5390e-f599-4be6-b49e-742dc9653ef2|ordinal-1",
+          "apiPageId": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+          "referenceId": "3aa5390e-f599-4be6-b49e-742dc9653ef2",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "ReferenceData Financial Hierarchy Service",
+          "sha256": "a6286bc4bff3676b18762806ee192f0d6224e4d3faaf3cbe0436079a8c531288",
+          "originalFile": "specs/onesource-administration/financial-hierarchy-api__1-0__3aa5390e.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/3aa5390e-f599-4be6-b49e-742dc9653ef2",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/3aa5390e-f599-4be6-b49e-742dc9653ef2"
+        }
+      ]
+    },
+    {
+      "apiPageId": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8",
+      "catalogTitle": "ONESOURCE Data Hub Ingest API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8?status=published",
+      "referenceIds": [
+        "85cf341a-541b-41c9-afb1-0852161a75f0"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8|85cf341a-541b-41c9-afb1-0852161a75f0|ordinal-1|1.0|Ingest Service",
+          "specFamilyKey": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8|85cf341a-541b-41c9-afb1-0852161a75f0|ordinal-1",
+          "apiPageId": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8",
+          "referenceId": "85cf341a-541b-41c9-afb1-0852161a75f0",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Ingest Service",
+          "sha256": "951e4489daf6c34b64f85e619da5e2013cb30ccb58cc9fa79c0f5775de5c3dae",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-ingest-api__1-0__85cf341a__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/85cf341a-541b-41c9-afb1-0852161a75f0",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/85cf341a-541b-41c9-afb1-0852161a75f0"
+        },
+        {
+          "specKey": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8|85cf341a-541b-41c9-afb1-0852161a75f0|ordinal-2|1.0|Ingest Service",
+          "specFamilyKey": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8|85cf341a-541b-41c9-afb1-0852161a75f0|ordinal-2",
+          "apiPageId": "2D4CEC0C-4E9C-6251-8BC6-6E4441583CA8",
+          "referenceId": "85cf341a-541b-41c9-afb1-0852161a75f0",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.1",
+          "apiVersion": "1.0",
+          "specTitle": "Ingest Service",
+          "sha256": "918d67f1d8de1998ec5ec3114d2108dd2bd5d47e34a61165a96c959e191ee789",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-ingest-api__1-0__85cf341a__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/85cf341a-541b-41c9-afb1-0852161a75f0",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/85cf341a-541b-41c9-afb1-0852161a75f0"
+        }
+      ]
+    },
+    {
+      "apiPageId": "2D93739A-83C0-67FE-426C-1C6E31E70631",
+      "catalogTitle": "ONESOURCE Data Hub Blueprint API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/2D93739A-83C0-67FE-426C-1C6E31E70631",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2D93739A-83C0-67FE-426C-1C6E31E70631?status=published",
+      "referenceIds": [
+        "77935533-e6fc-491f-b02b-9ee059f3f0d0"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "2D93739A-83C0-67FE-426C-1C6E31E70631|77935533-e6fc-491f-b02b-9ee059f3f0d0|ordinal-1|1.0|Blueprint Service",
+          "specFamilyKey": "2D93739A-83C0-67FE-426C-1C6E31E70631|77935533-e6fc-491f-b02b-9ee059f3f0d0|ordinal-1",
+          "apiPageId": "2D93739A-83C0-67FE-426C-1C6E31E70631",
+          "referenceId": "77935533-e6fc-491f-b02b-9ee059f3f0d0",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Blueprint Service",
+          "sha256": "9496abc6e2dd63dca74e84017aa79271aa3f501f0a7faf7da28d08a4bf1ac833",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-blueprint-api__1-0__77935533.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/77935533-e6fc-491f-b02b-9ee059f3f0d0",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/77935533-e6fc-491f-b02b-9ee059f3f0d0"
+        }
+      ]
+    },
+    {
+      "apiPageId": "31888b43-b888-4dd6-a7b7-2e067dbf888e",
+      "catalogTitle": "OData API",
+      "products": [
+        "ONESOURCE Tax Provision"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/31888b43-b888-4dd6-a7b7-2e067dbf888e",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/31888b43-b888-4dd6-a7b7-2e067dbf888e?status=published",
+      "referenceIds": [
+        "c2a55923-fb77-5644-8aa6-1437503310ae"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
+          "specFamilyKey": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
+          "apiPageId": "31888b43-b888-4dd6-a7b7-2e067dbf888e",
+          "referenceId": "c2a55923-fb77-5644-8aa6-1437503310ae",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE™ Tax Provision OData APIs",
+          "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
+          "originalFile": "specs/onesource-tax-provision/odata-api__v1__c2a55923.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
+        }
+      ]
+    },
+    {
+      "apiPageId": "375d6c07-f451-498d-be53-c86eddcca5b2",
+      "catalogTitle": "ONESOURCE General Ledger Manager APIs",
+      "products": [
+        "ONESOURCE General Ledger Manager"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/375d6c07-f451-498d-be53-c86eddcca5b2",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/375d6c07-f451-498d-be53-c86eddcca5b2?status=published",
+      "referenceIds": [
+        "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1|1.0|GENERAL LEDGER MANAGER",
+          "specFamilyKey": "375d6c07-f451-498d-be53-c86eddcca5b2|9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc|ordinal-1",
+          "apiPageId": "375d6c07-f451-498d-be53-c86eddcca5b2",
+          "referenceId": "9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "GENERAL LEDGER MANAGER",
+          "sha256": "5ec9135230e53a0e3abf502a12102d8edb5cfb2a86d250a9d95c64e1f5ea1e1c",
+          "originalFile": "specs/onesource-general-ledger-manager/onesource-general-ledger-manager-apis__1-0__9ffcbf40.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9ffcbf40-fb98-54e5-bee2-d680f1d3e7bc"
+        }
+      ]
+    },
+    {
+      "apiPageId": "381ec82b-75fa-54d5-8eee-71a5d01a375f",
+      "catalogTitle": "ONESOURCE Income Tax Chart API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/381ec82b-75fa-54d5-8eee-71a5d01a375f",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/381ec82b-75fa-54d5-8eee-71a5d01a375f?status=published",
+      "referenceIds": [
+        "346d881d-7933-5024-95c4-db58c2fbd0a6"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "381ec82b-75fa-54d5-8eee-71a5d01a375f|346d881d-7933-5024-95c4-db58c2fbd0a6|ordinal-1|v1|ONESOURCE Income Tax Charts API",
+          "specFamilyKey": "381ec82b-75fa-54d5-8eee-71a5d01a375f|346d881d-7933-5024-95c4-db58c2fbd0a6|ordinal-1",
+          "apiPageId": "381ec82b-75fa-54d5-8eee-71a5d01a375f",
+          "referenceId": "346d881d-7933-5024-95c4-db58c2fbd0a6",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax Charts API",
+          "sha256": "61bfae0421bf877736728cf3498010ab0074e47734f148d9802d4b8089ec1ec0",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-chart-api__v1__346d881d.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/346d881d-7933-5024-95c4-db58c2fbd0a6",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/346d881d-7933-5024-95c4-db58c2fbd0a6"
+        }
+      ]
+    },
+    {
+      "apiPageId": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED",
+      "catalogTitle": "ONESOURCE Corporate Tax Reports API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/3ABA57F3-D30D-4D32-87F6-A1FF30B23EED",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/3ABA57F3-D30D-4D32-87F6-A1FF30B23EED?status=published",
+      "referenceIds": [
+        "010a900f-2bfd-5481-ba84-a7f9f368ab9c"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1|v1|Reports API",
+          "specFamilyKey": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED|010a900f-2bfd-5481-ba84-a7f9f368ab9c|ordinal-1",
+          "apiPageId": "3ABA57F3-D30D-4D32-87F6-A1FF30B23EED",
+          "referenceId": "010a900f-2bfd-5481-ba84-a7f9f368ab9c",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Reports API",
+          "sha256": "8c0867642035bb4cdf2d04209cf07e891414079695ce4b3414e4b503aedba951",
+          "originalFile": "specs/onesource-corporate-tax/onesource-corporate-tax-reports-api__v1__010a900f.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/010a900f-2bfd-5481-ba84-a7f9f368ab9c"
+        }
+      ]
+    },
+    {
+      "apiPageId": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "catalogTitle": "Accounts API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/3E627370-5DCD-8F88-9E9B-B6108A1C5AED?status=published",
+      "referenceIds": [
+        "3ae16a08-8d8b-5cfd-8d52-105132e8fcdc"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED|3ae16a08-8d8b-5cfd-8d52-105132e8fcdc|ordinal-1|1.0|Common Accounts Service",
+          "specFamilyKey": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED|3ae16a08-8d8b-5cfd-8d52-105132e8fcdc|ordinal-1",
+          "apiPageId": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+          "referenceId": "3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Common Accounts Service",
+          "sha256": "3daf9c000f7b3ee04359449233ed3e6ccde39b8eb059655853abc204af96ab20",
+          "originalFile": "specs/onesource-administration/accounts-api__1-0__3ae16a08__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/3ae16a08-8d8b-5cfd-8d52-105132e8fcdc"
+        },
+        {
+          "specKey": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED|3ae16a08-8d8b-5cfd-8d52-105132e8fcdc|ordinal-2|1.0|Common Accounts Service",
+          "specFamilyKey": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED|3ae16a08-8d8b-5cfd-8d52-105132e8fcdc|ordinal-2",
+          "apiPageId": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+          "referenceId": "3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Common Accounts Service",
+          "sha256": "83cc3977ba6abe7a4f94fb1316208d56b79bbc4abf3773d9e2915f47712bd2d8",
+          "originalFile": "specs/onesource-administration/accounts-api__1-0__3ae16a08__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/3ae16a08-8d8b-5cfd-8d52-105132e8fcdc"
+        }
+      ]
+    },
+    {
+      "apiPageId": "44b27e6b-80ce-5f3c-95c6-e8d533165adb",
+      "catalogTitle": "ONESOURCE Calendar Due Date Management",
+      "products": [
+        "ONESOURCE Calendar"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/44b27e6b-80ce-5f3c-95c6-e8d533165adb",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/44b27e6b-80ce-5f3c-95c6-e8d533165adb?status=published",
+      "referenceIds": [
+        "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1|v1|Calendar Due Dates Management API",
+          "specFamilyKey": "44b27e6b-80ce-5f3c-95c6-e8d533165adb|16a6e9ab-ef40-4ced-92d6-8defddd1bb5e|ordinal-1",
+          "apiPageId": "44b27e6b-80ce-5f3c-95c6-e8d533165adb",
+          "referenceId": "16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Calendar Due Dates Management API",
+          "sha256": "e98cfc20ee52293198d68d20fc1466adbc88e42e5386d8266ff8acd88dfac7fc",
+          "originalFile": "specs/onesource-calendar/onesource-calendar-due-date-management__v1__16a6e9ab.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/16a6e9ab-ef40-4ced-92d6-8defddd1bb5e"
+        }
+      ]
+    },
+    {
+      "apiPageId": "4733034A-2CCD-4969-9EE2-7295B5C28F7C",
+      "catalogTitle": "ONESOURCE Corporate Tax Account Mappings API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/4733034A-2CCD-4969-9EE2-7295B5C28F7C",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/4733034A-2CCD-4969-9EE2-7295B5C28F7C?status=published",
+      "referenceIds": [
+        "8b910a60-8d16-436d-bc6e-1855efc7effa"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "4733034A-2CCD-4969-9EE2-7295B5C28F7C|8b910a60-8d16-436d-bc6e-1855efc7effa|ordinal-1|v1|Tax Account Mappings API",
+          "specFamilyKey": "4733034A-2CCD-4969-9EE2-7295B5C28F7C|8b910a60-8d16-436d-bc6e-1855efc7effa|ordinal-1",
+          "apiPageId": "4733034A-2CCD-4969-9EE2-7295B5C28F7C",
+          "referenceId": "8b910a60-8d16-436d-bc6e-1855efc7effa",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Tax Account Mappings API",
+          "sha256": "481890db721bae5adbf2acb31b03800ff9c4f063e976d446145adf924195b75b",
+          "originalFile": "specs/onesource-corporate-tax/onesource-corporate-tax-account-mappings-api__v1__8b910a60.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/8b910a60-8d16-436d-bc6e-1855efc7effa",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/8b910a60-8d16-436d-bc6e-1855efc7effa"
+        }
+      ]
+    },
+    {
+      "apiPageId": "65E92C3C-6ABB-6388-7FB7-D8E787DC70E9",
+      "catalogTitle": "ONESOURCE Data Hub",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/65E92C3C-6ABB-6388-7FB7-D8E787DC70E9",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/65E92C3C-6ABB-6388-7FB7-D8E787DC70E9?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "catalogTitle": "ONESOURCE Jurisdiction API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7?status=published",
+      "referenceIds": [
+        "0317e5fb-3a82-460e-a8f1-6fa96ee14e41"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7|0317e5fb-3a82-460e-a8f1-6fa96ee14e41|ordinal-1|2.0|API documentation for Jurisdictions services",
+          "specFamilyKey": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7|0317e5fb-3a82-460e-a8f1-6fa96ee14e41|ordinal-1",
+          "apiPageId": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+          "referenceId": "0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "2.0",
+          "specTitle": "API documentation for Jurisdictions services",
+          "sha256": "07d15bc0d862298bc6e7cb95fe43d3885829ce17975aed13f35b7f9bbcd14747",
+          "originalFile": "specs/onesource-administration/onesource-jurisdiction-api__2-0__0317e5fb__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/0317e5fb-3a82-460e-a8f1-6fa96ee14e41"
+        },
+        {
+          "specKey": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7|0317e5fb-3a82-460e-a8f1-6fa96ee14e41|ordinal-2|2.0|API documentation for Jurisdictions services",
+          "specFamilyKey": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7|0317e5fb-3a82-460e-a8f1-6fa96ee14e41|ordinal-2",
+          "apiPageId": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+          "referenceId": "0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.1",
+          "apiVersion": "2.0",
+          "specTitle": "API documentation for Jurisdictions services",
+          "sha256": "7bf72552a32c39f45ba72ef3c9afc2acc69f309ebaeffbe8a1c09268f331d86a",
+          "originalFile": "specs/onesource-administration/onesource-jurisdiction-api__2-0__0317e5fb__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/0317e5fb-3a82-460e-a8f1-6fa96ee14e41"
+        }
+      ]
+    },
+    {
+      "apiPageId": "6bfebc84-701d-55dc-9797-77cf9c114598",
+      "catalogTitle": "ONESOURCE Income Tax E file API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/6bfebc84-701d-55dc-9797-77cf9c114598",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/6bfebc84-701d-55dc-9797-77cf9c114598?status=published",
+      "referenceIds": [
+        "19232a0d-5cf9-53a9-a215-efe481550832"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "6bfebc84-701d-55dc-9797-77cf9c114598|19232a0d-5cf9-53a9-a215-efe481550832|ordinal-1|v1|ONESOURCE Income Tax E-file API",
+          "specFamilyKey": "6bfebc84-701d-55dc-9797-77cf9c114598|19232a0d-5cf9-53a9-a215-efe481550832|ordinal-1",
+          "apiPageId": "6bfebc84-701d-55dc-9797-77cf9c114598",
+          "referenceId": "19232a0d-5cf9-53a9-a215-efe481550832",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax E-file API",
+          "sha256": "d9149624cc43df859f43bdd564a53b73d84629a068fe019fa7c9a3fc5d9b04c9",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-e-file-api__v1__19232a0d__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/19232a0d-5cf9-53a9-a215-efe481550832",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/19232a0d-5cf9-53a9-a215-efe481550832"
+        },
+        {
+          "specKey": "6bfebc84-701d-55dc-9797-77cf9c114598|19232a0d-5cf9-53a9-a215-efe481550832|ordinal-2|v1|ONESOURCE Income Tax E-file API",
+          "specFamilyKey": "6bfebc84-701d-55dc-9797-77cf9c114598|19232a0d-5cf9-53a9-a215-efe481550832|ordinal-2",
+          "apiPageId": "6bfebc84-701d-55dc-9797-77cf9c114598",
+          "referenceId": "19232a0d-5cf9-53a9-a215-efe481550832",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax E-file API",
+          "sha256": "cbeca4e7ec3021d19f55023196d5a984af9ab704d5daef9a5599f83fb53fd00b",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-e-file-api__v1__19232a0d__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/19232a0d-5cf9-53a9-a215-efe481550832",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/19232a0d-5cf9-53a9-a215-efe481550832"
+        }
+      ]
+    },
+    {
+      "apiPageId": "75EDA387-2BAB-8D73-90F5-2FE8FB135075",
+      "catalogTitle": "ONESOURCE Data Hub Query API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/75EDA387-2BAB-8D73-90F5-2FE8FB135075",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/75EDA387-2BAB-8D73-90F5-2FE8FB135075?status=published",
+      "referenceIds": [
+        "7b8c99e9-04f5-5d25-b147-1511e10a6f4d"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "75EDA387-2BAB-8D73-90F5-2FE8FB135075|7b8c99e9-04f5-5d25-b147-1511e10a6f4d|ordinal-1|1.0|Datahub Query Service",
+          "specFamilyKey": "75EDA387-2BAB-8D73-90F5-2FE8FB135075|7b8c99e9-04f5-5d25-b147-1511e10a6f4d|ordinal-1",
+          "apiPageId": "75EDA387-2BAB-8D73-90F5-2FE8FB135075",
+          "referenceId": "7b8c99e9-04f5-5d25-b147-1511e10a6f4d",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Datahub Query Service",
+          "sha256": "e733cc8af64d080365f022123d40586aa449d2d1d246abfa85d92ed9a8b8900e",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-query-api__1-0__7b8c99e9__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/7b8c99e9-04f5-5d25-b147-1511e10a6f4d",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7b8c99e9-04f5-5d25-b147-1511e10a6f4d"
+        },
+        {
+          "specKey": "75EDA387-2BAB-8D73-90F5-2FE8FB135075|7b8c99e9-04f5-5d25-b147-1511e10a6f4d|ordinal-2|1.0|Datahub Query Service",
+          "specFamilyKey": "75EDA387-2BAB-8D73-90F5-2FE8FB135075|7b8c99e9-04f5-5d25-b147-1511e10a6f4d|ordinal-2",
+          "apiPageId": "75EDA387-2BAB-8D73-90F5-2FE8FB135075",
+          "referenceId": "7b8c99e9-04f5-5d25-b147-1511e10a6f4d",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Datahub Query Service",
+          "sha256": "8378e6a5345fb6bbd531d3aaa5a2f32998e9b275ce298a9487805bf6dbe20b8e",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-query-api__1-0__7b8c99e9__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/7b8c99e9-04f5-5d25-b147-1511e10a6f4d",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7b8c99e9-04f5-5d25-b147-1511e10a6f4d"
+        }
+      ]
+    },
+    {
+      "apiPageId": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5",
+      "catalogTitle": "ONESOURCE Income Tax Print API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5?status=published",
+      "referenceIds": [
+        "9c8e1652-48bd-400e-9965-ce2a1d5123d4"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1|v1|ONESOURCE Income Tax Print API",
+          "specFamilyKey": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5|9c8e1652-48bd-400e-9965-ce2a1d5123d4|ordinal-1",
+          "apiPageId": "80A8A0A0-33EC-0B1C-1D2E-7FF6662C55B5",
+          "referenceId": "9c8e1652-48bd-400e-9965-ce2a1d5123d4",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax Print API",
+          "sha256": "55a4f38652acaea3dd4dcf3b480490c7016bdd1e4652a5a5369112dbe4a54ae4",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-print-api__v1__9c8e1652.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9c8e1652-48bd-400e-9965-ce2a1d5123d4"
+        }
+      ]
+    },
+    {
+      "apiPageId": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb",
+      "catalogTitle": "Import/Export API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/81a4779e-d266-56a9-8f8c-5b0a73bf25cb",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/81a4779e-d266-56a9-8f8c-5b0a73bf25cb?status=published",
+      "referenceIds": [
+        "e0e1af11-1d10-4013-87b0-de672c8f69ba"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1|v1|OTP Classic API - Import/Export",
+          "specFamilyKey": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb|e0e1af11-1d10-4013-87b0-de672c8f69ba|ordinal-1",
+          "apiPageId": "81a4779e-d266-56a9-8f8c-5b0a73bf25cb",
+          "referenceId": "e0e1af11-1d10-4013-87b0-de672c8f69ba",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Import/Export",
+          "sha256": "17384194c5e4edf0488eeef349a09f120b738ffd2105f2b4cd70227b7736f8c6",
+          "originalFile": "specs/onesource-tax-provision-classic/import-export-api__v1__e0e1af11.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/e0e1af11-1d10-4013-87b0-de672c8f69ba"
+        }
+      ]
+    },
+    {
+      "apiPageId": "895e9465-00ee-49ae-9013-a7fe8f247571",
+      "catalogTitle": "ONESOURCE Data Hub Query Comparison API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/895e9465-00ee-49ae-9013-a7fe8f247571",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/895e9465-00ee-49ae-9013-a7fe8f247571?status=published",
+      "referenceIds": [
+        "29e103d2-b2cd-41d4-a380-a5c8467ad77b"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "895e9465-00ee-49ae-9013-a7fe8f247571|29e103d2-b2cd-41d4-a380-a5c8467ad77b|ordinal-1|1.0|Datahub Query Comparisons Service",
+          "specFamilyKey": "895e9465-00ee-49ae-9013-a7fe8f247571|29e103d2-b2cd-41d4-a380-a5c8467ad77b|ordinal-1",
+          "apiPageId": "895e9465-00ee-49ae-9013-a7fe8f247571",
+          "referenceId": "29e103d2-b2cd-41d4-a380-a5c8467ad77b",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Datahub Query Comparisons Service",
+          "sha256": "973f7151b9c992e24f0b47fd2a2fd578144a614e8c578c21be1bf6a2c13ce51d",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-query-comparison-api__1-0__29e103d2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/29e103d2-b2cd-41d4-a380-a5c8467ad77b",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/29e103d2-b2cd-41d4-a380-a5c8467ad77b"
+        }
+      ]
+    },
+    {
+      "apiPageId": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C",
+      "catalogTitle": "ONESOURCE Calendar Global Content Library",
+      "products": [
+        "ONESOURCE Calendar"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/8C7B156C-86F8-4FBB-2D7C-FF08D226203C",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/8C7B156C-86F8-4FBB-2D7C-FF08D226203C?status=published",
+      "referenceIds": [
+        "bd23823b-7e37-4e74-b292-53a6259a1628"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1|v1|Calendar Global Content Management API",
+          "specFamilyKey": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C|bd23823b-7e37-4e74-b292-53a6259a1628|ordinal-1",
+          "apiPageId": "8C7B156C-86F8-4FBB-2D7C-FF08D226203C",
+          "referenceId": "bd23823b-7e37-4e74-b292-53a6259a1628",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Calendar Global Content Management API",
+          "sha256": "b7d39dbf85ec7cd66bc0d195f88393249ec78f69916849150f235de4b0777ac6",
+          "originalFile": "specs/onesource-calendar/onesource-calendar-global-content-library__v1__bd23823b.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bd23823b-7e37-4e74-b292-53a6259a1628"
+        }
+      ]
+    },
+    {
+      "apiPageId": "8b4ccfbe-5c96-5db4-9c22-b63450f11dc8",
+      "catalogTitle": "ONESOURCE Statutory Reporting Period Setup",
+      "products": [
+        "ONESOURCE"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/8b4ccfbe-5c96-5db4-9c22-b63450f11dc8",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/8b4ccfbe-5c96-5db4-9c22-b63450f11dc8?status=published",
+      "referenceIds": [
+        "303984fa-7eaf-5915-9c0f-927a74715791"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "8b4ccfbe-5c96-5db4-9c22-b63450f11dc8|303984fa-7eaf-5915-9c0f-927a74715791|ordinal-1|v1|Statutory Reporting Period Setup APIs",
+          "specFamilyKey": "8b4ccfbe-5c96-5db4-9c22-b63450f11dc8|303984fa-7eaf-5915-9c0f-927a74715791|ordinal-1",
+          "apiPageId": "8b4ccfbe-5c96-5db4-9c22-b63450f11dc8",
+          "referenceId": "303984fa-7eaf-5915-9c0f-927a74715791",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.0",
+          "apiVersion": "v1",
+          "specTitle": "Statutory Reporting Period Setup APIs",
+          "sha256": "1502adef0547af8d8d8ea283c7010db8f9a6873206cdb4c97cea7e15ec6beee4",
+          "originalFile": "specs/onesource/onesource-statutory-reporting-period-setup__v1__303984fa.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/303984fa-7eaf-5915-9c0f-927a74715791",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/303984fa-7eaf-5915-9c0f-927a74715791"
+        }
+      ]
+    },
+    {
+      "apiPageId": "8c31964d-1525-55b4-b48c-f31d81c567de",
+      "catalogTitle": "ONESOURCE Tax Provision Classic: Journal Entries",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/8c31964d-1525-55b4-b48c-f31d81c567de",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/8c31964d-1525-55b4-b48c-f31d81c567de?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "catalogTitle": "Currencies API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/9f06ab86-77ad-5e5b-a242-4af9b5f10ac5?status=published",
+      "referenceIds": [
+        "9466d47f-c4d1-4495-ac0f-15731f7bf8d8"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5|9466d47f-c4d1-4495-ac0f-15731f7bf8d8|ordinal-1|2.0|API documentation for Currencies services",
+          "specFamilyKey": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5|9466d47f-c4d1-4495-ac0f-15731f7bf8d8|ordinal-1",
+          "apiPageId": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+          "referenceId": "9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "2.0",
+          "specTitle": "API documentation for Currencies services",
+          "sha256": "9a07991d73bcecf4f3930cce1d3f93dffc72ccd4e0e19998a35abddcc5751d37",
+          "originalFile": "specs/onesource-administration/currencies-api__2-0__9466d47f__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9466d47f-c4d1-4495-ac0f-15731f7bf8d8"
+        },
+        {
+          "specKey": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5|9466d47f-c4d1-4495-ac0f-15731f7bf8d8|ordinal-2|2.0|Currencies services",
+          "specFamilyKey": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5|9466d47f-c4d1-4495-ac0f-15731f7bf8d8|ordinal-2",
+          "apiPageId": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+          "referenceId": "9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "2.0",
+          "specTitle": "Currencies services",
+          "sha256": "ca6e0be9bc3a97dd8809a9a97fb91e7335fba5ea97c9196fdf6ad09c9daed003",
+          "originalFile": "specs/onesource-administration/currencies-api__2-0__9466d47f__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9466d47f-c4d1-4495-ac0f-15731f7bf8d8"
+        }
+      ]
+    },
+    {
+      "apiPageId": "A54ED3FF-2751-6BFB-95EA-9C047ACE43FC",
+      "catalogTitle": "Access Management API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/A54ED3FF-2751-6BFB-95EA-9C047ACE43FC",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/A54ED3FF-2751-6BFB-95EA-9C047ACE43FC?status=published",
+      "referenceIds": [
+        "fa4ff796-7a94-418e-ad90-32b9d557a489"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "A54ED3FF-2751-6BFB-95EA-9C047ACE43FC|fa4ff796-7a94-418e-ad90-32b9d557a489|ordinal-1|v1|OTP Classic API - Access Management",
+          "specFamilyKey": "A54ED3FF-2751-6BFB-95EA-9C047ACE43FC|fa4ff796-7a94-418e-ad90-32b9d557a489|ordinal-1",
+          "apiPageId": "A54ED3FF-2751-6BFB-95EA-9C047ACE43FC",
+          "referenceId": "fa4ff796-7a94-418e-ad90-32b9d557a489",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Access Management",
+          "sha256": "d7164bee84959ab63ecaf1f205979613092e88a38adfa5a8eb075c60ad3181b4",
+          "originalFile": "specs/onesource-tax-provision-classic/access-management-api__v1__fa4ff796.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/fa4ff796-7a94-418e-ad90-32b9d557a489",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/fa4ff796-7a94-418e-ad90-32b9d557a489"
+        }
+      ]
+    },
+    {
+      "apiPageId": "AA887EC9-9ADD-9096-871D-5482B80A5B52",
+      "catalogTitle": "ONESOURCE Data Hub Topic API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/AA887EC9-9ADD-9096-871D-5482B80A5B52",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/AA887EC9-9ADD-9096-871D-5482B80A5B52?status=published",
+      "referenceIds": [
+        "ae50dd90-ee9d-42e0-9ae0-a26e7abb5722"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "AA887EC9-9ADD-9096-871D-5482B80A5B52|ae50dd90-ee9d-42e0-9ae0-a26e7abb5722|ordinal-1|1.0|Topic Service",
+          "specFamilyKey": "AA887EC9-9ADD-9096-871D-5482B80A5B52|ae50dd90-ee9d-42e0-9ae0-a26e7abb5722|ordinal-1",
+          "apiPageId": "AA887EC9-9ADD-9096-871D-5482B80A5B52",
+          "referenceId": "ae50dd90-ee9d-42e0-9ae0-a26e7abb5722",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Topic Service",
+          "sha256": "db777a3f458f79f03e770db8bac4647b7f5bbb7c96eb18319b3cc6de1767c684",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-topic-api__1-0__ae50dd90.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/ae50dd90-ee9d-42e0-9ae0-a26e7abb5722",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/ae50dd90-ee9d-42e0-9ae0-a26e7abb5722"
+        }
+      ]
+    },
+    {
+      "apiPageId": "ABB631B6-A022-161F-3C50-EE5BB225865E",
+      "catalogTitle": "ONESOURCE DATA FLOW API",
+      "products": [
+        "ONESOURCE DataFlow"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/ABB631B6-A022-161F-3C50-EE5BB225865E",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/ABB631B6-A022-161F-3C50-EE5BB225865E?status=published",
+      "referenceIds": [
+        "47c3282a-f442-4327-a5a1-b031f40ffae8"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
+          "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
+          "apiPageId": "ABB631B6-A022-161F-3C50-EE5BB225865E",
+          "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "DataFlow APIs",
+          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "originalFile": "specs/onesource-dataflow/onesource-data-flow-api__1-0__47c3282a__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+        },
+        {
+          "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
+          "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
+          "apiPageId": "ABB631B6-A022-161F-3C50-EE5BB225865E",
+          "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "DataFlow APIs",
+          "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065",
+          "originalFile": "specs/onesource-dataflow/onesource-data-flow-api__1-0__47c3282a__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+        }
+      ]
+    },
+    {
+      "apiPageId": "B2230E9D-2AF1-4898-97B8-AE02DDD77148",
+      "catalogTitle": "ONESOURCE Corporate Tax Chart of Accounts API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/B2230E9D-2AF1-4898-97B8-AE02DDD77148",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/B2230E9D-2AF1-4898-97B8-AE02DDD77148?status=published",
+      "referenceIds": [
+        "f873bab1-963d-5771-8e59-c98cab12b37d"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "B2230E9D-2AF1-4898-97B8-AE02DDD77148|f873bab1-963d-5771-8e59-c98cab12b37d|ordinal-1|v1|Chart of Accounts API",
+          "specFamilyKey": "B2230E9D-2AF1-4898-97B8-AE02DDD77148|f873bab1-963d-5771-8e59-c98cab12b37d|ordinal-1",
+          "apiPageId": "B2230E9D-2AF1-4898-97B8-AE02DDD77148",
+          "referenceId": "f873bab1-963d-5771-8e59-c98cab12b37d",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Chart of Accounts API",
+          "sha256": "211080b7e83102f97f369ad21dc058126d83f0492f79bc8680754df000ddaa20",
+          "originalFile": "specs/onesource-corporate-tax/onesource-corporate-tax-chart-of-accounts-api__v1__f873bab1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/f873bab1-963d-5771-8e59-c98cab12b37d",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/f873bab1-963d-5771-8e59-c98cab12b37d"
+        }
+      ]
+    },
+    {
+      "apiPageId": "D96C7B0A-68C6-7686-65D4-29E08AA28780",
+      "catalogTitle": "ONESOURCE Data Hub Collection API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/D96C7B0A-68C6-7686-65D4-29E08AA28780",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/D96C7B0A-68C6-7686-65D4-29E08AA28780?status=published",
+      "referenceIds": [
+        "54eec274-82a0-4c82-ab5b-744776e41216"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "D96C7B0A-68C6-7686-65D4-29E08AA28780|54eec274-82a0-4c82-ab5b-744776e41216|ordinal-1|1.0|Collection Service",
+          "specFamilyKey": "D96C7B0A-68C6-7686-65D4-29E08AA28780|54eec274-82a0-4c82-ab5b-744776e41216|ordinal-1",
+          "apiPageId": "D96C7B0A-68C6-7686-65D4-29E08AA28780",
+          "referenceId": "54eec274-82a0-4c82-ab5b-744776e41216",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Collection Service",
+          "sha256": "b37ec50a9ac4762a279e4345dc5067bac37cebe6231f34a9620b934662b7175e",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-collection-api__1-0__54eec274__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/54eec274-82a0-4c82-ab5b-744776e41216",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/54eec274-82a0-4c82-ab5b-744776e41216"
+        },
+        {
+          "specKey": "D96C7B0A-68C6-7686-65D4-29E08AA28780|54eec274-82a0-4c82-ab5b-744776e41216|ordinal-2|1.0|Collection Service",
+          "specFamilyKey": "D96C7B0A-68C6-7686-65D4-29E08AA28780|54eec274-82a0-4c82-ab5b-744776e41216|ordinal-2",
+          "apiPageId": "D96C7B0A-68C6-7686-65D4-29E08AA28780",
+          "referenceId": "54eec274-82a0-4c82-ab5b-744776e41216",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.1.1",
+          "apiVersion": "1.0",
+          "specTitle": "Collection Service",
+          "sha256": "a4789fade77b230bc97e268d03f383155e0da334d3c18a7bdba57e70a7923354",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-collection-api__1-0__54eec274__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/54eec274-82a0-4c82-ab5b-744776e41216",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/54eec274-82a0-4c82-ab5b-744776e41216"
+        }
+      ]
+    },
+    {
+      "apiPageId": "DB6E2768-0A6D-3E20-9449-6514260A3966",
+      "catalogTitle": "ONESOURCE Data Hub Processing Service API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/DB6E2768-0A6D-3E20-9449-6514260A3966",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/DB6E2768-0A6D-3E20-9449-6514260A3966?status=published",
+      "referenceIds": [
+        "bab8e786-7795-4de1-a184-2fff7e53f487"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "DB6E2768-0A6D-3E20-9449-6514260A3966|bab8e786-7795-4de1-a184-2fff7e53f487|ordinal-1|1.0|Job Service",
+          "specFamilyKey": "DB6E2768-0A6D-3E20-9449-6514260A3966|bab8e786-7795-4de1-a184-2fff7e53f487|ordinal-1",
+          "apiPageId": "DB6E2768-0A6D-3E20-9449-6514260A3966",
+          "referenceId": "bab8e786-7795-4de1-a184-2fff7e53f487",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Job Service",
+          "sha256": "166f9dee2e4a5fa83ffd15bda2ff887212e8fafc636b916932326c67be2a67b7",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-processing-service-api__1-0__bab8e786.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/bab8e786-7795-4de1-a184-2fff7e53f487",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bab8e786-7795-4de1-a184-2fff7e53f487"
+        }
+      ]
+    },
+    {
+      "apiPageId": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC",
+      "catalogTitle": "ONESOURCE Data Hub Schematic/Template API",
+      "products": [
+        "ONESOURCE Data Hub"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/E22D603E-38AC-8B34-6B9E-29CA6DC187FC",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/E22D603E-38AC-8B34-6B9E-29CA6DC187FC?status=published",
+      "referenceIds": [
+        "660c7596-11c9-4e61-8da3-fca3a27a2cf2"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC|660c7596-11c9-4e61-8da3-fca3a27a2cf2|ordinal-1|1.0|Schematic  Service",
+          "specFamilyKey": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC|660c7596-11c9-4e61-8da3-fca3a27a2cf2|ordinal-1",
+          "apiPageId": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC",
+          "referenceId": "660c7596-11c9-4e61-8da3-fca3a27a2cf2",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Schematic  Service",
+          "sha256": "62e3581c58e3009d9c45b2202d5b0688692332550b2a9d5a7328761ad51912f3",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-schematic-template-api__1-0__660c7596__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/660c7596-11c9-4e61-8da3-fca3a27a2cf2",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/660c7596-11c9-4e61-8da3-fca3a27a2cf2"
+        },
+        {
+          "specKey": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC|660c7596-11c9-4e61-8da3-fca3a27a2cf2|ordinal-2|1.0|Template Service",
+          "specFamilyKey": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC|660c7596-11c9-4e61-8da3-fca3a27a2cf2|ordinal-2",
+          "apiPageId": "E22D603E-38AC-8B34-6B9E-29CA6DC187FC",
+          "referenceId": "660c7596-11c9-4e61-8da3-fca3a27a2cf2",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0",
+          "specTitle": "Template Service",
+          "sha256": "e966ecc3a052040141e8446c6cb0f34d3c0e45fb24cd91e32aa94d6b0a2f4fae",
+          "originalFile": "specs/onesource-data-hub/onesource-data-hub-schematic-template-api__1-0__660c7596__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/660c7596-11c9-4e61-8da3-fca3a27a2cf2",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/660c7596-11c9-4e61-8da3-fca3a27a2cf2"
+        }
+      ]
+    },
+    {
+      "apiPageId": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9",
+      "catalogTitle": "Bridge Import API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/a1f68cb6-eaa6-5e01-909b-5491d0542ea9",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/a1f68cb6-eaa6-5e01-909b-5491d0542ea9?status=published",
+      "referenceIds": [
+        "d6e45c45-7e16-557c-bc78-8effbdc040a0"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
+          "specFamilyKey": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
+          "apiPageId": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9",
+          "referenceId": "d6e45c45-7e16-557c-bc78-8effbdc040a0",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Bridge Import",
+          "sha256": "534d40bb47324fdfe5dcaa2f4b8d933e0939b4724bdf1f03674e47e844cf3c28",
+          "originalFile": "specs/onesource-tax-provision-classic/bridge-import-api__v1__d6e45c45.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/d6e45c45-7e16-557c-bc78-8effbdc040a0"
+        }
+      ]
+    },
+    {
+      "apiPageId": "a4247340-69e0-48cf-b60e-832187e09b2e",
+      "catalogTitle": "Authorization for ONESOURCE API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/a4247340-69e0-48cf-b60e-832187e09b2e",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/a4247340-69e0-48cf-b60e-832187e09b2e?status=published",
+      "referenceIds": [
+        "a3dd4e81-68f7-4554-b538-7bbf88257fa9"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "a4247340-69e0-48cf-b60e-832187e09b2e|a3dd4e81-68f7-4554-b538-7bbf88257fa9|ordinal-1|v1|OAUTH2 for ONESOURCE APIs",
+          "specFamilyKey": "a4247340-69e0-48cf-b60e-832187e09b2e|a3dd4e81-68f7-4554-b538-7bbf88257fa9|ordinal-1",
+          "apiPageId": "a4247340-69e0-48cf-b60e-832187e09b2e",
+          "referenceId": "a3dd4e81-68f7-4554-b538-7bbf88257fa9",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.0",
+          "apiVersion": "v1",
+          "specTitle": "OAUTH2 for ONESOURCE APIs",
+          "sha256": "634c07a0a8187f10476fc2eea219621714b3d59fa930b8e137044dcc0a20f75a",
+          "originalFile": "specs/onesource-administration/authorization-for-onesource-api__v1__a3dd4e81.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/a3dd4e81-68f7-4554-b538-7bbf88257fa9",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/a3dd4e81-68f7-4554-b538-7bbf88257fa9"
+        }
+      ]
+    },
+    {
+      "apiPageId": "aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a",
+      "catalogTitle": "ONESOURCE Workflow",
+      "products": [
+        "ONESOURCE Workflow"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a?status=published",
+      "referenceIds": [
+        "c41ee6e6-de9e-5249-8ea2-370bc43fb19b"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a|c41ee6e6-de9e-5249-8ea2-370bc43fb19b|ordinal-1|V1.0.0|OneSource Workflow",
+          "specFamilyKey": "aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a|c41ee6e6-de9e-5249-8ea2-370bc43fb19b|ordinal-1",
+          "apiPageId": "aa49b952-4489-4f7b-b3f3-b2b44e0d3c6a",
+          "referenceId": "c41ee6e6-de9e-5249-8ea2-370bc43fb19b",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "V1.0.0",
+          "specTitle": "OneSource Workflow",
+          "sha256": "f0f1a9066acef3bebfad8d772fd38c288f361f748a9385eddfda7cf44733ee7e",
+          "originalFile": "specs/onesource-workflow/onesource-workflow__v1-0-0__c41ee6e6.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/c41ee6e6-de9e-5249-8ea2-370bc43fb19b",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c41ee6e6-de9e-5249-8ea2-370bc43fb19b"
+        }
+      ]
+    },
+    {
+      "apiPageId": "api-onesource-administration-onesource-administration-access-control",
+      "catalogTitle": "ONESOURCE Administration - Access Control",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-administration-onesource-administration-access-control",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-administration-onesource-administration-access-control?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "catalogTitle": "ONESOURCE Administration - Users / Groups / Clients",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-administration-onesource-administration-users-groups-clients",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-administration-onesource-administration-users-groups-clients?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-corporate-tax-onesource-corporate-tax-datasets-api",
+      "catalogTitle": "ONESOURCE Corporate Tax Datasets API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-corporate-tax-onesource-corporate-tax-datasets-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-corporate-tax-onesource-corporate-tax-datasets-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-corporate-tax-onesource-corporate-tax-imports-api",
+      "catalogTitle": "ONESOURCE Corporate Tax Imports API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-corporate-tax-onesource-corporate-tax-imports-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-corporate-tax-onesource-corporate-tax-imports-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-corporate-tax-onesource-corporate-tax-master-data-api",
+      "catalogTitle": "ONESOURCE Corporate Tax Master Data API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-corporate-tax-onesource-corporate-tax-master-data-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-corporate-tax-onesource-corporate-tax-master-data-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-documents-onesource-documents",
+      "catalogTitle": "ONESOURCE Documents API",
+      "products": [
+        "ONESOURCE Documents"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-documents-onesource-documents",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-documents-onesource-documents?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-income-tax-onesource-income-tax-binder-api",
+      "catalogTitle": "ONESOURCE Income Tax Binder API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-income-tax-onesource-income-tax-binder-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-income-tax-onesource-income-tax-binder-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-income-tax-onesource-income-tax-return-live-api",
+      "catalogTitle": "ONESOURCE Income Tax Return Live API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-income-tax-onesource-income-tax-return-live-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-income-tax-onesource-income-tax-return-live-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "not-retrieved",
+      "reason": "Public metadata request failed: HTTP 401: ",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-administration",
+      "catalogTitle": "Administration API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-administration",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-administration?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-data",
+      "catalogTitle": "Data API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-data",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-data?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-entities-and-periods",
+      "catalogTitle": "Entities and Periods API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-entities-and-periods",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-entities-and-periods?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-entity-structure",
+      "catalogTitle": "Entity Structure API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-entity-structure",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-entity-structure?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-journals",
+      "catalogTitle": "Journals API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-journals",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-journals?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-operations",
+      "catalogTitle": "Operations API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-operations",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-operations?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-period-setup-1",
+      "catalogTitle": "Period Setup API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-period-setup-1",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-period-setup-1?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-statutory-reporting-reports",
+      "catalogTitle": "Reports API",
+      "products": [
+        "ONESOURCE Statutory Reporting"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-statutory-reporting-reports",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-reports?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "api-onesource-tax-provision-onesource-tax-provision-modern-importexport-api",
+      "catalogTitle": "ONESOURCE Tax Provision Modern: Import/Export API",
+      "products": [
+        "ONESOURCE Tax Provision"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-tax-provision-onesource-tax-provision-modern-importexport-api",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-tax-provision-onesource-tax-provision-modern-importexport-api?status=published",
+      "referenceIds": [],
+      "retrievalStatus": "no-public-spec",
+      "reason": "The published catalogue entry has no API Reference link.",
+      "specifications": []
+    },
+    {
+      "apiPageId": "b5324b6c-0be8-5e97-89e8-4068a1e3534b",
+      "catalogTitle": "Reports API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/b5324b6c-0be8-5e97-89e8-4068a1e3534b",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/b5324b6c-0be8-5e97-89e8-4068a1e3534b?status=published",
+      "referenceIds": [
+        "06c670ab-d4fb-4bae-ae1e-f80f3a953798"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1|v1|Tax Provision - Report API",
+          "specFamilyKey": "b5324b6c-0be8-5e97-89e8-4068a1e3534b|06c670ab-d4fb-4bae-ae1e-f80f3a953798|ordinal-1",
+          "apiPageId": "b5324b6c-0be8-5e97-89e8-4068a1e3534b",
+          "referenceId": "06c670ab-d4fb-4bae-ae1e-f80f3a953798",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Tax Provision - Report API",
+          "sha256": "e067f614a8b4c01f8242ebb52b1fd9065c74c82df2569d4ef9db70beacb916cb",
+          "originalFile": "specs/onesource-tax-provision-classic/reports-api__v1__06c670ab.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/06c670ab-d4fb-4bae-ae1e-f80f3a953798"
+        }
+      ]
+    },
+    {
+      "apiPageId": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190",
+      "catalogTitle": "ONESOURCE Tax Provision Classic: Units API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/bf3b3ca4-8ee2-5bda-9a94-9932ca221190",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/bf3b3ca4-8ee2-5bda-9a94-9932ca221190?status=published",
+      "referenceIds": [
+        "0a81f186-61d9-41c0-bb69-26750038f7ae"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1|v1|OTP Classic API - Units",
+          "specFamilyKey": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190|0a81f186-61d9-41c0-bb69-26750038f7ae|ordinal-1",
+          "apiPageId": "bf3b3ca4-8ee2-5bda-9a94-9932ca221190",
+          "referenceId": "0a81f186-61d9-41c0-bb69-26750038f7ae",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Units",
+          "sha256": "e92d0c9f7be19537fd98048ce0a98c718a855049d5d95ab69c82578f7c425768",
+          "originalFile": "specs/onesource-tax-provision-classic/onesource-tax-provision-classic-units-api__v1__0a81f186.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/0a81f186-61d9-41c0-bb69-26750038f7ae",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/0a81f186-61d9-41c0-bb69-26750038f7ae"
+        }
+      ]
+    },
+    {
+      "apiPageId": "cfbc0481-8a5c-4ac4-b157-b2e7a8f37768",
+      "catalogTitle": "ONESOURCE Help and Support Search API",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/cfbc0481-8a5c-4ac4-b157-b2e7a8f37768",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/cfbc0481-8a5c-4ac4-b157-b2e7a8f37768?status=published",
+      "referenceIds": [
+        "56cfeb36-22f1-53c7-9ad3-02bf58385494"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "cfbc0481-8a5c-4ac4-b157-b2e7a8f37768|56cfeb36-22f1-53c7-9ad3-02bf58385494|ordinal-1|1.0.0|ONESOURCE Help and Support Search API",
+          "specFamilyKey": "cfbc0481-8a5c-4ac4-b157-b2e7a8f37768|56cfeb36-22f1-53c7-9ad3-02bf58385494|ordinal-1",
+          "apiPageId": "cfbc0481-8a5c-4ac4-b157-b2e7a8f37768",
+          "referenceId": "56cfeb36-22f1-53c7-9ad3-02bf58385494",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1.0.0",
+          "specTitle": "ONESOURCE Help and Support Search API",
+          "sha256": "a92ad0451d6ae972580b6619740007eb81763ec17afdbcaef6c046dcbd7ba239",
+          "originalFile": "specs/onesource-administration/onesource-help-and-support-search-api__1-0-0__56cfeb36.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/56cfeb36-22f1-53c7-9ad3-02bf58385494",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/56cfeb36-22f1-53c7-9ad3-02bf58385494"
+        }
+      ]
+    },
+    {
+      "apiPageId": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4",
+      "catalogTitle": "ONESOURCE Tax Provision Classic - Datasets",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/d6ee1c48-c458-5f6e-bb9c-20538742e2a4",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/d6ee1c48-c458-5f6e-bb9c-20538742e2a4?status=published",
+      "referenceIds": [
+        "7844a7b6-9f20-5fa5-9052-ac462c002ba6"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1|v1|OTP Classic API - Datasets",
+          "specFamilyKey": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-1",
+          "apiPageId": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4",
+          "referenceId": "7844a7b6-9f20-5fa5-9052-ac462c002ba6",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Datasets",
+          "sha256": "00786ce546206bd4e8bf090b7c8a64cbb5981d36ea9990e5238094cca0a95974",
+          "originalFile": "specs/onesource-tax-provision-classic/onesource-tax-provision-classic-datasets__v1__7844a7b6__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6"
+        },
+        {
+          "specKey": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2|v1|OTP Classic API - Datasets",
+          "specFamilyKey": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4|7844a7b6-9f20-5fa5-9052-ac462c002ba6|ordinal-2",
+          "apiPageId": "d6ee1c48-c458-5f6e-bb9c-20538742e2a4",
+          "referenceId": "7844a7b6-9f20-5fa5-9052-ac462c002ba6",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "OTP Classic API - Datasets",
+          "sha256": "a5cfe02f24962e97a7f09692e55c9fd45e0c09661703ace0656d64c45ab30e80",
+          "originalFile": "specs/onesource-tax-provision-classic/onesource-tax-provision-classic-datasets__v1__7844a7b6__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/7844a7b6-9f20-5fa5-9052-ac462c002ba6"
+        }
+      ]
+    },
+    {
+      "apiPageId": "e5f574d3-7fbf-5162-aae9-792e98051d52",
+      "catalogTitle": "ONESOURCE Corporate Tax Exports API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/e5f574d3-7fbf-5162-aae9-792e98051d52",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/e5f574d3-7fbf-5162-aae9-792e98051d52?status=published",
+      "referenceIds": [
+        "c974041c-6f76-4fca-aff8-3cb0a006bc77"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "e5f574d3-7fbf-5162-aae9-792e98051d52|c974041c-6f76-4fca-aff8-3cb0a006bc77|ordinal-1|v1|Exports API",
+          "specFamilyKey": "e5f574d3-7fbf-5162-aae9-792e98051d52|c974041c-6f76-4fca-aff8-3cb0a006bc77|ordinal-1",
+          "apiPageId": "e5f574d3-7fbf-5162-aae9-792e98051d52",
+          "referenceId": "c974041c-6f76-4fca-aff8-3cb0a006bc77",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Exports API",
+          "sha256": "7a5338f596f144f7669e1ccaea0ca20b096c27c289ac8ca0aa246daddb68a8e0",
+          "originalFile": "specs/onesource-corporate-tax/onesource-corporate-tax-exports-api__v1__c974041c.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/c974041c-6f76-4fca-aff8-3cb0a006bc77",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c974041c-6f76-4fca-aff8-3cb0a006bc77"
+        }
+      ]
+    },
+    {
+      "apiPageId": "ec6d8b94-cd93-4b4b-9a31-3052dc123749",
+      "catalogTitle": "ONESOURCE Corporate Tax Print API",
+      "products": [
+        "ONESOURCE Corporate Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/ec6d8b94-cd93-4b4b-9a31-3052dc123749",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/ec6d8b94-cd93-4b4b-9a31-3052dc123749?status=published",
+      "referenceIds": [
+        "93814f8e-5881-48e3-aed8-f4544c9cd690"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1|v1|Prints API",
+          "specFamilyKey": "ec6d8b94-cd93-4b4b-9a31-3052dc123749|93814f8e-5881-48e3-aed8-f4544c9cd690|ordinal-1",
+          "apiPageId": "ec6d8b94-cd93-4b4b-9a31-3052dc123749",
+          "referenceId": "93814f8e-5881-48e3-aed8-f4544c9cd690",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "Prints API",
+          "sha256": "8f15fbeaa3b02c5a4d71ee33daae79989e5ad22b4c0a6d546f90e0a8a5ddb492",
+          "originalFile": "specs/onesource-corporate-tax/onesource-corporate-tax-print-api__v1__93814f8e.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/93814f8e-5881-48e3-aed8-f4544c9cd690"
+        }
+      ]
+    },
+    {
+      "apiPageId": "ec8044b0-ec4f-4685-b534-87f61fef5f1e",
+      "catalogTitle": "ONESOURCE Income Tax Import API",
+      "products": [
+        "ONESOURCE Income Tax"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/ec8044b0-ec4f-4685-b534-87f61fef5f1e",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/ec8044b0-ec4f-4685-b534-87f61fef5f1e?status=published",
+      "referenceIds": [
+        "41f876f6-8582-5e84-9cdb-2d53f4a2aa0a"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "ec8044b0-ec4f-4685-b534-87f61fef5f1e|41f876f6-8582-5e84-9cdb-2d53f4a2aa0a|ordinal-1|v1|ONESOURCE Income Tax API.",
+          "specFamilyKey": "ec8044b0-ec4f-4685-b534-87f61fef5f1e|41f876f6-8582-5e84-9cdb-2d53f4a2aa0a|ordinal-1",
+          "apiPageId": "ec8044b0-ec4f-4685-b534-87f61fef5f1e",
+          "referenceId": "41f876f6-8582-5e84-9cdb-2d53f4a2aa0a",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax API.",
+          "sha256": "9cb7bec25eb649d94d15b9f976660f025613586e6ae907808ea2df98e139bce5",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-import-api__v1__41f876f6__1.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/41f876f6-8582-5e84-9cdb-2d53f4a2aa0a",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/41f876f6-8582-5e84-9cdb-2d53f4a2aa0a"
+        },
+        {
+          "specKey": "ec8044b0-ec4f-4685-b534-87f61fef5f1e|41f876f6-8582-5e84-9cdb-2d53f4a2aa0a|ordinal-2|v1|ONESOURCE Income Tax Import API",
+          "specFamilyKey": "ec8044b0-ec4f-4685-b534-87f61fef5f1e|41f876f6-8582-5e84-9cdb-2d53f4a2aa0a|ordinal-2",
+          "apiPageId": "ec8044b0-ec4f-4685-b534-87f61fef5f1e",
+          "referenceId": "41f876f6-8582-5e84-9cdb-2d53f4a2aa0a",
+          "sourceRecordId": null,
+          "recordOrdinal": 2,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "v1",
+          "specTitle": "ONESOURCE Income Tax Import API",
+          "sha256": "3f0482fb43bf1225b0b7880e736468d3972ca493139c2e01f6eac066eaca6c69",
+          "originalFile": "specs/onesource-income-tax/onesource-income-tax-import-api__v1__41f876f6__2.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/41f876f6-8582-5e84-9cdb-2d53f4a2aa0a",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/41f876f6-8582-5e84-9cdb-2d53f4a2aa0a"
+        }
+      ]
+    },
+    {
+      "apiPageId": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "catalogTitle": "ONESOURCE API Administration",
+      "products": [
+        "ONESOURCE Administration"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/f56b3c8a-dcd4-4b96-bb21-9023b33d807a?status=published",
+      "referenceIds": [
+        "b47ce9de-326e-4dbe-a8e5-40bd8caf51f0"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a|b47ce9de-326e-4dbe-a8e5-40bd8caf51f0|ordinal-1|1|ONESOURCE API Administration",
+          "specFamilyKey": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a|b47ce9de-326e-4dbe-a8e5-40bd8caf51f0|ordinal-1",
+          "apiPageId": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+          "referenceId": "b47ce9de-326e-4dbe-a8e5-40bd8caf51f0",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "1",
+          "specTitle": "ONESOURCE API Administration",
+          "sha256": "e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0",
+          "originalFile": "specs/onesource-administration/onesource-api-administration__1__b47ce9de.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0"
+        }
+      ]
+    },
+    {
+      "apiPageId": "fe48b901-b620-5d77-8611-b97eedbf390e",
+      "catalogTitle": "ONESOURCE Tax Provision Classic: Instance and System Parameters API",
+      "products": [
+        "ONESOURCE Tax Provision Classic"
+      ],
+      "apiPageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/fe48b901-b620-5d77-8611-b97eedbf390e",
+      "metadataUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/fe48b901-b620-5d77-8611-b97eedbf390e?status=published",
+      "referenceIds": [
+        "2e079d64-30ba-449e-a534-510b01a77ec6"
+      ],
+      "retrievalStatus": "retrieved",
+      "reason": "",
+      "specifications": [
+        {
+          "specKey": "fe48b901-b620-5d77-8611-b97eedbf390e|2e079d64-30ba-449e-a534-510b01a77ec6|ordinal-1|unknown|OTP 2016 Firms API - Instances",
+          "specFamilyKey": "fe48b901-b620-5d77-8611-b97eedbf390e|2e079d64-30ba-449e-a534-510b01a77ec6|ordinal-1",
+          "apiPageId": "fe48b901-b620-5d77-8611-b97eedbf390e",
+          "referenceId": "2e079d64-30ba-449e-a534-510b01a77ec6",
+          "sourceRecordId": null,
+          "recordOrdinal": 1,
+          "specType": "OpenAPI",
+          "specVersion": "3.0.1",
+          "apiVersion": "unknown",
+          "specTitle": "OTP 2016 Firms API - Instances",
+          "sha256": "03ec811d7290d3f471abbbff2dd37a71041313cfe00c3c474745f385cd11a36e",
+          "originalFile": "specs/onesource-tax-provision-classic/onesource-tax-provision-classic-instance-and-system-parameters-api__unknown__2e079d64.json",
+          "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/2e079d64-30ba-449e-a534-510b01a77ec6",
+          "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/2e079d64-30ba-449e-a534-510b01a77ec6"
+        }
+      ]
+    }
+  ]
+}

@@ -26,3 +26,40 @@ apply to every contribution:
 Contributors should record the public source and version of any API
 specification used. If provenance is uncertain, do not add the material until
 its permitted public source has been established.
+
+## Public Developer Portal extraction: 18 August 2026
+
+The first external input is a public Thomson Reuters Developer Portal extraction
+covering the selected ONESOURCE product families and HighQ:
+
+- 65 catalogue entries checked;
+- 60 OpenAPI/Swagger JSON documents retrieved from public API Reference records;
+- 19 catalogue entries without a retrievable public specification;
+- 18 entries had no API Reference link; and
+- ONESOURCE Income Tax Return Live returned HTTP 401 and remains explicitly
+  tracked as unavailable.
+
+The commit-safe original README and manifests are under
+`specs/tr-public-portal/extraction-2026-08-18/`. The companion archive SHA-256 is
+`54d8ac8f8e7945c48edf140b587ee0e6770e3cf64cf83cdff467443a5e0d3de8`.
+`baseline/archive-provenance.json` records hashes for the source README and both
+manifests and confirms that all 60 raw files matched their manifest hashes.
+
+Raw vendor specifications and the companion ZIP are not committed because no
+redistribution right has been assumed. Local copies must remain under
+`specs/local/` or `.portal-watcher/`, both of which are gitignored. The committed
+semantic signature file contains only the normalized contract facts needed for
+change detection.
+
+## Watcher source boundary
+
+The watcher may access only:
+
+- the public Developer Portal catalogue search used by the website;
+- public published catalogue metadata under the Developer Experience content
+  API; and
+- public API Reference records under that content API.
+
+It must not use Thomson Reuters credentials, internal hosts, private endpoints,
+corporate source repositories, or copied corporate code. Public HTTP 401 is an
+availability result, not an invitation to authenticate or bypass access control.

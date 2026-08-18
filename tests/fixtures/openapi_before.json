@@ -1,0 +1,41 @@
+{
+  "openapi": "3.0.1",
+  "info": {"title": "Synthetic Returns API", "version": "1.0"},
+  "paths": {
+    "/returns/{id}": {
+      "get": {
+        "operationId": "getReturn",
+        "parameters": [
+          {"in": "path", "name": "id", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {"200": {"description": "synthetic"}}
+      }
+    },
+    "/returns": {
+      "post": {
+        "operationId": "createReturn",
+        "parameters": [
+          {"in": "query", "name": "mode", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {"201": {"description": "synthetic"}}
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Return": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": {"type": "string"},
+          "status": {"type": "string", "enum": ["DRAFT", "FILED"]},
+          "note": {"type": "string"}
+        }
+      },
+      "DeprecatedModel": {
+        "type": "object",
+        "properties": {"value": {"type": "string"}}
+      }
+    }
+  }
+}

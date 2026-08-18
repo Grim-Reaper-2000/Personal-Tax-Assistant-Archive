@@ -1,0 +1,9 @@
+{
+  "Documents": {
+    "API Reference": [
+      {"Type": "heading", "Content": "Reference"},
+      {"Type": "link", "Content": "synthetic-reference"},
+      {"nested": {"Type": "link", "Content": "synthetic-reference-v2"}}
+    ]
+  }
+}

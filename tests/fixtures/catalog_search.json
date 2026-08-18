@@ -1,0 +1,31 @@
+{
+  "totalCount": 3,
+  "results": [
+    {
+      "title": "Synthetic ONESOURCE API",
+      "raw": {
+        "tr_devx_apiid": ["synthetic-onesource"],
+        "tr_devx_products": ["ONESOURCE Income Tax"],
+        "tr_devx_industry": ["Tax"],
+        "tr_devx_description": ["Synthetic test record"]
+      }
+    },
+    {
+      "title": "Synthetic HighQ API",
+      "raw": {
+        "tr_devx_apiid": ["synthetic-highq"],
+        "tr_devx_products": ["HighQ"],
+        "tr_devx_industry": ["Legal"],
+        "tr_devx_description": ["Synthetic test record"]
+      }
+    },
+    {
+      "title": "Out of scope",
+      "raw": {
+        "tr_devx_apiid": ["not-selected"],
+        "tr_devx_products": ["Westlaw"],
+        "tr_devx_industry": ["Legal"]
+      }
+    }
+  ]
+}

@@ -11,4 +11,7 @@ Before adding a specification:
 - do not add internal documentation, private endpoints, or corporate material;
 - review changes before generating or registering capabilities from them.
 
-No vendor specification is included in the initial scaffold.
+The [TR public portal package](tr-public-portal/README.md) commits provenance
+manifests and normalized semantic signatures only. Raw vendor specifications
+remain under gitignored local/state paths unless redistribution rights are
+documented in a future review.
