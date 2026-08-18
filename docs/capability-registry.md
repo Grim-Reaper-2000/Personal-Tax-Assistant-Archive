@@ -11,6 +11,9 @@ products.
   machine-readable registry.
 - `specs/tr-public-portal/capability-registry/report.md` is the generated product
   and API/version summary, including the later-review queue.
+- `specs/tr-public-portal/semantic-review/review.json` is the evidence-bearing
+  resolution layer for that queue; its companion report groups results by
+  product and risk.
 
 Raw contracts are inputs only. They remain under `.portal-watcher/state/specs/`,
 which is gitignored.
@@ -57,3 +60,12 @@ with a particular credential, semantically safe, idempotent, correctly described
 or production-ready. No live smoke-test maturity may be inferred. A later policy
 and review layer must refine ambiguous classifications and attach approval and
 verification requirements before execution.
+
+The committed semantic layer performs that contract-only refinement. It assigns
+`confirmed`, `corrected`, `ambiguous`, or `needs_manual_review`, preserves every
+source hash/reference, and cites the exact normalized fields used. It adds
+product-semantic and cross-cutting classes for discovery/read, create, update,
+delete/destructive, approval-worthy writes, bulk/batch, async/job/progressive
+keys, binary/file transfer, pagination, and verification/readback candidates.
+Ambiguous/manual items remain execution and workflow-generation blockers; the
+layer still does not supply runtime or licensing evidence.

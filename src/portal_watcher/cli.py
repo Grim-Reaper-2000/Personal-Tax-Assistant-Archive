@@ -10,6 +10,7 @@ from typing import Sequence
 from .client import DEFAULT_PRODUCTS, PublicPortalClient
 from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
+from .semantic_review import generate_semantic_review
 from .watcher import ingest_extraction, run_watch, write_csv_summary
 
 
@@ -50,6 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
     registry.add_argument("--spec-root", type=Path, required=True)
     registry.add_argument("--output-json", type=Path, required=True)
     registry.add_argument("--output-report", type=Path, required=True)
+
+    semantic_review = subparsers.add_parser(
+        "semantic-review",
+        help="review flagged registry operations using public contract semantics",
+    )
+    semantic_review.add_argument("--registry", type=Path, required=True)
+    semantic_review.add_argument("--output-json", type=Path, required=True)
+    semantic_review.add_argument("--output-report", type=Path, required=True)
+    semantic_review.add_argument("--output-reconciliation", type=Path, required=True)
     return parser
 
 
@@ -72,6 +82,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             output_report=args.output_report,
         )
         print(json.dumps(registry["summary"], indent=2))
+        return 0
+    if args.command == "semantic-review":
+        review = generate_semantic_review(
+            registry_path=args.registry,
+            output_json=args.output_json,
+            output_report=args.output_report,
+            output_reconciliation=args.output_reconciliation,
+        )
+        print(json.dumps(review["summary"], indent=2))
         return 0
     if args.command == "watch":
         report = run_watch(

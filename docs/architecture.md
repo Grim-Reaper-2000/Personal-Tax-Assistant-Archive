@@ -66,6 +66,28 @@ test suite validates the committed artifact without raw sources and, when the
 ignored corpus is available, verifies all 60 hashes and reproduces the committed
 registry from scratch.
 
+### Product-semantic review layer
+
+The semantic-review builder consumes exactly the registry operations marked for
+review. It evaluates them in a fixed risk order: non-DELETE destructive wording,
+write-method/read-wording conflicts, read-method/write-wording conflicts, then
+missing operation IDs. Decisions are rules-based and cite only normalized public
+contract fields: route/method, operation text, request and response shapes,
+schema names, contract indicators, and same-spec methods on the same route.
+
+Each result has an explicit status, reason codes, confidence, evidence records,
+semantic classes, and unresolved questions where applicable. A correction must
+name the changed heuristic field and cite existing evidence IDs. Missing vendor
+operation IDs receive a stable internal hash identity based on product, API,
+version, method, and path; the identity kind makes clear that it is not a vendor
+identifier.
+
+The validator requires full review-queue coverage and exact source provenance,
+rejects unsupported corrections and implicit resolution of ambiguous items, and
+checks deterministic priority ordering. The generated Agent Josh reconciliation
+template pre-populates public capability/source facts while leaving every
+corporate status, disposition, action, and test field null.
+
 ### Handover and reconciliation boundary
 
 The clean-room repository never reads a corporate repository. A Personal-to-TR
@@ -116,6 +138,9 @@ configuration + public specifications
        capability registry
                 |
                 v
+      product-semantic review
+                |
+                v
 LLM adapter -> proposal -> approval -> execution -> verification
                                               |
                                               v
@@ -140,9 +165,15 @@ public catalogue -> published metadata -> public API references
                              |
                              v
         canonical normalized capability registry
+                             |
+                             v
+           evidence-bearing semantic review layer
 ```
 
 Portal monitoring does not grant runtime API access and never supplies product
 credentials to the execution layer. Likewise, a registry entry does not show
 that an endpoint is reachable, licensed, correctly documented, or successfully
 smoke-tested.
+The semantic layer likewise identifies contract-supported candidates rather
+than runnable workflows; unresolved risk-sensitive items block workflow
+generation until manually resolved.

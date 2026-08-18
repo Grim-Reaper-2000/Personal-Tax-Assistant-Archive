@@ -99,6 +99,15 @@ The report is an approval gate. Corporate reviewers decide which changes are
 useful. Anything Agent Josh already does better is preserved, and contract or
 synthetic evidence must never be mislabeled as live validation.
 
+For the public capability review milestone,
+`handover/templates/AGENT-JOSH-SEMANTIC-RECONCILIATION.template.json` provides one
+public-prefilled row per reviewed operation. Its authoritative schema is
+`handover/schemas/agent-josh-semantic-reconciliation.schema.json`. The fields
+`CURRENT AGENT JOSH STATUS`, `MATCH/MISSING/CONFLICT/SUPERSEDED`, `RECOMMENDED
+ACTION`, and `TEST REQUIREMENT` remain null in the personal repository and are
+completed only during corporate reconciliation. No corporate repository or
+status data is read to generate the template.
+
 ## TR to Personal sanitized sync pack
 
 The return path carries summaries, not artifacts from a private repository. The

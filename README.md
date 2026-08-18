@@ -9,7 +9,8 @@ The repository includes a credential-free Thomson Reuters Developer Portal
 watcher and a canonical capability registry derived from its public contracts.
 The current committed registry preserves all 60 distinct specification records
 and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
-remain gitignored and uncommitted.
+remain gitignored and uncommitted. A deterministic semantic review layer resolves
+or explicitly leaves open all 194 operations flagged by the registry heuristics.
 
 ## Planned components
 
@@ -36,6 +37,9 @@ See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
 [capability registry guide](docs/capability-registry.md) documents regeneration,
 validation, schema, and classification limits. The
+[semantic review guide](specs/tr-public-portal/semantic-review/README.md) explains
+the product-semantic statuses, evidence model, risk ordering, and unresolved
+workflow blockers. The
 [two-way handover guide](docs/handover.md) describes the Personal-to-TR
 integration pack, mandatory corporate reconciliation, and source-code-free
 sanitized return path.
@@ -75,4 +79,16 @@ python -m portal_watcher.cli registry `
   --spec-root .portal-watcher/state `
   --output-json specs/tr-public-portal/capability-registry/registry.json `
   --output-report specs/tr-public-portal/capability-registry/report.md
+```
+
+Regenerate the semantic review and public-prefilled Agent Josh reconciliation
+template:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli semantic-review `
+  --registry specs/tr-public-portal/capability-registry/registry.json `
+  --output-json specs/tr-public-portal/semantic-review/review.json `
+  --output-report specs/tr-public-portal/semantic-review/report.md `
+  --output-reconciliation handover/templates/AGENT-JOSH-SEMANTIC-RECONCILIATION.template.json
 ```

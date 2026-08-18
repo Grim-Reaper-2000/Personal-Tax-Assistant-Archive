@@ -73,6 +73,28 @@ licensing, endpoint availability, successful execution, or smoke-test maturity.
 An additional review/policy layer is required before capabilities can drive
 execution.
 
+## Semantic-review derivation
+
+`specs/tr-public-portal/semantic-review/review.json` selects only operations for
+which the committed registry has `review.needed: true`. It copies each complete
+public provenance record and records the source registry and manifest hashes.
+The classifier uses no corporate source or runtime observation: all evidence is
+method/path, published operation text, operation ID, schema/shape names,
+request/response shapes, normalized indicators, or nearby structure within the
+same public specification.
+
+Corrections are permitted only when they cite included evidence records.
+Ambiguous and manual-review results must retain an unresolved question. Stable
+internal IDs for missing vendor operation IDs are derived from public product,
+API title/version, method, and path and are labeled as internal. Duplicate
+public identities may share that canonical ID, but their capability/review IDs
+and provenance remain distinct.
+
+The Agent Josh reconciliation template contains only public-prefilled capability
+and provenance fields. Corporate status, disposition, recommendation, and test
+requirements are deliberately null and may be populated only in the corporate
+environment under its normal controls.
+
 ## Handover provenance
 
 Every Personal-to-TR pack records the original source and last-export baseline

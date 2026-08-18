@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grim-Reaper-2000/Personal-Tax-Assistant/handover/schemas/agent-josh-semantic-reconciliation.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "corporateFieldsPopulated": {"type": "boolean"},
+    "instructions": {"minLength": 1, "type": "string"},
+    "items": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "CURRENT AGENT JOSH STATUS": {"type": ["string", "null"]},
+          "MATCH/MISSING/CONFLICT/SUPERSEDED": {
+            "enum": ["MATCH", "MISSING", "CONFLICT", "SUPERSEDED", null]
+          },
+          "PUBLIC CAPABILITY": {
+            "additionalProperties": false,
+            "properties": {
+              "apiTitle": {"minLength": 1, "type": "string"},
+              "apiVersion": {"minLength": 1, "type": "string"},
+              "canonicalId": {"pattern": "^public-capability:[0-9a-f]{64}$", "type": "string"},
+              "capabilityId": {"minLength": 1, "type": "string"},
+              "method": {"minLength": 1, "type": "string"},
+              "path": {"minLength": 1, "type": "string"},
+              "products": {"items": {"minLength": 1, "type": "string"}, "minItems": 1, "type": "array"},
+              "publicReviewStatus": {
+                "enum": ["confirmed", "corrected", "ambiguous", "needs_manual_review"]
+              },
+              "semanticClasses": {"items": {"minLength": 1, "type": "string"}, "minItems": 1, "type": "array"},
+              "vendorOperationId": {"type": ["string", "null"]}
+            },
+            "required": [
+              "canonicalId",
+              "vendorOperationId",
+              "capabilityId",
+              "products",
+              "apiTitle",
+              "apiVersion",
+              "method",
+              "path",
+              "semanticClasses",
+              "publicReviewStatus"
+            ],
+            "type": "object"
+          },
+          "PUBLIC SOURCE": {
+            "additionalProperties": false,
+            "properties": {
+              "referenceId": {"minLength": 1, "type": "string"},
+              "referencePageUrl": {"format": "uri", "type": "string"},
+              "sha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"},
+              "specKey": {"minLength": 1, "type": "string"},
+              "specificationSourceUrl": {"format": "uri", "type": "string"}
+            },
+            "required": ["specKey", "referenceId", "referencePageUrl", "specificationSourceUrl", "sha256"],
+            "type": "object"
+          },
+          "RECOMMENDED ACTION": {"type": ["string", "null"]},
+          "TEST REQUIREMENT": {"type": ["string", "null"]}
+        },
+        "required": [
+          "PUBLIC CAPABILITY",
+          "CURRENT AGENT JOSH STATUS",
+          "MATCH/MISSING/CONFLICT/SUPERSEDED",
+          "RECOMMENDED ACTION",
+          "PUBLIC SOURCE",
+          "TEST REQUIREMENT"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "purpose": {"minLength": 1, "type": "string"},
+    "schemaVersion": {"const": 1},
+    "sourceSemanticReviewSha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"}
+  },
+  "required": [
+    "schemaVersion",
+    "purpose",
+    "sourceSemanticReviewSha256",
+    "corporateFieldsPopulated",
+    "instructions",
+    "items"
+  ],
+  "type": "object"
+}
