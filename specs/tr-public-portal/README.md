@@ -13,6 +13,9 @@ Developer Portal extraction and the baseline used by the automated watcher.
   enum signatures needed for semantic comparison. It is not a raw OpenAPI archive.
 - `baseline/archive-provenance.json`: hashes and verification counts for the source
   package, including the companion ZIP.
+- `capability-registry/`, `semantic-review/`, and `business-workflows/`:
+  deterministic derived capability, semantic, workflow, evaluation, and impact-index
+  artifacts. These contain no raw OpenAPI documents or live-execution claims.
 
 ## What is deliberately not committed
 

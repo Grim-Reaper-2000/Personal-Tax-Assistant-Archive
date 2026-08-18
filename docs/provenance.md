@@ -95,6 +95,27 @@ and provenance fields. Corporate status, disposition, recommendation, and test
 requirements are deliberately null and may be populated only in the corporate
 environment under its normal controls.
 
+## Business-workflow derivation
+
+`specs/tr-public-portal/business-workflows/registry.json` is generated only from
+the committed clean-room capability registry and semantic-review artifacts. Its
+workflow steps reference canonical `tr-public:<sha256>` capability IDs. Public
+reference URLs, specification/family keys, SHA-256 values, review IDs/statuses,
+and semantic classes are derived from the two source registries rather than
+being copied from raw contracts or another repository.
+
+The initial workflows use no Thomson Reuters-owned repository, internal source,
+credential, private endpoint, customer data, or runtime observation. The
+dependency index maps public contract sources to workflows so public portal
+changes can require workflow review.
+
+All evaluations are deterministic and synthetic. `contract_tested_synthetic`
+means only that composition, approval, blocking, partial-failure, forbidden-
+behavior, and verification-plan rules passed locally. It does not mean that a
+workflow was invoked, licensed, authorised, reachable, idempotent, operationally
+safe, or successful against a live service. Blocked workflows retain unresolved
+public semantics explicitly and cannot be treated as runnable.
+
 ## Handover provenance
 
 Every Personal-to-TR pack records the original source and last-export baseline

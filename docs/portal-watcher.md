@@ -47,6 +47,21 @@ python -m portal_watcher.cli watch `
 Use repeated `--product "Product name"` options to override the default scope.
 Raw specifications remain in the ignored state directory.
 
+Pass the committed workflow registry to add specification-to-workflow impact to
+`report.json` and `report.md`:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli watch `
+  --baseline-dir specs/tr-public-portal/baseline `
+  --state-dir .portal-watcher/state `
+  --report-dir portal-watcher-report `
+  --workflow-registry specs/tr-public-portal/business-workflows/registry.json
+```
+
+Impact is review-only. A changed capability or source specification does not
+automatically update, approve, or re-enable any workflow.
+
 After a successful watch, regenerate and review the committed normalized
 capability registry with the command in `docs/capability-registry.md`. The
 registry builder verifies all manifest hashes and never copies raw contracts to
@@ -66,6 +81,8 @@ for a GitHub Issue, and `report.csv` is a flat review list. Reports cover:
 - added/removed schemas and properties, property type/format/reference changes;
 - enum values added or removed; and
 - a conservative `breaking` classification for removals and tightened contracts.
+- registered workflow IDs affected through capability/specification dependency
+  indexing when `--workflow-registry` is supplied.
 
 Descriptions, examples, ordering, and formatting-only changes can alter a raw
 hash without producing a semantic change. The hash change is still reported.

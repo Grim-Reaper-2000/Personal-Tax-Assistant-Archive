@@ -11,6 +11,10 @@ The current committed registry preserves all 60 distinct specification records
 and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
 remain gitignored and uncommitted. A deterministic semantic review layer resolves
 or explicitly leaves open all 194 operations flagged by the registry heuristics.
+The canonical business-workflow layer currently adds 10 contract-tested/synthetic
+runnable plans and 5 explicitly blocked journeys across Calendar, DataFlow,
+General Ledger Manager, Corporate Tax, Income Tax, Tax Provision, Tax Provision
+Classic, and HighQ.
 
 ## Planned components
 
@@ -18,7 +22,7 @@ or explicitly leaves open all 194 operations flagged by the registry heuristics.
 - A pluggable LLM provider interface
 - Public API/OpenAPI specification ingestion and normalized capability registry
 - Scheduled public catalogue and OpenAPI change monitoring
-- An approval, execution, and verification workflow
+- Canonical business workflows with approval, partial-failure, and verification policy
 - Synthetic test fixtures and automated tests
 
 ## Repository layout
@@ -39,7 +43,9 @@ See [docs/provenance.md](docs/provenance.md) before contributing,
 validation, schema, and classification limits. The
 [semantic review guide](specs/tr-public-portal/semantic-review/README.md) explains
 the product-semantic statuses, evidence model, risk ordering, and unresolved
-workflow blockers. The
+workflow blockers. The [business workflow guide](docs/business-workflows.md)
+documents deterministic journeys, approval and readback rules, synthetic
+evaluations, dependency indexing, and contract-only maturity. The
 [two-way handover guide](docs/handover.md) describes the Personal-to-TR
 integration pack, mandatory corporate reconciliation, and source-code-free
 sanitized return path.
@@ -91,4 +97,16 @@ python -m portal_watcher.cli semantic-review `
   --output-json specs/tr-public-portal/semantic-review/review.json `
   --output-report specs/tr-public-portal/semantic-review/report.md `
   --output-reconciliation handover/templates/AGENT-JOSH-SEMANTIC-RECONCILIATION.template.json
+```
+
+Regenerate the canonical workflow registry after the capability registry and
+semantic review are current:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli workflow-registry `
+  --capability-registry specs/tr-public-portal/capability-registry/registry.json `
+  --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --output-json specs/tr-public-portal/business-workflows/registry.json `
+  --output-report specs/tr-public-portal/business-workflows/report.md
 ```

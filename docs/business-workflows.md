@@ -1,0 +1,97 @@
+# Canonical business workflows
+
+The committed workflow layer composes public capabilities into deterministic,
+business-intent-oriented plans. It consumes only:
+
+1. `capability-registry/registry.json`, derived from the clean-room public
+   OpenAPI/Swagger corpus; and
+2. `semantic-review/review.json`, the evidence-bearing resolution of the 194
+   operations flagged by contract heuristics.
+
+The pipeline is:
+
+```text
+public contract
+  -> canonical public capability
+  -> product-semantic review
+  -> business workflow
+  -> exact-scope approval policy
+  -> validated execution plan
+  -> bounded polling/readback verification
+```
+
+## Outputs
+
+- `specs/tr-public-portal/business-workflows/registry.json` is the canonical
+  machine-readable workflow, evaluation, provenance, and dependency registry.
+- `specs/tr-public-portal/business-workflows/report.md` is the generated
+  per-product summary of workflow counts, capabilities, approval points,
+  verification maturity, and blockers.
+
+Workflow steps reference only `tr-public:<sha256>` capability IDs. Method/path
+facts are never restated in workflow definitions. Evidence records, public
+reference URLs, source specification/family keys, and SHA-256 values are copied
+deterministically from the capability and semantic registries during generation.
+
+## Safety and maturity
+
+A runnable workflow cannot depend on a semantic item whose status is
+`ambiguous` or `needs_manual_review`. Validation fails rather than downgrading,
+guessing, or silently omitting that dependency. Blocked workflows remain in the
+registry to make the gap visible, but cannot be treated as execution plans.
+
+Discovery/read capabilities are non-consequential. Every write, destructive,
+bulk, privileged, or otherwise approval-worthy execution step names a mandatory
+single-use approval boundary, the exact capability, the exact business action,
+and the user/discovery inputs that define its scope.
+
+Every workflow has explicit readback. Where contracts expose job, status,
+result, or progressive-key capabilities, polling is bounded by execution policy
+and unknown terminal values stop without success. Where contracts expose only
+timestamps or history, maturity is `contract_state_observation`; it is not
+promoted to final-state success.
+
+All runnable entries are `contract_tested_synthetic`. The registry deliberately
+sets `live_execution_validated` and `success_maturity_inferred` to false. Public
+contracts do not prove credentials, licensing, availability, idempotency,
+terminal-state values, data correctness, or production readiness.
+
+## Synthetic evaluations
+
+Each workflow carries seven deterministic cases: a positive plan plus missing
+discovery context, skipped approval, unresolved-capability dependency, partial
+failure, missing final-state verification, and attempted forbidden behaviour.
+These cases validate planning and policy only; they never call an API.
+
+## Dependency and watcher impact
+
+The dependency index maps capability IDs, source specification keys, and stable
+specification-family keys to workflow IDs. A portal watcher run can add workflow
+impact to its JSON and Markdown reports:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli watch `
+  --baseline-dir specs/tr-public-portal/baseline `
+  --state-dir .portal-watcher/state `
+  --report-dir portal-watcher-report `
+  --workflow-registry specs/tr-public-portal/business-workflows/registry.json
+```
+
+An impacted workflow is review-required; the watcher does not automatically
+rewrite, approve, or re-enable it.
+
+## Regenerate
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli workflow-registry `
+  --capability-registry specs/tr-public-portal/capability-registry/registry.json `
+  --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --output-json specs/tr-public-portal/business-workflows/registry.json `
+  --output-report specs/tr-public-portal/business-workflows/report.md
+```
+
+Generation is deterministically sorted and serialized with LF newlines. The
+tests rebuild the committed artifacts from the 1,027-operation registry and the
+194-item review and compare them byte-for-byte.

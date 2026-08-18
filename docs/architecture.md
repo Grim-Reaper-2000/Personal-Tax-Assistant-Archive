@@ -88,6 +88,31 @@ checks deterministic priority ordering. The generated Agent Josh reconciliation
 template pre-populates public capability/source facts while leaving every
 corporate status, disposition, action, and test field null.
 
+### Canonical business-workflow layer
+
+The workflow builder consumes the committed capability registry and semantic
+review directly. Workflow definitions reference only canonical public capability
+IDs; source methods and paths are not copied into a second knowledge base.
+Generation derives each capability's semantic class, review status, public
+reference, specification/family key, and source SHA-256 from those two inputs.
+
+Every workflow is discovery-first and declares business goal, user/discovery
+inputs, exact-scope approval boundaries, ordered execution steps, explicit
+readback, partial-failure behavior, forbidden behaviors, assumptions, blockers,
+and contract-only maturity. Runnable validation fails when any dependency has an
+`ambiguous` or `needs_manual_review` semantic status. Blocked workflows preserve
+those gaps as data without becoming executable plans.
+
+Job/progressive-key journeys use bounded polling and stop on unknown terminal
+values. Final-state, terminal-result, and contract-state-observation maturity are
+distinct. An API response alone is never success, and contract-tested/synthetic
+maturity never implies credentials, access, live testing, or business outcome.
+
+The dependency index maps capabilities, specification keys, and stable
+specification-family keys to workflows. The portal watcher can use it to flag
+impacted workflows for review when a public specification changes; it does not
+rewrite or re-enable them automatically.
+
 ### Handover and reconciliation boundary
 
 The clean-room repository never reads a corporate repository. A Personal-to-TR
@@ -135,13 +160,16 @@ appropriately licensed environment.
 configuration + public specifications
                 |
                 v
-       capability registry
+       canonical capability registry
                 |
                 v
       product-semantic review
                 |
                 v
-LLM adapter -> proposal -> approval -> execution -> verification
+       business workflow registry
+                |
+                v
+LLM adapter -> proposal -> approval policy -> execution plan -> verification
                                               |
                                               v
                                       redacted audit event
@@ -168,6 +196,12 @@ public catalogue -> published metadata -> public API references
                              |
                              v
            evidence-bearing semantic review layer
+                             |
+                             v
+          canonical business-workflow registry
+                             |
+                             v
+       dependency impact + synthetic policy evaluations
 ```
 
 Portal monitoring does not grant runtime API access and never supplies product
@@ -177,3 +211,6 @@ smoke-tested.
 The semantic layer likewise identifies contract-supported candidates rather
 than runnable workflows; unresolved risk-sensitive items block workflow
 generation until manually resolved.
+The workflow layer adds policy-validated plans, not a live executor. Its
+`contract_tested_synthetic` label must not be described as live-tested or
+success-validated maturity.

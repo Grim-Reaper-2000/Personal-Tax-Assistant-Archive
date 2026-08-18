@@ -146,6 +146,7 @@ def run_watch(
     products: Iterable[str] = DEFAULT_PRODUCTS,
     client: PublicPortalClient | None = None,
     discovered_catalog: list[dict[str, Any]] | None = None,
+    workflow_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one complete watch, preserving raw versions only in ignored state."""
 
@@ -184,6 +185,10 @@ def run_watch(
         previous_signatures,
         current_signatures,
     )
+    if workflow_registry is not None:
+        from .workflow import assess_watcher_impact
+
+        report["workflowImpact"] = assess_watcher_impact(report, workflow_registry)
     _write_json(state_dir / "manifest.json", current_manifest)
     _write_json(state_dir / "semantic-signatures.json", current_signatures)
     _write_json(report_dir / "report.json", report)
@@ -360,6 +365,21 @@ def render_markdown(report: dict[str, Any]) -> str:
         if len(flattened) > 200:
             lines.append(f"- … {len(flattened) - 200} additional changes are in `report.json`.")
         lines.append("")
+    if "workflowImpact" in report:
+        impact = report["workflowImpact"]
+        lines.extend(["## Workflow impact", ""])
+        if not impact["impacted_workflows"]:
+            lines.extend(["No registered workflows are linked to the changed specifications.", ""])
+        else:
+            lines.append(
+                f"**{impact['impacted_workflow_count']} workflow(s) require review before reuse.**"
+            )
+            lines.append("")
+            for item in impact["impacted_workflows"]:
+                lines.append(
+                    f"- `{item['workflow_id']}` - " + "; ".join(item["reasons"])
+                )
+            lines.append("")
     lines.extend(
         [
             "## Provenance and limitations",

@@ -12,6 +12,7 @@ from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
 from .semantic_review import generate_semantic_review
 from .watcher import ingest_extraction, run_watch, write_csv_summary
+from .workflow import generate_workflow_registry
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +39,11 @@ def build_parser() -> argparse.ArgumentParser:
     watch.add_argument("--retries", type=int, default=3)
     watch.add_argument("--request-delay", type=float, default=0.1)
     watch.add_argument("--github-output", type=Path)
+    watch.add_argument(
+        "--workflow-registry",
+        type=Path,
+        help="optional committed workflow registry used to flag impacted workflows",
+    )
 
     diff = subparsers.add_parser("semantic-diff", help="diff two local OpenAPI JSON files")
     diff.add_argument("before", type=Path)
@@ -60,6 +66,15 @@ def build_parser() -> argparse.ArgumentParser:
     semantic_review.add_argument("--output-json", type=Path, required=True)
     semantic_review.add_argument("--output-report", type=Path, required=True)
     semantic_review.add_argument("--output-reconciliation", type=Path, required=True)
+
+    workflow_registry = subparsers.add_parser(
+        "workflow-registry",
+        help="generate canonical business workflows from public capabilities and semantic review",
+    )
+    workflow_registry.add_argument("--capability-registry", type=Path, required=True)
+    workflow_registry.add_argument("--semantic-review", type=Path, required=True)
+    workflow_registry.add_argument("--output-json", type=Path, required=True)
+    workflow_registry.add_argument("--output-report", type=Path, required=True)
     return parser
 
 
@@ -92,6 +107,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(json.dumps(review["summary"], indent=2))
         return 0
+    if args.command == "workflow-registry":
+        workflow_registry = generate_workflow_registry(
+            capability_registry_path=args.capability_registry,
+            semantic_review_path=args.semantic_review,
+            output_json=args.output_json,
+            output_report=args.output_report,
+        )
+        print(json.dumps(workflow_registry["summary"], indent=2))
+        return 0
     if args.command == "watch":
         report = run_watch(
             baseline_dir=args.baseline_dir,
@@ -102,6 +126,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 timeout=args.timeout,
                 retries=args.retries,
                 delay=args.request_delay,
+            ),
+            workflow_registry=(
+                json.loads(args.workflow_registry.read_text(encoding="utf-8-sig"))
+                if args.workflow_registry
+                else None
             ),
         )
         write_csv_summary(report, args.report_dir / "report.csv")
