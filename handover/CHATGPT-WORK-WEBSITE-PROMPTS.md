@@ -1,166 +1,155 @@
-# Agent Josh website — ChatGPT Work build prompts
+# Agent Josh authenticated website — implementation prompt pack
 
-These prompts are intended to be run sequentially against the current repository. Each prompt is deliberately narrow enough to review before moving to the next slice.
+Status: implementation-ready handover. Run Prompts 1–10 sequentially against the same branch, using each handoff as the next checkpoint.
 
-## Non-negotiable repository invariants
+## Product definitions
 
-Every prompt below inherits these rules:
+- **Tool:** one atomic supported action.
+- **Skill:** an interactive, outcome-based orchestration of Tools and reasoning.
+- **Workflow:** a persistent scheduled or event-triggered repeatable process.
+- **Dashboard:** a monitoring and decision surface composed from governed data and actions.
+- **Work Item:** durable governed work requiring ownership, participation, approval, review or remediation.
+- **Activity:** append-only evidence of what happened; never an editable work queue.
 
-- Inspect the current repository before changing code. Treat the repository as source of truth, not this prompt where they conflict.
-- Do not recreate Platform, settings, routing, capability, approval, verification, or onboarding semantics in frontend-only code.
-- Consume `src/portal_watcher/platform_foundation.py`, `capability_reconciliation.py`, `configuration.py`, `settings_service.py`, and `settings_transport.py` through their existing boundaries.
-- `SettingsTransport` is the framework-neutral website boundary. Bind the chosen host/router to it; do not bypass it by importing `SettingsService` directly from UI code.
-- Every settings operation must cross the injected host authorizer.
-- Raw credentials are write-only transport input. They must cross the injected secret sink, become a `SecretReference`, and never be serialized, logged, echoed, cached in browser persistence, or returned to the UI.
-- `SettingsService.onboarding_readiness()` owns setup completion and `next_required_step`. Do not duplicate those rules in JavaScript/TypeScript.
-- Product routing and Client Manager capability are product-specific. Never infer product Client Manager support from a tenant-level flag.
-- Normal mode must never invent substantive business context or technical identifiers that registered discovery can resolve.
-- A canonical Platform action is not executable merely because it exists. Respect capability reconciliation, permissions, approval, execution-readiness, verification/readback and live-validation state.
-- Do not expand OSR, GLM or OTP-specific business capability in this website slice. Existing routing metadata may be displayed/consumed where already supported.
-- Preserve the established website experience in `docs/website-experience-structure.md` and implementation boundary in `docs/website-implementation-plan.md`.
-- Keep placeholder destinations visibly incomplete; do not fake functional dashboards, workflows, tools or execution.
-- Add tests for every security/state invariant introduced. Do not weaken existing tests to make a build pass.
-- End each task with: files changed, tests run and results, unresolved decisions, and the exact next recommended prompt.
+## Invariants inherited by every prompt
 
----
+1. Inspect the repository, applicable `AGENTS.md`, branch, HEAD, worktree, recent commits, tests and concurrent work before editing.
+2. Treat repository code and generated artifacts as authoritative. Label verified behaviour, design recommendations, hypotheses and blockers.
+3. Preserve unrelated changes. Do not reset, merge, deploy, push or open a PR unless authorised for that task.
+4. `SettingsTransport` is the website settings boundary. Do not bypass it from route or UI code.
+5. Raw credentials are write-only and must never appear in responses, browser persistence, logs, Activity, screenshots or Git history.
+6. `SettingsService.onboarding_readiness()` owns onboarding state. Never persist a competing completion flag.
+7. Persona and working-role lenses change presentation only; they never grant permissions, capability, tenant, product, client or entity access.
+8. Keep human and machine/API permissions separate.
+9. Product routing and Client Manager support are product-specific. Never infer them from tenant-level flags.
+10. Missing discoverable context must invoke registered resolver actions. Do not ask for raw IDs when discovery exists.
+11. Normal mode never invents substantive business context. Test-mode prerequisites may be created only with a real supported create Tool and verified by registered readback.
+12. A canonical action or contract binding is not proof of live execution. Mutations require exact-scope approval, a registered executor and verified readback.
+13. The deterministic planner is plan-only until a real adapter is registered. Do not present a plan as execution.
+14. Do not expand OSR, GLM or OTP product-specific capability in this website programme.
+15. Use canonical Activity/provenance and saved-view boundaries; do not create competing histories or sources of truth.
+16. Every prompt ends with changed files, validation, screenshots, blockers, Git state and the exact next prompt.
 
-## Prompt 1 — Host transport and authenticated settings API
-
-Implement the first production-shaped website boundary over the existing framework-neutral `SettingsTransport`.
-
-Start by inspecting the repository for any web/frontend host introduced since these prompts were written. If a host/router already exists, extend it. If none exists, choose the smallest maintainable host architecture that fits the repository and explain the choice in the change summary; do not introduce multiple frameworks.
-
-Required outcome:
-
-1. Bind host routes/handlers to `SettingsTransport` operations rather than calling `SettingsService` directly from route/UI code.
-2. Add an injected authenticated-principal adapter and host authorizer. Persona/profile fields are presentation data only and must never grant authority.
-3. Add a host secret sink suitable for the chosen runtime. Raw provider, ONESOURCE and HighQ credentials must be write-only request material and converted to secret references before durable settings handling.
-4. Expose the current transport operations required for onboarding/settings:
-   - schema
-   - summary
-   - onboarding readiness/resume
-   - profile update
-   - tenants list/upsert/set-default
-   - product routes list/set/resolve
-   - providers list/upsert/set-default/test
-   - HighQ list/upsert/set-default/test
-5. Map validation/authorization failures to safe client errors without leaking credentials, secret-reference names, stack traces or internal runtime details.
-6. Add endpoint/handler contract tests proving:
-   - unauthenticated/unauthorized calls fail closed;
-   - raw secrets never appear in responses/log-safe error payloads;
-   - onboarding readiness is returned from the backend contract unchanged in meaning;
-   - EMEA/AMER/APAC API origins remain backend-derived;
-   - route resolution delegates to existing backend semantics.
-
-Do not build the visual onboarding flow yet. This task ends when a frontend can safely call the authenticated settings API/bridge and all tests pass.
+Recommended model for all prompts: **GPT-5.6 Sol**. Reasoning: **High**.
 
 ---
 
-## Prompt 2 — Resumable first-run onboarding
+## Prompt 1 — Repository audit and authoritative host
 
-Using the authenticated settings transport produced by Prompt 1, implement the first-run onboarding experience. Do not modify backend readiness rules merely to simplify the UI.
+Inspect the current repository before changing it. Locate the real website/frontend host, build system, router, authentication, API boundary, design system, tests and deployment topology. Reconcile `docs/website-experience-structure.md`, `docs/website-implementation-plan.md`, `src/portal_watcher/website_contract.py` and existing code.
 
-The visible sequence is:
+Produce an evidence matrix for every requested surface: marketing, onboarding, Josh, My Work, Tools, Skills, Workflows, Dashboards, Activity and Administration. For each, record route, implementation state, source of truth, authorisation boundary, persistence, tests and blocker.
 
-1. **You** — profile/Commander name and enabled products.
-2. **Intelligence** — provider type, model/deployment metadata, credential submission, connection test, default provider.
-3. **ONESOURCE** — friendly tenant/environment, region, required non-secret metadata, credential submission and readiness.
-4. **Products** — configure/resolve routes for enabled products using the shared product-routing contract.
-5. **Optional connections** — HighQ can be configured or explicitly deferred.
-6. **Ready** — concise readiness summary and entry to the authenticated shell.
+If no visual host exists, select one maintainable host architecture compatible with the repository and explain the decision. Do not introduce multiple frameworks or build product screens yet. Implement only the minimum safe authenticated host/transport seam and tests required for later prompts.
 
-Implementation requirements:
-
-- On load/reload, call onboarding readiness/resume and navigate from backend `next_required_step`.
-- Do not store a second wizard completion state. Local UI state may hold unsaved form edits only.
-- Never place submitted secret values into localStorage/sessionStorage/indexedDB, query strings, analytics events or reusable application state.
-- After credential submission, replace the field with a configured/not-configured state; never show the stored credential or reference name.
-- Provider forms must adapt to provider type using backend schema/options rather than a hard-coded OpenAI-only form.
-- Test-connection state must use backend test results and sanitized failure messages.
-- The ONESOURCE API origin must be displayed as derived/read-only from region where useful, never editable as independent configuration.
-- Product routing must preserve instance/edition/mode/surface and per-product Client Manager semantics exposed by the backend.
-- HighQ must remain optional and must not prevent core `setup_complete`.
-- Enter the application shell only when backend `setup_complete` is true.
-- Add tests for reload/resume at multiple incomplete states and for secret non-persistence.
-
-Use the visual direction already recorded in `docs/website-experience-structure.md`; do not redesign the information architecture.
+Acceptance: one authoritative host and route strategy is established; no existing landing behaviour is lost; unimplemented surfaces remain truthful.
 
 ---
 
-## Prompt 3 — Authenticated Agent Josh shell
+## Prompt 2 — Canonical contracts and authenticated boundary
 
-Implement the stable authenticated application shell entered after onboarding completes.
+Bind the authoritative host to `SettingsTransport` and existing backend contracts. Implement authenticated-principal and host-authoriser adapters, secret sink, safe errors, contract versioning and server-owned capability/readiness DTOs.
 
-Required destinations:
+Expose only required operations for settings schema/summary/readiness, profile, tenants, product routes, providers and optional HighQ. Distinguish declared, implemented, available and blocked states; replace ambiguous shell booleans where necessary.
 
-- Josh
-- My Work
-- Tools
-- Skills
-- Workflows
-- Dashboards
-- Activity
-- Administration — permission-gated
-
-For this slice:
-
-- Build navigation, responsive shell, working-context/status affordances and settings/account entry points.
-- Preserve the established premium restrained design direction and clear separation from the public landing experience.
-- Show intelligence/provider connectivity only where materially useful; do not expose raw infrastructure by default.
-- Provide lightweight business-readable working-context space, but do not invent client/entity/period/dataset context.
-- Administration visibility must be determined by authenticated authorization, not persona choice.
-- Wire the Settings/Administration entry to the same authenticated transport used by onboarding.
-- Placeholder destinations must say they are not yet implemented; do not populate them with fabricated data or fake functionality.
-- Add accessibility, responsive-layout and navigation-state tests appropriate to the chosen frontend stack.
-
-Do not yet implement general workflow execution or arbitrary Tool running.
+Test authentication, authorisation, secret non-disclosure, backend-derived regions/origins, product-specific routing, contract version mismatch and safe error mapping. Do not build the complete UI yet.
 
 ---
 
-## Prompt 4 — Platform Administration and Tools readiness surface
+## Prompt 3 — Marketing, onboarding, shell and Josh
 
-Implement the first evidence-backed Platform Administration/Tools surface using the canonical Platform registry and capability reconciliation produced by the backend.
+Preserve the public landing page as the marketing and trust surface. Implement resumable onboarding from backend `next_required_step` using the stages You, Intelligence, ONESOURCE, Products, Optional connections and Ready. HighQ remains optional.
 
-The user-facing surface must distinguish, for each relevant canonical action:
+After backend `setup_complete`, render the stable authenticated shell: Josh, My Work, Tools, Skills, Workflows, Dashboards, Activity and permission-gated Administration. Implement governed global context without inventing client, entity, period or work item.
 
-- business purpose / object
-- canonical support
-- public-contract binding status
-- current execution readiness
-- human permission requirement
-- machine/API permission requirement where relevant
-- approval requirement
-- verification/readback availability
-- provenance / source evidence
-- contract-derived versus live-validated maturity
-- genuine blocker where not executable
+Make Josh the outcome-working surface: request, plan, resolve context, collect genuine input, approve, execute where real, verify and record. Do not duplicate landing copy, dashboards, Tool cards or Activity feeds. Full-page Josh and contextual Ask Josh share canonical conversation/work references.
 
-Rules:
-
-- An unresolved, ambiguous, deprecated or review-needed public operation must not render as executable.
-- A mutation with no deterministic readback must not render as execution-ready.
-- Contract evidence must never be presented as proof of live tenant access or successful GXJ execution.
-- Missing discoverable context should lead toward discovery/selection rather than asking users for raw IDs.
-- Creation must only be offered where a real registered create action exists and the authenticated user is authorised; normal mode must never create synthetic substantive context.
-- Keep ordinary business work out of this expert/admin surface; the library exists for transparency, administration and controlled expert use.
-
-This slice may expose read-only readiness first. Do not add live mutation execution until the repository contains an executor/verifier path that enforces the canonical approval and readback lifecycle end-to-end.
+Validate reload/resume, route guards, responsive layouts, keyboard operation and secret non-persistence at 1440, 1024, 768 and 390 pixels.
 
 ---
 
-## Prompt 5 — Josh runtime integration checkpoint
+## Prompt 4 — Verified Tool library and controlled runner
 
-Only run this after Prompts 1–4 are merged and tested.
+Derive the Tool library from canonical Platform ActionContracts and capability reconciliation; do not hand-copy the 65 actions into frontend code. Create a server-owned Tool DTO joining canonical identity, binding evidence, context requirements, human/machine permissions, routing, executor, approval, verifier and live-validation maturity.
 
-Inspect the current deterministic planner, workflow registry, Platform context resolver, permission model and any executor/verifier work added since these prompts were written. Produce and implement the smallest end-to-end Josh interaction that proves the website can:
+Implement searchable cards, progressive Tool detail, resolver flow and controlled run surface. The browser submits canonical action ID and governed input, never an HTTP path. Execution requires deterministic binding, real executor, permissions, route, context, explicit business input, approval and verifier. Mutation success requires readback.
 
-1. accept a business-language request;
-2. obtain a deterministic plan;
-3. resolve discoverable context without requesting avoidable technical IDs;
-4. ask only for genuinely missing business input;
-5. show exact-scope approval where required;
-6. either execute through a real registered executor or stop explicitly at plan/approval if no safe executor exists;
-7. verify/read back any mutation before reporting success;
-8. retain a durable work/activity record outside conversation history.
+Test registry derivation, permission-safe filters/counts, unresolved binding, missing executor/verifier, approval invalidation, test-mode creation rules, result provenance and secret safety.
 
-Do not invent an executor to make the demo look complete. If the repository still lacks a safe live execution boundary, implement the full plan/context/approval UX and leave execution visibly blocked with the genuine reason.
+---
+
+## Prompt 5 — Administration and operational readiness
+
+Implement permission-gated Administration over canonical settings and Tools: overview, organisation/tenancy, connections, product routing, Platform accounts/clients/entities/reference data, users/groups, human permissions, API access, capability readiness and preferences.
+
+Keep onboarding complete, connection ready, route ready, contract bound, authorised, execution ready, live validated and operationally available distinct. Do not infer organisations from email or tenants. If no organisation provider exists, add a versioned provider seam and explicit unavailable state.
+
+All Platform mutations invoke canonical Tools. Settings mutations cross the authenticated transport. Show dependency impact before destructive changes. Emit safe canonical Activity events.
+
+---
+
+## Prompt 6 — My Work and guided Skills
+
+Implement durable `WorkItem`, versioned `SkillDefinition` and resumable `SkillRun` contracts. My Work is the user's governed work queue; Skills are reusable interactive outcome orchestrations. They share identifiers and state but remain different concepts.
+
+My Work should provide Needs my attention, Assigned to me, Owned by me, Awaiting approval/review, Blocked and Recently completed, with permission-safe filters. Never infer owner, priority or due date.
+
+Skills may use registered steps for input, context resolution, Tool invocation, reasoning, review, approval, verification, wait/handoff and reporting. Reasoning cannot override readiness or permissions. Snapshot definition versions, use optimistic concurrency and resume after reload. Planner output remains plan-only; live atomic steps use the Tool runner.
+
+Role lenses may change ordering and terminology for tax leaders, implementers, data providers, preparers, reviewers, administrators, demonstrators and client-service managers, never authority.
+
+---
+
+## Prompt 7 — Persistent Workflows
+
+Implement versioned `WorkflowDefinition`, `TriggerDefinition` and `WorkflowRun` contracts. A Workflow persists independently of its scheduled, verified-event or manual runs and composes canonical Skills and Tools.
+
+Inspect for a real scheduler, queue, worker and event source. If absent, implement provider interfaces and truthful unavailable states; never use an in-process timer as durable scheduling. Scheduled triggers require IANA timezone, DST, missed-run, overlap and catch-up policies. Event triggers require registered adapter, source verification, cursor and deduplication.
+
+Use durable claiming, leases, idempotency and immutable definition snapshots. Re-evaluate permissions/readiness at run time. Support exact per-step/per-run or tightly scoped expiring standing approvals. Implement library, editor, version history, run history, exceptions, pause/resume, run now, ownership transfer and retirement.
+
+Test DST boundaries, duplicate delivery, restart recovery, concurrent claims, approval invalidation, pause semantics, retry rules and restricted counts.
+
+---
+
+## Prompt 8 — Activity, global search, notifications and provenance
+
+Implement a versioned append-only `ActivityEvent` with actor, scope, resource, correlation/causation, operation, outcome, safe summary, canonical references, verification, evidence, visibility, retention and redaction metadata. Corrections append a new event.
+
+Implement permission-safe global search over registered providers. Authorise indexing and query/read results; do not leak through counts, facets, snippets or autocomplete. If no search engine exists, add a bounded federated provider rather than labelling client filtering as global search.
+
+Implement canonical notifications linked to source events/resources, with read/resolved/delivery state, grouping and policy-aware preferences. The inbox is not another Work Item store. External channels appear only with real providers.
+
+Provide a reusable provenance view answering what produced a result, which versions/data/context were used, who initiated it, what ran, what was approved, how it was verified and what remains unresolved.
+
+---
+
+## Prompt 9 — Governed Dashboards and role-lens composition
+
+Implement versioned `DashboardDefinition`, `WidgetDefinition` and `WidgetInstance` contracts. Definitions store configuration and references, not copied business results.
+
+Inventory metrics and label them observed, deterministically derived, inferred with method, or unavailable. Only evidence-backed widgets render. Candidate widgets include attention, approvals, due/overdue work, blockers, Workflow health, exceptions, verified outcomes, readiness, completeness, authorised workload and recent changes.
+
+Provide organisation-aware default compositions for in-house corporate teams, tax firms, Thomson Reuters/internal teams and managed services. Combine these with multi-select role lenses, but filter all results through real permissions. Shared Dashboards never grant underlying access.
+
+Every insight states scope, sources, rule/calculation version, freshness, evidence class and limitations. Recommended actions link to canonical resources and retain blockers.
+
+---
+
+## Prompt 10 — Hardening and release readiness
+
+Reconcile the entire implementation. Build a source-of-truth map and eliminate duplicated state, dead routes, placeholders presented as real, optimistic client authority and inconsistent terminology.
+
+Threat-model authentication/session handling, tenant isolation, IDOR/BOLA, CSRF, XSS, injection, prompt injection, Tool/Workflow invocation, SSRF, webhook replay, secrets, approval tampering, races, caching, search, exports and supply chain. All protected decisions remain server-side.
+
+Complete WCAG 2.2 AA automated and manual review, including keyboard, focus, landmarks, errors, announcements, dialogs, reflow, zoom, target size, reduced motion, chart alternatives and mobile completion.
+
+Define and measure performance budgets; scope cache keys by permissions/context; implement bounded queries, cancellation, safe retries, stale/partial states, provider degradation and worker recovery. Add privacy-safe logs, correlations, metrics and health checks.
+
+Test schema migrations, mixed versions, projection rebuilds, feature flags and rollback. Run end-to-end journeys from marketing/onboarding through Josh, Tool execution, Skill, Workflow, Activity/search/notification, Dashboard and Administration, including permission revocation and provider outage.
+
+Produce threat model, accessibility report, performance report, migration plan, test matrix, screenshot inventory, blocker register, remediation backlog, release checklist and operational runbook. Do not deploy. A green suite cannot override a genuine integration or policy blocker.
+
+## Final completion rule
+
+After Prompt 10, the implementation is release-candidate only when every executable action is governed by real context, permissions, approval, execution and verification; unavailable capability remains truthful; WCAG/security gates pass; migrations and rollback are tested; and no deployment or merge occurs without explicit authority.
