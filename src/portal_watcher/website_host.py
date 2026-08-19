@@ -8,6 +8,8 @@ integration, secret storage, and deployment remain host-environment concerns.
 from __future__ import annotations
 
 import json
+import mimetypes
+from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Protocol
 
 from .settings_transport import SettingsTransport, SettingsTransportError
@@ -64,19 +66,25 @@ class WebsiteHost:
         authenticator: PrincipalAuthenticator,
         *,
         max_request_bytes: int = MAX_REQUEST_BYTES,
+        web_root: Path | None = None,
     ) -> None:
         if max_request_bytes < 1:
             raise ValueError("max_request_bytes must be positive")
         self.transport = transport
         self.authenticator = authenticator
         self.max_request_bytes = max_request_bytes
+        self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
 
     def __call__(self, environ: Mapping[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         method = str(environ.get("REQUEST_METHOD") or "GET").upper()
         path = str(environ.get("PATH_INFO") or "/")
 
         if path == "/" and method == "GET":
-            return self._html(start_response, "200 OK", _LANDING_HTML)
+            return self._static(start_response, "index.html")
+        if method == "GET" and path in {"/landing.css", "/landing.js", "/app.css", "/app.js"}:
+            return self._static(start_response, path.removeprefix("/"))
+        if method == "GET" and path.startswith("/assets/"):
+            return self._static(start_response, path.removeprefix("/"))
         if path == "/healthz" and method == "GET":
             return self._json(start_response, "200 OK", {"status": "ok"})
 
@@ -87,6 +95,8 @@ class WebsiteHost:
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
             surface = _PROTECTED_SURFACES.get(path, "application")
+            if path in {"/app", "/app/josh"}:
+                return self._static(start_response, "app.html")
             return self._json(
                 start_response,
                 "501 Not Implemented",
@@ -159,6 +169,28 @@ class WebsiteHost:
         if not isinstance(parsed, dict):
             raise TypeError("request payload must be an object")
         return parsed
+
+    def _static(self, start_response: StartResponse, relative_path: str) -> Iterable[bytes]:
+        candidate = (self.web_root / relative_path).resolve()
+        try:
+            candidate.relative_to(self.web_root)
+        except ValueError:
+            return self._error(start_response, "404 Not Found", "not_found")
+        if not candidate.is_file():
+            return self._error(start_response, "404 Not Found", "not_found")
+        body = candidate.read_bytes()
+        content_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in {"application/javascript", "application/json"}:
+            content_type += "; charset=utf-8"
+        start_response(
+            "200 OK",
+            [
+                ("Content-Type", content_type),
+                ("Content-Length", str(len(body))),
+                ("Cache-Control", "no-store"),
+            ],
+        )
+        return [body]
 
     @staticmethod
     def _error(start_response: StartResponse, status: str, code: str) -> Iterable[bytes]:
