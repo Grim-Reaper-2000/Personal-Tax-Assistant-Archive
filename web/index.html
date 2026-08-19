@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#011B35">
+    <meta name="description" content="Enter Agent Josh, the Thomson Reuters tax and accounting assistant.">
+    <title>Agent Josh | Thomson Reuters</title>
+    <link rel="stylesheet" href="/landing.css">
+    <script src="/landing.js" defer></script>
+  </head>
+  <body class="landing-page">
+    <a class="skip-link" href="#enter-experience">Skip to enter Agent Josh</a>
+
+    <header class="landing-header" aria-label="Thomson Reuters brand">
+      <div class="tr-lockup" aria-label="Thomson Reuters">
+        <span class="tr-signal" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+        <span>Thomson Reuters<sup>™</sup></span>
+      </div>
+      <button
+        class="sound-toggle"
+        id="sound-toggle"
+        type="button"
+        aria-pressed="true"
+        aria-label="Pause gentle sea sound"
+      >
+        <span class="sound-pulse" aria-hidden="true"></span>
+        <svg viewBox="0 0 28 14" aria-hidden="true">
+          <path d="M1 5.5c3.1 0 3.1-3 6.2-3s3.1 3 6.2 3 3.1-3 6.2-3 3.1 3 6.2 3"></path>
+          <path d="M1 11c3.1 0 3.1-3 6.2-3s3.1 3 6.2 3 3.1-3 6.2-3 3.1 3 6.2 3"></path>
+        </svg>
+        <span class="sound-copy">Sea sound <span id="sound-state">on</span></span>
+      </button>
+    </header>
+
+    <main class="scene" id="main-content">
+      <h1 class="sr-only">Agent Josh</h1>
+      <video
+        class="scene-video"
+        id="scene-video"
+        data-video-src="/assets/thames-fog.mp4"
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        aria-hidden="true"
+      ></video>
+
+      <div class="scene-photo" aria-hidden="true"></div>
+      <div class="sky" aria-hidden="true"></div>
+      <div class="shore shore-far" aria-hidden="true"></div>
+      <div class="shore shore-near" aria-hidden="true"></div>
+      <div class="water" aria-hidden="true">
+        <span class="water-line water-line-one"></span>
+        <span class="water-line water-line-two"></span>
+        <span class="water-line water-line-three"></span>
+      </div>
+      <div class="mist mist-back" aria-hidden="true"></div>
+      <div class="mist mist-mid" aria-hidden="true"></div>
+      <div class="fog-streams" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <div class="mist mist-front" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <button class="portal" id="enter-experience" type="button">
+        <span class="portal-kicker">Through the unknown</span>
+        <span class="portal-title" aria-label="Agent Josh">
+          <span>AGENT</span>
+          <span>JOSH</span>
+        </span>
+        <span class="title-reflection" aria-hidden="true">
+          <span>AGENT</span>
+          <span>JOSH</span>
+        </span>
+        <span class="portal-action">
+          <span>Enter</span>
+          <svg viewBox="0 0 28 12" aria-hidden="true">
+            <path d="M1 6h24M20 1l5 5-5 5"></path>
+          </svg>
+        </span>
+      </button>
+
+      <p class="interaction-hint" id="enter-hint">
+        <span class="hint-desktop">Move through the fog · click to enter</span>
+        <span class="hint-touch">Tap to enter</span>
+      </p>
+    </main>
+
+    <footer class="landing-footer">
+      <span>© 2026 Thomson Reuters</span>
+    </footer>
+
+    <noscript>
+      <div class="noscript-panel">
+        JavaScript is needed for the cinematic transition. <a href="/app/onboarding">Continue to Agent Josh setup</a>.
+      </div>
+    </noscript>
+  </body>
+</html>

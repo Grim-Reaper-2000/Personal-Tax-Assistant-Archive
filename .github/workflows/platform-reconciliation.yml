@@ -22,6 +22,8 @@ on:
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_web_surface.py"
+      - "web/**"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -45,6 +47,8 @@ on:
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_web_surface.py"
+      - "web/**"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -85,6 +89,10 @@ jobs:
           tests/test_website_host.py
           tests/test_website_security.py
           tests/test_website_prompt2_e2e.py
+          tests/test_web_surface.py
+
+      - name: Check website JavaScript syntax
+        run: node --check web/landing.js
 
       - name: Run focused contract safety tests
         run: |
@@ -100,6 +108,7 @@ jobs:
               Path("tests/test_website_host.py"),
               Path("tests/test_website_security.py"),
               Path("tests/test_website_prompt2_e2e.py"),
+              Path("tests/test_web_surface.py"),
           ]
           total = 0
           for path in files:

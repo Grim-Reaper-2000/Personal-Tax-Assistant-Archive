@@ -1,11 +1,14 @@
 """Authoritative HTTP host for the Agent Josh website.
 
-Prompt 2 keeps identity, authorization, session persistence, CSRF state, and secret
-storage host-owned. The WSGI layer delegates settings semantics only to SettingsTransport.
+The public cinematic landing is served as static content. Prompt 2 identity,
+authorization, session, CSRF, and secret-storage boundaries remain authoritative for
+all authenticated application and settings routes.
 """
 from __future__ import annotations
 
 import json
+import mimetypes
+from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Protocol
 
 from .settings_transport import SettingsTransport, SettingsTransportError
@@ -33,22 +36,6 @@ _PROTECTED_SURFACES = {
     path: surface for surface, path in SURFACE_ROUTES.items() if surface != "marketing"
 }
 
-_LANDING_HTML = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agent Josh</title>
-</head>
-<body>
-  <main>
-    <h1>Agent Josh</h1>
-    <p>The public entry host is established. The full marketing and authenticated experience is not implemented yet.</p>
-  </main>
-</body>
-</html>
-"""
-
 
 class PrincipalAuthenticator(Protocol):
     """Resolve a host-authenticated principal, or return ``None`` to fail closed."""
@@ -57,7 +44,7 @@ class PrincipalAuthenticator(Protocol):
 
 
 class WebsiteHost:
-    """Small WSGI host with explicit session/CSRF and transport boundaries."""
+    """WSGI host with a public static front door and protected application boundary."""
 
     def __init__(
         self,
@@ -66,6 +53,7 @@ class WebsiteHost:
         *,
         csrf_protector: CsrfProtector | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
+        web_root: Path | None = None,
     ) -> None:
         if max_request_bytes < 1:
             raise ValueError("max_request_bytes must be positive")
@@ -73,13 +61,18 @@ class WebsiteHost:
         self.authenticator = authenticator
         self.csrf_protector = csrf_protector
         self.max_request_bytes = max_request_bytes
+        self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
 
     def __call__(self, environ: Mapping[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         method = str(environ.get("REQUEST_METHOD") or "GET").upper()
         path = str(environ.get("PATH_INFO") or "/")
 
         if path == "/" and method == "GET":
-            return self._html(start_response, "200 OK", _LANDING_HTML)
+            return self._static(start_response, "index.html", html=True)
+        if method == "GET" and path in {"/landing.css", "/landing.js"}:
+            return self._static(start_response, path.removeprefix("/"))
+        if method in {"GET", "HEAD"} and path.startswith("/assets/"):
+            return self._static(start_response, path.removeprefix("/"), head=method == "HEAD")
         if path == "/healthz" and method == "GET":
             return self._json(start_response, "200 OK", {"status": "ok"})
 
@@ -177,6 +170,37 @@ class WebsiteHost:
             raise TypeError("request payload must be an object")
         return parsed
 
+    def _static(
+        self,
+        start_response: StartResponse,
+        relative_path: str,
+        *,
+        html: bool = False,
+        head: bool = False,
+    ) -> Iterable[bytes]:
+        candidate = (self.web_root / relative_path).resolve()
+        try:
+            candidate.relative_to(self.web_root)
+        except ValueError:
+            return self._error(start_response, "404 Not Found", "not_found")
+        if not candidate.is_file():
+            return self._error(start_response, "404 Not Found", "not_found")
+
+        body = candidate.read_bytes()
+        content_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in {"application/javascript", "application/json"}:
+            content_type += "; charset=utf-8"
+        headers = [
+            ("Content-Type", content_type),
+            ("Content-Length", str(len(body))),
+            ("Cache-Control", "no-store"),
+            ("X-Content-Type-Options", "nosniff"),
+        ]
+        if html:
+            headers.append(("Content-Security-Policy", "default-src 'self'; media-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"))
+        start_response("200 OK", headers)
+        return [b"" if head else body]
+
     @staticmethod
     def _error(start_response: StartResponse, status: str, code: str) -> Iterable[bytes]:
         return WebsiteHost._json(
@@ -195,21 +219,6 @@ class WebsiteHost:
                 ("Content-Length", str(len(body))),
                 ("Cache-Control", "no-store"),
                 ("X-Content-Type-Options", "nosniff"),
-            ],
-        )
-        return [body]
-
-    @staticmethod
-    def _html(start_response: StartResponse, status: str, html: str) -> Iterable[bytes]:
-        body = html.encode("utf-8")
-        start_response(
-            status,
-            [
-                ("Content-Type", "text/html; charset=utf-8"),
-                ("Content-Length", str(len(body))),
-                ("Cache-Control", "no-store"),
-                ("X-Content-Type-Options", "nosniff"),
-                ("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"),
             ],
         )
         return [body]

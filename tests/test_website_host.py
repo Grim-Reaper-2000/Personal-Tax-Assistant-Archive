@@ -69,17 +69,24 @@ def _request(app, path, *, method="GET", payload=None, authenticated=True, csrf=
     return response
 
 
-def test_public_landing_establishes_the_authoritative_host_without_fake_product_ui():
+def test_public_landing_serves_cinematic_surface_and_static_assets():
     app, _ = _secured_app()
     response = _request(app, "/", authenticated=False, csrf=False, contract=False)
     body = response["body"].decode("utf-8")
     assert response["status"] == "200 OK"
     assert response["headers"]["Content-Type"] == "text/html; charset=utf-8"
-    assert "Agent Josh" in body
-    assert "not implemented yet" in body
+    assert response["headers"]["X-Content-Type-Options"] == "nosniff"
+    assert "Content-Security-Policy" in response["headers"]
+    assert 'id="enter-experience"' in body
+    assert 'href="/landing.css"' in body
+    assert 'src="/landing.js"' in body
+
+    stylesheet = _request(app, "/landing.css", authenticated=False, csrf=False, contract=False)
+    assert stylesheet["status"] == "200 OK"
+    assert stylesheet["headers"]["Content-Type"] == "text/css; charset=utf-8"
 
 
-def test_requested_surface_routes_are_stable_and_truthful():
+def test_requested_surface_routes_are_stable_protected_and_truthful():
     expected = {
         "marketing", "onboarding", "josh", "my_work", "tools", "skills",
         "workflows", "dashboards", "activity", "administration",
