@@ -1,9 +1,7 @@
-"""Minimal authoritative HTTP host for the future Agent Josh website.
+"""Authoritative HTTP host for the Agent Josh website.
 
-This module intentionally implements only the host boundary established by Prompt 1.
-It reserves the public and authenticated routes and exposes ``SettingsTransport``
-through an authenticated WSGI seam. Product screens, concrete identity/session
-integration, secret storage, and deployment remain host-environment concerns.
+Prompt 2 keeps identity, authorization, session persistence, CSRF state, and secret
+storage host-owned. The WSGI layer delegates settings semantics only to SettingsTransport.
 """
 from __future__ import annotations
 
@@ -11,9 +9,12 @@ import json
 from typing import Any, Callable, Iterable, Mapping, Protocol
 
 from .settings_transport import SettingsTransport, SettingsTransportError
+from .website_security import CsrfProtector, HostPrincipal
 
 StartResponse = Callable[[str, list[tuple[str, str]]], Any]
 MAX_REQUEST_BYTES = 64 * 1024
+WEBSITE_HOST_CONTRACT = "agent_josh_web_host_v2"
+CONTRACT_HEADER = "HTTP_X_AGENT_JOSH_CONTRACT"
 
 SURFACE_ROUTES = {
     "marketing": "/",
@@ -56,19 +57,21 @@ class PrincipalAuthenticator(Protocol):
 
 
 class WebsiteHost:
-    """Small WSGI host that keeps identity and settings policy outside HTTP code."""
+    """Small WSGI host with explicit session/CSRF and transport boundaries."""
 
     def __init__(
         self,
         transport: SettingsTransport,
         authenticator: PrincipalAuthenticator,
         *,
+        csrf_protector: CsrfProtector | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
     ) -> None:
         if max_request_bytes < 1:
             raise ValueError("max_request_bytes must be positive")
         self.transport = transport
         self.authenticator = authenticator
+        self.csrf_protector = csrf_protector
         self.max_request_bytes = max_request_bytes
 
     def __call__(self, environ: Mapping[str, Any], start_response: StartResponse) -> Iterable[bytes]:
@@ -104,7 +107,17 @@ class WebsiteHost:
                 return self._error(start_response, "401 Unauthorized", "authentication_required")
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            return self._json(start_response, "200 OK", self.transport.contract())
+            return self._json(
+                start_response,
+                "200 OK",
+                {
+                    "contract": WEBSITE_HOST_CONTRACT,
+                    "settings": self.transport.contract(),
+                    "session_authentication": "server_side_cookie",
+                    "csrf_required_for_mutations": True,
+                    "secret_storage": "host_injected_write_only",
+                },
+            )
 
         prefix = "/api/settings/"
         if path.startswith(prefix):
@@ -113,6 +126,12 @@ class WebsiteHost:
                 return self._error(start_response, "401 Unauthorized", "authentication_required")
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            if str(environ.get(CONTRACT_HEADER) or "") != WEBSITE_HOST_CONTRACT:
+                return self._error(start_response, "409 Conflict", "contract_version_mismatch")
+            if not isinstance(principal, HostPrincipal):
+                return self._error(start_response, "403 Forbidden", "csrf_validation_failed")
+            if self.csrf_protector is None or not self.csrf_protector.validate(environ, principal):
+                return self._error(start_response, "403 Forbidden", "csrf_validation_failed")
             operation = path[len(prefix):]
             if not operation or "/" in operation:
                 return self._error(start_response, "404 Not Found", "not_found")
@@ -126,8 +145,6 @@ class WebsiteHost:
             except (SettingsTransportError, ValueError, TypeError, json.JSONDecodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_request")
             except Exception:
-                # HTTP responses must never expose stack traces, secret values, secret
-                # references, or host/runtime details.
                 return self._error(start_response, "500 Internal Server Error", "internal_error")
             return self._json(start_response, "200 OK", result)
 
@@ -177,6 +194,7 @@ class WebsiteHost:
                 ("Content-Type", "application/json; charset=utf-8"),
                 ("Content-Length", str(len(body))),
                 ("Cache-Control", "no-store"),
+                ("X-Content-Type-Options", "nosniff"),
             ],
         )
         return [body]
@@ -190,6 +208,8 @@ class WebsiteHost:
                 ("Content-Type", "text/html; charset=utf-8"),
                 ("Content-Length", str(len(body))),
                 ("Cache-Control", "no-store"),
+                ("X-Content-Type-Options", "nosniff"),
+                ("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"),
             ],
         )
         return [body]
