@@ -1,0 +1,64 @@
+name: Platform capability reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/portal_watcher/platform_foundation.py"
+      - "src/portal_watcher/capability_reconciliation.py"
+      - "tests/test_capability_reconciliation.py"
+      - "scripts/generate-platform-reconciliation.py"
+      - "specs/tr-public-portal/capability-registry/registry.json"
+      - ".github/workflows/platform-reconciliation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: src
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile reconciliation code
+        run: python -m py_compile src/portal_watcher/platform_foundation.py src/portal_watcher/capability_reconciliation.py tests/test_capability_reconciliation.py
+
+      - name: Run reconciliation safety tests
+        run: |
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+
+          path = Path("tests/test_capability_reconciliation.py")
+          spec = importlib.util.spec_from_file_location("reconciliation_tests", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          tests = sorted(name for name in vars(module) if name.startswith("test_") and callable(getattr(module, name)))
+          for name in tests:
+              getattr(module, name)()
+              print(f"PASS {name}")
+          print(f"{len(tests)} reconciliation safety tests passed")
+          PY
+
+      - name: Reconcile against committed public registry
+        run: python scripts/generate-platform-reconciliation.py
+
+      - name: Upload reconciliation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-capability-reconciliation-${{ github.sha }}
+          path: |
+            portal-watcher-report/platform-capability-reconciliation.json
+            portal-watcher-report/platform-capability-reconciliation.md
+          if-no-files-found: error
+          retention-days: 30
