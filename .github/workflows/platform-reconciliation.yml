@@ -14,11 +14,13 @@ on:
       - "src/portal_watcher/settings_transport.py"
       - "src/portal_watcher/website_contract.py"
       - "src/portal_watcher/website_host.py"
+      - "src/portal_watcher/website_security.py"
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
+      - "tests/test_website_security.py"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -51,11 +53,13 @@ jobs:
           src/portal_watcher/settings_transport.py
           src/portal_watcher/website_contract.py
           src/portal_watcher/website_host.py
+          src/portal_watcher/website_security.py
           tests/test_capability_reconciliation.py
           tests/test_platform_runtime.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
           tests/test_website_host.py
+          tests/test_website_security.py
 
       - name: Run focused contract safety tests
         run: |
@@ -69,6 +73,7 @@ jobs:
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),
               Path("tests/test_website_host.py"),
+              Path("tests/test_website_security.py"),
           ]
           total = 0
           for path in files:
