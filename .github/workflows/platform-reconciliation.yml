@@ -21,6 +21,30 @@ on:
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
+      - "tests/test_website_prompt2_e2e.py"
+      - "scripts/generate-platform-reconciliation.py"
+      - "specs/tr-public-portal/capability-registry/registry.json"
+      - ".github/workflows/platform-reconciliation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/portal_watcher/platform_foundation.py"
+      - "src/portal_watcher/capability_reconciliation.py"
+      - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/configuration.py"
+      - "src/portal_watcher/settings_service.py"
+      - "src/portal_watcher/settings_transport.py"
+      - "src/portal_watcher/website_contract.py"
+      - "src/portal_watcher/website_host.py"
+      - "src/portal_watcher/website_security.py"
+      - "tests/test_capability_reconciliation.py"
+      - "tests/test_platform_runtime.py"
+      - "tests/test_settings_transport.py"
+      - "tests/test_website_contract.py"
+      - "tests/test_website_host.py"
+      - "tests/test_website_security.py"
+      - "tests/test_website_prompt2_e2e.py"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -60,6 +84,7 @@ jobs:
           tests/test_website_contract.py
           tests/test_website_host.py
           tests/test_website_security.py
+          tests/test_website_prompt2_e2e.py
 
       - name: Run focused contract safety tests
         run: |
@@ -74,6 +99,7 @@ jobs:
               Path("tests/test_website_contract.py"),
               Path("tests/test_website_host.py"),
               Path("tests/test_website_security.py"),
+              Path("tests/test_website_prompt2_e2e.py"),
           ]
           total = 0
           for path in files:
