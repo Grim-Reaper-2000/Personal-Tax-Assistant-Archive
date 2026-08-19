@@ -4,10 +4,6 @@ const video = document.querySelector("#scene-video");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundState = document.querySelector("#sound-state");
 const interactionHint = document.querySelector("#enter-hint");
-const onboarding = document.querySelector("#agent-onboarding");
-const agentNameForm = document.querySelector("#agent-name-form");
-const agentNameInput = document.querySelector("#agent-name");
-const agentWelcome = document.querySelector("#agent-welcome");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isEntering = false;
 let audioContext = null;
@@ -74,33 +70,9 @@ function buildOceanSound() {
   compressor.release.value = 0.8;
   oceanMaster.connect(compressor).connect(audioContext.destination);
 
-  addModulatedOceanLayer({
-    buffer: noiseBuffer,
-    filterType: "lowpass",
-    frequency: 520,
-    gain: 0.24,
-    lfoRate: 0.075,
-    lfoDepth: 0.1,
-    pan: -0.12,
-  });
-  addModulatedOceanLayer({
-    buffer: noiseBuffer,
-    filterType: "bandpass",
-    frequency: 920,
-    gain: 0.07,
-    lfoRate: 0.13,
-    lfoDepth: 0.055,
-    pan: 0.2,
-  });
-  addModulatedOceanLayer({
-    buffer: noiseBuffer,
-    filterType: "highpass",
-    frequency: 1450,
-    gain: 0.018,
-    lfoRate: 0.21,
-    lfoDepth: 0.014,
-    pan: -0.28,
-  });
+  addModulatedOceanLayer({ buffer: noiseBuffer, filterType: "lowpass", frequency: 520, gain: 0.24, lfoRate: 0.075, lfoDepth: 0.1, pan: -0.12 });
+  addModulatedOceanLayer({ buffer: noiseBuffer, filterType: "bandpass", frequency: 920, gain: 0.07, lfoRate: 0.13, lfoDepth: 0.055, pan: 0.2 });
+  addModulatedOceanLayer({ buffer: noiseBuffer, filterType: "highpass", frequency: 1450, gain: 0.018, lfoRate: 0.21, lfoDepth: 0.014, pan: -0.28 });
 }
 
 function updateSoundControl() {
@@ -187,68 +159,26 @@ async function loadOptionalVideo() {
   }
 }
 
-function beginAgentNaming() {
+function enterAgentJosh() {
   if (isEntering) return;
   isEntering = true;
-  document.body.classList.add("is-naming");
   enterButton.disabled = true;
-  enterButton.setAttribute("aria-hidden", "true");
-  enterButton.setAttribute("aria-label", "Agent name requested");
   interactionHint.setAttribute("aria-hidden", "true");
+  fadeOceanOut();
+  document.body.classList.add("is-text-fading");
 
-  const delay = reduceMotion.matches ? 20 : 620;
+  const sceneDelay = reduceMotion.matches ? 40 : 500;
   window.setTimeout(() => {
-    onboarding.setAttribute("aria-hidden", "false");
-    document.body.classList.add("is-name-ready");
-    agentNameInput.focus();
-  }, delay);
-}
-
-function cleanAgentName(value) {
-  return value.trim().replace(/\s+/g, " ").slice(0, 40);
-}
-
-function confirmAgentName(event) {
-  event.preventDefault();
-  const name = cleanAgentName(agentNameInput.value);
-  if (!name) {
-    agentNameInput.setCustomValidity("Enter your agent name.");
-    agentNameInput.reportValidity();
-    return;
-  }
-
-  agentNameInput.setCustomValidity("");
-  try {
-    localStorage.setItem("agent-josh-agent-name", name);
-  } catch {
-    // The name still carries through this page when storage is unavailable.
-  }
-
-  agentNameForm.setAttribute("aria-hidden", "true");
-  agentNameForm.inert = true;
-  agentWelcome.textContent = `Welcome, Agent ${name}.`;
-  document.body.classList.add("has-agent-name");
-
-  const welcomeDelay = reduceMotion.matches ? 2000 : 2600;
-  window.setTimeout(() => {
-    fadeOceanOut();
-    document.body.classList.add("is-text-fading");
-
-    const sceneDelay = reduceMotion.matches ? 80 : 650;
-    window.setTimeout(() => {
-      document.body.classList.add("is-scene-fading");
-      const exitDelay = reduceMotion.matches ? 80 : 1050;
-      window.setTimeout(() => window.location.assign("/app/josh"), exitDelay);
-    }, sceneDelay);
-  }, welcomeDelay);
+    document.body.classList.add("is-scene-fading");
+    const exitDelay = reduceMotion.matches ? 40 : 900;
+    window.setTimeout(() => window.location.assign("/app/onboarding"), exitDelay);
+  }, sceneDelay);
 }
 
 window.addEventListener("pointermove", setPointerPosition, { passive: true });
 window.addEventListener("pointerdown", unlockOceanSound, { capture: true, passive: true });
 window.addEventListener("keydown", unlockOceanSound, { capture: true });
-enterButton.addEventListener("click", beginAgentNaming);
-agentNameInput.addEventListener("input", () => agentNameInput.setCustomValidity(""));
-agentNameForm.addEventListener("submit", confirmAgentName);
+enterButton.addEventListener("click", enterAgentJosh);
 soundToggle.addEventListener("click", toggleOceanSound);
 video.addEventListener("playing", () => document.body.classList.add("has-video"));
 video.addEventListener("error", () => document.body.classList.remove("has-video"));
