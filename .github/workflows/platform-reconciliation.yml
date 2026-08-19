@@ -1,4 +1,4 @@
-name: Platform capability reconciliation
+name: Platform and website contract checks
 
 on:
   workflow_dispatch:
@@ -8,7 +8,11 @@ on:
     paths:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
+      - "src/portal_watcher/configuration.py"
+      - "src/portal_watcher/settings_service.py"
+      - "src/portal_watcher/settings_transport.py"
       - "tests/test_capability_reconciliation.py"
+      - "tests/test_settings_transport.py"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -17,7 +21,7 @@ permissions:
   contents: read
 
 jobs:
-  reconcile:
+  contracts:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: src
@@ -30,24 +34,41 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile reconciliation code
-        run: python -m py_compile src/portal_watcher/platform_foundation.py src/portal_watcher/capability_reconciliation.py tests/test_capability_reconciliation.py
+      - name: Compile contract code
+        run: >-
+          python -m py_compile
+          src/portal_watcher/platform_foundation.py
+          src/portal_watcher/capability_reconciliation.py
+          src/portal_watcher/configuration.py
+          src/portal_watcher/settings_service.py
+          src/portal_watcher/settings_transport.py
+          tests/test_capability_reconciliation.py
+          tests/test_settings_transport.py
 
-      - name: Run reconciliation safety tests
+      - name: Run focused contract safety tests
         run: |
           python - <<'PY'
           import importlib.util
           from pathlib import Path
 
-          path = Path("tests/test_capability_reconciliation.py")
-          spec = importlib.util.spec_from_file_location("reconciliation_tests", path)
-          module = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(module)
-          tests = sorted(name for name in vars(module) if name.startswith("test_") and callable(getattr(module, name)))
-          for name in tests:
-              getattr(module, name)()
-              print(f"PASS {name}")
-          print(f"{len(tests)} reconciliation safety tests passed")
+          files = [
+              Path("tests/test_capability_reconciliation.py"),
+              Path("tests/test_settings_transport.py"),
+          ]
+          total = 0
+          for path in files:
+              spec = importlib.util.spec_from_file_location(path.stem, path)
+              module = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(module)
+              tests = sorted(
+                  name for name in vars(module)
+                  if name.startswith("test_") and callable(getattr(module, name))
+              )
+              for name in tests:
+                  getattr(module, name)()
+                  print(f"PASS {path.name}::{name}")
+              total += len(tests)
+          print(f"{total} focused contract safety tests passed")
           PY
 
       - name: Reconcile against committed public registry
