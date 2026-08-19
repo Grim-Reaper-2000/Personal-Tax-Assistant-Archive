@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Protocol
 
 from .settings_transport import SettingsTransport, SettingsTransportError
+from .website_contract import website_contract
 from .website_security import CsrfProtector, HostPrincipal
 
 StartResponse = Callable[[str, list[tuple[str, str]]], Any]
@@ -104,6 +105,24 @@ class WebsiteHost:
                 },
             )
 
+        if path == "/api/website":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            schema = self._schema(principal)
+            if readiness is None or schema is None:
+                return self._error(start_response, "403 Forbidden", "website_projection_unavailable")
+            return self._json(
+                start_response,
+                "200 OK",
+                website_contract(
+                    readiness=readiness,
+                    schema=schema,
+                    can_administer=isinstance(principal, HostPrincipal)
+                    and "administration:access" in principal.permissions,
+                ),
+            )
+
         if path == "/app" or path in _PROTECTED_SURFACES:
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
@@ -180,8 +199,14 @@ class WebsiteHost:
         return self._error(start_response, "404 Not Found", "not_found")
 
     def _readiness(self, principal: Any) -> Mapping[str, Any] | None:
+        return self._transport_mapping("onboarding.readiness", principal)
+
+    def _schema(self, principal: Any) -> Mapping[str, Any] | None:
+        return self._transport_mapping("schema", principal)
+
+    def _transport_mapping(self, operation: str, principal: Any) -> Mapping[str, Any] | None:
         try:
-            result = self.transport.dispatch("onboarding.readiness", principal=principal, payload={})
+            result = self.transport.dispatch(operation, principal=principal, payload={})
         except Exception:
             return None
         return result if isinstance(result, Mapping) else None
