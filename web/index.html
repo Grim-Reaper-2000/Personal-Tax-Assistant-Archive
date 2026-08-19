@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#011B35">
     <meta name="description" content="Enter Agent Josh, the Thomson Reuters tax and accounting assistant.">
     <title>Agent Josh | Thomson Reuters</title>
-    <link rel="stylesheet" href="landing.css">
-    <script src="landing.js" defer></script>
+    <link rel="stylesheet" href="/landing.css">
+    <script src="/landing.js" defer></script>
   </head>
   <body class="landing-page">
     <a class="skip-link" href="#enter-experience">Skip to enter Agent Josh</a>
@@ -40,7 +40,7 @@
       <video
         class="scene-video"
         id="scene-video"
-        data-video-src="assets/thames-fog.mp4"
+        data-video-src="/assets/thames-fog.mp4"
         muted
         loop
         playsinline
@@ -67,7 +67,7 @@
       <div class="mist mist-front" aria-hidden="true"></div>
       <div class="grain" aria-hidden="true"></div>
 
-      <button class="portal" id="enter-experience" type="button" aria-describedby="enter-hint">
+      <button class="portal" id="enter-experience" type="button">
         <span class="portal-kicker">Through the unknown</span>
         <span class="portal-title" aria-label="Agent Josh">
           <span>AGENT</span>
@@ -89,35 +89,6 @@
         <span class="hint-desktop">Move through the fog · click to enter</span>
         <span class="hint-touch">Tap to enter</span>
       </p>
-
-      <section class="agent-onboarding" id="agent-onboarding" aria-hidden="true" aria-live="polite">
-        <form class="agent-name-form" id="agent-name-form">
-          <p class="onboarding-kicker">Identify yourself</p>
-          <label for="agent-name">Enter your agent name</label>
-          <div class="agent-name-line">
-            <span aria-hidden="true">Agent</span>
-            <input
-              id="agent-name"
-              name="agent-name"
-              type="text"
-              maxlength="40"
-              autocomplete="nickname"
-              enterkeyhint="go"
-              required
-              aria-describedby="agent-name-hint"
-            >
-          </div>
-          <p class="agent-name-hint" id="agent-name-hint">This is how you will appear in the conversation.</p>
-          <button class="agent-continue" type="submit">
-            <span>Continue</span>
-            <svg viewBox="0 0 28 12" aria-hidden="true">
-              <path d="M1 6h24M20 1l5 5-5 5"></path>
-            </svg>
-          </button>
-        </form>
-        <p class="agent-welcome" id="agent-welcome"></p>
-      </section>
-
     </main>
 
     <footer class="landing-footer">
@@ -126,7 +97,7 @@
 
     <noscript>
       <div class="noscript-panel">
-        JavaScript is needed for the transition. <a href="app.html">Open Agent Josh</a>.
+        JavaScript is needed for the cinematic transition. <a href="/app/onboarding">Continue to Agent Josh setup</a>.
       </div>
     </noscript>
   </body>
