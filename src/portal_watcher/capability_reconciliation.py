@@ -1,388 +1,163 @@
-"""Deterministic reconciliation of canonical Agent Josh actions to public contracts."""
-
+"""Deterministic reconciliation of canonical Platform actions to public contracts."""
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-from .platform_foundation import CanonicalAction, registry as platform_registry
-
+from .platform_foundation import ActionContract, registry as platform_registry
 
 RECONCILIATION_SCHEMA_VERSION = 1
-_BINDING_STATUSES = {"direct", "derived", "unresolved"}
 
-# Public contract families are intentionally explicit. They constrain lexical
-# matching so similarly named operations in unrelated products cannot be bound.
-_DOMAIN_FAMILIES: dict[str, tuple[str, ...]] = {
-    "client": ("common accounts", "accounts api"),
-    "group": ("common accounts", "accounts api"),
-    "platform-account": ("common accounts", "accounts api"),
-    "permission": ("common accounts", "api administration", "accounts api"),
-    "api-access": ("api administration",),
-    "entity": ("entities",),
-    "user": ("common accounts", "accounts api"),
-    "workpaper": ("common accounts", "accounts api"),
-    "reference-data": ("authorities", "currencies"),
-    "hierarchy": ("financial hierarchy",),
-    "client-specific-data": ("client specific", "client-specific"),
-    "presentation": ("presentation",),
-    "tax-data": ("tax data",),
-    "questionnaire": ("questionnaire",),
-    "tax-loss": ("tax loss",),
-    "scenario": ("scenario",),
-    "api-request": ("api administration",),
-    "provision-import": ("tax provision",),
-    "central-data": ("tax provision",),
-    "dataflow-hub": ("data hub", "dataflow"),
+_DOMAIN_FAMILIES = {
+    "tenancy": ("accounts", "administration", "domains"),
     "accounts": ("common accounts", "accounts api"),
-    "authorities": ("authorities",),
-    "currencies": ("currencies",),
-    "domains": ("domains",),
-    "financial-hierarchy": ("financial hierarchy",),
-    "admin-api": ("api administration",),
-    "stat-reporting-setup": ("statutory reporting period setup", "period setup"),
+    "clients": ("common accounts", "accounts api"),
+    "entities": ("entities",),
+    "reference": ("authorities", "currencies", "domains", "financial hierarchy"),
+    "users": ("common accounts", "accounts api"),
+    "groups": ("common accounts", "accounts api"),
+    "permissions": ("common accounts", "accounts api", "api administration"),
+    "api_permissions": ("api administration",),
 }
-
-_VERB_WORDS: dict[str, tuple[str, ...]] = {
-    "get": ("get", "retrieve", "read"),
-    "list": ("list", "get", "retrieve"),
-    "search": ("search", "find", "query", "filter"),
-    "status": ("status", "state", "get", "retrieve"),
-    "create": ("create", "add", "post"),
-    "update": ("update", "edit", "patch", "put", "set"),
-    "set": ("set", "update", "assign", "put", "patch"),
-    "import": ("import", "upload", "load"),
-    "copy": ("copy", "clone"),
-    "generate": ("generate", "create"),
-    "delete": ("delete", "remove"),
-    "remove": ("remove", "delete"),
-    "membership-add": ("membership", "member", "add"),
-    "membership-remove": ("membership", "member", "remove", "delete"),
+_VERBS = {
+    "list": ("list", "get", "retrieve"), "get": ("get", "retrieve", "read"),
+    "create": ("create", "add"), "update": ("update", "edit", "patch", "set"),
+    "disable": ("disable", "deactivate"), "enable": ("enable", "activate"),
+    "archive": ("archive",), "restore": ("restore",), "add": ("add",),
+    "remove": ("remove", "delete"), "grant": ("grant", "assign", "add"),
+    "revoke": ("revoke", "remove", "delete"), "rotate": ("rotate", "regenerate"),
 }
-
-_STOP_WORDS = {
-    "api", "data", "platform", "search", "get", "list", "set", "create",
-    "update", "delete", "remove", "status", "import",
-}
-
-
-@dataclass(frozen=True)
-class OperationBinding:
-    capability_id: str
-    method: str
-    path: str
-    operation_id: str | None
-    summary: str | None
-    api_title: str | None
-    api_version: str | None
-    products: tuple[str, ...]
-    provenance: dict[str, Any]
+_DESTRUCTIVE_VERBS = {"remove", "revoke", "archive", "disable"}
+_STOP = {"platform", "api", "list", "get", "create", "update", "data"}
 
 
 def _tokens(value: str) -> set[str]:
-    return {
-        token
-        for token in re.findall(r"[a-z0-9]+", value.lower().replace("_", " ").replace("-", " "))
-        if token
-    }
+    return set(re.findall(r"[a-z0-9]+", value.lower().replace("_", " ").replace("-", " ")))
 
 
-def _operation_text(operation: dict[str, Any]) -> str:
-    api = operation.get("api") or {}
-    catalogue = operation.get("catalogue") or {}
-    products = operation.get("products") or []
-    return " ".join(
-        str(value)
-        for value in (
-            operation.get("operationId"),
-            operation.get("path"),
-            operation.get("summary"),
-            operation.get("description"),
-            api.get("title"),
-            catalogue.get("title"),
-            *products,
-        )
-        if value
-    ).lower()
+def _text(op: dict[str, Any]) -> str:
+    api = op.get("api") or {}; cat = op.get("catalogue") or {}
+    vals = [op.get("operationId"), op.get("path"), op.get("summary"), op.get("description"),
+            api.get("title"), cat.get("title"), *(op.get("products") or [])]
+    return " ".join(str(v) for v in vals if v).lower()
 
 
-def _family_match(action: CanonicalAction, operation: dict[str, Any]) -> bool:
-    families = _DOMAIN_FAMILIES.get(action.domain, ())
-    if not families:
+def _family_ok(action: ActionContract, op: dict[str, Any]) -> bool:
+    text = _text(op)
+    return any(name in text for name in _DOMAIN_FAMILIES.get(action.domain, ()))
+
+
+def _object_tokens(action: ActionContract) -> set[str]:
+    return {t for t in (_tokens(action.object_type) | _tokens(action.domain)) if t not in _STOP and len(t) > 2}
+
+
+def _eligible(action: ActionContract, op: dict[str, Any]) -> bool:
+    if op.get("deprecated") or (op.get("review") or {}).get("needed") or not _family_ok(action, op):
         return False
-    text = _operation_text(operation)
-    return any(family in text for family in families)
-
-
-def _target_tokens(action: CanonicalAction) -> set[str]:
-    terms = _tokens(action.target_kind) | _tokens(action.domain)
-    return {term for term in terms if term not in _STOP_WORDS and len(term) > 2}
-
-
-def _verb_match(action: CanonicalAction, operation: dict[str, Any]) -> bool:
-    text_tokens = _tokens(_operation_text(operation))
-    words = _VERB_WORDS.get(action.verb, (action.verb,))
-    if action.verb in {"membership-add", "membership-remove"}:
-        return all(word in text_tokens for word in words[:2]) and any(
-            word in text_tokens for word in words[2:]
-        )
-    return any(word in text_tokens for word in words)
-
-
-def _access_match(action: CanonicalAction, operation: dict[str, Any]) -> bool:
-    classification = operation.get("classification") or {}
-    access = classification.get("readWrite")
-    if action.mutation and access != "write":
+    cls = op.get("classification") or {}
+    if cls.get("readWrite") != ("write" if action.mutating else "read"):
         return False
-    if not action.mutation and access != "read":
+    if cls.get("destructive") and action.verb not in _DESTRUCTIVE_VERBS:
         return False
-    destructive = bool(classification.get("destructive"))
-    if action.destructive != destructive:
+    tokens = _tokens(_text(op))
+    targets = _object_tokens(action)
+    if targets and not targets.intersection(tokens):
         return False
-    return True
+    return any(word in tokens for word in _VERBS.get(action.verb, (action.verb,)))
 
 
-def _eligible(action: CanonicalAction, operation: dict[str, Any]) -> bool:
-    if operation.get("deprecated"):
-        return False
-    if (operation.get("review") or {}).get("needed"):
-        return False
-    if not _family_match(action, operation) or not _access_match(action, operation):
-        return False
-    targets = _target_tokens(action)
-    text_tokens = _tokens(_operation_text(operation))
-    if targets and not targets.intersection(text_tokens):
-        return False
-    return _verb_match(action, operation)
-
-
-def _score(action: CanonicalAction, operation: dict[str, Any]) -> int:
-    text_tokens = _tokens(_operation_text(operation))
-    target_hits = len(_target_tokens(action).intersection(text_tokens))
-    verb_hits = sum(
-        1 for word in _VERB_WORDS.get(action.verb, (action.verb,)) if word in text_tokens
-    )
-    operation_id = str(operation.get("operationId") or "").lower()
-    path = str(operation.get("path") or "").lower()
+def _score(action: ActionContract, op: dict[str, Any]) -> int:
+    tokens = _tokens(_text(op)); operation_id = str(op.get("operationId") or "").lower()
+    target_hits = len(_object_tokens(action).intersection(tokens))
+    verb_hits = sum(w in tokens for w in _VERBS.get(action.verb, (action.verb,)))
     score = target_hits * 10 + min(verb_hits, 3) * 4
-    if action.target_kind.lower().replace("-", "") in operation_id.replace("-", "").replace("_", ""):
-        score += 8
-    if action.verb.split("-")[-1] in operation_id:
-        score += 4
-    if any(token in path for token in _target_tokens(action)):
-        score += 3
+    compact = action.object_type.replace("_", "").replace("-", "").lower()
+    if compact and compact in operation_id.replace("_", "").replace("-", ""): score += 8
+    if action.verb in operation_id: score += 4
     return score
 
 
-def _binding(operation: dict[str, Any]) -> OperationBinding:
-    api = operation.get("api") or {}
-    return OperationBinding(
-        capability_id=str(operation["capabilityId"]),
-        method=str(operation.get("method") or ""),
-        path=str(operation.get("path") or ""),
-        operation_id=operation.get("operationId"),
-        summary=operation.get("summary"),
-        api_title=api.get("title"),
-        api_version=api.get("version"),
-        products=tuple(str(item) for item in (operation.get("products") or [])),
-        provenance=dict(operation.get("provenance") or {}),
-    )
+def _binding(op: dict[str, Any]) -> dict[str, Any]:
+    api = op.get("api") or {}
+    return {"capabilityId": op["capabilityId"], "method": op.get("method"), "path": op.get("path"),
+            "operationId": op.get("operationId"), "summary": op.get("summary"),
+            "apiTitle": api.get("title"), "apiVersion": api.get("version"),
+            "products": list(op.get("products") or []), "provenance": dict(op.get("provenance") or {})}
 
 
-def _resolve_direct(
-    action: CanonicalAction, operations: Iterable[dict[str, Any]]
-) -> tuple[OperationBinding | None, str, list[str]]:
-    candidates = [operation for operation in operations if _eligible(action, operation)]
-    ranked = sorted(
-        ((_score(action, operation), str(operation["capabilityId"]), operation) for operation in candidates),
-        key=lambda item: (-item[0], item[1]),
-    )
-    candidate_ids = [item[1] for item in ranked]
-    if not ranked:
-        return None, "no deterministic public-contract candidate", candidate_ids
+def _resolve(action: ActionContract, operations: tuple[dict[str, Any], ...]):
+    ranked = sorted(((_score(action, op), str(op["capabilityId"]), op)
+                     for op in operations if _eligible(action, op)), key=lambda x: (-x[0], x[1]))
+    ids = [x[1] for x in ranked]
+    if not ranked: return None, "no deterministic public-contract candidate", ids
+    if ranked[0][0] < 14: return None, "candidate evidence below deterministic threshold", ids
     if len(ranked) > 1 and ranked[0][0] <= ranked[1][0] + 3:
-        return None, "ambiguous public-contract candidates", candidate_ids
-    if ranked[0][0] < 14:
-        return None, "candidate evidence below deterministic threshold", candidate_ids
-    return _binding(ranked[0][2]), "unique deterministic public-contract match", candidate_ids
-
-
-def _readback_action(action: CanonicalAction, actions: Iterable[CanonicalAction]) -> CanonicalAction | None:
-    if not action.mutation:
-        return action
-    same_target = [
-        candidate
-        for candidate in actions
-        if candidate.domain == action.domain
-        and candidate.target_kind == action.target_kind
-        and not candidate.mutation
-    ]
-    preference = {"get": 0, "status": 1, "search": 2, "list": 3}
-    same_target.sort(key=lambda item: (preference.get(item.verb, 9), item.action_id))
-    return same_target[0] if same_target else None
+        return None, "ambiguous public-contract candidates", ids
+    return _binding(ranked[0][2]), "unique deterministic public-contract match", ids
 
 
 def reconcile_platform_actions(public_registry: dict[str, Any]) -> dict[str, Any]:
-    """Return a conservative, deterministic binding matrix for all canonical actions."""
-
-    actions = tuple(platform_registry())
-    operations = tuple(public_registry.get("operations") or [])
-    resolved: dict[str, tuple[OperationBinding | None, str, list[str]]] = {
-        action.action_id: _resolve_direct(action, operations) for action in actions
-    }
-    rows: list[dict[str, Any]] = []
-    for action in actions:
-        execute, reason, candidates = resolved[action.action_id]
-        readback: OperationBinding | None = None
-        readback_action_id: str | None = None
-        if execute and action.mutation:
-            read_action = _readback_action(action, actions)
-            if read_action:
-                readback_action_id = read_action.action_id
-                readback = resolved[read_action.action_id][0]
-
-        status = "direct" if execute else "unresolved"
-        execution_ready = bool(execute) and (not action.mutation or bool(readback))
-        if execute and action.mutation and not readback:
-            reason += "; mutation lacks deterministic readback"
-
-        rows.append(
-            {
-                "actionId": action.action_id,
-                "domain": action.domain,
-                "verb": action.verb,
-                "targetKind": action.target_kind,
-                "mutation": action.mutation,
-                "destructive": action.destructive,
-                "bindingStatus": status,
-                "executionReady": execution_ready,
-                "reason": reason,
-                "execute": asdict(execute) if execute else None,
-                "readbackActionId": readback_action_id,
-                "readback": asdict(readback) if readback else None,
-                "candidateCapabilityIds": candidates,
-            }
-        )
-
-    result = {
-        "schemaVersion": RECONCILIATION_SCHEMA_VERSION,
-        "basis": {
-            "kind": "deterministic conservative reconciliation",
-            "sourceRegistrySchemaVersion": public_registry.get("schemaVersion"),
-            "liveBehaviorValidated": False,
-            "policy": (
-                "Direct bindings require a unique, non-deprecated, non-review-needed public "
-                "contract match with compatible family, access, target and verb evidence. "
-                "Mutations are execution-ready only when an independently resolved readback exists."
-            ),
-        },
-        "summary": {
-            "canonicalActionCount": len(rows),
-            "directCount": sum(row["bindingStatus"] == "direct" for row in rows),
-            "derivedCount": 0,
-            "unresolvedCount": sum(row["bindingStatus"] == "unresolved" for row in rows),
-            "executionReadyCount": sum(bool(row["executionReady"]) for row in rows),
-        },
-        "actions": rows,
-    }
+    actions = platform_registry(); operations = tuple(public_registry.get("operations") or [])
+    resolved = {aid: _resolve(action, operations) for aid, action in actions.items()}
+    rows = []
+    for aid in sorted(actions):
+        action = actions[aid]; execute, reason, candidates = resolved[aid]
+        readback = None
+        if execute and action.mutating and action.verify:
+            readback = resolved.get(action.verify, (None, "", []))[0]
+            if not readback: reason += "; mutation lacks deterministic readback"
+        rows.append({"actionId": aid, "domain": action.domain, "verb": action.verb,
+                     "objectType": action.object_type, "mutation": action.mutating,
+                     "bindingStatus": "direct" if execute else "unresolved",
+                     "executionReady": bool(execute) and (not action.mutating or bool(readback)),
+                     "reason": reason, "execute": execute, "readbackActionId": action.verify if action.mutating else None,
+                     "readback": readback, "candidateCapabilityIds": candidates})
+    result = {"schemaVersion": RECONCILIATION_SCHEMA_VERSION,
+              "basis": {"kind": "deterministic conservative reconciliation", "liveBehaviorValidated": False,
+                        "sourceRegistrySchemaVersion": public_registry.get("schemaVersion"),
+                        "policy": "Unique non-deprecated non-review-needed contract match required; mutations require independent readback before execution."},
+              "summary": {"canonicalActionCount": len(rows), "directCount": sum(r["bindingStatus"] == "direct" for r in rows),
+                          "unresolvedCount": sum(r["bindingStatus"] == "unresolved" for r in rows),
+                          "executionReadyCount": sum(bool(r["executionReady"]) for r in rows)},
+              "actions": rows}
     result["validation"] = validate_reconciliation(result, public_registry)
     return result
 
 
-def validate_reconciliation(
-    reconciliation: dict[str, Any], public_registry: dict[str, Any]
-) -> dict[str, Any]:
-    rows = reconciliation.get("actions") or []
-    expected = {action.action_id: action for action in platform_registry()}
-    if len(rows) != len(expected):
-        raise ValueError("reconciliation must contain every canonical action exactly once")
-    by_id = {row.get("actionId"): row for row in rows}
-    if set(by_id) != set(expected) or len(by_id) != len(rows):
-        raise ValueError("reconciliation action IDs do not match canonical Platform registry")
-
-    operations = {
-        str(operation.get("capabilityId")): operation
-        for operation in (public_registry.get("operations") or [])
-        if operation.get("capabilityId")
-    }
-    for action_id, row in by_id.items():
-        action = expected[action_id]
-        status = row.get("bindingStatus")
-        if status not in _BINDING_STATUSES:
-            raise ValueError(f"invalid binding status for {action_id}: {status}")
-        execute = row.get("execute")
-        if status == "direct" and not execute:
-            raise ValueError(f"direct action has no execute binding: {action_id}")
-        if status == "unresolved" and execute:
-            raise ValueError(f"unresolved action unexpectedly has execute binding: {action_id}")
-        if execute:
-            capability_id = execute.get("capability_id")
-            operation = operations.get(str(capability_id))
-            if not operation:
-                raise ValueError(f"unknown execute capability for {action_id}: {capability_id}")
-            if not _access_match(action, operation):
-                raise ValueError(f"execute capability has incompatible access for {action_id}")
-        readback = row.get("readback")
-        if readback:
-            capability_id = readback.get("capability_id")
-            operation = operations.get(str(capability_id))
-            if not operation:
-                raise ValueError(f"unknown readback capability for {action_id}: {capability_id}")
-            if (operation.get("classification") or {}).get("readWrite") != "read":
-                raise ValueError(f"readback capability is not read-only for {action_id}")
-        if row.get("executionReady") and action.mutation and not readback:
-            raise ValueError(f"mutation marked execution-ready without readback: {action_id}")
-
-    return {
-        "valid": True,
-        "canonicalActionsValidated": len(rows),
-        "sourceCapabilitiesKnown": len(operations),
-    }
+def validate_reconciliation(result: dict[str, Any], public_registry: dict[str, Any]) -> dict[str, Any]:
+    expected = platform_registry(); rows = result.get("actions") or []; by_id = {r.get("actionId"): r for r in rows}
+    if len(rows) != 65 or set(by_id) != set(expected): raise ValueError("reconciliation must contain the canonical 65 Platform actions exactly once")
+    ops = {str(o.get("capabilityId")): o for o in (public_registry.get("operations") or []) if o.get("capabilityId")}
+    for aid, row in by_id.items():
+        action = expected[aid]; execute = row.get("execute"); readback = row.get("readback")
+        if row.get("bindingStatus") == "direct" and not execute: raise ValueError(f"direct action has no execute binding: {aid}")
+        if row.get("bindingStatus") == "unresolved" and execute: raise ValueError(f"unresolved action has execute binding: {aid}")
+        if execute and str(execute.get("capabilityId")) not in ops: raise ValueError(f"unknown execute capability: {aid}")
+        if readback and (ops.get(str(readback.get("capabilityId")), {}).get("classification") or {}).get("readWrite") != "read":
+            raise ValueError(f"readback is not read-only: {aid}")
+        if row.get("executionReady") and action.mutating and not readback: raise ValueError(f"mutation ready without readback: {aid}")
+    return {"valid": True, "canonicalActionsValidated": len(rows), "sourceCapabilitiesKnown": len(ops)}
 
 
-def render_reconciliation_report(reconciliation: dict[str, Any]) -> str:
-    summary = reconciliation["summary"]
-    lines = [
-        "# Canonical Platform capability reconciliation",
-        "",
-        "Generated conservatively from the committed public capability registry.",
-        "",
-        f"- Canonical actions: **{summary['canonicalActionCount']}**",
-        f"- Direct contract bindings: **{summary['directCount']}**",
-        f"- Execution-ready: **{summary['executionReadyCount']}**",
-        f"- Unresolved: **{summary['unresolvedCount']}**",
-        "",
-        "> A direct binding is public-contract evidence, not live-environment validation. "
-        "Writes are not execution-ready unless an independent readback binding exists.",
-        "",
-        "| Action | Status | Ready | Execute | Readback | Reason |",
-        "|---|---|---:|---|---|---|",
-    ]
-    for row in reconciliation["actions"]:
-        execute = row["execute"]
-        readback = row["readback"]
-        execute_text = f"`{execute['method']} {execute['path']}`" if execute else "—"
-        readback_text = f"`{readback['method']} {readback['path']}`" if readback else "—"
-        lines.append(
-            f"| `{row['actionId']}` | {row['bindingStatus']} | "
-            f"{'yes' if row['executionReady'] else 'no'} | {execute_text} | "
-            f"{readback_text} | {row['reason']} |"
-        )
+def render_reconciliation_report(result: dict[str, Any]) -> str:
+    s = result["summary"]
+    lines = ["# Canonical Platform capability reconciliation", "", "Generated conservatively from the committed public capability registry.", "",
+             f"- Canonical actions: **{s['canonicalActionCount']}**", f"- Direct bindings: **{s['directCount']}**",
+             f"- Execution-ready: **{s['executionReadyCount']}**", f"- Unresolved: **{s['unresolvedCount']}**", "",
+             "> Contract binding is not live-environment validation. Writes are execution-ready only with independent readback.", "",
+             "| Action | Status | Ready | Execute | Readback | Reason |", "|---|---|---:|---|---|---|"]
+    for r in result["actions"]:
+        e, rb = r["execute"], r["readback"]
+        lines.append(f"| `{r['actionId']}` | {r['bindingStatus']} | {'yes' if r['executionReady'] else 'no'} | "
+                     f"{f'`{e[\"method\"]} {e[\"path\"]}`' if e else '—'} | {f'`{rb[\"method\"]} {rb[\"path\"]}`' if rb else '—'} | {r['reason']} |")
     return "\n".join(lines) + "\n"
 
 
-def generate_reconciliation(
-    *, public_registry_path: Path, output_json: Path, output_report: Path
-) -> dict[str, Any]:
-    public_registry = json.loads(public_registry_path.read_text(encoding="utf-8"))
-    reconciliation = reconcile_platform_actions(public_registry)
-    output_json.parent.mkdir(parents=True, exist_ok=True)
-    output_json.write_text(
-        json.dumps(reconciliation, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    output_report.parent.mkdir(parents=True, exist_ok=True)
-    output_report.write_text(render_reconciliation_report(reconciliation), encoding="utf-8")
-    return reconciliation
+def generate_reconciliation(*, public_registry_path: Path, output_json: Path, output_report: Path) -> dict[str, Any]:
+    source = json.loads(public_registry_path.read_text(encoding="utf-8")); result = reconcile_platform_actions(source)
+    output_json.parent.mkdir(parents=True, exist_ok=True); output_report.parent.mkdir(parents=True, exist_ok=True)
+    output_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    output_report.write_text(render_reconciliation_report(result), encoding="utf-8")
+    return result
