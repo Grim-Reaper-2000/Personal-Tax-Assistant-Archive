@@ -118,13 +118,13 @@ class SecretStoreSink:
     """Bind SettingsTransport's write-only secret input to an injected secret manager."""
 
     def __init__(self, store: SecretStore, *, namespace: str = "agent-josh") -> None:
-        self.store = store
+        self._secret_store = store
         self.namespace = namespace
 
     def store(self, *, target_type: str, target_id: str, secret: str) -> SecretReference:
         if not target_type or not target_id or not secret:
             raise ValueError("target type, target id, and secret are required")
-        reference_name = self.store.put(
+        reference_name = self._secret_store.put(
             namespace=self.namespace,
             name=f"{target_type}/{target_id}",
             secret=secret,
