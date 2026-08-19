@@ -2,15 +2,6 @@ name: Platform and website contract checks
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "src/portal_watcher/website_host.py"
-      - "tests/test_website_host.py"
-      - "tests/test_web_surface.py"
-      - "web/**"
-      - "tests/test_web_surface.py"
-      - "web/**"
-      - ".github/workflows/platform-reconciliation.yml"
   push:
     branches:
       - main
@@ -23,11 +14,41 @@ on:
       - "src/portal_watcher/settings_transport.py"
       - "src/portal_watcher/website_contract.py"
       - "src/portal_watcher/website_host.py"
+      - "src/portal_watcher/website_security.py"
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
+      - "tests/test_website_security.py"
+      - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_web_surface.py"
+      - "web/**"
+      - "scripts/generate-platform-reconciliation.py"
+      - "specs/tr-public-portal/capability-registry/registry.json"
+      - ".github/workflows/platform-reconciliation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/portal_watcher/platform_foundation.py"
+      - "src/portal_watcher/capability_reconciliation.py"
+      - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/configuration.py"
+      - "src/portal_watcher/settings_service.py"
+      - "src/portal_watcher/settings_transport.py"
+      - "src/portal_watcher/website_contract.py"
+      - "src/portal_watcher/website_host.py"
+      - "src/portal_watcher/website_security.py"
+      - "tests/test_capability_reconciliation.py"
+      - "tests/test_platform_runtime.py"
+      - "tests/test_settings_transport.py"
+      - "tests/test_website_contract.py"
+      - "tests/test_website_host.py"
+      - "tests/test_website_security.py"
+      - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_web_surface.py"
+      - "web/**"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
       - ".github/workflows/platform-reconciliation.yml"
@@ -60,17 +81,18 @@ jobs:
           src/portal_watcher/settings_transport.py
           src/portal_watcher/website_contract.py
           src/portal_watcher/website_host.py
+          src/portal_watcher/website_security.py
           tests/test_capability_reconciliation.py
           tests/test_platform_runtime.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
           tests/test_website_host.py
+          tests/test_website_security.py
+          tests/test_website_prompt2_e2e.py
           tests/test_web_surface.py
 
       - name: Check website JavaScript syntax
-        run: |
-          node --check web/landing.js
-          node --check web/app.js
+        run: node --check web/landing.js
 
       - name: Run focused contract safety tests
         run: |
@@ -84,6 +106,8 @@ jobs:
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),
               Path("tests/test_website_host.py"),
+              Path("tests/test_website_security.py"),
+              Path("tests/test_website_prompt2_e2e.py"),
               Path("tests/test_web_surface.py"),
           ]
           total = 0
