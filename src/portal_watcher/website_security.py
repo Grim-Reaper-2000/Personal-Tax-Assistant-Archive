@@ -131,4 +131,4 @@ class SecretStoreSink:
         )
         if not isinstance(reference_name, str) or not reference_name:
             raise ValueError("secret store returned an invalid reference")
-        return SecretReference(provider="host", name=reference_name)
+        return SecretReference(kind="credential_store", name=reference_name)
