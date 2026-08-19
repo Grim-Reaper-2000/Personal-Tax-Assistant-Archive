@@ -93,6 +93,9 @@ and the live-adapter boundary. The
 [two-way handover guide](docs/handover.md) describes the Personal-to-TR
 integration pack, mandatory corporate reconciliation, and source-code-free
 sanitized return path.
+The [website authoritative-host audit](docs/website-authoritative-host.md) records
+the verified frontend/host evidence, stable route strategy, surface-by-surface
+implementation matrix, and deliberately minimal authenticated transport seam.
 
 ## Development principles
 

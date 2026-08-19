@@ -150,8 +150,10 @@ def render_reconciliation_report(result: dict[str, Any]) -> str:
              "| Action | Status | Ready | Execute | Readback | Reason |", "|---|---|---:|---|---|---|"]
     for r in result["actions"]:
         e, rb = r["execute"], r["readback"]
+        execute = f"`{e['method']} {e['path']}`" if e else "—"
+        readback = f"`{rb['method']} {rb['path']}`" if rb else "—"
         lines.append(f"| `{r['actionId']}` | {r['bindingStatus']} | {'yes' if r['executionReady'] else 'no'} | "
-                     f"{f'`{e[\"method\"]} {e[\"path\"]}`' if e else '—'} | {f'`{rb[\"method\"]} {rb[\"path\"]}`' if rb else '—'} | {r['reason']} |")
+                     f"{execute} | {readback} | {r['reason']} |")
     return "\n".join(lines) + "\n"
 
 
