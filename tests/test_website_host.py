@@ -54,13 +54,18 @@ def _request(app, path, *, method="GET", payload=None):
     return response
 
 
-def test_public_landing_establishes_the_authoritative_host_without_fake_product_ui():
+def test_public_landing_serves_the_cinematic_surface_from_the_authoritative_host():
     response = _request(WebsiteHost(Transport(), Authenticator()), "/")
     body = response["body"].decode("utf-8")
     assert response["status"] == "200 OK"
     assert response["headers"]["Content-Type"] == "text/html; charset=utf-8"
     assert "Agent Josh" in body
-    assert "not implemented yet" in body
+    assert 'id="enter-experience"' in body
+    assert "not implemented yet" not in body
+
+    stylesheet = _request(WebsiteHost(Transport(), Authenticator()), "/landing.css")
+    assert stylesheet["status"] == "200 OK"
+    assert stylesheet["headers"]["Content-Type"] == "text/css; charset=utf-8"
 
 
 def test_requested_surface_routes_are_stable_and_truthful():
@@ -74,6 +79,11 @@ def test_requested_surface_routes_are_stable_and_truthful():
         if surface == "marketing":
             continue
         response = _request(app, route)
+        if surface == "josh":
+            body = response["body"].decode("utf-8")
+            assert response["status"] == "200 OK"
+            assert 'id="message-input"' in body
+            continue
         payload = json.loads(response["body"])
         assert response["status"] == "501 Not Implemented"
         assert payload == {
