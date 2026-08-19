@@ -42,6 +42,7 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert 'document.body.classList.add("is-name-ready")' in script
     assert 'document.body.classList.add("is-text-fading")' in script
     assert 'document.body.classList.add("is-scene-fading")' in script
+    assert 'window.location.assign("/app/josh")' in script
     assert "@view-transition" in css
     enter_hover = css.split(".portal:hover .portal-action,", 1)[1].split("}", 1)[0]
     assert "background: transparent" in enter_hover
@@ -57,6 +58,8 @@ def test_responsive_web_app_uses_shared_chat_contract():
     script = _read("app.js")
 
     assert '<h1 id="welcome-title">' in html
+    assert 'href="/app.css"' in html
+    assert 'src="/app.js"' in html
     assert 'aria-live="polite"' in html
     assert 'id="message-input"' in html
     assert 'aria-controls="context-panel" aria-expanded="false"' in html
