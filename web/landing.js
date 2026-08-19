@@ -238,7 +238,7 @@ function confirmAgentName(event) {
     window.setTimeout(() => {
       document.body.classList.add("is-scene-fading");
       const exitDelay = reduceMotion.matches ? 80 : 1050;
-      window.setTimeout(() => window.location.assign("app.html"), exitDelay);
+      window.setTimeout(() => window.location.assign("/app/josh"), exitDelay);
     }, sceneDelay);
   }, welcomeDelay);
 }
