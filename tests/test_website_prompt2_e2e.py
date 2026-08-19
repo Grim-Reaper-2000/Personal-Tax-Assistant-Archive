@@ -72,7 +72,9 @@ def _request(app, path, payload):
     return response
 
 
-def _app():
+def _app(*, permissions=None):
+    if permissions is None:
+        permissions = frozenset({"settings:read", "settings:write", "settings:secrets"})
     config_store = ConfigStore()
     secrets = SecretManager()
     sessions = Sessions(
@@ -80,7 +82,7 @@ def _app():
             "session-1",
             "user-1",
             "csrf-1",
-            frozenset({"settings:read", "settings:write", "settings:secrets"}),
+            frozenset(permissions),
         )
     )
     service = SettingsService(config_store, secrets)
@@ -131,8 +133,8 @@ def test_provider_secret_crosses_real_host_transport_service_boundary_without_ec
     ]
 
 
-def test_profile_mutation_uses_server_side_permission_not_persona_or_payload_claims():
-    app, config_store, _ = _app()
+def test_persona_payload_cannot_elevate_server_side_permissions():
+    app, config_store, _ = _app(permissions=frozenset({"settings:read"}))
     response = _request(
         app,
         "/api/settings/profile.update",
