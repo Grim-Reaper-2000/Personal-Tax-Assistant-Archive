@@ -67,6 +67,11 @@ jobs:
           tests/test_website_host.py
           tests/test_web_surface.py
 
+      - name: Check website JavaScript syntax
+        run: |
+          node --check web/landing.js
+          node --check web/app.js
+
       - name: Run focused contract safety tests
         run: |
           python - <<'PY'
