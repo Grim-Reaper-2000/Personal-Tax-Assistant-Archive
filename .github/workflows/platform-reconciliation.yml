@@ -8,10 +8,12 @@ on:
     paths:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
+      - "src/portal_watcher/platform_runtime.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
       - "src/portal_watcher/settings_transport.py"
       - "tests/test_capability_reconciliation.py"
+      - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
@@ -39,10 +41,12 @@ jobs:
           python -m py_compile
           src/portal_watcher/platform_foundation.py
           src/portal_watcher/capability_reconciliation.py
+          src/portal_watcher/platform_runtime.py
           src/portal_watcher/configuration.py
           src/portal_watcher/settings_service.py
           src/portal_watcher/settings_transport.py
           tests/test_capability_reconciliation.py
+          tests/test_platform_runtime.py
           tests/test_settings_transport.py
 
       - name: Run focused contract safety tests
@@ -53,6 +57,7 @@ jobs:
 
           files = [
               Path("tests/test_capability_reconciliation.py"),
+              Path("tests/test_platform_runtime.py"),
               Path("tests/test_settings_transport.py"),
           ]
           total = 0
