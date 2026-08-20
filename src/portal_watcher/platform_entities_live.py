@@ -21,6 +21,9 @@ from .platform_entities_adapter import (
     COMMON_ENTITIES_PATH,
     PLATFORM_ENTITIES_ACTION_ID,
     PLATFORM_MACHINE_PERMISSION,
+    PlatformEntitiesHttpResponse,
+    PlatformEntitiesHttpTransport,
+    UrllibPlatformEntitiesHttpTransport,
     build_platform_entities_deployment,
     platform_entities_scopes,
 )
@@ -62,6 +65,44 @@ class _ActivitySink:
 
     def append(self, event: Mapping[str, Any]) -> None:
         self.events.append(dict(event))
+
+
+class _LiveEvidencePlatformEntitiesTransport:
+    """Record bounded transport metadata without retaining an API response body."""
+
+    def __init__(self, inner: PlatformEntitiesHttpTransport | None = None) -> None:
+        self._inner = inner or UrllibPlatformEntitiesHttpTransport()
+        self._status: int | None = None
+        self._json_response: bool | None = None
+
+    def get_entities(self, **kwargs: Any) -> PlatformEntitiesHttpResponse:
+        response = self._inner.get_entities(**kwargs)
+        self._status = int(response.status)
+        self._json_response = "json" in str(response.content_type).lower()
+        return response
+
+    def evidence_fields(self) -> dict[str, Any]:
+        if self._status is None:
+            return {"requestReachedEntitiesApi": False}
+        if self._status == 400:
+            classification = "request_rejected"
+        elif self._status == 401:
+            classification = "bearer_token_rejected"
+        elif self._status == 403:
+            classification = "permission_or_context_rejected"
+        elif self._status == 404:
+            classification = "entities_endpoint_not_found"
+        elif self._status >= 500:
+            classification = "onesource_server_failure"
+        else:
+            classification = "unexpected_entities_response"
+        return {
+            "requestReachedEntitiesApi": True,
+            "httpStatus": self._status,
+            "responseClassification": classification,
+            "responseWasJson": self._json_response,
+            "clientContextRequirementEvidenced": False,
+        }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -111,11 +152,13 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             )
         )
         activity = _ActivitySink()
+        entities_transport = _LiveEvidencePlatformEntitiesTransport()
         deployment = build_platform_entities_deployment(
             settings,
             authorizer,
             secrets,
             token_provider=token_provider,
+            transport=entities_transport,
             activity_sink=activity,
             live_execution_evidenced=True,
             live_validated=False,
@@ -143,6 +186,7 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         )
         outcome = deployment.vertical_slice.execute(principal, str(authorization["ticketId"]))
         if outcome.get("state") != "succeeded" or outcome.get("success") is not True:
+            evidence.update(entities_transport.evidence_fields())
             return 1, _finish(evidence, "live_validation_failed", False, "platform_entities_execution_failed")
         result = outcome.get("result") if isinstance(outcome.get("result"), Mapping) else {}
         items = result.get("items") if isinstance(result.get("items"), list) else []

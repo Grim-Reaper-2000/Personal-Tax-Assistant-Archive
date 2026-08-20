@@ -149,3 +149,78 @@ def test_success_records_only_bounded_evidence_for_exact_action():
             "resolved": False,
         }
         assert evidence["activity"]["containsCredentials"] is False
+
+
+def test_execution_failure_records_only_safe_transport_metadata():
+    secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
+
+    class TokenProvider:
+        def __init__(self, **kwargs):
+            pass
+
+        def configured(self, *, tenant):
+            return True
+
+        def configuration_blocker(self, *, tenant):
+            return None
+
+        def auth_mode(self, *, tenant):
+            return tenant.platform_oauth_mode.value
+
+        def access_token(self, *, tenant, scopes):
+            return "server-access-token"
+
+    class EvidenceTransport:
+        def evidence_fields(self):
+            return {
+                "requestReachedEntitiesApi": True,
+                "httpStatus": 403,
+                "responseClassification": "permission_or_context_rejected",
+                "responseWasJson": True,
+                "clientContextRequirementEvidenced": False,
+            }
+
+    transport = EvidenceTransport()
+
+    class Vertical:
+        def plan(self, principal, **kwargs):
+            return {
+                "state": "ready_to_authorize",
+                "planId": "plan-1",
+                "scope": {"digest": "scope-digest"},
+            }
+
+        def authorize(self, principal, plan_id):
+            return {"state": "authorized", "ticketId": "ticket-1"}
+
+        def execute(self, principal, ticket_id):
+            return {"state": "execution_failed", "success": False}
+
+    class Deployment:
+        vertical_slice = Vertical()
+
+    def build(*args, **kwargs):
+        assert kwargs["transport"] is transport
+        return Deployment()
+
+    with tempfile.TemporaryDirectory() as directory:
+        args = _args(Path(directory))
+        JsonConfigStore(args.config).save(
+            _config(secret_ref=secret_ref, mode=PlatformOAuthMode.CLIENT_SECRET)
+        )
+        with (
+            patch.dict(os.environ, {"PTA_PLATFORM_CLIENT_SECRET": "synthetic-client-secret"}),
+            patch.object(live, "OneSourceScopedTokenProvider", TokenProvider),
+            patch.object(live, "_LiveEvidencePlatformEntitiesTransport", lambda: transport),
+            patch.object(live, "build_platform_entities_deployment", build),
+        ):
+            code, evidence = live.run_live_validation(args)
+
+    assert code == 1
+    assert evidence["state"] == "live_validation_failed"
+    assert evidence["httpStatus"] == 403
+    assert evidence["responseClassification"] == "permission_or_context_rejected"
+    assert evidence["clientContextRequirementEvidenced"] is False
+    encoded = json.dumps(evidence)
+    assert "server-access-token" not in encoded
+    assert "synthetic-client-secret" not in encoded
