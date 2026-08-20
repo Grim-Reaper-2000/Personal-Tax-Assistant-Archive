@@ -41,10 +41,17 @@ class ToolAdapter(Protocol):
     ) -> Mapping[str, Any]: ...
 
 
+class PlatformActivitySink(Protocol):
+    """Deployment-owned append-only sink for safe Tool activity metadata."""
+
+    def append(self, event: Mapping[str, Any]) -> None: ...
+
+
 VerificationPolicy = Callable[
     [str, Mapping[str, Any], Mapping[str, Any], Mapping[str, Any], Mapping[str, Any]],
     bool,
 ]
+ConfigurationCheck = Callable[[], bool]
 
 
 @dataclass(frozen=True)
@@ -125,6 +132,9 @@ class ControlledToolRunner:
         public_registry: Mapping[str, Any],
         adapters: Mapping[str, ToolAdapter] | None = None,
         verifiers: Mapping[str, VerificationPolicy] | None = None,
+        configuration_checks: Mapping[str, ConfigurationCheck] | None = None,
+        activity_sink: PlatformActivitySink | None = None,
+        live_execution_action_ids: Sequence[str] = (),
         live_validated_action_ids: Sequence[str] = (),
         clock: Callable[[], datetime] | None = None,
         ticket_ttl: timedelta = timedelta(minutes=5),
@@ -142,6 +152,9 @@ class ControlledToolRunner:
         self.actions = platform_registry()
         self.adapters = dict(adapters or {})
         self.verifiers = dict(verifiers or {})
+        self.configuration_checks = dict(configuration_checks or {})
+        self.activity_sink = activity_sink
+        self.live_execution_action_ids = frozenset(live_execution_action_ids)
         self.live_validated_action_ids = frozenset(live_validated_action_ids)
         self.clock = clock or (lambda: datetime.now(UTC))
         self.ticket_ttl = ticket_ttl
@@ -155,6 +168,13 @@ class ControlledToolRunner:
         action = self.actions[action_id]
         if action_id not in self.adapters:
             return False
+        check = self.configuration_checks.get(action_id)
+        if check is not None:
+            try:
+                if check() is not True:
+                    return False
+            except Exception:
+                return False
         if not action.mutating:
             return True
         return bool(
@@ -360,20 +380,48 @@ class ControlledToolRunner:
             if not isinstance(execution_result, Mapping):
                 raise TypeError("adapter result must be a mapping")
         except Exception:
-            return self._outcome(ticket, "execution_failed", success=False)
+            return self._outcome(ticket, "execution_failed", success=False, execution_attempted=True)
 
         if not action.mutating:
+            verifier = self.verifiers.get(plan.action_id)
+            verified = True
+            if verifier is not None:
+                try:
+                    verified = verifier(
+                        plan.action_id,
+                        plan.context,
+                        plan.payload,
+                        execution_result,
+                        execution_result,
+                    ) is True
+                except Exception:
+                    verified = False
+            if not verified:
+                return self._outcome(
+                    ticket,
+                    "verification_failed",
+                    success=False,
+                    result=dict(execution_result),
+                    verification={
+                        "required": True,
+                        "attempted": True,
+                        "passed": False,
+                        "basis": "bounded_read_contract",
+                    },
+                    execution_attempted=True,
+                )
             return self._outcome(
                 ticket,
                 "succeeded",
                 success=True,
                 result=dict(execution_result),
                 verification={
-                    "required": False,
+                    "required": verifier is not None,
                     "attempted": True,
                     "passed": True,
-                    "basis": "read_action_result",
+                    "basis": "bounded_read_contract" if verifier is not None else "read_action_result",
                 },
+                execution_attempted=True,
             )
 
         readback_action_id = action.verify
@@ -411,6 +459,7 @@ class ControlledToolRunner:
                     "passed": False,
                     "readbackActionId": readback_action_id,
                 },
+                execution_attempted=True,
             )
         return self._outcome(
             ticket,
@@ -423,6 +472,7 @@ class ControlledToolRunner:
                 "passed": True,
                 "readbackActionId": readback_action_id,
             },
+            execution_attempted=True,
         )
 
     def _outcome(
@@ -433,8 +483,12 @@ class ControlledToolRunner:
         success: bool,
         result: Mapping[str, Any] | None = None,
         verification: Mapping[str, Any] | None = None,
+        execution_attempted: bool = False,
     ) -> dict[str, Any]:
-        return {
+        row = self.rows[ticket.action_id]
+        binding = dict(row.get("execute") or {})
+        provenance = dict(binding.get("provenance") or {})
+        outcome = {
             "schemaVersion": PLATFORM_RUNNER_SCHEMA_VERSION,
             "ticketId": ticket.ticket_id,
             "planId": ticket.plan_id,
@@ -444,11 +498,21 @@ class ControlledToolRunner:
             "scopeDigest": ticket.scope_digest,
             "result": dict(result or {}),
             "verification": dict(verification or {"required": False, "attempted": False, "passed": False}),
+            "provenance": {
+                "capabilityId": binding.get("capabilityId"),
+                "apiTitle": binding.get("apiTitle"),
+                "apiVersion": binding.get("apiVersion"),
+                "referenceId": provenance.get("referenceId"),
+                "sourceSha256": provenance.get("sha256"),
+                "referencePageUrl": provenance.get("referencePageUrl"),
+                "rawMethodOrPathExposed": False,
+            },
             "maturity": {
                 "declared": True,
                 "implemented": True,
                 "configured": self._configured(ticket.action_id),
                 "authorised": True,
+                "contractExecutionReady": bool(row.get("executionReady")),
                 "executionReady": True,
                 "liveValidated": ticket.action_id in self.live_validated_action_ids,
             },
@@ -457,6 +521,30 @@ class ControlledToolRunner:
                 "rawBindingExposed": False,
                 "ticketSingleUse": True,
                 "personaOrCommanderAuthorityUsed": False,
-                "liveExecutionClaimed": False,
+                "executionAttempted": execution_attempted,
+                "liveExecutionAttempted": execution_attempted and ticket.action_id in self.live_execution_action_ids,
+                "liveExecutionClaimed": success and ticket.action_id in self.live_execution_action_ids,
             },
         }
+        self._record_activity(ticket, outcome)
+        return outcome
+
+    def _record_activity(self, ticket: _TicketRecord, outcome: Mapping[str, Any]) -> None:
+        if self.activity_sink is None:
+            return
+        event = {
+            "schemaVersion": 1,
+            "eventType": "platform.tool.executed",
+            "actor": {"subject": ticket.principal_subject, "principalType": "human"},
+            "actionId": ticket.action_id,
+            "outcome": str(outcome.get("state") or "unknown"),
+            "success": bool(outcome.get("success")),
+            "scopeDigest": ticket.scope_digest,
+            "containsResultValues": False,
+            "containsCredentials": False,
+            "personaOrCommanderAuthorityUsed": False,
+        }
+        try:
+            self.activity_sink.append(event)
+        except Exception:
+            pass

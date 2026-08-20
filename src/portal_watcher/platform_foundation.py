@@ -126,7 +126,10 @@ def registry()->dict[str,ActionContract]:
             principal="machine" if domain=="api_permissions" else "human"
             level="manage" if mut else "read"
             boundary="product_adapter_consumes_resolved_platform_context" if aid=="platform.clients.get_product_bindings" else None
-            out[aid]=ActionContract(aid,domain,verb,obj,tuple(ctx),(Permission(f"platform.{domain}.{level}",principal),),
+            permissions=[Permission(f"platform.{domain}.{level}",principal)]
+            if aid=="platform.entities.list":
+                permissions.append(Permission("platform.entities.read","machine"))
+            out[aid]=ActionContract(aid,domain,verb,obj,tuple(ctx),tuple(permissions),
                                     bool(disc),bool(mut),bool(mut),verify,adapter_boundary=boundary)
     validate_registry(out); return out
 
@@ -150,8 +153,10 @@ CONTEXT:dict[str,ContextNode]={
 HUMAN_PERMISSION_GRAPH={
 "platform_admin":("platform.tenancy.read","platform.accounts.manage","platform.clients.manage","platform.entities.manage","platform.reference.manage","platform.users.manage","platform.groups.manage","platform.permissions.manage"),
 "platform_reader":("platform.tenancy.read","platform.accounts.read","platform.clients.read","platform.entities.read","platform.reference.read","platform.users.read","platform.groups.read","platform.permissions.read")}
-MACHINE_PERMISSION_GRAPH={"platform_api_admin":("platform.api_permissions.manage","platform.api_permissions.read"),
-"platform_api_reader":("platform.api_permissions.read",)}
+MACHINE_PERMISSION_GRAPH={
+"platform_api_admin":("platform.api_permissions.manage","platform.api_permissions.read","platform.entities.read"),
+"platform_api_reader":("platform.api_permissions.read",),
+"platform_entities_reader":("platform.entities.read",)}
 BOUNDARIES={"platform_owns":("tenancy","credentials","platform_accounts","clients","entities","reference_data","users","groups","permissions","api_permissions"),
 "product_adapter_owns":("product_specific_business_objects","product_specific_operations","translation_of_resolved_platform_context"),
 "product_adapter_must_not_own":("tenant_discovery","credential_selection","client_manager_readiness","platform_permission_semantics")}

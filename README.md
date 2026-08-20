@@ -105,6 +105,9 @@ approval, injected adapter seam, and mandatory readback before mutation success.
 The [governed Administration guide](docs/administration.md) documents the real
 configuration surface, connection/readiness tests, organisation/Activity provider
 seams, canonical Platform domain status and remaining deployment blockers.
+The [first supported Platform adapter guide](docs/platform-entities-adapter.md)
+documents the exact Common Entities read-only binding, deployment seams, bounded
+result contract and truthful live-validation blocker.
 
 ## Development principles
 

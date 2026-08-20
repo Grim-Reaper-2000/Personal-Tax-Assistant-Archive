@@ -33,6 +33,14 @@ _DESTRUCTIVE_VERBS = {"remove", "revoke", "archive", "disable"}
 _STOP = {"platform", "api", "list", "get", "create", "update", "data"}
 
 
+def _stem(token: str) -> str:
+    if token.endswith("ies") and len(token) > 3:
+        return token[:-3] + "y"
+    if token.endswith("s") and len(token) > 3:
+        return token[:-1]
+    return token
+
+
 def _tokens(value: str) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", value.lower().replace("_", " ").replace("-", " ")))
 
@@ -53,6 +61,26 @@ def _object_tokens(action: ActionContract) -> set[str]:
     return {t for t in (_tokens(action.object_type) | _tokens(action.domain)) if t not in _STOP and len(t) > 2}
 
 
+def _specific_object_tokens(action: ActionContract) -> set[str]:
+    domain = {_stem(token) for token in _tokens(action.domain)}
+    return {
+        token
+        for token in _tokens(action.object_type)
+        if token not in _STOP and len(token) > 2 and _stem(token) not in domain
+    }
+
+
+def _verb_shape_ok(action: ActionContract, op: dict[str, Any]) -> bool:
+    semantic = _tokens(" ".join(str(op.get(key) or "") for key in ("operationId", "summary", "description")))
+    path = str(op.get("path") or "").rstrip("/")
+    terminal_parameter = bool(re.search(r"/\{[^/]+\}$", path))
+    if action.verb == "list":
+        return bool(semantic.intersection({"list", "all", "search"})) and not terminal_parameter
+    if action.verb == "get":
+        return terminal_parameter or "list" not in semantic
+    return True
+
+
 def _eligible(action: ActionContract, op: dict[str, Any]) -> bool:
     if op.get("deprecated") or (op.get("review") or {}).get("needed") or not _family_ok(action, op):
         return False
@@ -65,7 +93,10 @@ def _eligible(action: ActionContract, op: dict[str, Any]) -> bool:
     targets = _object_tokens(action)
     if targets and not targets.intersection(tokens):
         return False
-    return any(word in tokens for word in _VERBS.get(action.verb, (action.verb,)))
+    specific = _specific_object_tokens(action)
+    if specific and not specific.intersection(tokens):
+        return False
+    return _verb_shape_ok(action, op) and any(word in tokens for word in _VERBS.get(action.verb, (action.verb,)))
 
 
 def _score(action: ActionContract, op: dict[str, Any]) -> int:
@@ -76,6 +107,16 @@ def _score(action: ActionContract, op: dict[str, Any]) -> int:
     compact = action.object_type.replace("_", "").replace("-", "").lower()
     if compact and compact in operation_id.replace("_", "").replace("-", ""): score += 8
     if action.verb in operation_id: score += 4
+    path = str(op.get("path") or "").rstrip("/")
+    terminal = path.rsplit("/", 1)[-1].strip("{}").lower()
+    object_stems = {_stem(token) for token in _tokens(action.object_type)}
+    domain_stems = {_stem(token) for token in _tokens(action.domain)}
+    if _stem(terminal) in object_stems | domain_stems:
+        score += 24
+    if action.verb == "list" and not re.search(r"/\{[^/]+\}$", path):
+        score += 12
+    if action.verb == "get" and re.search(r"/\{[^/]+\}$", path):
+        score += 12
     return score
 
 
@@ -150,8 +191,8 @@ def render_reconciliation_report(result: dict[str, Any]) -> str:
              "| Action | Status | Ready | Execute | Readback | Reason |", "|---|---|---:|---|---|---|"]
     for r in result["actions"]:
         e, rb = r["execute"], r["readback"]
-        execute = f"`{e['method']} {e['path']}`" if e else "—"
-        readback = f"`{rb['method']} {rb['path']}`" if rb else "—"
+        execute = f"`{e['method']} {e['path']}`" if e else "-"
+        readback = f"`{rb['method']} {rb['path']}`" if rb else "-"
         lines.append(f"| `{r['actionId']}` | {r['bindingStatus']} | {'yes' if r['executionReady'] else 'no'} | "
                      f"{execute} | {readback} | {r['reason']} |")
     return "\n".join(lines) + "\n"
