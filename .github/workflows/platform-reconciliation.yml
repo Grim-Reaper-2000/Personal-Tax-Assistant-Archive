@@ -9,6 +9,8 @@ on:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
       - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/platform_tools.py"
+      - "src/portal_watcher/platform_runner.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
       - "src/portal_watcher/settings_transport.py"
@@ -19,6 +21,8 @@ on:
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
+      - "tests/test_platform_tools.py"
+      - "tests/test_platform_runner.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
@@ -40,6 +44,8 @@ on:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
       - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/platform_tools.py"
+      - "src/portal_watcher/platform_runner.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
       - "src/portal_watcher/settings_transport.py"
@@ -50,6 +56,8 @@ on:
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
+      - "tests/test_platform_tools.py"
+      - "tests/test_platform_runner.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
@@ -88,6 +96,8 @@ jobs:
           src/portal_watcher/platform_foundation.py
           src/portal_watcher/capability_reconciliation.py
           src/portal_watcher/platform_runtime.py
+          src/portal_watcher/platform_tools.py
+          src/portal_watcher/platform_runner.py
           src/portal_watcher/configuration.py
           src/portal_watcher/settings_service.py
           src/portal_watcher/settings_transport.py
@@ -98,6 +108,8 @@ jobs:
           tests/test_capability_reconciliation.py
           tests/test_platform_foundation.py
           tests/test_platform_runtime.py
+          tests/test_platform_tools.py
+          tests/test_platform_runner.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
           tests/test_website_host.py
@@ -121,6 +133,8 @@ jobs:
               Path("tests/test_capability_reconciliation.py"),
               Path("tests/test_platform_foundation.py"),
               Path("tests/test_platform_runtime.py"),
+              Path("tests/test_platform_tools.py"),
+              Path("tests/test_platform_runner.py"),
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),
               Path("tests/test_website_host.py"),

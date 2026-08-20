@@ -28,17 +28,38 @@ def _rows_by_id(reconciliation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
-def _permission_status(action, granted: set[str]) -> dict[str, Any]:
+def _permission_status(
+    action,
+    granted_human: set[str],
+    granted_machine: set[str],
+) -> dict[str, Any]:
     required = [
         {"name": item.name, "principal": item.principal, "scope": item.scope}
         for item in action.permissions
     ]
-    missing = [item for item in required if item["name"] not in granted]
+    human_required = [item for item in required if item["principal"] == "human"]
+    machine_required = [item for item in required if item["principal"] == "machine"]
+    human_missing = [item for item in human_required if item["name"] not in granted_human]
+    machine_missing = [item for item in machine_required if item["name"] not in granted_machine]
+    missing = [*human_missing, *machine_missing]
     return {
         "required": required,
-        "granted": sorted(granted),
+        "granted": sorted(granted_human | granted_machine),
         "missing": missing,
         "complete": not missing,
+        "human": {
+            "required": human_required,
+            "granted": sorted(granted_human),
+            "missing": human_missing,
+            "complete": not human_missing,
+        },
+        "machine": {
+            "required": machine_required,
+            "granted": sorted(granted_machine),
+            "missing": machine_missing,
+            "complete": not machine_missing,
+        },
+        "separatePrincipalEvaluation": True,
     }
 
 
@@ -82,7 +103,9 @@ def plan_platform_action(
     public_registry: Mapping[str, Any],
     known_context: Mapping[str, Any] | None = None,
     mode: Mode = Mode.NORMAL,
-    granted_permissions: Sequence[str] = (),
+    granted_permissions: Sequence[str] | None = None,
+    granted_human_permissions: Sequence[str] = (),
+    granted_machine_permissions: Sequence[str] = (),
     approval_granted: bool = False,
 ) -> dict[str, Any]:
     """Build a deterministic, non-executing plan for one canonical Platform action."""
@@ -99,7 +122,18 @@ def plan_platform_action(
 
     context = dict(known_context or {})
     resolver_steps, context_blockers = _resolver_steps(action_id, context, mode, rows)
-    permissions = _permission_status(action, set(granted_permissions))
+    human_grants = set(granted_human_permissions)
+    machine_grants = set(granted_machine_permissions)
+    if granted_permissions is not None:
+        # Backward-compatible callers still receive principal-correct evaluation:
+        # each legacy grant is copied only into the bucket required by the
+        # canonical ActionContract, never treated as cross-principal authority.
+        legacy = set(granted_permissions)
+        if any(item.principal == "human" for item in action.permissions):
+            human_grants.update(legacy)
+        if any(item.principal == "machine" for item in action.permissions):
+            machine_grants.update(legacy)
+    permissions = _permission_status(action, human_grants, machine_grants)
 
     unresolved_context_keys = sorted(
         {
@@ -192,6 +226,7 @@ def plan_platform_action(
             "reconciliationValidatedAtConsumptionBoundary": True,
             "verificationRequiredForMutation": bool(action.mutating),
             "liveExecutionPerformed": False,
+            "humanAndMachinePermissionsEvaluatedSeparately": True,
         },
     }
     validate_platform_runtime_plan(result)
