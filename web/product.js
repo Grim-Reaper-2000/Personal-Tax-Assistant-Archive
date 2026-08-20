@@ -120,7 +120,7 @@
       </label>`).join("");
   }
 
-  async function renderProfile(step) {
+  async function renderProfile() {
     const summary = await settings("summary");
     const profile = summary.profile || {};
     const body = document.querySelector("#stage-body");
@@ -319,9 +319,9 @@
     body.innerHTML = `<form class="form-grid" id="route-form">${unresolved.map((product) => `
       <div class="card" data-route="${escapeHtml(product)}">
         <strong>${escapeHtml(schema.product_labels?.[product] || product)}</strong>
-        <div class="form-row" style="margin-top:.8rem"><label>Environment</label><select name="tenant:${escapeHtml(product)}">${tenantOptions}</select></div>
+        <div class="form-row route-space"><label>Environment</label><select name="tenant:${escapeHtml(product)}">${tenantOptions}</select></div>
         ${product === "tax_provision_classic" ? `<div class="form-row"><label>Instance ID</label><input name="instance:${escapeHtml(product)}" required><small>Tax Provision Classic requires its explicit instance; Josh will not invent one.</small></div>` : ""}
-        <details style="margin-top:.8rem"><summary>Routing detail</summary><div class="form-grid" style="margin-top:.8rem">
+        <details class="route-space"><summary>Routing detail</summary><div class="form-grid route-space">
           <div class="form-row"><label>Client Manager support</label><select name="cm:${escapeHtml(product)}">${optionList(schema.client_manager_support).replace('value="runtime_detect"', 'value="runtime_detect" selected')}</select></div>
           <div class="form-row"><label>Discovery mode</label><select name="discovery:${escapeHtml(product)}">${optionList(schema.discovery_modes).replace('value="runtime_detect"', 'value="runtime_detect" selected')}</select><small>Runtime detection is conservative: tenant enablement alone never proves product support.</small></div>
         </div></details>
@@ -347,7 +347,7 @@
 
   function renderReady() {
     const body = document.querySelector("#stage-body");
-    body.innerHTML = `<div class="form-grid"><div class="notice is-success"><strong>Core setup is complete.</strong><br>Intelligence, ONESOURCE credentials and required product routes satisfy the backend readiness contract.</div><div class="notice"><strong>Optional connections</strong><br>HighQ remains optional and does not block entry. It will be configured through the governed Administration surface rather than a second first-run state.</div><div class="actions"><a class="primary" href="/app/josh" style="text-decoration:none;display:inline-flex;align-items:center">Enter Josh</a></div></div>`;
+    body.innerHTML = `<div class="form-grid"><div class="notice is-success"><strong>Core setup is complete.</strong><br>Intelligence, ONESOURCE credentials and required product routes satisfy the backend readiness contract.</div><div class="notice"><strong>Optional connections</strong><br>HighQ remains optional and does not block entry. It will be configured through the governed Administration surface rather than a second first-run state.</div><div class="actions"><a class="primary ready-link" href="/app/josh">Enter Josh</a></div></div>`;
   }
 
   async function runMutation(action) {
@@ -373,7 +373,7 @@
     document.querySelector("#stage-title").textContent = title;
     document.querySelector("#stage-lede").textContent = lede;
     switch (step) {
-      case "configure_profile": return renderProfile(step);
+      case "configure_profile": return renderProfile();
       case "select_products": return renderProductsOnly();
       case "configure_ai_provider": return renderNewProvider();
       case "set_default_ai_provider": return renderDefaultProvider();
