@@ -5,6 +5,7 @@
   let session = null;
   let website = null;
   let schema = null;
+  let commanderLabel = "Commander";
 
   const escapeHtml = (value) => String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -56,6 +57,15 @@
   async function refreshContracts() {
     await loadWebsite();
     schema = await settings("schema");
+  }
+
+  function applyCommanderPresentation() {
+    const name = website?.profile?.commanderName || website?.shell?.commanderName || "";
+    commanderLabel = name ? `Commander ${name}` : "Commander";
+    const summary = document.querySelector("#commander-summary");
+    const display = document.querySelector("#commander-display");
+    if (summary) summary.textContent = commanderLabel;
+    if (display) display.textContent = commanderLabel;
   }
 
   function showFatal(error) {
@@ -393,6 +403,7 @@
     try {
       await bootstrapSession();
       await refreshContracts();
+      applyCommanderPresentation();
       document.querySelector("#service-dot")?.classList.add("is-good");
       document.querySelector("#service-label").textContent = "Secure session active";
       renderStages();
@@ -420,7 +431,7 @@
       } else {
         const placeholder = document.createElement("a");
         placeholder.href = `/app/${item.id.replaceAll("_", "-")}`;
-        placeholder.textContent = `${item.label} · not yet implemented`;
+        placeholder.textContent = `${item.label} - not yet implemented`;
         placeholder.setAttribute("aria-disabled", "true");
         placeholder.addEventListener("click", (event) => event.preventDefault());
         nav.append(placeholder);
@@ -428,7 +439,15 @@
     });
     const context = shell.workingContext || {};
     document.querySelector("#working-context").textContent = context.hasContext ? context.display : "No business context selected";
-    document.querySelector("#identity-label").textContent = `Authenticated · ${session.subject}`;
+    applyCommanderPresentation();
+    document.querySelector("#identity-label").textContent = commanderLabel;
+    document.querySelector("#josh-heading").textContent = `What needs moving, ${commanderLabel}?`;
+    const values = new Map((context.items || []).map((item) => [item.kind, item.value]));
+    document.querySelectorAll("#context-list div").forEach((row) => {
+      const kind = row.querySelector("dt")?.textContent?.toLowerCase();
+      row.querySelector("dd").textContent = values.get(kind) || "Not selected";
+    });
+    document.querySelector("#identity-label").textContent = commanderLabel;
   }
 
   function addMessage(role, text, detail = null) {
@@ -436,8 +455,9 @@
     const article = document.createElement("article");
     article.className = "message";
     const label = document.createElement("strong");
-    label.textContent = role === "user" ? "You" : "Josh · deterministic planner";
     const body = document.createElement("p");
+    label.textContent = role === "user" ? commanderLabel : "Josh - deterministic planner";
+    label.textContent = role === "user" ? commanderLabel : "Josh - deterministic planner";
     body.textContent = text;
     article.append(label, body);
     if (detail) {

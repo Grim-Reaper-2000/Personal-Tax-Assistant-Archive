@@ -42,7 +42,11 @@ def test_product_surface_has_first_class_mobile_and_reduced_motion_rules():
     assert "env(safe-area-inset-bottom)" in css
     assert re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", css)
     assert re.search(r"--tr-orange:\s*#D64000", css)
+    assert re.search(r"--tr-green:\s*#123015", css)
     assert re.search(r"--tr-navy:\s*#011B35", css)
+    assert ".work-context-panel" in css
+    assert "background: var(--tr-white)" in css
+    assert "background-size: 4rem 4rem" in css
     assert ":focus-visible" in css
 
 
@@ -52,6 +56,10 @@ def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
     assert 'data-surface="josh"' in html
     assert 'id="message-input"' in html
     assert 'id="working-context"' in html
+    assert 'class="work-context-panel"' in html
+    assert 'id="commander-display"' in html
+    assert "commanderName" in script
+    assert "commanderLabel" in script
     assert 'jsonFetch("/api/josh/plan"' in script
     assert "I have not executed any live action" in script
     assert "No live execution was attempted" in script

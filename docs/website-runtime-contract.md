@@ -23,6 +23,11 @@ The current stage always comes from `next_required_step` returned by
 than guessed. Completing the wizard is never persisted separately: the shell is
 available only when backend-derived `setup_complete` is true.
 
+The cinematic Commander handoff does not add a second first-run state. It reads the
+authenticated website projection and writes a presentation name through the existing
+CSRF-protected `profile.update` operation. The name cannot enter the shell, complete
+setup, or grant authority; `/app` continues to route solely from backend readiness.
+
 The Intelligence view exposes the provider types from the shared settings schema,
 including any future provider adapter added there. Secret values remain write-only via
 `SettingsTransport`; the website contract exposes readiness/status only.
@@ -40,7 +45,10 @@ The stable navigation contract reserves:
 - Activity
 - Administration, only when the host supplies an affirmative authorization decision.
 
-Persona is presentation metadata only and can never make Administration visible.
+Persona and the backend-exposed Commander name are presentation metadata only and can
+never make Administration visible. The website projection marks both the top-level
+profile name and shell copy as non-authoritative so clients do not mistake presentation
+for permission.
 
 ## Working Context
 

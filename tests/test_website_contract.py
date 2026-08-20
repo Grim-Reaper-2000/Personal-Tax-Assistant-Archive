@@ -138,9 +138,14 @@ def test_single_contract_returns_onboarding_or_shell_from_backend_state():
         readiness=_readiness(complete=True),
         schema=_schema(),
         can_administer=True,
+        commander_name="Alex",
         working_context=working_context_view(client="Acme", product="OCT"),
     )
     assert complete["shell"]["administrationVisible"] is True
+    assert complete["profile"]["commanderName"] == "Alex"
+    assert complete["profile"]["grantsPermissions"] is False
+    assert complete["shell"]["commanderName"] == "Alex"
+    assert complete["shell"]["commanderNameGrantsPermissions"] is False
     assert complete["shell"]["workingContext"]["display"] == "Acme · OCT"
 
 

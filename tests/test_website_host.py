@@ -17,9 +17,10 @@ class Sessions:
 
 
 class Transport:
-    def __init__(self, *, setup_complete=False):
+    def __init__(self, *, setup_complete=False, commander_name=None):
         self.calls = []
         self.setup_complete = setup_complete
+        self.commander_name = commander_name
 
     @staticmethod
     def contract():
@@ -47,6 +48,16 @@ class Transport:
                 "client_contract": "shared_backend_settings_v1",
                 "provider_types": ["openai", "anthropic"],
             }
+        if operation == "summary":
+            return {
+                "profile": {
+                    "commander_name": self.commander_name,
+                    "enabled_products": ["corporate_tax"] if self.setup_complete else [],
+                }
+            }
+        if operation == "profile.update":
+            self.commander_name = (payload or {}).get("commander_name")
+            return {"commander_name": self.commander_name, "enabled_products": []}
         if operation == "explode":
             secret = str((payload or {}).get("secret"))
             raise RuntimeError(f"Authorization: Bearer {secret}; credential_store/internal/name")
@@ -68,11 +79,12 @@ class FakeJosh:
 def _secured_app(
     *,
     setup_complete=False,
+    commander_name=None,
     permissions=frozenset({"settings:read", "settings:write", "settings:secrets"}),
 ):
     record = SessionRecord("session-1", "user-1", "csrf-1", permissions)
     sessions = Sessions(record)
-    transport = Transport(setup_complete=setup_complete)
+    transport = Transport(setup_complete=setup_complete, commander_name=commander_name)
     return WebsiteHost(
         transport,
         SessionAuthenticator(sessions),
@@ -171,13 +183,48 @@ def test_session_bootstrap_returns_csrf_and_safe_capabilities_only_for_active_se
 
 
 def test_website_projection_uses_canonical_contract_and_persona_grants_nothing():
-    app, _ = _secured_app(setup_complete=True, permissions=frozenset({"settings:read", "administration:access"}))
+    app, _ = _secured_app(setup_complete=True, commander_name="Alex", permissions=frozenset({"settings:read", "administration:access"}))
     response = _request(app, "/api/website", csrf=False, contract=False)
     payload = json.loads(response["body"])
     assert response["status"] == "200 OK"
     assert payload["onboarding"]["setupComplete"] is True
     assert payload["shell"]["administrationVisible"] is True
     assert payload["shell"]["personaGrantsPermissions"] is False
+    assert payload["profile"] == {
+        "commanderName": "Alex",
+        "presentationOnly": True,
+        "grantsPermissions": False,
+    }
+    assert payload["shell"]["commanderName"] == "Alex"
+    assert payload["shell"]["commanderNameGrantsPermissions"] is False
+
+
+def test_commander_handoff_uses_authenticated_mutation_and_cannot_bypass_readiness():
+    app, transport = _secured_app(setup_complete=False)
+    denied = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Alex"},
+        authenticated=False,
+        csrf=False,
+        contract=False,
+    )
+    assert denied["status"] == "401 Unauthorized"
+    assert transport.commander_name is None
+
+    saved = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Alex"},
+    )
+    assert saved["status"] == "200 OK"
+    assert transport.commander_name == "Alex"
+
+    route = _request(app, "/app", csrf=False, contract=False)
+    assert route["status"] == "303 See Other"
+    assert route["headers"]["Location"] == "/app/onboarding"
 
 
 def test_settings_api_requires_contract_and_csrf_before_dispatch():
