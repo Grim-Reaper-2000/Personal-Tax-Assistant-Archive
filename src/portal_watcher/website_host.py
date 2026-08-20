@@ -12,6 +12,7 @@ import mimetypes
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
+from .administration import AdministrationService
 from .settings_transport import (
     SettingsAuthorizationError,
     SettingsTransport,
@@ -65,6 +66,7 @@ class WebsiteHost:
         authorizer: HostAuthorizer,
         *,
         josh_planner: PlanOnlyJosh | None = None,
+        administration: AdministrationService | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -76,6 +78,11 @@ class WebsiteHost:
         self.authenticator = authenticator
         self.authorizer = authorizer
         self.josh_planner = josh_planner
+        self.administration = administration or AdministrationService(
+            transport,
+            authorizer,
+            repository_root=Path(__file__).resolve().parents[2],
+        )
         self.max_request_bytes = max_request_bytes
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
 
@@ -159,6 +166,19 @@ class WebsiteHost:
                 return self._error(start_response, "500 Internal Server Error", "josh_planner_unavailable")
             return self._json(start_response, "200 OK", result)
 
+        if path == "/api/administration":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            if not self.authorizer.authorize_surface(principal, "administration"):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                result = self.administration.snapshot(principal)
+            except PermissionError:
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            except Exception:
+                return self._error(start_response, "503 Service Unavailable", "administration_projection_unavailable")
+            return self._json(start_response, "200 OK", result)
+
         if path == "/app" or path in _PROTECTED_SURFACES:
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
@@ -180,6 +200,8 @@ class WebsiteHost:
                 return self._static(start_response, "josh.html", html=True)
             if not setup_complete:
                 return self._redirect(start_response, "/app/onboarding")
+            if path == "/app/administration":
+                return self._static(start_response, "administration.html", html=True)
             return self._json(
                 start_response,
                 "501 Not Implemented",
@@ -219,6 +241,13 @@ class WebsiteHost:
                     principal=principal,
                     payload=payload,
                 )
+                if definition.mutation:
+                    try:
+                        self.administration.record_settings_activity(principal, operation, result)
+                    except Exception:
+                        # The Activity provider is a separate deployment dependency.
+                        # A failure there never changes or fabricates the settings result.
+                        pass
             except SettingsAuthorizationError:
                 return self._error(start_response, "403 Forbidden", "authorization_required")
             except (SettingsTransportError, ValueError, TypeError, json.JSONDecodeError, UnicodeError):

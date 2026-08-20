@@ -49,6 +49,11 @@ class HighQConnectionTester(Protocol):
         """Perform a bounded HighQ check and return non-secret facts."""
 
 
+class OneSourceConnectionTester(Protocol):
+    def test(self, config: OneSourceTenant, credential: str) -> Mapping[str, Any]:
+        """Perform a bounded ONESOURCE authentication/readiness check."""
+
+
 class SettingsService:
     """Transactional CRUD boundary over the versioned application settings."""
 
@@ -59,12 +64,14 @@ class SettingsService:
         *,
         provider_testers: Mapping[ProviderType, ProviderConnectionTester] | None = None,
         highq_tester: HighQConnectionTester | None = None,
+        onesource_tester: OneSourceConnectionTester | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.store = store
         self.secrets = secrets
         self.provider_testers = dict(provider_testers or {})
         self.highq_tester = highq_tester
+        self.onesource_tester = onesource_tester
         self.clock = clock or (lambda: datetime.now(UTC))
 
     def summary(self) -> dict[str, Any]:
@@ -88,7 +95,7 @@ class SettingsService:
             "operations": {
                 "profile": ["get", "update"],
                 "onboarding": ["readiness", "resume"],
-                "tenants": ["list", "create", "upsert", "update", "delete", "set_default"],
+                "tenants": ["list", "create", "upsert", "update", "delete", "set_default", "test_connection"],
                 "product_routes": ["list", "set", "delete", "resolve"],
                 "highq_connections": ["list", "create", "upsert", "update", "delete", "set_default", "select", "test_connection"],
                 "ai_providers": ["list", "create", "upsert", "update", "delete", "set_default", "select", "test_connection"],
@@ -249,10 +256,14 @@ class SettingsService:
             merged = {**config.tenants[tenant_id].to_dict(), **dict(payload), "id": tenant_id}
             tenant = OneSourceTenant.from_dict(merged)
             tenants = dict(config.tenants)
+            if tenant == tenants[tenant_id]:
+                return config
             tenants[tenant_id] = tenant
             if tenant.is_default:
                 tenants = {key: replace(item, is_default=key == tenant_id) for key, item in tenants.items()}
-            return replace(config, tenants=tenants)
+            tests = dict(config.connection_tests)
+            tests.pop(f"onesource_tenant:{tenant_id}", None)
+            return replace(config, tenants=tenants, connection_tests=tests)
 
         self._change(change)
         return self._tenant_summary(tenant_id)
@@ -266,13 +277,92 @@ class SettingsService:
                 raise ConfigurationError("tenant is referenced by product routes: " + ", ".join(sorted(used_by)))
             tenants = dict(config.tenants)
             del tenants[tenant_id]
-            return replace(config, tenants=tenants)
+            tests = dict(config.connection_tests)
+            tests.pop(f"onesource_tenant:{tenant_id}", None)
+            return replace(config, tenants=tenants, connection_tests=tests)
 
         self._change(change)
 
     def set_default_tenant(self, tenant_id: str) -> dict[str, Any]:
         self._set_default("tenants", tenant_id)
         return self._tenant_summary(tenant_id)
+
+    def test_tenant(self, tenant_id: str) -> dict[str, Any]:
+        config = self.store.load()
+        tenant = config.tenants.get(tenant_id)
+        if tenant is None:
+            raise ConfigurationError("unknown ONESOURCE tenant")
+        if not tenant.client_id:
+            return self._finalize_test(
+                "onesource_tenant", tenant_id, {"status": "client_id_not_configured", "connected": False}
+            )
+        credential = self.secrets.resolve(tenant.client_secret_ref) if tenant.client_secret_ref else None
+        if not credential:
+            return self._finalize_test(
+                "onesource_tenant", tenant_id, {"status": "secret_not_configured", "connected": False}
+            )
+        if self.onesource_tester is None:
+            return self._finalize_test(
+                "onesource_tenant", tenant_id, {"status": "connection_tester_not_installed", "connected": False}
+            )
+        try:
+            result = dict(self.onesource_tester.test(tenant, credential))
+        except Exception as error:
+            result = {"status": "connection_failed", "connected": False, "error": str(error)}
+        return self._finalize_test("onesource_tenant", tenant_id, result, (credential,))
+
+    def dependency_impact(self, resource_type: str, resource_id: str) -> dict[str, Any]:
+        """Preview safe dependency impact before a governed settings deletion."""
+        config = self.store.load()
+        if resource_type == "onesource_tenant":
+            tenant = config.tenants.get(resource_id)
+            if tenant is None:
+                raise ConfigurationError("unknown ONESOURCE tenant")
+            routes = sorted(
+                route.product.value
+                for route in config.product_routes.values()
+                if resource_id in (route.tenant_id, *route.fallback_tenant_ids)
+            )
+            blockers = ["referenced_by_product_route"] if routes else []
+            effects = ["default_tenant_will_be_removed"] if tenant.is_default else []
+            if f"onesource_tenant:{resource_id}" in config.connection_tests:
+                effects.append("connection_test_evidence_will_be_removed")
+        elif resource_type == "ai_provider":
+            item = config.ai_providers.get(resource_id)
+            if item is None:
+                raise ConfigurationError("unknown AI provider")
+            routes = []
+            blockers = []
+            effects = ["default_provider_will_be_removed"] if item.is_default else []
+            if f"ai_provider:{resource_id}" in config.connection_tests:
+                effects.append("connection_test_evidence_will_be_removed")
+        elif resource_type == "highq":
+            item = config.highq_connections.get(resource_id)
+            if item is None:
+                raise ConfigurationError("unknown HighQ connection")
+            routes = []
+            blockers = []
+            effects = ["default_highq_connection_will_be_removed"] if item.is_default else []
+            if f"highq:{resource_id}" in config.connection_tests:
+                effects.append("connection_test_evidence_will_be_removed")
+        elif resource_type == "product_route":
+            product = ProductFamily(resource_id)
+            if product not in config.product_routes:
+                raise ConfigurationError("unknown product route")
+            routes = [product.value]
+            blockers = []
+            effects = ["product_will_fall_back_to_default_tenant_or_become_unrouted"]
+        else:
+            raise ConfigurationError("unsupported dependency impact resource type")
+        return {
+            "resource_type": resource_type,
+            "resource_id": resource_id,
+            "blockers": blockers,
+            "affected_product_routes": routes,
+            "effects": effects,
+            "destructiveChangeAllowed": not blockers,
+            "valuesEchoed": False,
+        }
 
     def set_product_route(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         route = ProductRoute.from_dict(payload)
@@ -529,7 +619,11 @@ class SettingsService:
             return replace(config, connection_tests=tests)
 
         self._change(change)
-        identifier = "provider_id" if target_type == "ai_provider" else "connection_id"
+        identifier = {
+            "ai_provider": "provider_id",
+            "highq": "connection_id",
+            "onesource_tenant": "tenant_id",
+        }[target_type]
         return {identifier: target_id, **safe, "status": status, "connected": connected, "last_tested_at": tested_at}
 
     @staticmethod

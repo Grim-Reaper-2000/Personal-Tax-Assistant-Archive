@@ -99,6 +99,13 @@ Manager, discovery, and API-surface enums plus supported operations. The service
 supports CRUD/default operations for ONESOURCE, product route set/delete/resolve,
 HighQ CRUD and failover selection, and AI-provider CRUD, selection, and testing.
 
+Administration also exposes a bounded ONESOURCE tenant test through the same injected
+tester pattern. Tenant, provider and HighQ tests are operational evidence separate from
+onboarding completion; a configured credential or completed onboarding flow is not by
+itself a successful connection test. Destructive settings changes have a read-only
+dependency-impact preview, and referenced tenants fail closed until their product
+routes are removed or changed.
+
 The same service can sit behind HTTP endpoints, a native bridge, or an extension
 message channel. A future transport should map authentication and authorization
 around this service rather than duplicating the configuration model in each UI.

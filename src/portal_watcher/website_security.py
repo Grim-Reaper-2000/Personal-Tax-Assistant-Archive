@@ -182,7 +182,7 @@ class HostAuthorizer:
         required = {SETTINGS_WRITE_PERMISSION if mutation else SETTINGS_READ_PERMISSION}
         if handles_secret:
             required.add(SETTINGS_SECRET_PERMISSION)
-        if operation in {"providers.test", "highq.test"}:
+        if operation in {"providers.test", "highq.test", "tenants.test"}:
             required.add(SETTINGS_TEST_PERMISSION)
         return frozenset(required)
 

@@ -240,7 +240,28 @@ def test_unimplemented_destinations_and_administration_permission_are_truthful()
         setup_complete=True,
         permissions={SETTINGS_READ_PERMISSION, ADMINISTRATION_PERMISSION},
     )
-    assert _request(admin, "/app/administration", csrf=False, origin=None, contract=False)["status"] == "501 Not Implemented"
+    administration = _request(admin, "/app/administration", csrf=False, origin=None, contract=False)
+    assert administration["status"] == "200 OK"
+    assert 'data-surface="administration"' in administration["body"].decode()
+
+
+def test_administration_api_is_permission_gated_and_reports_truthful_provider_gaps():
+    denied = _secured_app(setup_complete=True)
+    response = _request(denied, "/api/administration", csrf=False, origin=None, contract=False)
+    assert response["status"] == "403 Forbidden"
+
+    admin = _secured_app(
+        setup_complete=True,
+        permissions={SETTINGS_READ_PERMISSION, ADMINISTRATION_PERMISSION},
+    )
+    response = _request(admin, "/api/administration", csrf=False, origin=None, contract=False)
+    payload = json.loads(response["body"])
+    assert response["status"] == "200 OK"
+    assert payload["contract"] == "agent_josh_administration_v1"
+    assert payload["organization"]["state"]["available"] is False
+    assert payload["organization"]["inferredFromEmailOrTenant"] is False
+    assert payload["authority"]["personaOrCommanderGrantsAuthority"] is False
+    assert payload["authority"]["settingsMutationsUseSettingsTransport"] is True
 
 
 def test_session_bootstrap_uses_permission_provider_not_session_claims():
