@@ -45,9 +45,12 @@ does not resolve an ambiguous contract, configure an adapter, or grant authority
    and an injected verification policy. A failed or unavailable readback returns
    `verification_failed`, never success.
 
-The repository contains no general Platform HTTP adapter and does not claim live
-execution. Deployments must add supported adapters, configuration, permission
-evidence, approval issuance, and live-validation evidence explicitly.
+The repository contains no general Platform HTTP adapter. The first focused deployment
+slice binds only `platform.entities.list` to the documented Common Entities collection
+read; it rejects every other action, method and path. Deployments must still install a
+supported server-side token provider, durable credential resolution, product route,
+human and machine permission evidence, Client Manager discovery when applicable, and
+live-validation evidence. See `docs/platform-entities-adapter.md`.
 
 ## Context rules
 

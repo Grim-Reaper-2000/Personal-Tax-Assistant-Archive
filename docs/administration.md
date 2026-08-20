@@ -36,6 +36,13 @@ evidence independently. A Platform mutation remains unavailable until an evidenc
 adapter, exact permission/context, approval and independent readback policy are
 installed through the Prompt 4 runner.
 
+The Administration projection can also consume the focused
+`platform.entities.list` vertical-slice readiness provider. It keeps adapter
+installation, routed/connected credential readiness, human permission, machine/API
+permission, Client Manager readiness, context selection, execution and live validation
+as separate evidence. Without that injected deployment provider it reports
+`platform_entities_adapter_not_configured`.
+
 Human grants come only from the host permission provider. Machine/API grants remain in
 their product-keyed buckets and cannot be satisfied by a Commander name, persona or
 human permission.

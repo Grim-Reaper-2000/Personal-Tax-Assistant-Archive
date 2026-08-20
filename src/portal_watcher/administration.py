@@ -45,6 +45,12 @@ class PlatformToolCatalogueProvider(Protocol):
     ) -> Mapping[str, Any]: ...
 
 
+class PlatformVerticalSliceProvider(Protocol):
+    """Return action-specific deployment readiness without exposing credentials."""
+
+    def readiness(self, principal: AuthenticatedPrincipal) -> Mapping[str, Any]: ...
+
+
 class CommittedPlatformToolCatalogue:
     """Read the committed public registry without installing a live adapter."""
 
@@ -75,6 +81,7 @@ class AdministrationDependencies:
     organization_provider: OrganizationProvider | None = None
     activity_sink: AdministrationActivitySink | None = None
     tool_catalogue: PlatformToolCatalogueProvider | None = None
+    platform_vertical_slice: PlatformVerticalSliceProvider | None = None
 
 
 class AdministrationService:
@@ -104,6 +111,7 @@ class AdministrationService:
             organization_provider=supplied.organization_provider,
             activity_sink=supplied.activity_sink,
             tool_catalogue=tool_catalogue,
+            platform_vertical_slice=supplied.platform_vertical_slice,
         )
 
     def snapshot(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
@@ -121,7 +129,7 @@ class AdministrationService:
         routes = self._routes(principal, summary)
         operation_states = self._operation_states(principal)
         connections = self._connections(summary, operation_states)
-        platform = self._platform(tools)
+        platform = self._platform(tools, principal)
         access = self._access(permissions, platform)
 
         connection_ready = all(
@@ -357,7 +365,7 @@ class AdministrationService:
         })
         return safe_item
 
-    def _platform(self, catalogue: Mapping[str, Any]) -> dict[str, Any]:
+    def _platform(self, catalogue: Mapping[str, Any], principal: AuthenticatedPrincipal) -> dict[str, Any]:
         summary = catalogue.get("summary") or {}
         normalized = {
             "declared": int(summary.get("declared", 65)),
@@ -397,9 +405,38 @@ class AdministrationService:
                 "blocker": blocker,
                 "nextSafeStep": None if blocker is None else "Configure an evidenced adapter and required permission/readback policy.",
             })
+        slice_provider = self.dependencies.platform_vertical_slice
+        if slice_provider is None:
+            vertical_slices = [{
+                "actionId": "platform.entities.list",
+                "declared": True,
+                "implemented": True,
+                "configured": False,
+                "authorised": False,
+                "contractExecutionReady": True,
+                "executionReady": False,
+                "liveValidated": False,
+                "blocker": "platform_entities_adapter_not_configured",
+            }]
+        else:
+            try:
+                vertical_slices = [dict(redact_secrets(dict(slice_provider.readiness(principal))))]
+            except Exception:
+                vertical_slices = [{
+                    "actionId": "platform.entities.list",
+                    "declared": True,
+                    "implemented": True,
+                    "configured": False,
+                    "authorised": False,
+                    "contractExecutionReady": True,
+                    "executionReady": False,
+                    "liveValidated": False,
+                    "blocker": "platform_entities_readiness_unavailable",
+                }]
         return {
             "summary": normalized,
             "domains": domain_items,
+            "verticalSlices": vertical_slices,
             "rawHttpEscapeHatchAvailable": False,
             "unsupportedCapabilityInvented": False,
         }
