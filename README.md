@@ -108,6 +108,9 @@ seams, canonical Platform domain status and remaining deployment blockers.
 The [first supported Platform adapter guide](docs/platform-entities-adapter.md)
 documents the exact Common Entities read-only binding, deployment seams, bounded
 result contract and truthful live-validation blocker.
+It also documents the deployment-owned client-secret/client-assertion scoped token provider and the
+one-action `tr-platform-entities-live-validate` evidence command. The command never
+accepts a caller-selected HTTP method/path and never records credential or token values.
 
 ## Development principles
 

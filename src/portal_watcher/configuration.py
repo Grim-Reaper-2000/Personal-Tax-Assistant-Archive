@@ -75,6 +75,13 @@ class DiscoveryMode(StrEnum):
     RUNTIME_DETECT = "runtime_detect"
 
 
+class PlatformOAuthMode(StrEnum):
+    """Server-side credential presented with the OAuth client-credentials grant."""
+
+    CLIENT_SECRET = "client_secret"
+    CLIENT_ASSERTION = "client_assertion"
+
+
 class SurfaceAvailability(StrEnum):
     ENABLED = "enabled"
     DISABLED = "disabled"
@@ -210,10 +217,13 @@ class OneSourceTenant:
     is_fallback: bool = False
     fallback_order: int | None = None
     client_manager_enabled: bool = False
+    client_assertion_ref: SecretReference | None = None
+    platform_oauth_mode: PlatformOAuthMode | None = None
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "tenant id")
         _require_text(self.label, "tenant label")
+        object.__setattr__(self, "client_id", _optional_text(self.client_id))
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", self.code):
             raise ConfigurationError("tenant code must be 1-32 letters, digits, underscores, or hyphens")
         if self.ui_url:
@@ -234,6 +244,8 @@ class OneSourceTenant:
             "ui_url": self.ui_url,
             "client_id": self.client_id,
             "client_secret_ref": self.client_secret_ref.to_dict() if self.client_secret_ref else None,
+            "client_assertion_ref": self.client_assertion_ref.to_dict() if self.client_assertion_ref else None,
+            "platform_oauth_mode": self.platform_oauth_mode.value if self.platform_oauth_mode else None,
             "description": self.description,
             "is_default": self.is_default,
             "is_fallback": self.is_fallback,
@@ -259,6 +271,12 @@ class OneSourceTenant:
             ui_url=_optional_text(value.get("ui_url")),
             client_id=_optional_text(value.get("client_id")),
             client_secret_ref=SecretReference.from_dict(value.get("client_secret_ref")),
+            client_assertion_ref=SecretReference.from_dict(value.get("client_assertion_ref")),
+            platform_oauth_mode=(
+                PlatformOAuthMode(str(value["platform_oauth_mode"]))
+                if value.get("platform_oauth_mode")
+                else None
+            ),
             description=str(value.get("description", "")),
             is_default=bool(value.get("is_default", False)),
             is_fallback=bool(value.get("is_fallback", False)),
@@ -567,9 +585,13 @@ def sanitized_config_summary(config: AppConfig, secrets: SecretStore | None = No
         "profile": config.profile.to_dict(),
         "tenants": [
             {
-                **item.to_dict(include_derived=True), "client_secret_ref": None,
+                **item.to_dict(include_derived=True),
+                "client_secret_ref": None,
+                "client_assertion_ref": None,
                 "client_secret_reference_configured": item.client_secret_ref is not None,
                 "client_secret_configured": configured(item.client_secret_ref),
+                "client_assertion_reference_configured": item.client_assertion_ref is not None,
+                "client_assertion_configured": configured(item.client_assertion_ref),
                 "connection_test": _test_summary(test_for("onesource_tenant", item.id)),
             }
             for item in sorted(config.tenants.values(), key=lambda value: value.id)

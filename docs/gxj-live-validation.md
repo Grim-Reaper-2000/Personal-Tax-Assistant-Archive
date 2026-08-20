@@ -9,8 +9,9 @@ repository.
 
 ## Scope and exclusions
 
-The configured application scopes cover Administration/Platform, Calendar,
-Corporate Tax, Data Hub, DataFlow, Statutory Reporting, and Tax Provision. The
+The supplied GXJ and GFN machine applications both include the scope catalogue recorded
+in `onesource-machine-app-scope-catalogue.md`. That catalogue is supported configuration
+evidence only; it does not make unrelated actions live-ready. The
 committed Tax Provision surface currently contains 22 OTP Data Lake/OData
 operations, including the OTP Data Lake sync action. Those operations are
 accounted as `OUT_OF_SCOPE` with `OTP_ODATA_EXCLUDED`; they are not exercised or

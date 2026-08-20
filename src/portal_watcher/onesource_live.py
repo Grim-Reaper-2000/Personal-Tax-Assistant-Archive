@@ -43,7 +43,7 @@ PRODUCTS = {
         "registry_product": "ONESOURCE Administration",
         "scopes": (
             "urn:tr:onesource:auth:api:administration.domains",
-            "urn:tr:onesource:auth:api:administration.entities",
+            "urn:tr:onesource:auth:api.entities",
             "urn:tr:onesource:auth:api:administration.jurisdictions",
             "urn:tr:onesource:auth:api:administration.accesscontrol",
             "urn:tr:onesource:auth:api:administration.organizations",

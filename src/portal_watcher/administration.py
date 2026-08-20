@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from .capability_reconciliation import reconcile_platform_actions
-from .configuration import redact_secrets
+from .configuration import ProductFamily, redact_secrets
 from .platform_tools import build_tool_catalogue
 from .settings_transport import SettingsTransport
 from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
@@ -288,13 +288,24 @@ class AdministrationService:
                 resolved = self._dispatch("product_routes.resolve", principal, {"product": product})
                 client_manager = resolved.get("client_manager", {})
                 tenant = resolved.get("tenant", {})
-                credential_ready = bool(tenant.get("client_secret_reference_configured"))
                 # resolve_product intentionally never exposes secret state; join it from the sanitized tenant summary.
                 configured_tenant = next(
                     (item for item in summary.get("tenants", []) if item.get("id") == tenant.get("id")),
                     {},
                 )
-                credential_ready = bool(configured_tenant.get("client_secret_configured"))
+                if product == ProductFamily.PLATFORM.value:
+                    mode = configured_tenant.get("platform_oauth_mode")
+                    if mode == "client_assertion":
+                        credential_ready = bool(configured_tenant.get("client_assertion_configured"))
+                    elif mode == "client_secret":
+                        credential_ready = bool(configured_tenant.get("client_secret_configured"))
+                    else:
+                        credential_ready = bool(
+                            configured_tenant.get("client_secret_configured")
+                            or configured_tenant.get("client_assertion_configured")
+                        )
+                else:
+                    credential_ready = bool(configured_tenant.get("client_secret_configured"))
                 route_ready = bool(tenant.get("id") and credential_ready)
                 blocker = None if route_ready else "tenant_or_credential_not_ready"
                 items.append({

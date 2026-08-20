@@ -29,16 +29,18 @@ provider-key strings.
 ## ONESOURCE tenants
 
 Each ONESOURCE tenant contains a stable local ID, friendly label, tenant code,
-region, optional UI/deep-link URL, non-secret client ID, client-secret
-reference, description, default/fallback metadata, and a tenant-level Client
-Manager availability flag.
+region, optional UI/deep-link URL, trimmed non-secret client ID, secret/assertion
+references, Platform OAuth mode, description, default/fallback metadata, and a
+tenant-level Client Manager availability flag. `platform_oauth_mode` is either
+`client_secret` or `client_assertion`; credential values remain server-only in both
+modes.
 
 The API origin is derived and cannot be edited independently:
 
 | Region | Derived API origin |
 | --- | --- |
 | EMEA | `https://api-emea.onesourcetax.com` |
-| AMER | `https://api.onesourcetax.com` |
+| AMERS (`AMER` in configuration) | `https://api.onesourcetax.com` |
 | APAC | `https://api-apac.onesourcetax.com` |
 
 Submitting a different origin for a region fails validation. An optional UI URL
