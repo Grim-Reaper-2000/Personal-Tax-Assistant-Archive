@@ -144,7 +144,7 @@ class ActivitySink:
         self.events.append(dict(event))
 
 
-def _config():
+def _config(*, gxj_connected=True, gfn_connected=True):
     reference = SecretReference("credential_store", "agent-josh/onesource/gxj")
     gxj = OneSourceTenant(
         id="gxj",
@@ -175,15 +175,20 @@ def _config():
     )
     gxj_test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T10:00:00Z", "connected", True)
     gfn_test = ConnectionTestRecord("onesource_tenant", "gfn", "2026-08-20T10:00:00Z", "connected", True)
+    connection_tests = {}
+    if gxj_connected:
+        connection_tests[gxj_test.key] = gxj_test
+    if gfn_connected:
+        connection_tests[gfn_test.key] = gfn_test
     return AppConfig(
         tenants={"gxj": gxj, "gfn": gfn},
         product_routes={ProductFamily.PLATFORM: route},
-        connection_tests={gxj_test.key: gxj_test, gfn_test.key: gfn_test},
+        connection_tests=connection_tests,
     )
 
 
-def _slice(*, machine=True, credential=SECRET):
-    store = MemoryStore(_config())
+def _slice(*, machine=True, credential=SECRET, config=None):
+    store = MemoryStore(config or _config())
     secrets = MemorySecrets(credential)
     settings = SettingsService(store, secrets)
     token_provider = TokenProvider(configured=bool(credential))
@@ -353,6 +358,44 @@ def test_gfn_non_client_manager_route_uses_product_scope_and_no_client_headers()
     assert request["url"] == "https://api-emea.onesourcetax.com" + COMMON_ENTITIES_PATH
     assert request["client_id"] is None
     assert request["client_number"] is None
+
+
+def test_gfn_fallback_plans_when_connected_and_primary_gxj_is_untested():
+    vertical, _, _, _ = _slice(config=_config(gxj_connected=False))
+    principal = AuthenticatedPrincipal("reader-1")
+
+    resolved = vertical.resolve_context(principal, tenant_id="gfn")
+    assert resolved["state"] == "ready"
+    assert resolved["context"] == {
+        "tenant_id": "gfn",
+        "client_manager_mode": "native",
+    }
+    plan = vertical.plan(principal, tenant_id="gfn", query={"limit": 1})
+
+    assert plan["state"] == "ready_to_authorize"
+    assert plan["configured"] is True
+    gxj = vertical.resolve_context(principal, tenant_id="gxj")
+    assert gxj["state"] == "blocked_configuration"
+    assert gxj["blocker"] == "connected_tenant_test_required"
+
+
+def test_runner_configuration_gate_keeps_gfn_and_gxj_connection_evidence_independent():
+    vertical, _, _, _ = _slice(config=_config(gfn_connected=False))
+    principal = AuthenticatedPrincipal("reader-1")
+
+    gfn_plan = vertical.runner.plan(
+        PLATFORM_ENTITIES_ACTION_ID,
+        principal_subject=principal.subject,
+        context={"tenant_id": "gfn", "client_manager_mode": "native"},
+        human_permissions=("platform.entities.read",),
+        machine_permissions=("platform.entities.read",),
+    )
+    gxj_plan = vertical.plan(principal, tenant_id="gxj", client_id="42")
+
+    assert gfn_plan["state"] == "blocked_not_configured"
+    assert gfn_plan["configured"] is False
+    assert gxj_plan["state"] == "ready_to_authorize"
+    assert gxj_plan["configured"] is True
 
 
 def test_supported_client_directory_uses_organizations_scope_and_active_filter():

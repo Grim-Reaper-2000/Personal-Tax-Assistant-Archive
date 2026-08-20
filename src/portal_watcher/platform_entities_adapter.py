@@ -359,6 +359,12 @@ class OneSourcePlatformEntitiesAdapter:
     def configured(self) -> bool:
         return bool(self.configuration_state().get("configured"))
 
+    def configured_for_context(self, context: Mapping[str, Any]) -> bool:
+        tenant_id = context.get("tenant_id")
+        if tenant_id is not None and (not isinstance(tenant_id, str) or not tenant_id):
+            return False
+        return bool(self.configuration_state(tenant_id).get("configured"))
+
     def invoke(
         self,
         *,
@@ -861,7 +867,9 @@ def build_platform_entities_deployment(
         public_registry=public_registry,
         adapters={PLATFORM_ENTITIES_ACTION_ID: adapter},
         verifiers={PLATFORM_ENTITIES_ACTION_ID: verify_platform_entities_read},
-        configuration_checks={PLATFORM_ENTITIES_ACTION_ID: adapter.configured},
+        context_configuration_checks={
+            PLATFORM_ENTITIES_ACTION_ID: adapter.configured_for_context,
+        },
         activity_sink=activity_sink,
         live_execution_action_ids=(PLATFORM_ENTITIES_ACTION_ID,) if live_execution_evidenced else (),
         live_validated_action_ids=(PLATFORM_ENTITIES_ACTION_ID,) if live_validated else (),

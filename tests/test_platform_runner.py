@@ -71,12 +71,21 @@ def _entity_source():
     )
 
 
-def _runner(source, *, adapters=None, verifiers=None):
+def _runner(
+    source,
+    *,
+    adapters=None,
+    verifiers=None,
+    configuration_checks=None,
+    context_configuration_checks=None,
+):
     return ControlledToolRunner(
         reconciliation=reconcile_platform_actions(source),
         public_registry=source,
         adapters=adapters,
         verifiers=verifiers,
+        configuration_checks=configuration_checks,
+        context_configuration_checks=context_configuration_checks,
         clock=lambda: NOW,
     )
 
@@ -201,6 +210,37 @@ def test_read_action_uses_single_use_ticket_without_consequential_approval():
     result = runner.execute(ticket["ticketId"], principal_subject="human-1")
     assert result["success"] is True
     with _raises(ControlledRunnerError, "already consumed"):
+        runner.execute(ticket["ticketId"], principal_subject="human-1")
+
+
+def test_context_configuration_check_is_bound_to_plan_context_and_rechecked_at_execution():
+    configured_tenants = {"ready-tenant"}
+    runner = _runner(
+        _entity_source(),
+        adapters={"platform.entities.get": Adapter([{"entityId": "e"}])},
+        context_configuration_checks={
+            "platform.entities.get": lambda context: context.get("tenant_id") in configured_tenants,
+        },
+    )
+    ready = runner.plan(
+        "platform.entities.get",
+        principal_subject="human-1",
+        context={"tenant_id": "ready-tenant", "entity_id": "e"},
+        human_permissions=("platform.entities.read",),
+    )
+    blocked = runner.plan(
+        "platform.entities.get",
+        principal_subject="human-1",
+        context={"tenant_id": "blocked-tenant", "entity_id": "e"},
+        human_permissions=("platform.entities.read",),
+    )
+
+    assert ready["state"] == "ready_to_authorize"
+    assert blocked["state"] == "blocked_not_configured"
+
+    ticket = runner.authorize(ready["planId"], principal_subject="human-1")
+    configured_tenants.clear()
+    with _raises(ControlledRunnerError, "no longer configured"):
         runner.execute(ticket["ticketId"], principal_subject="human-1")
 
 

@@ -52,6 +52,7 @@ VerificationPolicy = Callable[
     bool,
 ]
 ConfigurationCheck = Callable[[], bool]
+ContextConfigurationCheck = Callable[[Mapping[str, Any]], bool]
 
 
 @dataclass(frozen=True)
@@ -133,6 +134,7 @@ class ControlledToolRunner:
         adapters: Mapping[str, ToolAdapter] | None = None,
         verifiers: Mapping[str, VerificationPolicy] | None = None,
         configuration_checks: Mapping[str, ConfigurationCheck] | None = None,
+        context_configuration_checks: Mapping[str, ContextConfigurationCheck] | None = None,
         activity_sink: PlatformActivitySink | None = None,
         live_execution_action_ids: Sequence[str] = (),
         live_validated_action_ids: Sequence[str] = (),
@@ -153,6 +155,7 @@ class ControlledToolRunner:
         self.adapters = dict(adapters or {})
         self.verifiers = dict(verifiers or {})
         self.configuration_checks = dict(configuration_checks or {})
+        self.context_configuration_checks = dict(context_configuration_checks or {})
         self.activity_sink = activity_sink
         self.live_execution_action_ids = frozenset(live_execution_action_ids)
         self.live_validated_action_ids = frozenset(live_validated_action_ids)
@@ -164,7 +167,11 @@ class ControlledToolRunner:
         self._used_ticket_ids: set[str] = set()
         self._used_approval_ids: set[str] = set()
 
-    def _configured(self, action_id: str) -> bool:
+    def _configured(
+        self,
+        action_id: str,
+        context: Mapping[str, Any] | None = None,
+    ) -> bool:
         action = self.actions[action_id]
         if action_id not in self.adapters:
             return False
@@ -172,6 +179,13 @@ class ControlledToolRunner:
         if check is not None:
             try:
                 if check() is not True:
+                    return False
+            except Exception:
+                return False
+        context_check = self.context_configuration_checks.get(action_id)
+        if context_check is not None:
+            try:
+                if context_check(dict(context or {})) is not True:
                     return False
             except Exception:
                 return False
@@ -183,8 +197,13 @@ class ControlledToolRunner:
             and action_id in self.verifiers
         )
 
-    def configured_action_ids(self) -> tuple[str, ...]:
-        return tuple(sorted(action_id for action_id in self.actions if self._configured(action_id)))
+    def configured_action_ids(
+        self,
+        context: Mapping[str, Any] | None = None,
+    ) -> tuple[str, ...]:
+        return tuple(
+            sorted(action_id for action_id in self.actions if self._configured(action_id, context))
+        )
 
     def catalogue(
         self,
@@ -201,7 +220,7 @@ class ControlledToolRunner:
             mode=mode,
             human_permissions=human_permissions,
             machine_permissions=machine_permissions,
-            configured_action_ids=self.configured_action_ids(),
+            configured_action_ids=self.configured_action_ids(known_context),
             live_validated_action_ids=self.live_validated_action_ids,
         )
 
@@ -232,7 +251,7 @@ class ControlledToolRunner:
             approval_granted=False,
         )
         action = self.actions[action_id]
-        configured = self._configured(action_id)
+        configured = self._configured(action_id, known)
         state = str(base["state"])
         if state == "ready_to_execute":
             state = "ready_to_authorize" if configured else "blocked_not_configured"
@@ -243,7 +262,7 @@ class ControlledToolRunner:
         for step in base["context"]["resolverSteps"]:
             if step["operation"] in {"create_synthetic", "readback_verify"}:
                 resolver_action = step.get("actionId")
-                if resolver_action and not self._configured(resolver_action):
+                if resolver_action and not self._configured(resolver_action, known):
                     resolver_configuration_blockers.append(resolver_action)
         if resolver_configuration_blockers:
             state = "blocked_test_resolver_not_configured"
@@ -364,7 +383,7 @@ class ControlledToolRunner:
         plan = self._plans[ticket.plan_id]
         if approval_scope_digest(plan.action_id, plan.context, plan.payload) != ticket.scope_digest:
             raise ControlledRunnerError("stored plan scope no longer matches its authorization")
-        if not self._configured(plan.action_id):
+        if not self._configured(plan.action_id, plan.context):
             raise ControlledRunnerError("action adapter or verification dependency is no longer configured")
 
         self._used_ticket_ids.add(ticket_id)
@@ -510,7 +529,10 @@ class ControlledToolRunner:
             "maturity": {
                 "declared": True,
                 "implemented": True,
-                "configured": self._configured(ticket.action_id),
+                "configured": self._configured(
+                    ticket.action_id,
+                    self._plans[ticket.plan_id].context,
+                ),
                 "authorised": True,
                 "contractExecutionReady": bool(row.get("executionReady")),
                 "executionReady": True,
