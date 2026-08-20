@@ -11,7 +11,9 @@ repository.
 
 The supplied GXJ and GFN machine applications both include the scope catalogue recorded
 in `onesource-machine-app-scope-catalogue.md`. That catalogue is supported configuration
-evidence only; it does not make unrelated actions live-ready. The
+evidence only. The exact GXJ HTTP 200 token request predates that catalogue mapping and
+used the legacy Administration product-scope strings recorded in the same document; it
+must not be rewritten as proof that the catalogue labels were sent. The
 committed Tax Provision surface currently contains 22 OTP Data Lake/OData
 operations, including the OTP Data Lake sync action. Those operations are
 accounted as `OUT_OF_SCOPE` with `OTP_ODATA_EXCLUDED`; they are not exercised or

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from io import BytesIO
 from datetime import UTC, datetime, timedelta
 import json
+from urllib.error import HTTPError
 from urllib.request import Request
 
 from portal_watcher.configuration import (
@@ -34,7 +36,7 @@ ASSERTION = "synthetic.signed.jwt"
 CLIENT_SECRET = "synthetic-client-secret"
 TOKEN = "synthetic-server-access-token"
 SCOPES = (
-    "urn:tr:onesource:auth:api.entities",
+    "urn:tr:onesource:auth:api:administration.entities",
     "urn:tr:onesourcetax:auth:client:NORTHSTAR",
 )
 GXJ_CLIENT_ID = "d2aGd8P7T0ZzD4puC9nHrlz4lZZF0rAE"
@@ -207,7 +209,7 @@ def test_gxj_consumer_key_is_trimmed_before_the_emea_token_request():
             "grant_type": "client_credentials",
             "client_id": GXJ_CLIENT_ID,
             "client_secret": CLIENT_SECRET,
-            "scopes": "urn:tr:onesource:auth:api.entities",
+            "scopes": "urn:tr:onesource:auth:api:administration.entities",
         },
         "timeout_seconds": TOKEN_TIMEOUT_SECONDS,
         "max_response_bytes": MAX_TOKEN_RESPONSE_BYTES,
@@ -272,8 +274,8 @@ def test_gxj_client_context_and_gfn_tenant_scope_have_separate_cache_entries():
 
     assert source.calls == 2
     assert [call["body"]["scopes"] for call in transport.calls] == [
-        "urn:tr:onesource:auth:api.entities",
-        "urn:tr:onesource:auth:api.entities,urn:tr:onesourcetax:auth:client:NORTHSTAR",
+        "urn:tr:onesource:auth:api:administration.entities",
+        "urn:tr:onesource:auth:api:administration.entities,urn:tr:onesourcetax:auth:client:NORTHSTAR",
     ]
 
 
@@ -298,6 +300,73 @@ def test_http_failures_map_to_safe_codes_without_remote_body_or_secret():
             assert CLIENT_SECRET not in str(error)
         else:
             raise AssertionError("OAuth HTTP failure must fail closed")
+
+
+def test_invalid_scope_problem_retains_only_allow_listed_diagnostic():
+    response = PlatformTokenHttpResponse(
+        400,
+        "application/problem+json",
+        {
+            "type": "https://developers.onesourcetax.com/errors/#invalid-scope",
+            "detail": CLIENT_SECRET,
+            "access_token": TOKEN,
+        },
+    )
+    provider, _, _ = _provider(transport=TokenTransport(response))
+
+    try:
+        provider.access_token(tenant=_tenant(), scopes=(SCOPES[0],))
+    except PlatformOAuthError as error:
+        assert str(error) == "oauth_request_rejected"
+        assert error.evidence() == {
+            "httpStatus": 400,
+            "classification": "invalid_scope",
+            "detail": "One or more scopes provided in the request is invalid.",
+        }
+        encoded = json.dumps(error.evidence())
+        assert CLIENT_SECRET not in encoded
+        assert TOKEN not in encoded
+    else:
+        raise AssertionError("invalid-scope response must fail closed")
+
+
+def test_http_transport_discards_remote_invalid_scope_body_values():
+    remote = json.dumps(
+        {
+            "type": "https://developers.onesourcetax.com/errors/#invalid-scope",
+            "detail": CLIENT_SECRET,
+            "access_token": TOKEN,
+        }
+    ).encode("utf-8")
+
+    class Opener:
+        def open(self, request, timeout):
+            raise HTTPError(
+                request.full_url,
+                400,
+                "Bad Request",
+                {"Content-Type": "application/problem+json"},
+                BytesIO(remote),
+            )
+
+    transport = UrllibPlatformTokenHttpTransport()
+    transport._opener = Opener()
+    response = transport.request_token(
+        url="https://api-emea.onesourcetax.com/oauth2/v1/token",
+        body={
+            "grant_type": "client_credentials",
+            "client_id": GXJ_CLIENT_ID,
+            "client_secret": CLIENT_SECRET,
+            "scopes": SCOPES[0],
+        },
+        timeout_seconds=TOKEN_TIMEOUT_SECONDS,
+        max_response_bytes=MAX_TOKEN_RESPONSE_BYTES,
+    )
+
+    assert response.status == 400
+    assert response.body == {"classification": "invalid_scope"}
+    assert CLIENT_SECRET not in json.dumps(response.body)
+    assert TOKEN not in json.dumps(response.body)
 
 
 def test_credential_and_transport_exceptions_cannot_echo_secret_material():
