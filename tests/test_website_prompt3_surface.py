@@ -31,6 +31,7 @@ def test_onboarding_surface_is_backend_driven_and_secret_safe():
     assert "indexedDB" not in script
     assert 'type="password"' in script
     assert "secret_ref" not in script
+    assert "style=" not in script
 
 
 def test_product_surface_has_first_class_mobile_and_reduced_motion_rules():
