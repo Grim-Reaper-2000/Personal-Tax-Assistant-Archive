@@ -47,6 +47,28 @@ class WebsiteContractError(ValueError):
     """Raised when a website view attempts to bypass the shared backend contract."""
 
 
+def _declared_unavailable(*, blocker: str) -> dict[str, Any]:
+    """Describe a reserved capability without an ambiguous readiness boolean."""
+
+    return {
+        "declared": True,
+        "implemented": False,
+        "available": False,
+        "blocked": True,
+        "blockers": [{"code": blocker}],
+    }
+
+
+def _implemented_available() -> dict[str, Any]:
+    return {
+        "declared": True,
+        "implemented": True,
+        "available": True,
+        "blocked": False,
+        "blockers": [],
+    }
+
+
 def onboarding_view(
     readiness: Mapping[str, Any],
     schema: Mapping[str, Any],
@@ -149,12 +171,24 @@ def authenticated_shell(
     if not readiness.get("setup_complete"):
         raise WebsiteContractError("authenticated shell requires backend-derived setup_complete")
     navigation = [
-        {"id": item_id, "label": label, "implemented": item_id == "josh"}
+        {
+            "id": item_id,
+            "label": label,
+            "state": (
+                _implemented_available()
+                if item_id == "josh"
+                else _declared_unavailable(blocker="visual_surface_not_implemented")
+            ),
+        }
         for item_id, label in CORE_NAVIGATION
     ]
     if can_administer:
         navigation.append(
-            {"id": "administration", "label": "Administration", "implemented": False}
+            {
+                "id": "administration",
+                "label": "Administration",
+                "state": _declared_unavailable(blocker="visual_surface_not_implemented"),
+            }
         )
     return {
         "schemaVersion": WEBSITE_CONTRACT_SCHEMA_VERSION,
@@ -164,10 +198,10 @@ def authenticated_shell(
         "administrationVisible": bool(can_administer),
         "workingContext": dict(working_context or working_context_view()),
         "globalCapabilities": {
-            "search": True,
-            "notifications": True,
-            "activity": True,
-            "provenance": True,
+            "search": _declared_unavailable(blocker="search_provider_not_implemented"),
+            "notifications": _declared_unavailable(blocker="notification_provider_not_implemented"),
+            "activity": _declared_unavailable(blocker="activity_store_not_implemented"),
+            "provenance": _declared_unavailable(blocker="provenance_view_not_implemented"),
         },
     }
 

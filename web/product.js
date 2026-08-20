@@ -411,7 +411,7 @@
     const nav = document.querySelector("#shell-nav");
     nav.replaceChildren();
     shell.navigation.forEach((item) => {
-      if (item.implemented) {
+      if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
         link.href = `/app/${item.id.replaceAll("_", "-")}`;
         link.textContent = item.label;

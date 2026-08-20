@@ -26,9 +26,11 @@ existing Python package:
 WSGI fits the existing package and test/build system without selecting a second runtime
 or adding a frontend framework before the visual requirements are implemented. The host
 requires an injected principal authenticator and an already-constructed
-`SettingsTransport`; it has no permissive identity fallback. Concrete sessions/SSO,
-host authorisation policy, secret storage, the browser application, and a production WSGI
-server remain deliberate Prompt 2 or deployment decisions.
+`SettingsTransport`; it has no permissive identity fallback. Prompt 2 subsequently
+implemented the versioned session, host-authorisation, CSRF, and credential-store
+adapter boundary documented in `website-authenticated-boundary.md`. A real IdP/SSO,
+durable providers, the browser application, and a production WSGI server remain
+deployment or later-prompt decisions.
 
 The host serves only a truthful minimal public entry. Authenticated visual routes return
 `501 Not Implemented`; they do not fabricate screens or capability. Client-visible
@@ -77,7 +79,7 @@ stay write-only through `SettingsTransport`; persona never grants access; canoni
 actions remain non-executable without binding, permissions, approval, executor, and
 readback evidence.
 
-Prompt 2 should now bind the authoritative host to concrete versioned identity,
-authorisation, session/CSRF, secret-store, persistence, and safe-error policies and
-exercise the real `SettingsTransport` end to end. It should not select or implement the
-complete visual experience yet.
+Prompt 2 binds the authoritative host to concrete versioned identity, authorisation,
+session/CSRF, secret-store, and safe-error policies and exercises the real
+`SettingsTransport` end to end. It deliberately does not select or implement the
+complete visual experience.

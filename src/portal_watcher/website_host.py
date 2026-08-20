@@ -1,26 +1,41 @@
 """Authoritative HTTP host for the Agent Josh website.
 
-The public cinematic landing is static. Authenticated onboarding and Josh surfaces are
-served only after host authentication, and backend readiness decides which surface is
-reachable. Settings semantics remain owned by SettingsTransport. Josh requests are
-plan-only until a governed executor is registered in later implementation stages.
+The public landing and already-implemented Prompt 3 surfaces remain static assets.
+Every authenticated route is bound to the Prompt 2 session, permission, version,
+CSRF, settings, and safe-error boundary.
 """
 from __future__ import annotations
 
+from datetime import UTC
 import json
 import mimetypes
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping, Protocol
+from typing import Any, Callable, Iterable, Mapping
 
-from .settings_transport import SettingsTransport, SettingsTransportError
+from .settings_transport import (
+    SettingsAuthorizationError,
+    SettingsTransport,
+    SettingsTransportError,
+)
 from .website_contract import website_contract
 from .website_josh import PlanOnlyJosh, WebsiteJoshError
-from .website_security import CsrfProtector, HostPrincipal
+from .website_security import (
+    ADMINISTRATION_PERMISSION,
+    CONTRACT_VERSION_ENVIRON_KEY,
+    SETTINGS_READ_PERMISSION,
+    SETTINGS_SECRET_PERMISSION,
+    SETTINGS_WRITE_PERMISSION,
+    WEBSITE_API_CONTRACT,
+    WEBSITE_API_CONTRACT_VERSION,
+    HostAuthorizer,
+    SessionAuthenticator,
+    SessionRecord,
+)
 
 StartResponse = Callable[[str, list[tuple[str, str]]], Any]
 MAX_REQUEST_BYTES = 64 * 1024
 WEBSITE_HOST_CONTRACT = "agent_josh_web_host_v3"
-CONTRACT_HEADER = "HTTP_X_AGENT_JOSH_CONTRACT"
+LEGACY_CONTRACT_ENVIRON_KEY = "HTTP_X_AGENT_JOSH_CONTRACT"
 
 SURFACE_ROUTES = {
     "marketing": "/",
@@ -40,30 +55,26 @@ _PROTECTED_SURFACES = {
 }
 
 
-class PrincipalAuthenticator(Protocol):
-    """Resolve a host-authenticated principal, or return ``None`` to fail closed."""
-
-    def authenticate(self, environ: Mapping[str, Any]) -> Any | None: ...
-
-
 class WebsiteHost:
-    """WSGI host with a public front door and backend-gated authenticated product."""
+    """WSGI host with backend-gated product surfaces and server-owned policy."""
 
     def __init__(
         self,
         transport: SettingsTransport,
-        authenticator: PrincipalAuthenticator,
+        authenticator: SessionAuthenticator,
+        authorizer: HostAuthorizer,
         *,
-        csrf_protector: CsrfProtector | None = None,
         josh_planner: PlanOnlyJosh | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
         if max_request_bytes < 1:
             raise ValueError("max_request_bytes must be positive")
+        if transport.authorizer is not authorizer:
+            raise ValueError("website host and SettingsTransport must share one authorizer")
         self.transport = transport
         self.authenticator = authenticator
-        self.csrf_protector = csrf_protector
+        self.authorizer = authorizer
         self.josh_planner = josh_planner
         self.max_request_bytes = max_request_bytes
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
@@ -81,31 +92,30 @@ class WebsiteHost:
         if path == "/healthz" and method == "GET":
             return self._json(start_response, "200 OK", {"status": "ok"})
 
-        principal = None
+        session = None
         if path == "/app" or path in _PROTECTED_SURFACES or path.startswith("/api/"):
-            principal = self._principal(environ)
-            if principal is None:
+            session = self._session(environ)
+            if session is None:
                 return self._error(start_response, "401 Unauthorized", "authentication_required")
+        principal = session.principal if session else None
 
         if path == "/api/session/bootstrap":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            if not isinstance(principal, HostPrincipal) or self.csrf_protector is None:
-                return self._error(start_response, "403 Forbidden", "session_bootstrap_unavailable")
-            csrf_token = self.csrf_protector.bootstrap_token(principal)
-            if not csrf_token:
-                return self._error(start_response, "403 Forbidden", "session_bootstrap_unavailable")
             return self._json(
                 start_response,
                 "200 OK",
                 {
                     "contract": WEBSITE_HOST_CONTRACT,
-                    "csrfToken": csrf_token,
+                    "contractVersion": WEBSITE_API_CONTRACT_VERSION,
+                    "csrfToken": session.csrf_token,
                     "subject": principal.subject,
-                    "canAdminister": "administration:access" in principal.permissions,
-                    "settingsReadable": "settings:read" in principal.permissions,
-                    "settingsWritable": "settings:write" in principal.permissions,
-                    "secretsWritable": "settings:secrets" in principal.permissions,
+                    "expiresAt": session.expires_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+                    "canAdminister": self.authorizer.has_human_permission(principal, ADMINISTRATION_PERMISSION),
+                    "settingsReadable": self.authorizer.has_human_permission(principal, SETTINGS_READ_PERMISSION),
+                    "settingsWritable": self.authorizer.has_human_permission(principal, SETTINGS_WRITE_PERMISSION),
+                    "secretsWritable": self.authorizer.has_human_permission(principal, SETTINGS_SECRET_PERMISSION),
+                    "permissionsAreSessionClaims": False,
                 },
             )
 
@@ -122,15 +132,14 @@ class WebsiteHost:
                 website_contract(
                     readiness=readiness,
                     schema=schema,
-                    can_administer=isinstance(principal, HostPrincipal)
-                    and "administration:access" in principal.permissions,
+                    can_administer=self.authorizer.authorize_surface(principal, "administration"),
                 ),
             )
 
         if path == "/api/josh/plan":
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            gate = self._validate_browser_post(environ, principal)
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
             if gate is not None:
                 status, code = gate
                 return self._error(start_response, status, code)
@@ -151,6 +160,9 @@ class WebsiteHost:
         if path == "/app" or path in _PROTECTED_SURFACES:
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            surface = _PROTECTED_SURFACES.get(path, "application")
+            if not self.authorizer.authorize_surface(principal, surface):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
             readiness = self._readiness(principal)
             if readiness is None:
                 return self._error(start_response, "403 Forbidden", "readiness_unavailable")
@@ -160,13 +172,10 @@ class WebsiteHost:
                 if setup_complete:
                     return self._redirect(start_response, "/app/josh")
                 return self._static(start_response, "onboarding.html", html=True)
-
             if path in {"/app", "/app/josh"}:
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
                 return self._static(start_response, "josh.html", html=True)
-
-            surface = _PROTECTED_SURFACES.get(path, "application")
             if not setup_complete:
                 return self._redirect(start_response, "/app/onboarding")
             return self._json(
@@ -183,29 +192,24 @@ class WebsiteHost:
         if path == "/api/settings/contract":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            return self._json(
-                start_response,
-                "200 OK",
-                {
-                    "contract": WEBSITE_HOST_CONTRACT,
-                    "settings": self.transport.contract(),
-                    "session_authentication": "server_side_cookie",
-                    "csrf_required_for_mutations": True,
-                    "secret_storage": "host_injected_write_only",
-                },
-            )
+            return self._json(start_response, "200 OK", self._contract(session))
 
         prefix = "/api/settings/"
         if path.startswith(prefix):
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            gate = self._validate_browser_post(environ, principal)
+            operation = path[len(prefix):]
+            definition = self.transport.operation(operation)
+            if definition is None or "/" in operation:
+                return self._error(start_response, "404 Not Found", "not_found")
+            gate = self._validate_browser_post(
+                environ,
+                session,
+                csrf_required=definition.mutation,
+            )
             if gate is not None:
                 status, code = gate
                 return self._error(start_response, status, code)
-            operation = path[len(prefix):]
-            if not operation or "/" in operation:
-                return self._error(start_response, "404 Not Found", "not_found")
             try:
                 payload = self._request_payload(environ)
                 result = self.transport.dispatch(
@@ -213,7 +217,9 @@ class WebsiteHost:
                     principal=principal,
                     payload=payload,
                 )
-            except (SettingsTransportError, ValueError, TypeError, json.JSONDecodeError):
+            except SettingsAuthorizationError:
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            except (SettingsTransportError, ValueError, TypeError, json.JSONDecodeError, UnicodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_request")
             except Exception:
                 return self._error(start_response, "500 Internal Server Error", "internal_error")
@@ -222,13 +228,17 @@ class WebsiteHost:
         return self._error(start_response, "404 Not Found", "not_found")
 
     def _validate_browser_post(
-        self, environ: Mapping[str, Any], principal: Any
+        self,
+        environ: Mapping[str, Any],
+        session: SessionRecord,
+        *,
+        csrf_required: bool,
     ) -> tuple[str, str] | None:
-        if str(environ.get(CONTRACT_HEADER) or "") != WEBSITE_HOST_CONTRACT:
+        legacy = str(environ.get(LEGACY_CONTRACT_ENVIRON_KEY) or "")
+        version = str(environ.get(CONTRACT_VERSION_ENVIRON_KEY) or "")
+        if legacy != WEBSITE_HOST_CONTRACT and version != str(WEBSITE_API_CONTRACT_VERSION):
             return "409 Conflict", "contract_version_mismatch"
-        if not isinstance(principal, HostPrincipal):
-            return "403 Forbidden", "csrf_validation_failed"
-        if self.csrf_protector is None or not self.csrf_protector.validate(environ, principal):
+        if csrf_required and not self.authenticator.csrf_valid(session, environ):
             return "403 Forbidden", "csrf_validation_failed"
         return None
 
@@ -250,11 +260,46 @@ class WebsiteHost:
             return None
         return result if isinstance(result, Mapping) else None
 
-    def _principal(self, environ: Mapping[str, Any]) -> Any | None:
+    def _session(self, environ: Mapping[str, Any]) -> SessionRecord | None:
         try:
             return self.authenticator.authenticate(environ)
         except Exception:
             return None
+
+    def _contract(self, session: SessionRecord) -> dict[str, Any]:
+        availability = getattr(self.transport.secret_sink, "available", None)
+        secret_storage_available = bool(availability and availability())
+        operations = []
+        for item in self.transport.operations():
+            operations.append(
+                {
+                    "name": item.name,
+                    "method": "POST",
+                    "mutation": item.mutation,
+                    "handlesSecret": item.handles_secret,
+                    "state": self.authorizer.operation_state(
+                        session.principal,
+                        item.name,
+                        mutation=item.mutation,
+                        handles_secret=item.handles_secret,
+                        secret_storage_available=secret_storage_available,
+                    ),
+                }
+            )
+        return {
+            "schemaVersion": WEBSITE_API_CONTRACT_VERSION,
+            "contract": WEBSITE_API_CONTRACT,
+            "contractVersion": WEBSITE_API_CONTRACT_VERSION,
+            "legacyBrowserContract": WEBSITE_HOST_CONTRACT,
+            "requiredRequestHeader": "X-Agent-Josh-Contract-Version",
+            "csrf": {
+                "requiredForMutations": True,
+                "header": "X-CSRF-Token",
+                "originBound": True,
+            },
+            "settingsTransport": self.transport.contract(),
+            "operations": operations,
+        }
 
     def _request_payload(self, environ: Mapping[str, Any]) -> dict[str, Any]:
         raw_length = str(environ.get("CONTENT_LENGTH") or "0").strip()
@@ -266,6 +311,9 @@ class WebsiteHost:
             raise ValueError("request body is outside the configured size limit")
         if content_length == 0:
             return {}
+        content_type = str(environ.get("CONTENT_TYPE") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("request body must use application/json")
         stream = environ.get("wsgi.input")
         if stream is None or not hasattr(stream, "read"):
             raise ValueError("request body stream is unavailable")
@@ -339,6 +387,9 @@ class WebsiteHost:
                 ("Content-Length", str(len(body))),
                 ("Cache-Control", "no-store"),
                 ("X-Content-Type-Options", "nosniff"),
+                ("Referrer-Policy", "no-referrer"),
+                ("Vary", "Cookie"),
+                ("X-Agent-Josh-Contract-Version", str(WEBSITE_API_CONTRACT_VERSION)),
             ],
         )
         return [body]

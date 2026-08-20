@@ -107,6 +107,34 @@ def test_administration_visibility_comes_from_authorization_not_persona():
     assert "administration" in {item["id"] for item in authorized["navigation"]}
 
 
+def test_reserved_shell_capabilities_have_explicit_truthful_states():
+    shell = authenticated_shell(_readiness(complete=True), can_administer=True)
+    for item in shell["navigation"]:
+        assert "implemented" not in item
+        if item["id"] == "josh":
+            assert item["state"] == {
+                "declared": True,
+                "implemented": True,
+                "available": True,
+                "blocked": False,
+                "blockers": [],
+            }
+        else:
+            assert item["state"] == {
+                "declared": True,
+                "implemented": False,
+                "available": False,
+                "blocked": True,
+                "blockers": [{"code": "visual_surface_not_implemented"}],
+            }
+    for state in shell["globalCapabilities"].values():
+        assert state["declared"] is True
+        assert state["implemented"] is False
+        assert state["available"] is False
+        assert state["blocked"] is True
+        assert state["blockers"]
+
+
 def test_working_context_never_fabricates_missing_business_values():
     view = working_context_view(client="Tesco plc", period="FY26", product="OCT")
     assert view["display"] == "Tesco plc · FY26 · OCT"

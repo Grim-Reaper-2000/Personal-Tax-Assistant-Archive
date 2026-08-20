@@ -96,6 +96,9 @@ sanitized return path.
 The [website authoritative-host audit](docs/website-authoritative-host.md) records
 the verified frontend/host evidence, stable route strategy, surface-by-surface
 implementation matrix, and deliberately minimal authenticated transport seam.
+The [authenticated website boundary](docs/website-authenticated-boundary.md) documents
+the versioned server-side session, authorization, CSRF, capability-state, and
+credential-store contracts without claiming a production IdP or deployment.
 
 ## Development principles
 

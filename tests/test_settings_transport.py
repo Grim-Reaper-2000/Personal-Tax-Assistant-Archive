@@ -11,7 +11,11 @@ from portal_watcher.configuration import (
     SecretReference,
 )
 from portal_watcher.settings_service import SettingsService
-from portal_watcher.settings_transport import SettingsTransport, SettingsTransportError
+from portal_watcher.settings_transport import (
+    SettingsAuthorizationError,
+    SettingsTransport,
+    SettingsTransportError,
+)
 
 
 class MemoryStore:
@@ -74,7 +78,7 @@ def test_denied_operation_never_reaches_service():
     transport, store, _, _, _ = _transport(allowed=False)
     try:
         transport.dispatch("profile.update", principal="user-1", payload={"commander_name": "Josh"})
-    except SettingsTransportError as exc:
+    except SettingsAuthorizationError as exc:
         assert "not authorized" in str(exc)
     else:
         raise AssertionError("authorization denial must fail closed")
@@ -179,6 +183,8 @@ def test_route_resolution_uses_existing_backend_semantics():
 
 def test_contract_exposes_secret_and_authorization_boundaries():
     contract = SettingsTransport.contract()
+    assert contract["contract_name"] == "agent_josh_settings_transport"
+    assert contract["contract_version"] == 1
     assert contract["secret_is_write_only"] is True
     assert contract["authorization_is_host_owned"] is True
     provider = next(item for item in contract["operations"] if item["name"] == "providers.upsert")
