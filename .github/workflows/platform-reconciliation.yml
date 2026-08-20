@@ -15,6 +15,7 @@ on:
       - "src/portal_watcher/website_contract.py"
       - "src/portal_watcher/website_host.py"
       - "src/portal_watcher/website_security.py"
+      - "src/portal_watcher/website_josh.py"
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
@@ -22,10 +23,14 @@ on:
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_website_prompt3_surface.py"
       - "tests/test_web_surface.py"
       - "web/**"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
+      - "specs/tr-public-portal/runtime-planner/**"
+      - "specs/tr-public-portal/business-workflows/**"
+      - "specs/tr-public-portal/semantic-review/**"
       - ".github/workflows/platform-reconciliation.yml"
   pull_request:
     branches:
@@ -40,6 +45,7 @@ on:
       - "src/portal_watcher/website_contract.py"
       - "src/portal_watcher/website_host.py"
       - "src/portal_watcher/website_security.py"
+      - "src/portal_watcher/website_josh.py"
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
@@ -47,10 +53,14 @@ on:
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
+      - "tests/test_website_prompt3_surface.py"
       - "tests/test_web_surface.py"
       - "web/**"
       - "scripts/generate-platform-reconciliation.py"
       - "specs/tr-public-portal/capability-registry/registry.json"
+      - "specs/tr-public-portal/runtime-planner/**"
+      - "specs/tr-public-portal/business-workflows/**"
+      - "specs/tr-public-portal/semantic-review/**"
       - ".github/workflows/platform-reconciliation.yml"
 
 permissions:
@@ -82,6 +92,7 @@ jobs:
           src/portal_watcher/website_contract.py
           src/portal_watcher/website_host.py
           src/portal_watcher/website_security.py
+          src/portal_watcher/website_josh.py
           tests/test_capability_reconciliation.py
           tests/test_platform_runtime.py
           tests/test_settings_transport.py
@@ -89,10 +100,13 @@ jobs:
           tests/test_website_host.py
           tests/test_website_security.py
           tests/test_website_prompt2_e2e.py
+          tests/test_website_prompt3_surface.py
           tests/test_web_surface.py
 
       - name: Check website JavaScript syntax
-        run: node --check web/landing.js
+        run: |
+          node --check web/landing.js
+          node --check web/product.js
 
       - name: Run focused contract safety tests
         run: |
@@ -108,6 +122,7 @@ jobs:
               Path("tests/test_website_host.py"),
               Path("tests/test_website_security.py"),
               Path("tests/test_website_prompt2_e2e.py"),
+              Path("tests/test_website_prompt3_surface.py"),
               Path("tests/test_web_surface.py"),
           ]
           total = 0
