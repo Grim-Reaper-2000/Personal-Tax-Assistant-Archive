@@ -36,7 +36,36 @@ CACHE_EXPIRY_SKEW_SECONDS = 60
 
 
 class PlatformOAuthError(RuntimeError):
-    """Safe OAuth failure code that never includes remote or credential content."""
+    """Safe OAuth failure that never includes remote or credential content."""
+
+    _SAFE_DETAILS = {
+        "invalid_scope": "One or more scopes provided in the request is invalid.",
+    }
+
+    def __init__(
+        self,
+        code: str,
+        *,
+        http_status: int | None = None,
+        classification: str | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.http_status = (
+            http_status if isinstance(http_status, int) and 400 <= http_status <= 599 else None
+        )
+        self.classification = classification if classification in self._SAFE_DETAILS else None
+        self.detail = self._SAFE_DETAILS.get(self.classification)
+
+    def evidence(self) -> dict[str, Any]:
+        """Return only bounded, allow-listed failure metadata."""
+
+        result: dict[str, Any] = {}
+        if self.http_status is not None:
+            result["httpStatus"] = self.http_status
+        if self.classification is not None:
+            result["classification"] = self.classification
+            result["detail"] = self.detail
+        return result
 
 
 class PlatformClientAssertionSource(Protocol):
@@ -167,10 +196,24 @@ class UrllibPlatformTokenHttpTransport:
                     raise PlatformOAuthError("oauth_non_json_response") from error
                 return PlatformTokenHttpResponse(int(response.status), content_type, decoded)
         except HTTPError as error:
+            try:
+                raw = error.read(max_response_bytes + 1)
+            except (AttributeError, OSError, ValueError):
+                raw = b""
+            content_type = str((error.headers or {}).get("Content-Type") or "")
+            safe_body = None
+            if len(raw) <= max_response_bytes and "json" in content_type.lower():
+                try:
+                    decoded = json.loads(raw.decode("utf-8")) if raw else {}
+                except (UnicodeError, json.JSONDecodeError):
+                    decoded = None
+                classification = _oauth_problem_classification(decoded)
+                if classification is not None:
+                    safe_body = {"classification": classification}
             return PlatformTokenHttpResponse(
                 int(error.code),
-                str((error.headers or {}).get("Content-Type") or ""),
-                None,
+                content_type,
+                safe_body,
             )
         except PlatformOAuthError:
             raise
@@ -291,7 +334,11 @@ class OneSourceScopedTokenProvider:
         except Exception:
             raise PlatformOAuthError("oauth_transport_failed") from None
         if response.status != 200:
-            raise PlatformOAuthError(self._http_error(response.status))
+            raise PlatformOAuthError(
+                self._http_error(response.status),
+                http_status=response.status,
+                classification=_oauth_problem_classification(response.body),
+            )
         if "json" not in response.content_type.lower() or not isinstance(response.body, Mapping):
             raise PlatformOAuthError("oauth_contract_mismatch")
         token_type = str(response.body.get("token_type") or "Bearer").strip()
@@ -458,3 +505,19 @@ def _validated_token_path(value: str) -> str:
     ):
         raise PlatformOAuthError("oauth_token_path_invalid")
     return path
+
+
+def _oauth_problem_classification(body: Any) -> str | None:
+    """Recognize only vendor error identifiers that are safe to persist."""
+
+    if not isinstance(body, Mapping):
+        return None
+    if body.get("classification") == "invalid_scope":
+        return "invalid_scope"
+    error_code = str(body.get("error") or body.get("error_code") or "").strip().lower()
+    if error_code.replace("-", "_") == "invalid_scope":
+        return "invalid_scope"
+    problem_type = str(body.get("type") or "").strip().lower()
+    if problem_type.endswith("#invalid-scope") or problem_type.endswith("/invalid-scope"):
+        return "invalid_scope"
+    return None

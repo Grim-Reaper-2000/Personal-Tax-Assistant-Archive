@@ -11,7 +11,14 @@ from portal_watcher.onesource_evidence import (
     sanitize_request_shape,
     sanitize_shape,
 )
-from portal_watcher.onesource_live import PublicSpecResolver, _first_named_object, _product_key, _safe_parameters, main
+from portal_watcher.onesource_live import (
+    PRODUCTS,
+    PublicSpecResolver,
+    _first_named_object,
+    _product_key,
+    _safe_parameters,
+    main,
+)
 
 
 def operation(
@@ -129,6 +136,25 @@ class EvidenceLedgerTests(unittest.TestCase):
 
 
 class PublicSpecResolverTests(unittest.TestCase):
+    def test_recorded_gxj_token_success_bundle_remains_exact(self) -> None:
+        scopes = tuple(scope for product in PRODUCTS.values() for scope in product["scopes"])
+        self.assertEqual(
+            scopes,
+            (
+                "urn:tr:onesource:auth:api:administration.domains",
+                "urn:tr:onesource:auth:api:administration.entities",
+                "urn:tr:onesource:auth:api:administration.jurisdictions",
+                "urn:tr:onesource:auth:api:administration.accesscontrol",
+                "urn:tr:onesource:auth:api:administration.organizations",
+                "urn:tr:onesource:auth:api:nextgencalendar",
+                "urn:tr:onesource:auth:api:corporatetax",
+                "urn:tr:onesource:auth:api:datahub",
+                "urn:tr:onesource:auth:api:nextgendataflow",
+                "urn:tr:onesource:auth:api:statutory-reporting",
+                "urn:tr:onesource:auth:api:taxprovision",
+            ),
+        )
+
     def test_dry_run_needs_no_ignored_public_spec_cache(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

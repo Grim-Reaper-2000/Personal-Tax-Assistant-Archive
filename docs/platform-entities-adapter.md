@@ -77,12 +77,15 @@ The production token seam uses the endpoint documented by
 - `POST {regional-api-origin}/oauth2/v1/token` with JSON;
 - `grant_type=client_credentials`;
 - the tenant's configured consumer key in `client_id`;
-- the exact Entities product scope `urn:tr:onesource:auth:api.entities` in the
-  documented comma-separated `scopes` field;
+- the exact GXJ-live-evidenced Common Entities runtime scope
+  `urn:tr:onesource:auth:api:administration.entities` in the documented
+  comma-separated `scopes` field;
 - no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
 - for a known Client Manager route, an active client is discovered through
-  `GET /administration/organizations/clients`; its Client Number, not its Client ID,
-  produces `urn:tr:onesourcetax:auth:client:{client-number}`;
+  `GET /administration/organizations/clients` using the GXJ-live-evidenced
+  `urn:tr:onesource:auth:api:administration.organizations` runtime scope; its Client
+  Number, not its Client ID, produces
+  `urn:tr:onesourcetax:auth:client:{client-number}`;
 - the selected Client ID and Client Number remain separate and are sent as
   `X-ONESOURCE-Client-Id` and `X-ONESOURCE-Client-Number` respectively.
 
@@ -114,9 +117,11 @@ Both credential references contain only an `env`, `keyring`, or `credential_stor
 locator and are removed from sanitized settings responses. The provider caps the
 documented lifetime at 30 minutes and stops using a token 60 seconds before expiry.
 HTTP, credential-source, and contract failures map to bounded codes; remote bodies,
-secrets, assertions, and tokens are not propagated. The canonical token path is proven,
-not guessed; deployments can inject a different relative token path only when they have
-independent authoritative evidence.
+secrets, assertions, and tokens are not propagated. A recognized ONESOURCE
+`invalid-scope` problem may additionally retain only HTTP 400, the normalized
+`invalid_scope` classification, and a fixed safe detail. Arbitrary remote detail remains
+discarded. The canonical token path is proven, not guessed; deployments can inject a
+different relative token path only when they have independent authoritative evidence.
 
 ## One-action live validation
 
@@ -159,11 +164,18 @@ Live validation is recorded per route shape:
 
 | Tenant | Route | Required token scopes | Entity headers |
 | --- | --- | --- | --- |
-| GXJ | Client Manager | Entities plus client-specific scope from Client Number | Both Client ID and Client Number |
-| GFN | Native/non-CM | Entities only | None |
+| GXJ | Client Manager | `api:administration.entities` plus client-specific scope from Client Number | Both Client ID and Client Number |
+| GFN | Native/non-CM | `api:administration.entities` only | None |
 
 Passing one row does not validate the other. Both bounded reads must succeed before the
 current EMEA route matrix is considered live-validated.
+
+The supplied Developer Portal catalogue displays `api.entities` and
+`api.organizations`; the captured Common Entities and OAuth OpenAPI documents do not
+bind those labels to runtime product scopes. The committed GXJ HTTP 200 token event is
+the repository's exact runtime evidence and used the legacy Administration strings.
+GFN has not yet produced a successful token event, so its acceptance row remains
+unproven rather than being inferred from GXJ.
 
 If the selected credential is absent, the command records
 `state=live_validation_required` with a mode-specific blocker such as

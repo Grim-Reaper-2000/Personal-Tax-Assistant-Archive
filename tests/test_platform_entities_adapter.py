@@ -207,10 +207,11 @@ def _slice(*, machine=True, credential=SECRET):
 
 def test_scope_binding_does_not_invent_account_or_client_manager_context():
     tenant = _config().tenants["gxj"]
-    assert PLATFORM_ENTITIES_SCOPE == "urn:tr:onesource:auth:api.entities"
-    assert platform_entities_scopes(tenant) == ("urn:tr:onesource:auth:api.entities",)
+    assert PLATFORM_ENTITIES_SCOPE == "urn:tr:onesource:auth:api:administration.entities"
+    assert PLATFORM_ORGANIZATIONS_SCOPE == "urn:tr:onesource:auth:api:administration.organizations"
+    assert platform_entities_scopes(tenant) == ("urn:tr:onesource:auth:api:administration.entities",)
     assert platform_entities_scopes(tenant, "NORTHSTAR") == (
-        "urn:tr:onesource:auth:api.entities",
+        "urn:tr:onesource:auth:api:administration.entities",
         "urn:tr:onesourcetax:auth:client:NORTHSTAR",
     )
 
@@ -280,7 +281,7 @@ def test_gxj_known_client_manager_route_discovers_context_before_entities():
     assert token_provider.calls == [{
         "tenant": "gxj",
         "scopes": (
-            "urn:tr:onesource:auth:api.entities",
+            "urn:tr:onesource:auth:api:administration.entities",
             "urn:tr:onesourcetax:auth:client:NORTHSTAR",
         ),
     }]
@@ -346,7 +347,7 @@ def test_gfn_non_client_manager_route_uses_product_scope_and_no_client_headers()
     assert outcome["state"] == "succeeded"
     assert token_provider.calls == [{
         "tenant": "gfn",
-        "scopes": ("urn:tr:onesource:auth:api.entities",),
+        "scopes": ("urn:tr:onesource:auth:api:administration.entities",),
     }]
     request = transport.calls[0]
     assert request["url"] == "https://api-emea.onesourcetax.com" + COMMON_ENTITIES_PATH

@@ -179,7 +179,7 @@ def test_success_records_only_bounded_evidence_for_exact_action():
             "resolved": False,
             "clientIdAndNumberDistinct": False,
         }
-        assert token_calls == [("gfn", ("urn:tr:onesource:auth:api.entities",))]
+        assert token_calls == [("gfn", ("urn:tr:onesource:auth:api:administration.entities",))]
         assert evidence["activity"]["containsCredentials"] is False
 
 
@@ -256,7 +256,7 @@ def test_gxj_live_route_uses_client_number_scope_and_keeps_client_id_for_headers
     assert token_calls == [(
         "gxj",
         (
-            "urn:tr:onesource:auth:api.entities",
+            "urn:tr:onesource:auth:api:administration.entities",
             "urn:tr:onesourcetax:auth:client:GXJ-DEMO",
         ),
     )]
@@ -346,3 +346,67 @@ def test_execution_failure_records_only_safe_transport_metadata():
     encoded = json.dumps(evidence)
     assert "server-access-token" not in encoded
     assert "synthetic-client-secret" not in encoded
+
+
+def test_invalid_scope_records_only_bounded_oauth_diagnostic():
+    secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
+
+    class TokenProvider:
+        def __init__(self, **kwargs):
+            pass
+
+        def configuration_blocker(self, *, tenant):
+            return None
+
+        def auth_mode(self, *, tenant):
+            return tenant.platform_oauth_mode.value
+
+        def access_token(self, *, tenant, scopes):
+            raise live.PlatformOAuthError(
+                "oauth_request_rejected",
+                http_status=400,
+                classification="invalid_scope",
+            )
+
+    class Vertical:
+        def resolve_context(self, principal, **kwargs):
+            return {
+                "state": "ready",
+                "context": {"tenant_id": "gfn", "client_manager_mode": "native"},
+            }
+
+        def plan(self, principal, **kwargs):
+            return {
+                "state": "ready_to_authorize",
+                "planId": "plan-1",
+                "scope": {"digest": "scope-digest"},
+            }
+
+        def authorize(self, principal, plan_id):
+            return {"state": "authorized", "ticketId": "ticket-1"}
+
+    class Deployment:
+        vertical_slice = Vertical()
+
+    with tempfile.TemporaryDirectory() as directory:
+        args = _args(Path(directory))
+        JsonConfigStore(args.config).save(
+            _config(secret_ref=secret_ref, mode=PlatformOAuthMode.CLIENT_SECRET)
+        )
+        with (
+            patch.dict(os.environ, {"PTA_PLATFORM_CLIENT_SECRET": "synthetic-client-secret"}),
+            patch.object(live, "OneSourceScopedTokenProvider", TokenProvider),
+            patch.object(live, "build_platform_entities_deployment", lambda *args, **kwargs: Deployment()),
+        ):
+            code, evidence = live.run_live_validation(args)
+
+    assert code == 1
+    assert evidence["blocker"] == "oauth_request_rejected"
+    assert evidence["oauthError"] == {
+        "httpStatus": 400,
+        "classification": "invalid_scope",
+        "detail": "One or more scopes provided in the request is invalid.",
+    }
+    encoded = json.dumps(evidence)
+    assert "synthetic-client-secret" not in encoded
+    assert "access_token" not in encoded

@@ -222,6 +222,9 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         )
         return 0, _finish(evidence, "live_validated", True, None)
     except PlatformOAuthError as error:
+        diagnostic = error.evidence()
+        if diagnostic:
+            evidence["oauthError"] = diagnostic
         return 1, _finish(evidence, "live_validation_failed", False, str(error))
     except Exception:
         return 1, _finish(evidence, "live_validation_failed", False, "unexpected_validation_failure")
