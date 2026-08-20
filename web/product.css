@@ -79,6 +79,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .form-row { display:grid; gap:.42rem; }
 .form-row label { font-size:.72rem; font-weight:650; }
 .form-row small { color:var(--tr-muted); line-height:1.4; }
+.route-space { margin-top:.8rem; }
 input, select, textarea {
   width:100%; min-height:3rem; border:1px solid rgba(20,24,31,.26); border-radius:0; padding:.78rem .85rem;
   color:var(--tr-graphite); background:white; outline:none;
@@ -96,6 +97,7 @@ input:focus, select:focus, textarea:focus { border-color:var(--tr-orange); box-s
 .primary:hover, .primary:focus-visible { background:#B93600; }
 .secondary { color:var(--tr-graphite); background:white; border-color:var(--tr-line); }
 .ghost { color:var(--tr-orange); background:transparent; border-color:rgba(214,64,0,.3); }
+.ready-link { display:inline-flex; align-items:center; text-decoration:none; }
 .primary:focus-visible, .secondary:focus-visible, .ghost:focus-visible { outline:2px solid var(--tr-navy); outline-offset:2px; }
 button:disabled { opacity:.45; cursor:not-allowed; }
 
