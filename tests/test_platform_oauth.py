@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 import json
+from urllib.request import Request
 
 from portal_watcher.configuration import (
     AppConfig,
@@ -34,8 +35,9 @@ CLIENT_SECRET = "synthetic-client-secret"
 TOKEN = "synthetic-server-access-token"
 SCOPES = (
     "urn:tr:onesource:auth:api:administration.entities",
-    "urn:tr:onesource:auth:client:42",
+    "urn:tr:onesourcetax:auth:client:42",
 )
+GXJ_CLIENT_ID = "d2aGd8P7T0ZzD4puC9nHrlz4lZZF0rAE"
 
 
 def _tenant(
@@ -146,6 +148,72 @@ def test_secret_and_assertion_are_first_class_modes_on_one_scoped_provider():
     assert assertion_source.calls == 1
 
 
+def test_client_secret_transport_is_json_body_only_and_never_basic_auth():
+    class Response:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, _limit):
+            return json.dumps({"access_token": TOKEN, "token_type": "Bearer"}).encode("utf-8")
+
+    class Opener:
+        def __init__(self):
+            self.request: Request | None = None
+
+        def open(self, request, timeout):
+            self.request = request
+            assert timeout == TOKEN_TIMEOUT_SECONDS
+            return Response()
+
+    opener = Opener()
+    transport = UrllibPlatformTokenHttpTransport()
+    transport._opener = opener
+    body = {
+        "grant_type": "client_credentials",
+        "client_id": GXJ_CLIENT_ID,
+        "client_secret": CLIENT_SECRET,
+        "scopes": SCOPES[0],
+    }
+    response = transport.request_token(
+        url="https://api-emea.onesourcetax.com/oauth2/v1/token",
+        body=body,
+        timeout_seconds=TOKEN_TIMEOUT_SECONDS,
+        max_response_bytes=MAX_TOKEN_RESPONSE_BYTES,
+    )
+    assert response.status == 200
+    assert opener.request is not None
+    headers = {name.lower(): value for name, value in opener.request.header_items()}
+    assert headers["content-type"] == "application/json"
+    assert "authorization" not in headers
+    assert json.loads(opener.request.data.decode("utf-8")) == body
+
+
+def test_gxj_consumer_key_is_trimmed_before_the_emea_token_request():
+    transport = TokenTransport()
+    provider, _, _ = _provider(transport=transport)
+    provider.access_token(
+        tenant=_tenant(client_id=f"  {GXJ_CLIENT_ID}\t"),
+        scopes=(SCOPES[0],),
+    )
+    assert transport.calls == [{
+        "url": "https://api-emea.onesourcetax.com/oauth2/v1/token",
+        "body": {
+            "grant_type": "client_credentials",
+            "client_id": GXJ_CLIENT_ID,
+            "client_secret": CLIENT_SECRET,
+            "scopes": "urn:tr:onesource:auth:api:administration.entities",
+        },
+        "timeout_seconds": TOKEN_TIMEOUT_SECONDS,
+        "max_response_bytes": MAX_TOKEN_RESPONSE_BYTES,
+    }]
+
+
 def test_canonical_regional_origins_route_to_the_proven_token_path():
     expected = {
         Region.EMEA: "https://api-emea.onesourcetax.com",
@@ -176,16 +244,20 @@ def test_cache_is_separated_by_scope_region_reference_and_expires_early():
         tenant=_tenant(region=Region.APAC),
         scopes=("scope-a",),
     )
-    assert len(transport.calls) == 4
-    assert source.calls == 4
+    provider.access_token(
+        tenant=_tenant(tenant_id="tenant-other"),
+        scopes=("scope-a",),
+    )
+    assert len(transport.calls) == 5
+    assert source.calls == 5
 
     now[0] += timedelta(seconds=1740)
     provider.access_token(tenant=tenant, scopes=("scope-a",))
-    assert len(transport.calls) == 5
+    assert len(transport.calls) == 6
 
     provider.clear_cache()
     provider.access_token(tenant=tenant, scopes=("scope-a",))
-    assert len(transport.calls) == 6
+    assert len(transport.calls) == 7
 
 
 def test_http_failures_map_to_safe_codes_without_remote_body_or_secret():

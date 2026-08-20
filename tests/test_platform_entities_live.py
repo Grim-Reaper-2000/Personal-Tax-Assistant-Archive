@@ -28,8 +28,6 @@ def _args(tmp_path: Path):
         principal_subject="deployment-validator",
         human_permission_evidenced=True,
         machine_permission_evidenced=True,
-        client_id=None,
-        client_number=None,
         evidence_output=tmp_path / "evidence.json",
     )
 
@@ -69,27 +67,6 @@ def test_missing_credential_reference_leaves_truthful_live_validation_required()
         assert evidence["containsTokenValues"] is False
 
 
-def test_client_context_must_be_supplied_as_an_explicit_pair():
-    with tempfile.TemporaryDirectory() as directory:
-        args = _args(Path(directory))
-        args.client_id = 42
-        JsonConfigStore(args.config).save(_config())
-        code, evidence = live.run_live_validation(args)
-        assert code == 2
-        assert evidence["blocker"] == "client_context_pair_required"
-
-
-def test_native_route_rejects_extraneous_client_manager_context():
-    with tempfile.TemporaryDirectory() as directory:
-        args = _args(Path(directory))
-        args.client_id = 42
-        args.client_number = "NORTHSTAR"
-        JsonConfigStore(args.config).save(_config())
-        code, evidence = live.run_live_validation(args)
-        assert code == 2
-        assert evidence["blocker"] == "client_context_not_allowed_for_native_route"
-
-
 def test_success_records_only_bounded_evidence_for_exact_action():
     secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
 
@@ -112,6 +89,8 @@ def test_success_records_only_bounded_evidence_for_exact_action():
 
     class Vertical:
         def plan(self, principal, **kwargs):
+            assert kwargs["client_context_required"] is False
+            assert "client_id" not in kwargs
             return {
                 "state": "ready_to_authorize",
                 "planId": "plan-1",
@@ -165,4 +144,8 @@ def test_success_records_only_bounded_evidence_for_exact_action():
         assert "server-access-token" not in encoded
         assert "synthetic-client-secret" not in encoded
         assert evidence["oauthAuthMode"] == "client_secret"
+        assert evidence["clientManagerContext"] == {
+            "attempt": "tenant_level_first",
+            "resolved": False,
+        }
         assert evidence["activity"]["containsCredentials"] is False

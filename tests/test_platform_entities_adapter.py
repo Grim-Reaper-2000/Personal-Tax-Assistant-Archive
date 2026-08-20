@@ -195,11 +195,11 @@ def test_scope_binding_does_not_invent_account_or_client_manager_context():
     )
     assert platform_entities_scopes(tenant, 42) == (
         "urn:tr:onesource:auth:api:administration.entities",
-        "urn:tr:onesource:auth:client:42",
+        "urn:tr:onesourcetax:auth:client:42",
     )
 
 
-def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verified_read():
+def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_resolution():
     vertical, token_provider, transport, sink = _slice()
     principal = AuthenticatedPrincipal("reader-1")
 
@@ -210,15 +210,22 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
         "key": "tenant_id",
         "items": [{"id": "gxj", "label": "GXJ EMEA", "region": "EMEA"}],
     }
-    client_step = vertical.resolve_context(principal, tenant_id="gxj")
-    assert client_step["state"] == "awaiting_client_selection"
-    assert client_step["resolver"]["operation"] == "select_existing"
-    assert client_step["permissionEvidence"] == {"human": True, "machine": True, "separate": True}
+    tenant_level = vertical.resolve_context(principal, tenant_id="gxj")
+    assert tenant_level["state"] == "ready"
+    assert tenant_level["context"] == {
+        "tenant_id": "gxj",
+        "client_manager_mode": "native",
+    }
+    assert tenant_level["clientManager"] == {
+        "mode": "native",
+        "ready": True,
+        "resolution": "tenant_level_first",
+    }
+    assert tenant_level["permissionEvidence"] == {"human": True, "machine": True, "separate": True}
 
     plan = vertical.plan(
         principal,
         tenant_id="gxj",
-        client_id=42,
         query={"offset": 0, "limit": 2, "sort": "code", "include_disabled": False},
     )
     assert plan["state"] == "ready_to_authorize"
@@ -242,8 +249,8 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
     assert outcome["safety"]["liveExecutionClaimed"] is False
     assert outcome["result"]["route"] == {
         "tenantId": "gxj",
-        "clientManagerMode": "client_manager",
-        "clientId": 42,
+        "clientManagerMode": "native",
+        "clientId": None,
     }
     assert [item["code"] for item in outcome["result"]["items"]] == ["UK001", "DE001"]
     encoded = json.dumps(outcome)
@@ -258,14 +265,13 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
         "tenant": "gxj",
         "scopes": (
             "urn:tr:onesource:auth:api:administration.entities",
-            "urn:tr:onesource:auth:client:42",
         ),
     }]
     request = transport.calls[0]
     assert request["url"] == "https://api-emea.onesourcetax.com" + COMMON_ENTITIES_PATH
     assert request["token"] == TOKEN
-    assert request["client_id"] == 42
-    assert request["client_number"] == "NORTHSTAR"
+    assert request["client_id"] is None
+    assert request["client_number"] is None
     assert request["query"] == {"offset": 0, "limit": 2, "sort": "code", "include_disabled": False}
     assert sink.events == [{
         "schemaVersion": 1,
@@ -281,6 +287,37 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
     }]
 
 
+def test_client_manager_directory_is_used_only_after_explicit_onesource_requirement():
+    vertical, _, _, _ = _slice()
+    principal = AuthenticatedPrincipal("reader-1")
+
+    blocked = vertical.resolve_context(principal, tenant_id="gxj", client_id=42)
+    assert blocked["state"] == "blocked_context"
+    assert blocked["blocker"] == "tenant_level_entities_must_be_attempted_first"
+
+    selection = vertical.resolve_context(
+        principal,
+        tenant_id="gxj",
+        client_context_required=True,
+    )
+    assert selection["state"] == "awaiting_client_selection"
+    assert selection["resolver"]["operation"] == "select_existing"
+
+    resolved = vertical.resolve_context(
+        principal,
+        tenant_id="gxj",
+        client_id=42,
+        client_context_required=True,
+    )
+    assert resolved["state"] == "ready"
+    assert resolved["context"] == {
+        "tenant_id": "gxj",
+        "client_manager_mode": "client_manager",
+        "client_id": 42,
+        "client_number": "NORTHSTAR",
+    }
+
+
 def test_missing_client_assertion_and_machine_permission_remain_distinct_blockers():
     principal = AuthenticatedPrincipal("reader-1")
     missing_credentials, _, transport, _ = _slice(credential=None)
@@ -293,7 +330,7 @@ def test_missing_client_assertion_and_machine_permission_remain_distinct_blocker
     assert readiness["liveValidated"] is False
 
     missing_machine, _, transport, _ = _slice(machine=False)
-    plan = missing_machine.plan(principal, tenant_id="gxj", client_id=42)
+    plan = missing_machine.plan(principal, tenant_id="gxj")
     assert plan["state"] == "blocked_permission"
     assert plan["permissions"]["human"]["complete"] is True
     assert plan["permissions"]["machine"]["complete"] is False
@@ -324,7 +361,6 @@ def test_adapter_rejects_any_binding_or_unbounded_input_outside_the_documented_o
     plan = vertical.plan(
         AuthenticatedPrincipal("reader-1"),
         tenant_id="gxj",
-        client_id=42,
         query={"limit": 101},
     )
     authorization = vertical.authorize(AuthenticatedPrincipal("reader-1"), plan["planId"])

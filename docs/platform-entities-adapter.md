@@ -79,8 +79,10 @@ The production token seam uses the endpoint documented by
 - the tenant's configured consumer key in `client_id`;
 - the exact Platform Entities product scope in the documented comma-separated
   `scopes` field;
-- an optional Client Manager client scope only after an existing client was explicitly
-  selected for a route that requires it.
+- no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
+- an optional Client Manager client scope (`urn:tr:onesourcetax:auth:client:{id}`)
+  only after ONESOURCE explicitly requires client context and an existing client is
+  resolved through a supported directory API.
 
 `OneSourceScopedTokenProvider` supports two explicit values of
 `platform_oauth_mode` through the same cache, scope, endpoint, error, and redaction
@@ -117,8 +119,8 @@ independent authoritative evidence.
 ## One-action live validation
 
 After configuring the Platform product route, connected tenant evidence, consumer key,
-selected auth mode and credential reference, separate human/machine permission evidence, and any required
-Client Manager context, run exactly:
+selected auth mode and credential reference, and separate human/machine permission
+evidence, run exactly:
 
 ```powershell
 tr-platform-entities-live-validate `
@@ -130,12 +132,13 @@ tr-platform-entities-live-validate `
   --evidence-output C:\secure-agent-josh\evidence\platform-entities-list.json
 ```
 
-For a Client Manager route, also pass both `--client-id <existing-id>` and
-`--client-number <existing-number>`. The command requests one record from the fixed
-`GET /administration/v1/entities` binding, walks the controlled plan/authorize/execute
-path, and writes only counts, verification, provenance/Activity metadata, and the
-single promoted action ID. It never writes entity values, secret/assertion material, or
-the bearer token.
+The command always requests one record from the fixed tenant-level
+`GET /administration/v1/entities` binding first. It does not accept pre-supplied Client
+Manager identifiers. Only if ONESOURCE returns an explicit client-context requirement
+may the shared contextual resolver enumerate an existing client through its supported
+directory API for a subsequent governed attempt. The command writes only counts,
+verification, provenance/Activity metadata, and the single promoted action ID. It never
+writes entity values, secret/assertion material, or the bearer token.
 
 Exact credential-dependent inputs are:
 
@@ -145,9 +148,9 @@ Exact credential-dependent inputs are:
 3. either the configured consumer secret, or a fresh signed JWT assertion produced by
    deployment-owned tooling for the matching registered service-account X.509 private
    key;
-4. the routed tenant code and region already stored in Administration;
-5. for Client Manager only, an existing client ID and number already selected by the
-   operator.
+4. the routed tenant code and region already stored in Administration.
+
+Client Manager identifiers are not prerequisites for the first GXJ validation.
 
 If the selected credential is absent, the command records
 `state=live_validation_required` with a mode-specific blocker such as

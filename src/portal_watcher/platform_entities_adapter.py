@@ -48,7 +48,7 @@ def platform_entities_scopes(tenant: OneSourceTenant, client_id: int | None = No
     """Bind the exact product scope and add Client Manager scope only when selected."""
     scopes = [PLATFORM_ENTITIES_SCOPE]
     if client_id is not None:
-        scopes.append(f"urn:tr:onesource:auth:client:{client_id}")
+        scopes.append(f"urn:tr:onesourcetax:auth:client:{client_id}")
     return tuple(scopes)
 
 
@@ -420,6 +420,7 @@ class PlatformEntitiesVerticalSlice:
         *,
         tenant_id: str | None = None,
         client_id: int | str | None = None,
+        client_context_required: bool = False,
     ) -> dict[str, Any]:
         permissions = self._permissions(principal)
         config = self.settings.store.load()
@@ -442,6 +443,27 @@ class PlatformEntitiesVerticalSlice:
         if not configured["configured"]:
             return self._resolution("blocked_configuration", str(configured["blocker"]), permissions)
         tenant = config.tenants[tenant_id]
+        if not client_context_required:
+            if client_id is not None:
+                return {
+                    **self._resolution(
+                        "blocked_context",
+                        "tenant_level_entities_must_be_attempted_first",
+                        permissions,
+                    ),
+                    "tenant": selected,
+                }
+            context = {"tenant_id": tenant_id, "client_manager_mode": DiscoveryMode.NATIVE.value}
+            return {
+                **self._resolution("ready", None, permissions),
+                "tenant": selected,
+                "context": context,
+                "clientManager": {
+                    "mode": DiscoveryMode.NATIVE.value,
+                    "ready": True,
+                    "resolution": "tenant_level_first",
+                },
+            }
         cm = self._client_manager(tenant, route)
         if cm["state"].startswith("blocked_"):
             return {**self._resolution(cm["state"], cm["blocker"], permissions), "tenant": selected}
@@ -477,9 +499,15 @@ class PlatformEntitiesVerticalSlice:
         *,
         tenant_id: str,
         client_id: int | str | None = None,
+        client_context_required: bool = False,
         query: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        resolved = self.resolve_context(principal, tenant_id=tenant_id, client_id=client_id)
+        resolved = self.resolve_context(
+            principal,
+            tenant_id=tenant_id,
+            client_id=client_id,
+            client_context_required=client_context_required,
+        )
         if resolved["state"] != "ready":
             return resolved
         permissions = self._permissions(principal)
@@ -505,20 +533,12 @@ class PlatformEntitiesVerticalSlice:
         human = PLATFORM_MACHINE_PERMISSION in permissions.human_permissions
         machine = PLATFORM_MACHINE_PERMISSION in self._platform_machine_permissions(permissions)
         configured = bool(configuration["configured"])
-        cm_ready = False
-        if configured:
-            config = self.settings.store.load()
-            route = config.product_routes[ProductFamily.PLATFORM]
-            tenant = config.tenants[route.tenant_id]
-            cm_ready = self._client_manager(tenant, route)["state"] == "ready"
         if not configured:
             blocker = configuration.get("blocker")
         elif not human or not machine:
             blocker = "permission_evidence_required"
-        elif not cm_ready:
-            blocker = "client_manager_readiness_required"
         else:
-            blocker = "tenant_or_client_selection_required"
+            blocker = "tenant_selection_required"
         return {
             "actionId": PLATFORM_ENTITIES_ACTION_ID,
             "declared": True,
@@ -528,7 +548,8 @@ class PlatformEntitiesVerticalSlice:
             "machineAuthorised": machine,
             "authorised": human and machine,
             "contractExecutionReady": True,
-            "clientManagerReady": cm_ready,
+            "clientManagerReady": None,
+            "tenantLevelFirst": True,
             "contextResolved": False,
             "readyToPlan": configured and human and machine and cm_ready,
             "executionReady": False,

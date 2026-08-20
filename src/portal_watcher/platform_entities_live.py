@@ -1,9 +1,10 @@
 """Scoped live validation for ``platform.entities.list`` only.
 
 This command is deployment-side. It consumes one configured server-held credential,
-walks the same routing, permission, Client Manager, controlled-runner and verification
-path as the application, performs at most one Common Entities GET, and writes only
-secret-free evidence metadata.
+walks the same routing, permission, controlled-runner and verification path as the
+application, performs at most one tenant-level Common Entities GET, and writes only
+secret-free evidence metadata. Client Manager discovery is deliberately deferred until
+ONESOURCE has returned an explicit client-context requirement.
 """
 from __future__ import annotations
 
@@ -14,13 +15,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .configuration import (
-    ClientManagerSupport,
-    DiscoveryMode,
-    EnvironmentSecretStore,
-    JsonConfigStore,
-    ProductFamily,
-)
+from .configuration import EnvironmentSecretStore, JsonConfigStore, ProductFamily
 from .platform_entities_adapter import (
     COMMON_ENTITIES_CAPABILITY_ID,
     COMMON_ENTITIES_PATH,
@@ -61,26 +56,6 @@ class _ValidationPermissionProvider:
         )
 
 
-@dataclass(frozen=True)
-class _SelectedClientDirectory:
-    client_id: int | None
-    client_number: str | None
-
-    def snapshot(self, *, tenant, product) -> Mapping[str, Any]:
-        if self.client_id is None or self.client_number is None:
-            return {"detected": False, "items": []}
-        return {
-            "detected": True,
-            "items": [
-                {
-                    "id": self.client_id,
-                    "number": self.client_number,
-                    "label": self.client_number,
-                }
-            ],
-        }
-
-
 class _ActivitySink:
     def __init__(self) -> None:
         self.events: list[dict[str, Any]] = []
@@ -99,16 +74,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--principal-subject", required=True)
     parser.add_argument("--human-permission-evidenced", action="store_true", required=True)
     parser.add_argument("--machine-permission-evidenced", action="store_true", required=True)
-    parser.add_argument("--client-id", type=int)
-    parser.add_argument("--client-number")
     parser.add_argument("--evidence-output", type=Path, required=True)
     return parser
 
 
 def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     evidence = _base_evidence(args)
-    if (args.client_id is None) != (args.client_number is None):
-        return 2, _finish(evidence, "live_validation_required", False, "client_context_pair_required")
     try:
         secrets = EnvironmentSecretStore()
         store = JsonConfigStore(args.config)
@@ -121,20 +92,6 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         tenant = config.tenants.get(args.tenant_id)
         if tenant is None:
             return 2, _finish(evidence, "live_validation_required", False, "selected_tenant_not_configured")
-        client_manager_required = bool(
-            tenant.client_manager_enabled
-            and route.client_manager_support is not ClientManagerSupport.UNSUPPORTED
-            and route.discovery_mode is not DiscoveryMode.NATIVE
-        )
-        if client_manager_required and args.client_id is None:
-            return 2, _finish(evidence, "live_validation_required", False, "client_context_pair_required")
-        if not client_manager_required and args.client_id is not None:
-            return 2, _finish(
-                evidence,
-                "live_validation_required",
-                False,
-                "client_context_not_allowed_for_native_route",
-            )
         settings = SettingsService(store, secrets)
         token_provider = OneSourceScopedTokenProvider(
             client_secret_source=SecretReferenceClientSecretSource(secrets),
@@ -159,7 +116,6 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             authorizer,
             secrets,
             token_provider=token_provider,
-            client_manager_directory=_SelectedClientDirectory(args.client_id, args.client_number),
             activity_sink=activity,
             live_execution_evidenced=True,
             live_validated=False,
@@ -168,7 +124,7 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         plan = deployment.vertical_slice.plan(
             principal,
             tenant_id=args.tenant_id,
-            client_id=args.client_id,
+            client_context_required=False,
             query={"offset": 0, "limit": 1, "sort": "id", "include_disabled": False},
         )
         if plan.get("state") != "ready_to_authorize":
@@ -183,7 +139,7 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         # immediately reuses this bounded cache entry, so only one token request occurs.
         token_provider.access_token(
             tenant=tenant,
-            scopes=platform_entities_scopes(tenant, args.client_id),
+            scopes=platform_entities_scopes(tenant),
         )
         outcome = deployment.vertical_slice.execute(principal, str(authorization["ticketId"]))
         if outcome.get("state") != "succeeded" or outcome.get("success") is not True:
@@ -216,8 +172,8 @@ def _base_evidence(args: argparse.Namespace) -> dict[str, Any]:
         "tokenPath": OAUTH_TOKEN_PATH,
         "tenantId": str(args.tenant_id),
         "clientManagerContext": {
-            "clientId": args.client_id,
-            "clientNumberProvided": args.client_number is not None,
+            "attempt": "tenant_level_first",
+            "resolved": False,
         },
         "permissionEvidence": {
             "human": bool(args.human_permission_evidenced),
