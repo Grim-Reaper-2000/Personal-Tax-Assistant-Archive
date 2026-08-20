@@ -13,9 +13,14 @@ from portal_watcher.configuration import (
     SecretReference,
 )
 from portal_watcher.platform_entities_adapter import (
+    CLIENT_MANAGER_DIRECTORY_PATH,
     COMMON_ENTITIES_CAPABILITY_ID,
     COMMON_ENTITIES_PATH,
     PLATFORM_ENTITIES_ACTION_ID,
+    PLATFORM_ENTITIES_SCOPE,
+    PLATFORM_ORGANIZATIONS_SCOPE,
+    ClientManagerDirectoryHttpResponse,
+    OneSourceClientManagerDirectory,
     PlatformEntitiesAdapterError,
     PlatformEntitiesHttpResponse,
     build_platform_entities_deployment,
@@ -112,8 +117,8 @@ class ClientDirectory:
         return {
             "detected": True,
             "items": [
-                {"id": 42, "number": "NORTHSTAR", "label": "Northstar Group"},
-                {"id": 84, "number": "SECOND", "label": "Second Client"},
+                {"id": "42", "number": "NORTHSTAR", "label": "Northstar Group"},
+                {"id": "84", "number": "SECOND", "label": "Second Client"},
             ],
         }
 
@@ -141,7 +146,7 @@ class ActivitySink:
 
 def _config():
     reference = SecretReference("credential_store", "agent-josh/onesource/gxj")
-    tenant = OneSourceTenant(
+    gxj = OneSourceTenant(
         id="gxj",
         label="GXJ EMEA",
         code="GXJ",
@@ -151,17 +156,29 @@ def _config():
         is_default=True,
         client_manager_enabled=True,
     )
+    gfn = OneSourceTenant(
+        id="gfn",
+        label="GFN EMEA",
+        code="GFN",
+        region=Region.EMEA,
+        client_id="gfn-oauth-client-id",
+        client_assertion_ref=SecretReference("credential_store", "agent-josh/onesource/gfn"),
+        is_fallback=True,
+        client_manager_enabled=False,
+    )
     route = ProductRoute(
         product=ProductFamily.PLATFORM,
         tenant_id="gxj",
+        fallback_tenant_ids=("gfn",),
         client_manager_support=ClientManagerSupport.SUPPORTED,
         discovery_mode=DiscoveryMode.CLIENT_MANAGER,
     )
-    test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T10:00:00Z", "connected", True)
+    gxj_test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T10:00:00Z", "connected", True)
+    gfn_test = ConnectionTestRecord("onesource_tenant", "gfn", "2026-08-20T10:00:00Z", "connected", True)
     return AppConfig(
-        tenants={"gxj": tenant},
+        tenants={"gxj": gxj, "gfn": gfn},
         product_routes={ProductFamily.PLATFORM: route},
-        connection_tests={test.key: test},
+        connection_tests={gxj_test.key: gxj_test, gfn_test.key: gfn_test},
     )
 
 
@@ -190,16 +207,15 @@ def _slice(*, machine=True, credential=SECRET):
 
 def test_scope_binding_does_not_invent_account_or_client_manager_context():
     tenant = _config().tenants["gxj"]
-    assert platform_entities_scopes(tenant) == (
-        "urn:tr:onesource:auth:api:administration.entities",
-    )
-    assert platform_entities_scopes(tenant, 42) == (
-        "urn:tr:onesource:auth:api:administration.entities",
-        "urn:tr:onesourcetax:auth:client:42",
+    assert PLATFORM_ENTITIES_SCOPE == "urn:tr:onesource:auth:api.entities"
+    assert platform_entities_scopes(tenant) == ("urn:tr:onesource:auth:api.entities",)
+    assert platform_entities_scopes(tenant, "NORTHSTAR") == (
+        "urn:tr:onesource:auth:api.entities",
+        "urn:tr:onesourcetax:auth:client:NORTHSTAR",
     )
 
 
-def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_resolution():
+def test_gxj_known_client_manager_route_discovers_context_before_entities():
     vertical, token_provider, transport, sink = _slice()
     principal = AuthenticatedPrincipal("reader-1")
 
@@ -208,24 +224,24 @@ def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_res
     assert tenant_step["resolver"] == {
         "operation": "select_existing",
         "key": "tenant_id",
-        "items": [{"id": "gxj", "label": "GXJ EMEA", "region": "EMEA"}],
+        "items": [
+            {"id": "gxj", "label": "GXJ EMEA", "region": "EMEA"},
+            {"id": "gfn", "label": "GFN EMEA", "region": "EMEA"},
+        ],
     }
-    tenant_level = vertical.resolve_context(principal, tenant_id="gxj")
-    assert tenant_level["state"] == "ready"
-    assert tenant_level["context"] == {
-        "tenant_id": "gxj",
-        "client_manager_mode": "native",
+    selection = vertical.resolve_context(principal, tenant_id="gxj")
+    assert selection["state"] == "awaiting_client_selection"
+    assert selection["resolver"]["items"][0] == {
+        "id": "42",
+        "number": "NORTHSTAR",
+        "label": "Northstar Group",
     }
-    assert tenant_level["clientManager"] == {
-        "mode": "native",
-        "ready": True,
-        "resolution": "tenant_level_first",
-    }
-    assert tenant_level["permissionEvidence"] == {"human": True, "machine": True, "separate": True}
+    assert selection["permissionEvidence"] == {"human": True, "machine": True, "separate": True}
 
     plan = vertical.plan(
         principal,
         tenant_id="gxj",
+        client_id="42",
         query={"offset": 0, "limit": 2, "sort": "code", "include_disabled": False},
     )
     assert plan["state"] == "ready_to_authorize"
@@ -249,8 +265,8 @@ def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_res
     assert outcome["safety"]["liveExecutionClaimed"] is False
     assert outcome["result"]["route"] == {
         "tenantId": "gxj",
-        "clientManagerMode": "native",
-        "clientId": None,
+        "clientManagerMode": "client_manager",
+        "clientId": "42",
     }
     assert [item["code"] for item in outcome["result"]["items"]] == ["UK001", "DE001"]
     encoded = json.dumps(outcome)
@@ -264,14 +280,15 @@ def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_res
     assert token_provider.calls == [{
         "tenant": "gxj",
         "scopes": (
-            "urn:tr:onesource:auth:api:administration.entities",
+            "urn:tr:onesource:auth:api.entities",
+            "urn:tr:onesourcetax:auth:client:NORTHSTAR",
         ),
     }]
     request = transport.calls[0]
     assert request["url"] == "https://api-emea.onesourcetax.com" + COMMON_ENTITIES_PATH
     assert request["token"] == TOKEN
-    assert request["client_id"] is None
-    assert request["client_number"] is None
+    assert request["client_id"] == "42"
+    assert request["client_number"] == "NORTHSTAR"
     assert request["query"] == {"offset": 0, "limit": 2, "sort": "code", "include_disabled": False}
     assert sink.events == [{
         "schemaVersion": 1,
@@ -287,18 +304,13 @@ def test_vertical_slice_attempts_tenant_level_entities_before_client_manager_res
     }]
 
 
-def test_client_manager_directory_is_used_only_after_explicit_onesource_requirement():
+def test_gxj_client_id_and_client_number_remain_distinct_during_resolution():
     vertical, _, _, _ = _slice()
     principal = AuthenticatedPrincipal("reader-1")
-
-    blocked = vertical.resolve_context(principal, tenant_id="gxj", client_id=42)
-    assert blocked["state"] == "blocked_context"
-    assert blocked["blocker"] == "tenant_level_entities_must_be_attempted_first"
 
     selection = vertical.resolve_context(
         principal,
         tenant_id="gxj",
-        client_context_required=True,
     )
     assert selection["state"] == "awaiting_client_selection"
     assert selection["resolver"]["operation"] == "select_existing"
@@ -306,16 +318,81 @@ def test_client_manager_directory_is_used_only_after_explicit_onesource_requirem
     resolved = vertical.resolve_context(
         principal,
         tenant_id="gxj",
-        client_id=42,
-        client_context_required=True,
+        client_id="42",
     )
     assert resolved["state"] == "ready"
     assert resolved["context"] == {
         "tenant_id": "gxj",
         "client_manager_mode": "client_manager",
-        "client_id": 42,
+        "client_id": "42",
         "client_number": "NORTHSTAR",
     }
+
+
+def test_gfn_non_client_manager_route_uses_product_scope_and_no_client_headers():
+    vertical, token_provider, transport, _ = _slice()
+    principal = AuthenticatedPrincipal("reader-1")
+
+    resolved = vertical.resolve_context(principal, tenant_id="gfn")
+    assert resolved["state"] == "ready"
+    assert resolved["context"] == {
+        "tenant_id": "gfn",
+        "client_manager_mode": "native",
+    }
+    plan = vertical.plan(principal, tenant_id="gfn", query={"limit": 1})
+    authorization = vertical.authorize(principal, plan["planId"])
+    outcome = vertical.execute(principal, authorization["ticketId"])
+
+    assert outcome["state"] == "succeeded"
+    assert token_provider.calls == [{
+        "tenant": "gfn",
+        "scopes": ("urn:tr:onesource:auth:api.entities",),
+    }]
+    request = transport.calls[0]
+    assert request["url"] == "https://api-emea.onesourcetax.com" + COMMON_ENTITIES_PATH
+    assert request["client_id"] is None
+    assert request["client_number"] is None
+
+
+def test_supported_client_directory_uses_organizations_scope_and_active_filter():
+    tenant = _config().tenants["gxj"]
+    token_provider = TokenProvider()
+
+    class DirectoryTransport:
+        def __init__(self):
+            self.calls = []
+
+        def get_clients(self, **request):
+            self.calls.append(dict(request))
+            return ClientManagerDirectoryHttpResponse(
+                200,
+                "application/json",
+                {
+                    "items": [
+                        {"id": "114", "number": "GXJ-DEMO", "name": "GXJ Demo", "status": 1},
+                        {"id": "115", "number": "INACTIVE", "name": "Inactive", "status": 0},
+                    ]
+                },
+            )
+
+    transport = DirectoryTransport()
+    directory = OneSourceClientManagerDirectory(token_provider, transport=transport)
+    snapshot = directory.snapshot(tenant=tenant, product=ProductFamily.PLATFORM)
+    assert snapshot == {
+        "detected": True,
+        "items": [{"id": "114", "number": "GXJ-DEMO", "label": "GXJ Demo"}],
+    }
+    assert token_provider.calls == [{
+        "tenant": "gxj",
+        "scopes": (PLATFORM_ORGANIZATIONS_SCOPE,),
+    }]
+    assert transport.calls == [{
+        "url": "https://api-emea.onesourcetax.com" + CLIENT_MANAGER_DIRECTORY_PATH,
+        "token": TOKEN,
+        "query": {"offset": 0, "limit": 200, "sortBy": "name asc", "status": 1},
+        "timeout_seconds": 15.0,
+        "max_response_bytes": 1_048_576,
+    }]
 
 
 def test_missing_client_assertion_and_machine_permission_remain_distinct_blockers():
@@ -330,7 +407,7 @@ def test_missing_client_assertion_and_machine_permission_remain_distinct_blocker
     assert readiness["liveValidated"] is False
 
     missing_machine, _, transport, _ = _slice(machine=False)
-    plan = missing_machine.plan(principal, tenant_id="gxj")
+    plan = missing_machine.plan(principal, tenant_id="gxj", client_id="42")
     assert plan["state"] == "blocked_permission"
     assert plan["permissions"]["human"]["complete"] is True
     assert plan["permissions"]["machine"]["complete"] is False
@@ -361,6 +438,7 @@ def test_adapter_rejects_any_binding_or_unbounded_input_outside_the_documented_o
     plan = vertical.plan(
         AuthenticatedPrincipal("reader-1"),
         tenant_id="gxj",
+        client_id="42",
         query={"limit": 101},
     )
     authorization = vertical.authorize(AuthenticatedPrincipal("reader-1"), plan["planId"])

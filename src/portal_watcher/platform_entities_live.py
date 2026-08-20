@@ -2,9 +2,9 @@
 
 This command is deployment-side. It consumes one configured server-held credential,
 walks the same routing, permission, controlled-runner and verification path as the
-application, performs at most one tenant-level Common Entities GET, and writes only
-secret-free evidence metadata. Client Manager discovery is deliberately deferred until
-ONESOURCE has returned an explicit client-context requirement.
+application, resolves the configured tenant route, performs one Common Entities GET,
+and writes only secret-free evidence metadata. Known Client Manager routes discover an
+existing active client first; native routes remain tenant-level.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from .platform_entities_adapter import (
     COMMON_ENTITIES_PATH,
     PLATFORM_ENTITIES_ACTION_ID,
     PLATFORM_MACHINE_PERMISSION,
+    OneSourceClientManagerDirectory,
     PlatformEntitiesHttpResponse,
     PlatformEntitiesHttpTransport,
     UrllibPlatformEntitiesHttpTransport,
@@ -153,21 +154,41 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         )
         activity = _ActivitySink()
         entities_transport = _LiveEvidencePlatformEntitiesTransport()
+        client_directory = OneSourceClientManagerDirectory(token_provider)
         deployment = build_platform_entities_deployment(
             settings,
             authorizer,
             secrets,
             token_provider=token_provider,
             transport=entities_transport,
+            client_manager_directory=client_directory,
             activity_sink=activity,
             live_execution_evidenced=True,
             live_validated=False,
         )
         principal = AuthenticatedPrincipal(args.principal_subject)
+        resolved = deployment.vertical_slice.resolve_context(
+            principal,
+            tenant_id=args.tenant_id,
+            auto_select_client=True,
+        )
+        if resolved.get("state") != "ready":
+            blocker = str(resolved.get("blocker") or "client_context_resolution_required")
+            return 2, _finish(evidence, "live_validation_required", False, blocker)
+        context = resolved.get("context") if isinstance(resolved.get("context"), Mapping) else {}
+        client_id = context.get("client_id")
+        client_number = context.get("client_number")
+        client_manager_resolved = bool(client_id is not None and client_number is not None)
+        evidence["clientManagerContext"] = {
+            "routingMode": str(context.get("client_manager_mode") or "native"),
+            "resolved": client_manager_resolved,
+            "clientIdAndNumberDistinct": client_manager_resolved,
+        }
         plan = deployment.vertical_slice.plan(
             principal,
             tenant_id=args.tenant_id,
-            client_context_required=False,
+            client_id=client_id,
+            auto_select_client=True,
             query={"offset": 0, "limit": 1, "sort": "id", "include_disabled": False},
         )
         if plan.get("state") != "ready_to_authorize":
@@ -182,7 +203,7 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         # immediately reuses this bounded cache entry, so only one token request occurs.
         token_provider.access_token(
             tenant=tenant,
-            scopes=platform_entities_scopes(tenant),
+            scopes=platform_entities_scopes(tenant, str(client_number) if client_number is not None else None),
         )
         outcome = deployment.vertical_slice.execute(principal, str(authorization["ticketId"]))
         if outcome.get("state") != "succeeded" or outcome.get("success") is not True:
@@ -216,8 +237,9 @@ def _base_evidence(args: argparse.Namespace) -> dict[str, Any]:
         "tokenPath": OAUTH_TOKEN_PATH,
         "tenantId": str(args.tenant_id),
         "clientManagerContext": {
-            "attempt": "tenant_level_first",
+            "routingMode": "unresolved",
             "resolved": False,
+            "clientIdAndNumberDistinct": False,
         },
         "permissionEvidence": {
             "human": bool(args.human_permission_evidenced),

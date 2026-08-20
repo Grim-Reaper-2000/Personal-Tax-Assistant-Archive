@@ -32,28 +32,42 @@ from .website_security import AuthenticatedPrincipal, HostAuthorizer, Permission
 
 PLATFORM_ENTITIES_ACTION_ID = "platform.entities.list"
 COMMON_ENTITIES_PATH = "/administration/v1/entities"
+CLIENT_MANAGER_DIRECTORY_PATH = "/administration/organizations/clients"
 COMMON_ENTITIES_API_TITLE = "Common Entities service"
 COMMON_ENTITIES_API_VERSION = "1.0"
 COMMON_ENTITIES_CAPABILITY_ID = "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5"
-PLATFORM_ENTITIES_SCOPE = "urn:tr:onesource:auth:api:administration.entities"
+PLATFORM_ENTITIES_SCOPE = "urn:tr:onesource:auth:api.entities"
+PLATFORM_ORGANIZATIONS_SCOPE = "urn:tr:onesource:auth:api.organizations"
+CLIENT_SCOPE_PREFIX = "urn:tr:onesourcetax:auth:client:"
 PLATFORM_MACHINE_PERMISSION = "platform.entities.read"
 MAX_ENTITY_PAGE = 100
+MAX_CLIENT_DIRECTORY_PAGE = 200
 MAX_RESPONSE_BYTES = 1_048_576
 REQUEST_TIMEOUT_SECONDS = 15.0
 _SORT = re.compile(r"[+-]?(?:id|code|name|status|effective_date)")
 _SAFE_ENTITY_FIELDS = ("id", "unit_guid", "code", "name", "status", "country", "effective_date")
 
 
-def platform_entities_scopes(tenant: OneSourceTenant, client_id: int | None = None) -> tuple[str, ...]:
-    """Bind the exact product scope and add Client Manager scope only when selected."""
-    scopes = [PLATFORM_ENTITIES_SCOPE]
-    if client_id is not None:
-        scopes.append(f"urn:tr:onesourcetax:auth:client:{client_id}")
-    return tuple(scopes)
-
-
 class PlatformEntitiesAdapterError(RuntimeError):
     """Safe failure code for the focused Platform entities adapter."""
+
+
+def platform_entities_scopes(
+    tenant: OneSourceTenant,
+    client_number: str | None = None,
+) -> tuple[str, ...]:
+    """Bind Entities and, for Client Manager, the selected Client Number scope."""
+    scopes = [PLATFORM_ENTITIES_SCOPE]
+    if client_number is not None:
+        number = str(client_number).strip()
+        if (
+            not number
+            or len(number) > 128
+            or any(character.isspace() or character == "," or ord(character) < 32 for character in number)
+        ):
+            raise PlatformEntitiesAdapterError("client_number_invalid_for_scope")
+        scopes.append(CLIENT_SCOPE_PREFIX + number)
+    return tuple(scopes)
 
 
 class PlatformAccessTokenProvider(Protocol):
@@ -80,6 +94,27 @@ class ClientManagerDirectory(Protocol):
 
 
 @dataclass(frozen=True)
+class ClientManagerDirectoryHttpResponse:
+    status: int
+    content_type: str
+    body: Any
+
+
+class ClientManagerDirectoryHttpTransport(Protocol):
+    """Narrow transport for the supported regional client-directory read."""
+
+    def get_clients(
+        self,
+        *,
+        url: str,
+        token: str,
+        query: Mapping[str, Any],
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> ClientManagerDirectoryHttpResponse: ...
+
+
+@dataclass(frozen=True)
 class PlatformEntitiesHttpResponse:
     status: int
     content_type: str
@@ -95,7 +130,7 @@ class PlatformEntitiesHttpTransport(Protocol):
         url: str,
         token: str,
         query: Mapping[str, Any],
-        client_id: int | None,
+        client_id: str | None,
         client_number: str | None,
         timeout_seconds: float,
         max_response_bytes: int,
@@ -105,6 +140,123 @@ class PlatformEntitiesHttpTransport(Protocol):
 class _RejectRedirects(HTTPRedirectHandler):
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
         return None
+
+
+class UrllibClientManagerDirectoryHttpTransport:
+    """Production transport restricted to active Client Manager discovery."""
+
+    def __init__(self) -> None:
+        self._opener = build_opener(_RejectRedirects())
+
+    def get_clients(
+        self,
+        *,
+        url: str,
+        token: str,
+        query: Mapping[str, Any],
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> ClientManagerDirectoryHttpResponse:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.endswith(CLIENT_MANAGER_DIRECTORY_PATH)
+        ):
+            raise PlatformEntitiesAdapterError("unsupported_client_manager_directory_url")
+        request = Request(
+            url + "?" + urlencode(query),
+            headers={
+                "Accept": "application/json",
+                "Authorization": "Bearer " + token,
+                "User-Agent": "Agent-Josh client-manager-directory/1",
+            },
+            method="GET",
+        )
+        try:
+            with self._opener.open(request, timeout=timeout_seconds) as response:
+                payload = response.read(max_response_bytes + 1)
+                if len(payload) > max_response_bytes:
+                    raise PlatformEntitiesAdapterError("client_manager_directory_response_too_large")
+                content_type = str(response.headers.get("Content-Type") or "")
+                body = json.loads(payload.decode("utf-8")) if payload else {}
+                return ClientManagerDirectoryHttpResponse(int(response.status), content_type, body)
+        except HTTPError as error:
+            headers = error.headers or {}
+            return ClientManagerDirectoryHttpResponse(
+                int(error.code),
+                str(headers.get("Content-Type") or ""),
+                None,
+            )
+        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise PlatformEntitiesAdapterError("client_manager_directory_transport_failed") from error
+
+
+class OneSourceClientManagerDirectory:
+    """Discover bounded active clients through the supported regional directory."""
+
+    def __init__(
+        self,
+        token_provider: PlatformAccessTokenProvider,
+        *,
+        transport: ClientManagerDirectoryHttpTransport | None = None,
+    ) -> None:
+        self._token_provider = token_provider
+        self._transport = transport or UrllibClientManagerDirectoryHttpTransport()
+        self._snapshots: dict[str, Mapping[str, Any]] = {}
+
+    def snapshot(self, *, tenant: OneSourceTenant, product: ProductFamily) -> Mapping[str, Any]:
+        if product is not ProductFamily.PLATFORM:
+            raise PlatformEntitiesAdapterError("unsupported_client_manager_directory_product")
+        cached = self._snapshots.get(tenant.id)
+        if cached is not None:
+            return cached
+        token = str(
+            self._token_provider.access_token(
+                tenant=tenant,
+                scopes=(PLATFORM_ORGANIZATIONS_SCOPE,),
+            )
+        ).strip()
+        if not token or len(token) > 16_384:
+            raise PlatformEntitiesAdapterError("access_token_unavailable")
+        response = self._transport.get_clients(
+            url=tenant.api_base_url.rstrip("/") + CLIENT_MANAGER_DIRECTORY_PATH,
+            token=token,
+            query={
+                "offset": 0,
+                "limit": MAX_CLIENT_DIRECTORY_PAGE,
+                "sortBy": "name asc",
+                "status": 1,
+            },
+            timeout_seconds=REQUEST_TIMEOUT_SECONDS,
+            max_response_bytes=MAX_RESPONSE_BYTES,
+        )
+        if response.status != 200:
+            raise PlatformEntitiesAdapterError(f"client_manager_directory_http_{response.status}")
+        if "json" not in response.content_type.lower():
+            raise PlatformEntitiesAdapterError("client_manager_directory_non_json_response")
+        body = response.body
+        if not isinstance(body, Mapping) or not isinstance(body.get("items"), list):
+            raise PlatformEntitiesAdapterError("client_manager_directory_contract_mismatch")
+        items = []
+        for raw in body["items"][:MAX_CLIENT_DIRECTORY_PAGE]:
+            if not isinstance(raw, Mapping) or raw.get("status") != 1:
+                continue
+            client_id = str(raw.get("id") or "").strip()
+            client_number = str(raw.get("number") or "").strip()
+            if not client_id or len(client_id) > 128 or not client_number or len(client_number) > 128:
+                continue
+            items.append(
+                {
+                    "id": client_id,
+                    "number": client_number,
+                    "label": str(raw.get("name") or client_number)[:256],
+                }
+            )
+        snapshot = {"detected": True, "items": items}
+        self._snapshots[tenant.id] = snapshot
+        return snapshot
 
 
 class UrllibPlatformEntitiesHttpTransport:
@@ -119,7 +271,7 @@ class UrllibPlatformEntitiesHttpTransport:
         url: str,
         token: str,
         query: Mapping[str, Any],
-        client_id: int | None,
+        client_id: str | None,
         client_number: str | None,
         timeout_seconds: float,
         max_response_bytes: int,
@@ -225,7 +377,7 @@ class OneSourcePlatformEntitiesAdapter:
         tenant = config.tenants[tenant_id]
         client_mode = str(context.get("client_manager_mode") or DiscoveryMode.NATIVE.value)
         client_id, client_number = self._client_headers(client_mode, context)
-        scopes = platform_entities_scopes(tenant, client_id)
+        scopes = platform_entities_scopes(tenant, client_number)
         token = str(self.token_provider.access_token(tenant=tenant, scopes=scopes)).strip()
         if not token or len(token) > 16_384:
             raise PlatformEntitiesAdapterError("access_token_unavailable")
@@ -299,17 +451,14 @@ class OneSourcePlatformEntitiesAdapter:
         return {"offset": offset, "limit": limit, "sort": sort, "include_disabled": include_disabled}
 
     @staticmethod
-    def _client_headers(mode: str, context: Mapping[str, Any]) -> tuple[int | None, str | None]:
+    def _client_headers(mode: str, context: Mapping[str, Any]) -> tuple[str | None, str | None]:
         if mode == DiscoveryMode.NATIVE.value:
             return None, None
         if mode != DiscoveryMode.CLIENT_MANAGER.value:
             raise PlatformEntitiesAdapterError("client_manager_readiness_unresolved")
-        try:
-            client_id = int(context.get("client_id"))
-        except (TypeError, ValueError) as error:
-            raise PlatformEntitiesAdapterError("client_selection_required") from error
+        client_id = str(context.get("client_id") or "").strip()
         client_number = str(context.get("client_number") or "").strip()
-        if client_id < 1 or not client_number or len(client_number) > 128:
+        if not client_id or len(client_id) > 128 or not client_number or len(client_number) > 128:
             raise PlatformEntitiesAdapterError("client_selection_required")
         return client_id, client_number
 
@@ -320,7 +469,7 @@ class OneSourcePlatformEntitiesAdapter:
         query: Mapping[str, Any],
         tenant_id: str,
         client_mode: str,
-        client_id: int | None,
+        client_id: str | None,
     ) -> dict[str, Any]:
         if not isinstance(body, Mapping) or not isinstance(body.get("items"), list):
             raise PlatformEntitiesAdapterError("platform_entities_contract_mismatch")
@@ -421,6 +570,7 @@ class PlatformEntitiesVerticalSlice:
         tenant_id: str | None = None,
         client_id: int | str | None = None,
         client_context_required: bool = False,
+        auto_select_client: bool = False,
     ) -> dict[str, Any]:
         permissions = self._permissions(principal)
         config = self.settings.store.load()
@@ -443,12 +593,17 @@ class PlatformEntitiesVerticalSlice:
         if not configured["configured"]:
             return self._resolution("blocked_configuration", str(configured["blocker"]), permissions)
         tenant = config.tenants[tenant_id]
-        if not client_context_required:
+        known_client_manager_route = bool(
+            tenant.client_manager_enabled
+            and route.client_manager_support is ClientManagerSupport.SUPPORTED
+            and route.discovery_mode is DiscoveryMode.CLIENT_MANAGER
+        )
+        if not known_client_manager_route and not client_context_required:
             if client_id is not None:
                 return {
                     **self._resolution(
                         "blocked_context",
-                        "tenant_level_entities_must_be_attempted_first",
+                        "client_context_not_supported_for_tenant_route",
                         permissions,
                     ),
                     "tenant": selected,
@@ -461,7 +616,7 @@ class PlatformEntitiesVerticalSlice:
                 "clientManager": {
                     "mode": DiscoveryMode.NATIVE.value,
                     "ready": True,
-                    "resolution": "tenant_level_first",
+                    "resolution": "tenant_level",
                 },
             }
         cm = self._client_manager(tenant, route)
@@ -469,6 +624,8 @@ class PlatformEntitiesVerticalSlice:
             return {**self._resolution(cm["state"], cm["blocker"], permissions), "tenant": selected}
         if cm["mode"] == DiscoveryMode.CLIENT_MANAGER.value:
             items = cm["items"]
+            if client_id is None and auto_select_client:
+                client_id = items[0]["id"]
             if client_id is None:
                 return {
                     **self._resolution("awaiting_client_selection", None, permissions),
@@ -500,6 +657,7 @@ class PlatformEntitiesVerticalSlice:
         tenant_id: str,
         client_id: int | str | None = None,
         client_context_required: bool = False,
+        auto_select_client: bool = False,
         query: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         resolved = self.resolve_context(
@@ -507,6 +665,7 @@ class PlatformEntitiesVerticalSlice:
             tenant_id=tenant_id,
             client_id=client_id,
             client_context_required=client_context_required,
+            auto_select_client=auto_select_client,
         )
         if resolved["state"] != "ready":
             return resolved
@@ -529,10 +688,20 @@ class PlatformEntitiesVerticalSlice:
 
     def readiness(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
         permissions = self._permissions(principal)
+        config = self.settings.store.load()
+        route = config.product_routes.get(ProductFamily.PLATFORM)
         configuration = self.adapter.configuration_state()
         human = PLATFORM_MACHINE_PERMISSION in permissions.human_permissions
         machine = PLATFORM_MACHINE_PERMISSION in self._platform_machine_permissions(permissions)
         configured = bool(configuration["configured"])
+        tenant = config.tenants.get(route.tenant_id) if route is not None else None
+        known_client_manager_route = bool(
+            tenant
+            and tenant.client_manager_enabled
+            and route.client_manager_support is ClientManagerSupport.SUPPORTED
+            and route.discovery_mode is DiscoveryMode.CLIENT_MANAGER
+        )
+        cm_ready = not known_client_manager_route or self.client_manager_directory is not None
         if not configured:
             blocker = configuration.get("blocker")
         elif not human or not machine:
@@ -548,8 +717,8 @@ class PlatformEntitiesVerticalSlice:
             "machineAuthorised": machine,
             "authorised": human and machine,
             "contractExecutionReady": True,
-            "clientManagerReady": None,
-            "tenantLevelFirst": True,
+            "clientManagerReady": cm_ready,
+            "tenantLevelFirst": not known_client_manager_route,
             "contextResolved": False,
             "readyToPlan": configured and human and machine and cm_ready,
             "executionReady": False,
@@ -610,12 +779,9 @@ class PlatformEntitiesVerticalSlice:
         for raw in raw_items[:200]:
             if not isinstance(raw, Mapping):
                 continue
-            try:
-                item_id = int(raw.get("id"))
-            except (TypeError, ValueError):
-                continue
+            item_id = str(raw.get("id") or "").strip()
             number = str(raw.get("number") or "").strip()
-            if item_id < 1 or not number:
+            if not item_id or len(item_id) > 128 or not number:
                 continue
             items.append({"id": item_id, "number": number[:128], "label": str(raw.get("label") or number)[:256]})
         if not items:

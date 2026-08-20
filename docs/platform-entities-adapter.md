@@ -77,12 +77,14 @@ The production token seam uses the endpoint documented by
 - `POST {regional-api-origin}/oauth2/v1/token` with JSON;
 - `grant_type=client_credentials`;
 - the tenant's configured consumer key in `client_id`;
-- the exact Platform Entities product scope in the documented comma-separated
-  `scopes` field;
+- the exact Entities product scope `urn:tr:onesource:auth:api.entities` in the
+  documented comma-separated `scopes` field;
 - no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
-- an optional Client Manager client scope (`urn:tr:onesourcetax:auth:client:{id}`)
-  only after ONESOURCE explicitly requires client context and an existing client is
-  resolved through a supported directory API.
+- for a known Client Manager route, an active client is discovered through
+  `GET /administration/organizations/clients`; its Client Number, not its Client ID,
+  produces `urn:tr:onesourcetax:auth:client:{client-number}`;
+- the selected Client ID and Client Number remain separate and are sent as
+  `X-ONESOURCE-Client-Id` and `X-ONESOURCE-Client-Number` respectively.
 
 `OneSourceScopedTokenProvider` supports two explicit values of
 `platform_oauth_mode` through the same cache, scope, endpoint, error, and redaction
@@ -132,13 +134,12 @@ tr-platform-entities-live-validate `
   --evidence-output C:\secure-agent-josh\evidence\platform-entities-list.json
 ```
 
-The command always requests one record from the fixed tenant-level
-`GET /administration/v1/entities` binding first. It does not accept pre-supplied Client
-Manager identifiers. Only if ONESOURCE returns an explicit client-context requirement
-may the shared contextual resolver enumerate an existing client through its supported
-directory API for a subsequent governed attempt. The command writes only counts,
-verification, provenance/Activity metadata, and the single promoted action ID. It never
-writes entity values, secret/assertion material, or the bearer token.
+The command follows the configured route before the fixed
+`GET /administration/v1/entities` binding. A known Client Manager route discovers and
+selects an existing active client first; a non-Client-Manager route stays tenant-level.
+The command writes only counts, routing mode, verification, provenance/Activity
+metadata, and the single promoted action ID. It never writes client identifiers, entity
+values, secret/assertion material, or the bearer token.
 
 Exact credential-dependent inputs are:
 
@@ -150,7 +151,19 @@ Exact credential-dependent inputs are:
    key;
 4. the routed tenant code and region already stored in Administration.
 
-Client Manager identifiers are not prerequisites for the first GXJ validation.
+GXJ validation therefore requires successful client discovery before token acquisition
+for Entities. GFN validation must use only the Entities product scope and omit both
+client headers.
+
+Live validation is recorded per route shape:
+
+| Tenant | Route | Required token scopes | Entity headers |
+| --- | --- | --- | --- |
+| GXJ | Client Manager | Entities plus client-specific scope from Client Number | Both Client ID and Client Number |
+| GFN | Native/non-CM | Entities only | None |
+
+Passing one row does not validate the other. Both bounded reads must succeed before the
+current EMEA route matrix is considered live-validated.
 
 If the selected credential is absent, the command records
 `state=live_validation_required` with a mode-specific blocker such as

@@ -34,8 +34,8 @@ ASSERTION = "synthetic.signed.jwt"
 CLIENT_SECRET = "synthetic-client-secret"
 TOKEN = "synthetic-server-access-token"
 SCOPES = (
-    "urn:tr:onesource:auth:api:administration.entities",
-    "urn:tr:onesourcetax:auth:client:42",
+    "urn:tr:onesource:auth:api.entities",
+    "urn:tr:onesourcetax:auth:client:NORTHSTAR",
 )
 GXJ_CLIENT_ID = "d2aGd8P7T0ZzD4puC9nHrlz4lZZF0rAE"
 
@@ -207,7 +207,7 @@ def test_gxj_consumer_key_is_trimmed_before_the_emea_token_request():
             "grant_type": "client_credentials",
             "client_id": GXJ_CLIENT_ID,
             "client_secret": CLIENT_SECRET,
-            "scopes": "urn:tr:onesource:auth:api:administration.entities",
+            "scopes": "urn:tr:onesource:auth:api.entities",
         },
         "timeout_seconds": TOKEN_TIMEOUT_SECONDS,
         "max_response_bytes": MAX_TOKEN_RESPONSE_BYTES,
@@ -258,6 +258,23 @@ def test_cache_is_separated_by_scope_region_reference_and_expires_early():
     provider.clear_cache()
     provider.access_token(tenant=tenant, scopes=("scope-a",))
     assert len(transport.calls) == 7
+
+
+def test_gxj_client_context_and_gfn_tenant_scope_have_separate_cache_entries():
+    transport = TokenTransport()
+    provider, source, _ = _provider(transport=transport)
+    gfn = _tenant(tenant_id="gfn")
+    gxj = _tenant(tenant_id="gxj")
+
+    assert provider.access_token(tenant=gfn, scopes=(SCOPES[0],)) == TOKEN
+    assert provider.access_token(tenant=gfn, scopes=(SCOPES[0],)) == TOKEN
+    assert provider.access_token(tenant=gxj, scopes=SCOPES) == TOKEN
+
+    assert source.calls == 2
+    assert [call["body"]["scopes"] for call in transport.calls] == [
+        "urn:tr:onesource:auth:api.entities",
+        "urn:tr:onesource:auth:api.entities,urn:tr:onesourcetax:auth:client:NORTHSTAR",
+    ]
 
 
 def test_http_failures_map_to_safe_codes_without_remote_body_or_secret():

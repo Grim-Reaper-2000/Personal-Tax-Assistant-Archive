@@ -9,7 +9,9 @@ from unittest.mock import patch
 
 from portal_watcher.configuration import (
     AppConfig,
+    ClientManagerSupport,
     ConnectionTestRecord,
+    DiscoveryMode,
     JsonConfigStore,
     OneSourceTenant,
     PlatformOAuthMode,
@@ -21,10 +23,10 @@ from portal_watcher.configuration import (
 from portal_watcher import platform_entities_live as live
 
 
-def _args(tmp_path: Path):
+def _args(tmp_path: Path, tenant_id: str = "gfn"):
     return argparse.Namespace(
         config=tmp_path / "settings.json",
-        tenant_id="gxj",
+        tenant_id=tenant_id,
         principal_subject="deployment-validator",
         human_permission_evidenced=True,
         machine_permission_evidenced=True,
@@ -33,7 +35,7 @@ def _args(tmp_path: Path):
 
 
 def _config(*, secret_ref=None, assertion_ref=None, mode=None):
-    tenant = OneSourceTenant(
+    gxj = OneSourceTenant(
         id="gxj",
         label="GXJ",
         code="GXJ",
@@ -42,13 +44,32 @@ def _config(*, secret_ref=None, assertion_ref=None, mode=None):
         client_secret_ref=secret_ref,
         client_assertion_ref=assertion_ref,
         platform_oauth_mode=mode,
+        client_manager_enabled=True,
     )
-    route = ProductRoute(product=ProductFamily.PLATFORM, tenant_id="gxj")
-    test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T12:00:00Z", "connected", True)
+    gfn = OneSourceTenant(
+        id="gfn",
+        label="GFN",
+        code="GFN",
+        region=Region.EMEA,
+        client_id="gfn-consumer-key",
+        client_secret_ref=secret_ref,
+        client_assertion_ref=assertion_ref,
+        platform_oauth_mode=mode,
+        client_manager_enabled=False,
+    )
+    route = ProductRoute(
+        product=ProductFamily.PLATFORM,
+        tenant_id="gxj",
+        fallback_tenant_ids=("gfn",),
+        client_manager_support=ClientManagerSupport.SUPPORTED,
+        discovery_mode=DiscoveryMode.CLIENT_MANAGER,
+    )
+    gxj_test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T12:00:00Z", "connected", True)
+    gfn_test = ConnectionTestRecord("onesource_tenant", "gfn", "2026-08-20T12:00:00Z", "connected", True)
     return AppConfig(
-        tenants={"gxj": tenant},
+        tenants={"gxj": gxj, "gfn": gfn},
         product_routes={ProductFamily.PLATFORM: route},
-        connection_tests={test.key: test},
+        connection_tests={gxj_test.key: gxj_test, gfn_test.key: gfn_test},
     )
 
 
@@ -69,6 +90,7 @@ def test_missing_credential_reference_leaves_truthful_live_validation_required()
 
 def test_success_records_only_bounded_evidence_for_exact_action():
     secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
+    token_calls = []
 
     class TokenProvider:
         def __init__(self, **kwargs):
@@ -85,12 +107,20 @@ def test_success_records_only_bounded_evidence_for_exact_action():
 
         def access_token(self, *, tenant, scopes):
             self.calls.append((tenant.id, tuple(scopes)))
+            token_calls.append((tenant.id, tuple(scopes)))
             return "server-access-token"
 
     class Vertical:
+        def resolve_context(self, principal, **kwargs):
+            assert kwargs == {"tenant_id": "gfn", "auto_select_client": True}
+            return {
+                "state": "ready",
+                "context": {"tenant_id": "gfn", "client_manager_mode": "native"},
+            }
+
         def plan(self, principal, **kwargs):
-            assert kwargs["client_context_required"] is False
-            assert "client_id" not in kwargs
+            assert kwargs["client_id"] is None
+            assert kwargs["auto_select_client"] is True
             return {
                 "state": "ready_to_authorize",
                 "planId": "plan-1",
@@ -145,10 +175,96 @@ def test_success_records_only_bounded_evidence_for_exact_action():
         assert "synthetic-client-secret" not in encoded
         assert evidence["oauthAuthMode"] == "client_secret"
         assert evidence["clientManagerContext"] == {
-            "attempt": "tenant_level_first",
+            "routingMode": "native",
             "resolved": False,
+            "clientIdAndNumberDistinct": False,
         }
+        assert token_calls == [("gfn", ("urn:tr:onesource:auth:api.entities",))]
         assert evidence["activity"]["containsCredentials"] is False
+
+
+def test_gxj_live_route_uses_client_number_scope_and_keeps_client_id_for_headers():
+    secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
+    token_calls = []
+
+    class TokenProvider:
+        def __init__(self, **kwargs):
+            pass
+
+        def configured(self, *, tenant):
+            return True
+
+        def configuration_blocker(self, *, tenant):
+            return None
+
+        def auth_mode(self, *, tenant):
+            return tenant.platform_oauth_mode.value
+
+        def access_token(self, *, tenant, scopes):
+            token_calls.append((tenant.id, tuple(scopes)))
+            return "server-access-token"
+
+    class Vertical:
+        def resolve_context(self, principal, **kwargs):
+            assert kwargs == {"tenant_id": "gxj", "auto_select_client": True}
+            return {
+                "state": "ready",
+                "context": {
+                    "tenant_id": "gxj",
+                    "client_manager_mode": "client_manager",
+                    "client_id": "114",
+                    "client_number": "GXJ-DEMO",
+                },
+            }
+
+        def plan(self, principal, **kwargs):
+            assert kwargs["client_id"] == "114"
+            assert kwargs["auto_select_client"] is True
+            return {
+                "state": "ready_to_authorize",
+                "planId": "plan-1",
+                "scope": {"digest": "scope-digest"},
+            }
+
+        def authorize(self, principal, plan_id):
+            return {"state": "authorized", "ticketId": "ticket-1"}
+
+        def execute(self, principal, ticket_id):
+            return {
+                "state": "succeeded",
+                "success": True,
+                "result": {"items": [], "transport": {"httpStatus": 200}},
+                "verification": {"required": True, "attempted": True, "passed": True},
+            }
+
+    class Deployment:
+        vertical_slice = Vertical()
+
+    with tempfile.TemporaryDirectory() as directory:
+        args = _args(Path(directory), tenant_id="gxj")
+        JsonConfigStore(args.config).save(
+            _config(secret_ref=secret_ref, mode=PlatformOAuthMode.CLIENT_SECRET)
+        )
+        with (
+            patch.dict(os.environ, {"PTA_PLATFORM_CLIENT_SECRET": "synthetic-client-secret"}),
+            patch.object(live, "OneSourceScopedTokenProvider", TokenProvider),
+            patch.object(live, "build_platform_entities_deployment", lambda *args, **kwargs: Deployment()),
+        ):
+            code, evidence = live.run_live_validation(args)
+
+    assert code == 0
+    assert token_calls == [(
+        "gxj",
+        (
+            "urn:tr:onesource:auth:api.entities",
+            "urn:tr:onesourcetax:auth:client:GXJ-DEMO",
+        ),
+    )]
+    assert evidence["clientManagerContext"] == {
+        "routingMode": "client_manager",
+        "resolved": True,
+        "clientIdAndNumberDistinct": True,
+    }
 
 
 def test_execution_failure_records_only_safe_transport_metadata():
@@ -183,6 +299,12 @@ def test_execution_failure_records_only_safe_transport_metadata():
     transport = EvidenceTransport()
 
     class Vertical:
+        def resolve_context(self, principal, **kwargs):
+            return {
+                "state": "ready",
+                "context": {"tenant_id": "gfn", "client_manager_mode": "native"},
+            }
+
         def plan(self, principal, **kwargs):
             return {
                 "state": "ready_to_authorize",
