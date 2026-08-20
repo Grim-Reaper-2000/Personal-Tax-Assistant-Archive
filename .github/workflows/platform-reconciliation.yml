@@ -12,6 +12,8 @@ on:
       - "src/portal_watcher/platform_tools.py"
       - "src/portal_watcher/platform_runner.py"
       - "src/portal_watcher/platform_entities_adapter.py"
+      - "src/portal_watcher/platform_oauth.py"
+      - "src/portal_watcher/platform_entities_live.py"
       - "src/portal_watcher/administration.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
@@ -26,6 +28,8 @@ on:
       - "tests/test_platform_tools.py"
       - "tests/test_platform_runner.py"
       - "tests/test_platform_entities_adapter.py"
+      - "tests/test_platform_oauth.py"
+      - "tests/test_platform_entities_live.py"
       - "tests/test_administration.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
@@ -52,6 +56,8 @@ on:
       - "src/portal_watcher/platform_tools.py"
       - "src/portal_watcher/platform_runner.py"
       - "src/portal_watcher/platform_entities_adapter.py"
+      - "src/portal_watcher/platform_oauth.py"
+      - "src/portal_watcher/platform_entities_live.py"
       - "src/portal_watcher/administration.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
@@ -66,6 +72,8 @@ on:
       - "tests/test_platform_tools.py"
       - "tests/test_platform_runner.py"
       - "tests/test_platform_entities_adapter.py"
+      - "tests/test_platform_oauth.py"
+      - "tests/test_platform_entities_live.py"
       - "tests/test_administration.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
@@ -109,6 +117,8 @@ jobs:
           src/portal_watcher/platform_tools.py
           src/portal_watcher/platform_runner.py
           src/portal_watcher/platform_entities_adapter.py
+          src/portal_watcher/platform_oauth.py
+          src/portal_watcher/platform_entities_live.py
           src/portal_watcher/administration.py
           src/portal_watcher/configuration.py
           src/portal_watcher/settings_service.py
@@ -123,6 +133,8 @@ jobs:
           tests/test_platform_tools.py
           tests/test_platform_runner.py
           tests/test_platform_entities_adapter.py
+          tests/test_platform_oauth.py
+          tests/test_platform_entities_live.py
           tests/test_administration.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
@@ -151,6 +163,8 @@ jobs:
               Path("tests/test_platform_tools.py"),
               Path("tests/test_platform_runner.py"),
               Path("tests/test_platform_entities_adapter.py"),
+              Path("tests/test_platform_oauth.py"),
+              Path("tests/test_platform_entities_live.py"),
               Path("tests/test_administration.py"),
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),

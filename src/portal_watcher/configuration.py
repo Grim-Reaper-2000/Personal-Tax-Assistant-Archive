@@ -210,6 +210,7 @@ class OneSourceTenant:
     is_fallback: bool = False
     fallback_order: int | None = None
     client_manager_enabled: bool = False
+    client_assertion_ref: SecretReference | None = None
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "tenant id")
@@ -234,6 +235,7 @@ class OneSourceTenant:
             "ui_url": self.ui_url,
             "client_id": self.client_id,
             "client_secret_ref": self.client_secret_ref.to_dict() if self.client_secret_ref else None,
+            "client_assertion_ref": self.client_assertion_ref.to_dict() if self.client_assertion_ref else None,
             "description": self.description,
             "is_default": self.is_default,
             "is_fallback": self.is_fallback,
@@ -259,6 +261,7 @@ class OneSourceTenant:
             ui_url=_optional_text(value.get("ui_url")),
             client_id=_optional_text(value.get("client_id")),
             client_secret_ref=SecretReference.from_dict(value.get("client_secret_ref")),
+            client_assertion_ref=SecretReference.from_dict(value.get("client_assertion_ref")),
             description=str(value.get("description", "")),
             is_default=bool(value.get("is_default", False)),
             is_fallback=bool(value.get("is_fallback", False)),
@@ -567,9 +570,13 @@ def sanitized_config_summary(config: AppConfig, secrets: SecretStore | None = No
         "profile": config.profile.to_dict(),
         "tenants": [
             {
-                **item.to_dict(include_derived=True), "client_secret_ref": None,
+                **item.to_dict(include_derived=True),
+                "client_secret_ref": None,
+                "client_assertion_ref": None,
                 "client_secret_reference_configured": item.client_secret_ref is not None,
                 "client_secret_configured": configured(item.client_secret_ref),
+                "client_assertion_reference_configured": item.client_assertion_ref is not None,
+                "client_assertion_configured": configured(item.client_assertion_ref),
                 "connection_test": _test_summary(test_for("onesource_tenant", item.id)),
             }
             for item in sorted(config.tenants.values(), key=lambda value: value.id)

@@ -44,18 +44,30 @@ _SORT = re.compile(r"[+-]?(?:id|code|name|status|effective_date)")
 _SAFE_ENTITY_FIELDS = ("id", "unit_guid", "code", "name", "status", "country", "effective_date")
 
 
+def platform_entities_scopes(tenant: OneSourceTenant, client_id: int | None = None) -> tuple[str, ...]:
+    """Compose only the product/account/client scopes evidenced for this action."""
+    scopes = [
+        PLATFORM_ENTITIES_SCOPE,
+        f"urn:tr:onesource:auth:account:{tenant.code}",
+    ]
+    if client_id is not None:
+        scopes.append(f"urn:tr:onesource:auth:client:{client_id}")
+    return tuple(scopes)
+
+
 class PlatformEntitiesAdapterError(RuntimeError):
     """Safe failure code for the focused Platform entities adapter."""
 
 
 class PlatformAccessTokenProvider(Protocol):
-    """Deployment-owned OAuth implementation using server-resolved credentials."""
+    """Deployment-owned OAuth implementation using server-held assertion material."""
+
+    def configured(self, *, tenant: OneSourceTenant) -> bool: ...
 
     def access_token(
         self,
         *,
         tenant: OneSourceTenant,
-        credential: str,
         scopes: Sequence[str],
     ) -> str: ...
 
@@ -167,10 +179,14 @@ class OneSourcePlatformEntitiesAdapter:
         tenant = config.tenants[selected_id]
         if not tenant.client_id:
             return self._state(False, "oauth_client_id_required")
-        if tenant.client_secret_ref is None:
-            return self._state(False, "credential_reference_required")
-        if not self.secrets.resolve(tenant.client_secret_ref):
-            return self._state(False, "credentials_required")
+        if tenant.client_assertion_ref is None:
+            return self._state(False, "client_assertion_reference_required")
+        try:
+            token_provider_ready = self.token_provider.configured(tenant=tenant) is True
+        except Exception:
+            token_provider_ready = False
+        if not token_provider_ready:
+            return self._state(False, "client_assertion_required")
         test = config.connection_tests.get(f"onesource_tenant:{tenant.id}")
         if test is None or not test.connected:
             return self._state(False, "connected_tenant_test_required")
@@ -178,7 +194,7 @@ class OneSourcePlatformEntitiesAdapter:
             **self._state(True, None),
             "tenantId": tenant.id,
             "product": ProductFamily.PLATFORM.value,
-            "credentialResolvedServerSide": True,
+            "clientAssertionAvailableServerSide": True,
             "liveValidated": False,
         }
 
@@ -201,18 +217,10 @@ class OneSourcePlatformEntitiesAdapter:
             raise PlatformEntitiesAdapterError(str(state["blocker"]))
         config = self.settings.store.load()
         tenant = config.tenants[tenant_id]
-        credential = self.secrets.resolve(tenant.client_secret_ref)
-        if not credential:
-            raise PlatformEntitiesAdapterError("credentials_required")
         client_mode = str(context.get("client_manager_mode") or DiscoveryMode.NATIVE.value)
         client_id, client_number = self._client_headers(client_mode, context)
-        scopes = [
-            PLATFORM_ENTITIES_SCOPE,
-            f"urn:tr:onesource:auth:account:{tenant.code}",
-        ]
-        if client_id is not None:
-            scopes.append(f"urn:tr:onesource:auth:client:{client_id}")
-        token = str(self.token_provider.access_token(tenant=tenant, credential=credential, scopes=tuple(scopes))).strip()
+        scopes = platform_entities_scopes(tenant, client_id)
+        token = str(self.token_provider.access_token(tenant=tenant, scopes=scopes)).strip()
         if not token or len(token) > 16_384:
             raise PlatformEntitiesAdapterError("access_token_unavailable")
         query = self._query(payload)

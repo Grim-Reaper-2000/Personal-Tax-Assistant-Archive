@@ -48,11 +48,15 @@ class MemorySecrets:
 
 
 class TokenProvider:
-    def __init__(self):
+    def __init__(self, configured=True):
         self.calls = []
+        self.ready = configured
 
-    def access_token(self, *, tenant, credential, scopes):
-        self.calls.append({"tenant": tenant.id, "credential": credential, "scopes": tuple(scopes)})
+    def configured(self, *, tenant):
+        return self.ready and bool(tenant.client_assertion_ref)
+
+    def access_token(self, *, tenant, scopes):
+        self.calls.append({"tenant": tenant.id, "scopes": tuple(scopes)})
         return TOKEN
 
 
@@ -136,7 +140,7 @@ def _config():
         code="GXJ",
         region=Region.EMEA,
         client_id="oauth-client-id",
-        client_secret_ref=reference,
+        client_assertion_ref=reference,
         is_default=True,
         client_manager_enabled=True,
     )
@@ -158,7 +162,7 @@ def _slice(*, machine=True, credential=SECRET):
     store = MemoryStore(_config())
     secrets = MemorySecrets(credential)
     settings = SettingsService(store, secrets)
-    token_provider = TokenProvider()
+    token_provider = TokenProvider(configured=bool(credential))
     transport = HttpTransport()
     sink = ActivitySink()
     authorizer = HostAuthorizer(PermissionProvider(machine=machine))
@@ -234,7 +238,6 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
 
     assert token_provider.calls == [{
         "tenant": "gxj",
-        "credential": SECRET,
         "scopes": (
             "urn:tr:onesource:auth:api:administration.entities",
             "urn:tr:onesource:auth:account:GXJ",
@@ -261,12 +264,12 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
     }]
 
 
-def test_missing_credentials_and_machine_permission_remain_distinct_blockers():
+def test_missing_client_assertion_and_machine_permission_remain_distinct_blockers():
     principal = AuthenticatedPrincipal("reader-1")
     missing_credentials, _, transport, _ = _slice(credential=None)
     blocked = missing_credentials.resolve_context(principal, tenant_id="gxj")
     assert blocked["state"] == "blocked_configuration"
-    assert blocked["blocker"] == "credentials_required"
+    assert blocked["blocker"] == "client_assertion_required"
     assert not transport.calls
     readiness = missing_credentials.readiness(principal)
     assert readiness["configured"] is False

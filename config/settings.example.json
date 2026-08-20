@@ -65,6 +65,7 @@
   "tenants": [
     {
       "client_id": "synthetic-public-client-id",
+      "client_assertion_ref": {"kind": "env", "name": "PTA_PLATFORM_CLIENT_ASSERTION"},
       "client_manager_enabled": true,
       "client_secret_ref": {"kind": "env", "name": "PTA_EXAMPLE_EMEA_CLIENT_SECRET"},
       "code": "EXAMPLE",

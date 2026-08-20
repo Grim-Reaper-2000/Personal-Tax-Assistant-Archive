@@ -67,3 +67,72 @@ The prior deterministic reconciliation incorrectly promoted the custom-field lis
 operation as an entity-relationship read. This phase rejects that false positive and
 prefers the exact entity collection contract; it does not expose custom fields as
 relationships.
+
+## Deployment-owned client-assertion OAuth
+
+The production token seam implements only the machine-app flow documented by
+`ONESOURCE-OAuth2-Authentication.json` (SHA-256
+`D8A38187CE30EE0582B43D48AE4A268881456734813E091A8EAB24CC61AE669B`):
+
+- `POST {regional-api-origin}/oauth2/v1/token` with JSON;
+- `grant_type=client_credentials`;
+- the tenant's configured consumer key in `client_id`;
+- `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`;
+- a deployment-supplied signed `client_assertion`;
+- the existing Platform entity, account, and optional Client Manager client scopes in
+  the documented comma-separated `scopes` field.
+
+The repository intentionally does not generate the assertion. The canonical contract
+says it is signed by the private key associated with the service account's X.509
+certificate, but it does not define enough JWT claim/signing policy to implement that
+without guessing. Deployments inject a `PlatformClientAssertionSource`; the included
+`SecretReferenceClientAssertionSource` supports a freshly generated complete assertion
+for one server-side validation run. A durable service should inject an HSM/KMS-backed
+source that generates a fresh assertion on demand. Private keys, assertions, and access
+tokens never enter browser state or committed configuration.
+
+`OneSourceTenant.client_assertion_ref` is the durable non-secret configuration seam.
+It contains only an `env`, `keyring`, or `credential_store` reference and is removed
+from sanitized settings responses. The provider caches each token only for the exact
+tenant, consumer key, and ordered scope tuple, caps the documented lifetime at 30
+minutes, and stops using it 60 seconds before expiry. HTTP and contract failures map to
+bounded codes; response bodies, assertions, and tokens are not propagated.
+
+## One-action live validation
+
+After configuring the Platform product route, connected tenant evidence, consumer key,
+assertion reference, separate human/machine permission evidence, and any required
+Client Manager context, run exactly:
+
+```powershell
+tr-platform-entities-live-validate `
+  --config C:\secure-agent-josh\settings.json `
+  --tenant-id gxj `
+  --principal-subject deployment-validator `
+  --human-permission-evidenced `
+  --machine-permission-evidenced `
+  --evidence-output C:\secure-agent-josh\evidence\platform-entities-list.json
+```
+
+For a Client Manager route, also pass both `--client-id <existing-id>` and
+`--client-number <existing-number>`. The command requests one record from the fixed
+`GET /administration/v1/entities` binding, walks the controlled plan/authorize/execute
+path, and writes only counts, verification, provenance/Activity metadata, and the
+single promoted action ID. It never writes entity values, assertion material, or the
+bearer token.
+
+Exact credential-dependent inputs are:
+
+1. the Developer Portal consumer key in the selected tenant's `client_id`;
+2. a `client_assertion_ref` resolved only on the server;
+3. a fresh signed JWT assertion produced by deployment-owned tooling for the matching
+   registered service-account X.509 private key;
+4. the routed tenant code and region already stored in Administration;
+5. for Client Manager only, an existing client ID and number already selected by the
+   operator.
+
+If the assertion is absent, the command records `state=live_validation_required` with
+`blocker=client_assertion_required` and makes no token or entity call. Offline tests and
+a successful token-provider fake are not live evidence; `liveValidated` becomes true
+only in the evidence file after the real bounded GET succeeds and its contract verifier
+passes.
