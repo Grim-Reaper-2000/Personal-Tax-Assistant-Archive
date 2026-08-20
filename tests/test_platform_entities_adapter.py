@@ -19,6 +19,7 @@ from portal_watcher.platform_entities_adapter import (
     PlatformEntitiesAdapterError,
     PlatformEntitiesHttpResponse,
     build_platform_entities_deployment,
+    platform_entities_scopes,
 )
 from portal_watcher.settings_service import SettingsService
 from portal_watcher.website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
@@ -54,6 +55,12 @@ class TokenProvider:
 
     def configured(self, *, tenant):
         return self.ready and bool(tenant.client_assertion_ref)
+
+    def configuration_blocker(self, *, tenant):
+        return None if self.configured(tenant=tenant) else "client_assertion_required"
+
+    def auth_mode(self, *, tenant):
+        return "client_assertion"
 
     def access_token(self, *, tenant, scopes):
         self.calls.append({"tenant": tenant.id, "scopes": tuple(scopes)})
@@ -181,6 +188,17 @@ def _slice(*, machine=True, credential=SECRET):
     return deployment.vertical_slice, token_provider, transport, sink
 
 
+def test_scope_binding_does_not_invent_account_or_client_manager_context():
+    tenant = _config().tenants["gxj"]
+    assert platform_entities_scopes(tenant) == (
+        "urn:tr:onesource:auth:api:administration.entities",
+    )
+    assert platform_entities_scopes(tenant, 42) == (
+        "urn:tr:onesource:auth:api:administration.entities",
+        "urn:tr:onesource:auth:client:42",
+    )
+
+
 def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verified_read():
     vertical, token_provider, transport, sink = _slice()
     principal = AuthenticatedPrincipal("reader-1")
@@ -240,7 +258,6 @@ def test_vertical_slice_resolves_existing_context_and_executes_one_bounded_verif
         "tenant": "gxj",
         "scopes": (
             "urn:tr:onesource:auth:api:administration.entities",
-            "urn:tr:onesource:auth:account:GXJ",
             "urn:tr:onesource:auth:client:42",
         ),
     }]

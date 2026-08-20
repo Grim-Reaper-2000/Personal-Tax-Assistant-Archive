@@ -23,11 +23,11 @@ The implementation was checked against these authoritative raw specifications in
 
 The Common Entities contract documents regional HTTPS origins, bearer authorization,
 optional Client Manager headers, bounded pagination inputs and the `EntityResponse`
-shape. The OAuth contract documents product, account and client scopes. It documents
-client assertion for service-account `client_credentials`; therefore this repository
-does not guess that a stored client secret can be substituted. A deployment must
-install a supported server-side `PlatformAccessTokenProvider` appropriate to its
-registered application.
+shape. The OAuth contract proves `POST /oauth2/v1/token`, JSON requests, the
+`client_credentials` grant, comma-separated `scopes`, and the client-assertion fields.
+The repository's existing GXJ validation adapter also supplies direct implementation
+evidence for Client ID + Client Secret with `client_credentials`. The shared provider
+supports both modes explicitly while preserving their different credential fields.
 
 ## Controlled path
 
@@ -68,19 +68,34 @@ operation as an entity-relationship read. This phase rejects that false positive
 prefers the exact entity collection contract; it does not expose custom fields as
 relationships.
 
-## Deployment-owned client-assertion OAuth
+## Deployment-owned scoped OAuth
 
-The production token seam implements only the machine-app flow documented by
+The production token seam uses the endpoint documented by
 `ONESOURCE-OAuth2-Authentication.json` (SHA-256
 `D8A38187CE30EE0582B43D48AE4A268881456734813E091A8EAB24CC61AE669B`):
 
 - `POST {regional-api-origin}/oauth2/v1/token` with JSON;
 - `grant_type=client_credentials`;
 - the tenant's configured consumer key in `client_id`;
-- `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`;
-- a deployment-supplied signed `client_assertion`;
-- the existing Platform entity, account, and optional Client Manager client scopes in
-  the documented comma-separated `scopes` field.
+- the exact Platform Entities product scope in the documented comma-separated
+  `scopes` field;
+- an optional Client Manager client scope only after an existing client was explicitly
+  selected for a route that requires it.
+
+`OneSourceScopedTokenProvider` supports two explicit values of
+`platform_oauth_mode` through the same cache, scope, endpoint, error, and redaction
+boundary:
+
+| Mode | Server-held request field | Non-secret reference |
+| --- | --- | --- |
+| `client_secret` | `client_secret` | `client_secret_ref` |
+| `client_assertion` | `client_assertion_type` and `client_assertion` | `client_assertion_ref` |
+
+If exactly one reference exists, old configuration can infer that mode. If both
+references exist, `platform_oauth_mode` is mandatory so a deployment cannot silently
+switch credentials. The consumer key is trimmed before use. The credential reference,
+regional origin, token path, auth mode, and ordered scopes all participate in cache
+separation; secret or assertion values never do.
 
 The repository intentionally does not generate the assertion. The canonical contract
 says it is signed by the private key associated with the service account's X.509
@@ -91,17 +106,18 @@ for one server-side validation run. A durable service should inject an HSM/KMS-b
 source that generates a fresh assertion on demand. Private keys, assertions, and access
 tokens never enter browser state or committed configuration.
 
-`OneSourceTenant.client_assertion_ref` is the durable non-secret configuration seam.
-It contains only an `env`, `keyring`, or `credential_store` reference and is removed
-from sanitized settings responses. The provider caches each token only for the exact
-tenant, consumer key, and ordered scope tuple, caps the documented lifetime at 30
-minutes, and stops using it 60 seconds before expiry. HTTP and contract failures map to
-bounded codes; response bodies, assertions, and tokens are not propagated.
+Both credential references contain only an `env`, `keyring`, or `credential_store`
+locator and are removed from sanitized settings responses. The provider caps the
+documented lifetime at 30 minutes and stops using a token 60 seconds before expiry.
+HTTP, credential-source, and contract failures map to bounded codes; remote bodies,
+secrets, assertions, and tokens are not propagated. The canonical token path is proven,
+not guessed; deployments can inject a different relative token path only when they have
+independent authoritative evidence.
 
 ## One-action live validation
 
 After configuring the Platform product route, connected tenant evidence, consumer key,
-assertion reference, separate human/machine permission evidence, and any required
+selected auth mode and credential reference, separate human/machine permission evidence, and any required
 Client Manager context, run exactly:
 
 ```powershell
@@ -118,21 +134,24 @@ For a Client Manager route, also pass both `--client-id <existing-id>` and
 `--client-number <existing-number>`. The command requests one record from the fixed
 `GET /administration/v1/entities` binding, walks the controlled plan/authorize/execute
 path, and writes only counts, verification, provenance/Activity metadata, and the
-single promoted action ID. It never writes entity values, assertion material, or the
-bearer token.
+single promoted action ID. It never writes entity values, secret/assertion material, or
+the bearer token.
 
 Exact credential-dependent inputs are:
 
 1. the Developer Portal consumer key in the selected tenant's `client_id`;
-2. a `client_assertion_ref` resolved only on the server;
-3. a fresh signed JWT assertion produced by deployment-owned tooling for the matching
-   registered service-account X.509 private key;
+2. `platform_oauth_mode`, plus its matching server-only `client_secret_ref` or
+   `client_assertion_ref`;
+3. either the configured consumer secret, or a fresh signed JWT assertion produced by
+   deployment-owned tooling for the matching registered service-account X.509 private
+   key;
 4. the routed tenant code and region already stored in Administration;
 5. for Client Manager only, an existing client ID and number already selected by the
    operator.
 
-If the assertion is absent, the command records `state=live_validation_required` with
-`blocker=client_assertion_required` and makes no token or entity call. Offline tests and
-a successful token-provider fake are not live evidence; `liveValidated` becomes true
-only in the evidence file after the real bounded GET succeeds and its contract verifier
-passes.
+If the selected credential is absent, the command records
+`state=live_validation_required` with a mode-specific blocker such as
+`client_secret_required` or `client_assertion_required`, and makes no token or entity
+call. Offline tests and a successful token-provider fake are not live evidence;
+`liveValidated` becomes true only after the real bounded GET succeeds and its contract
+verifier passes.

@@ -12,6 +12,7 @@ from portal_watcher.configuration import (
     ConnectionTestRecord,
     JsonConfigStore,
     OneSourceTenant,
+    PlatformOAuthMode,
     ProductFamily,
     ProductRoute,
     Region,
@@ -33,14 +34,16 @@ def _args(tmp_path: Path):
     )
 
 
-def _config(*, assertion_ref=None):
+def _config(*, secret_ref=None, assertion_ref=None, mode=None):
     tenant = OneSourceTenant(
         id="gxj",
         label="GXJ",
         code="GXJ",
         region=Region.EMEA,
         client_id="consumer-key",
+        client_secret_ref=secret_ref,
         client_assertion_ref=assertion_ref,
+        platform_oauth_mode=mode,
     )
     route = ProductRoute(product=ProductFamily.PLATFORM, tenant_id="gxj")
     test = ConnectionTestRecord("onesource_tenant", "gxj", "2026-08-20T12:00:00Z", "connected", True)
@@ -51,14 +54,14 @@ def _config(*, assertion_ref=None):
     )
 
 
-def test_missing_assertion_leaves_truthful_live_validation_required():
+def test_missing_credential_reference_leaves_truthful_live_validation_required():
     with tempfile.TemporaryDirectory() as directory:
         args = _args(Path(directory))
         JsonConfigStore(args.config).save(_config())
         code, evidence = live.run_live_validation(args)
         assert code == 2
         assert evidence["state"] == "live_validation_required"
-        assert evidence["blocker"] == "client_assertion_reference_required"
+        assert evidence["blocker"] == "oauth_credential_reference_required"
         assert evidence["success"] is False
         assert evidence["liveValidated"] is False
         assert evidence["promotedActionIds"] == ["platform.entities.list"]
@@ -88,14 +91,20 @@ def test_native_route_rejects_extraneous_client_manager_context():
 
 
 def test_success_records_only_bounded_evidence_for_exact_action():
-    assertion_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_ASSERTION")
+    secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
 
     class TokenProvider:
-        def __init__(self, source):
+        def __init__(self, **kwargs):
             self.calls = []
 
         def configured(self, *, tenant):
             return True
+
+        def configuration_blocker(self, *, tenant):
+            return None
+
+        def auth_mode(self, *, tenant):
+            return tenant.platform_oauth_mode.value
 
         def access_token(self, *, tenant, scopes):
             self.calls.append((tenant.id, tuple(scopes)))
@@ -137,10 +146,12 @@ def test_success_records_only_bounded_evidence_for_exact_action():
 
     with tempfile.TemporaryDirectory() as directory:
         args = _args(Path(directory))
-        JsonConfigStore(args.config).save(_config(assertion_ref=assertion_ref))
+        JsonConfigStore(args.config).save(
+            _config(secret_ref=secret_ref, mode=PlatformOAuthMode.CLIENT_SECRET)
+        )
         with (
-            patch.dict(os.environ, {"PTA_PLATFORM_CLIENT_ASSERTION": "signed.jwt.assertion"}),
-            patch.object(live, "OneSourceClientAssertionTokenProvider", TokenProvider),
+            patch.dict(os.environ, {"PTA_PLATFORM_CLIENT_SECRET": "synthetic-client-secret"}),
+            patch.object(live, "OneSourceScopedTokenProvider", TokenProvider),
             patch.object(live, "build_platform_entities_deployment", build),
         ):
             code, evidence = live.run_live_validation(args)
@@ -152,5 +163,6 @@ def test_success_records_only_bounded_evidence_for_exact_action():
         encoded = json.dumps(evidence)
         assert "must-not-be-recorded" not in encoded
         assert "server-access-token" not in encoded
-        assert "signed.jwt.assertion" not in encoded
+        assert "synthetic-client-secret" not in encoded
+        assert evidence["oauthAuthMode"] == "client_secret"
         assert evidence["activity"]["containsCredentials"] is False

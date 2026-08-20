@@ -1,6 +1,6 @@
 """Scoped live validation for ``platform.entities.list`` only.
 
-This command is deployment-side. It consumes a server-held signed client assertion,
+This command is deployment-side. It consumes one configured server-held credential,
 walks the same routing, permission, Client Manager, controlled-runner and verification
 path as the application, performs at most one Common Entities GET, and writes only
 secret-free evidence metadata.
@@ -31,9 +31,10 @@ from .platform_entities_adapter import (
 )
 from .platform_oauth import (
     OAUTH_TOKEN_PATH,
-    OneSourceClientAssertionTokenProvider,
+    OneSourceScopedTokenProvider,
     PlatformOAuthError,
     SecretReferenceClientAssertionSource,
+    SecretReferenceClientSecretSource,
 )
 from .settings_service import SettingsService
 from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
@@ -135,17 +136,17 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "client_context_not_allowed_for_native_route",
             )
         settings = SettingsService(store, secrets)
-        assertion_source = SecretReferenceClientAssertionSource(secrets)
-        token_provider = OneSourceClientAssertionTokenProvider(assertion_source)
-        if tenant.client_assertion_ref is None:
-            return 2, _finish(
-                evidence,
-                "live_validation_required",
-                False,
-                "client_assertion_reference_required",
-            )
-        if not token_provider.configured(tenant=tenant):
-            return 2, _finish(evidence, "live_validation_required", False, "client_assertion_required")
+        token_provider = OneSourceScopedTokenProvider(
+            client_secret_source=SecretReferenceClientSecretSource(secrets),
+            assertion_source=SecretReferenceClientAssertionSource(secrets),
+        )
+        try:
+            evidence["oauthAuthMode"] = token_provider.auth_mode(tenant=tenant)
+        except PlatformOAuthError:
+            pass
+        blocker = token_provider.configuration_blocker(tenant=tenant)
+        if blocker:
+            return 2, _finish(evidence, "live_validation_required", False, blocker)
         authorizer = HostAuthorizer(
             _ValidationPermissionProvider(
                 human_evidenced=bool(args.human_permission_evidenced),

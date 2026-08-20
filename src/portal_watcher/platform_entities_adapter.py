@@ -45,11 +45,8 @@ _SAFE_ENTITY_FIELDS = ("id", "unit_guid", "code", "name", "status", "country", "
 
 
 def platform_entities_scopes(tenant: OneSourceTenant, client_id: int | None = None) -> tuple[str, ...]:
-    """Compose only the product/account/client scopes evidenced for this action."""
-    scopes = [
-        PLATFORM_ENTITIES_SCOPE,
-        f"urn:tr:onesource:auth:account:{tenant.code}",
-    ]
+    """Bind the exact product scope and add Client Manager scope only when selected."""
+    scopes = [PLATFORM_ENTITIES_SCOPE]
     if client_id is not None:
         scopes.append(f"urn:tr:onesource:auth:client:{client_id}")
     return tuple(scopes)
@@ -60,9 +57,13 @@ class PlatformEntitiesAdapterError(RuntimeError):
 
 
 class PlatformAccessTokenProvider(Protocol):
-    """Deployment-owned OAuth implementation using server-held assertion material."""
+    """Deployment-owned OAuth implementation using server-held credentials."""
 
     def configured(self, *, tenant: OneSourceTenant) -> bool: ...
+
+    def configuration_blocker(self, *, tenant: OneSourceTenant) -> str | None: ...
+
+    def auth_mode(self, *, tenant: OneSourceTenant) -> str: ...
 
     def access_token(
         self,
@@ -177,24 +178,29 @@ class OneSourcePlatformEntitiesAdapter:
         if selected_id not in candidate_ids or selected_id not in config.tenants:
             return self._state(False, "selected_tenant_not_in_platform_route")
         tenant = config.tenants[selected_id]
-        if not tenant.client_id:
-            return self._state(False, "oauth_client_id_required")
-        if tenant.client_assertion_ref is None:
-            return self._state(False, "client_assertion_reference_required")
+        blocker_for = getattr(self.token_provider, "configuration_blocker", None)
         try:
-            token_provider_ready = self.token_provider.configured(tenant=tenant) is True
+            blocker = blocker_for(tenant=tenant) if callable(blocker_for) else None
+            token_provider_ready = blocker is None and self.token_provider.configured(tenant=tenant) is True
         except Exception:
+            blocker = None
             token_provider_ready = False
         if not token_provider_ready:
-            return self._state(False, "client_assertion_required")
+            return self._state(False, str(blocker or "oauth_credentials_required"))
         test = config.connection_tests.get(f"onesource_tenant:{tenant.id}")
         if test is None or not test.connected:
             return self._state(False, "connected_tenant_test_required")
+        auth_mode_for = getattr(self.token_provider, "auth_mode", None)
+        try:
+            auth_mode = auth_mode_for(tenant=tenant) if callable(auth_mode_for) else "deployment_owned"
+        except Exception:
+            auth_mode = "deployment_owned"
         return {
             **self._state(True, None),
             "tenantId": tenant.id,
             "product": ProductFamily.PLATFORM.value,
-            "clientAssertionAvailableServerSide": True,
+            "oauthAuthMode": auth_mode,
+            "credentialAvailableServerSide": True,
             "liveValidated": False,
         }
 

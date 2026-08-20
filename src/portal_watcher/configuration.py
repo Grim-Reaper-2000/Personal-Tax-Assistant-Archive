@@ -75,6 +75,13 @@ class DiscoveryMode(StrEnum):
     RUNTIME_DETECT = "runtime_detect"
 
 
+class PlatformOAuthMode(StrEnum):
+    """Server-side credential presented with the OAuth client-credentials grant."""
+
+    CLIENT_SECRET = "client_secret"
+    CLIENT_ASSERTION = "client_assertion"
+
+
 class SurfaceAvailability(StrEnum):
     ENABLED = "enabled"
     DISABLED = "disabled"
@@ -211,10 +218,12 @@ class OneSourceTenant:
     fallback_order: int | None = None
     client_manager_enabled: bool = False
     client_assertion_ref: SecretReference | None = None
+    platform_oauth_mode: PlatformOAuthMode | None = None
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "tenant id")
         _require_text(self.label, "tenant label")
+        object.__setattr__(self, "client_id", _optional_text(self.client_id))
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", self.code):
             raise ConfigurationError("tenant code must be 1-32 letters, digits, underscores, or hyphens")
         if self.ui_url:
@@ -236,6 +245,7 @@ class OneSourceTenant:
             "client_id": self.client_id,
             "client_secret_ref": self.client_secret_ref.to_dict() if self.client_secret_ref else None,
             "client_assertion_ref": self.client_assertion_ref.to_dict() if self.client_assertion_ref else None,
+            "platform_oauth_mode": self.platform_oauth_mode.value if self.platform_oauth_mode else None,
             "description": self.description,
             "is_default": self.is_default,
             "is_fallback": self.is_fallback,
@@ -262,6 +272,11 @@ class OneSourceTenant:
             client_id=_optional_text(value.get("client_id")),
             client_secret_ref=SecretReference.from_dict(value.get("client_secret_ref")),
             client_assertion_ref=SecretReference.from_dict(value.get("client_assertion_ref")),
+            platform_oauth_mode=(
+                PlatformOAuthMode(str(value["platform_oauth_mode"]))
+                if value.get("platform_oauth_mode")
+                else None
+            ),
             description=str(value.get("description", "")),
             is_default=bool(value.get("is_default", False)),
             is_fallback=bool(value.get("is_fallback", False)),
