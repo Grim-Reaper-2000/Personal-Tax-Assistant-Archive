@@ -188,7 +188,7 @@ def authenticated_shell(
             {
                 "id": "administration",
                 "label": "Administration",
-                "state": _declared_unavailable(blocker="visual_surface_not_implemented"),
+                "state": _implemented_available(),
             }
         )
     return {

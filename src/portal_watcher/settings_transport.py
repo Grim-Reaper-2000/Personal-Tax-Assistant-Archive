@@ -58,17 +58,23 @@ _OPERATIONS = {
         TransportOperation("tenants.list"),
         TransportOperation("tenants.upsert", mutation=True, handles_secret=True),
         TransportOperation("tenants.set_default", mutation=True),
+        TransportOperation("tenants.test", mutation=True),
+        TransportOperation("tenants.delete", mutation=True),
         TransportOperation("product_routes.list"),
         TransportOperation("product_routes.set", mutation=True),
+        TransportOperation("product_routes.delete", mutation=True),
         TransportOperation("product_routes.resolve"),
         TransportOperation("providers.list"),
         TransportOperation("providers.upsert", mutation=True, handles_secret=True),
         TransportOperation("providers.set_default", mutation=True),
         TransportOperation("providers.test", mutation=True),
+        TransportOperation("providers.delete", mutation=True),
         TransportOperation("highq.list"),
         TransportOperation("highq.upsert", mutation=True, handles_secret=True),
         TransportOperation("highq.set_default", mutation=True),
         TransportOperation("highq.test", mutation=True),
+        TransportOperation("highq.delete", mutation=True),
+        TransportOperation("dependency_impact"),
     )
 }
 
@@ -167,12 +173,22 @@ class SettingsTransport:
             return self.service.upsert_tenant(body)
         if operation == "tenants.set_default":
             return self.service.set_default_tenant(self._required_id(body, "tenant_id"))
+        if operation == "tenants.test":
+            return self.service.test_tenant(self._required_id(body, "tenant_id"))
+        if operation == "tenants.delete":
+            tenant_id = self._required_id(body, "tenant_id")
+            self.service.delete_tenant(tenant_id)
+            return {"tenant_id": tenant_id, "deleted": True}
 
         if operation == "product_routes.list":
             self._require_empty(body, operation)
             return self.service.list_product_routes()
         if operation == "product_routes.set":
             return self.service.set_product_route(body)
+        if operation == "product_routes.delete":
+            product = self._required_id(body, "product")
+            self.service.delete_product_route(product)
+            return {"product": product, "deleted": True}
         if operation == "product_routes.resolve":
             product = self._required_id(body, "product")
             detected = body.get("runtime_client_manager_detected")
@@ -195,6 +211,10 @@ class SettingsTransport:
             return self.service.set_default_provider(self._required_id(body, "provider_id"))
         if operation == "providers.test":
             return self.service.test_provider(self._required_id(body, "provider_id"))
+        if operation == "providers.delete":
+            provider_id = self._required_id(body, "provider_id")
+            self.service.delete_provider(provider_id)
+            return {"provider_id": provider_id, "deleted": True}
 
         if operation == "highq.list":
             self._require_empty(body, operation)
@@ -206,6 +226,14 @@ class SettingsTransport:
             return self.service.set_default_highq(self._required_id(body, "connection_id"))
         if operation == "highq.test":
             return self.service.test_highq(self._required_id(body, "connection_id"))
+        if operation == "highq.delete":
+            connection_id = self._required_id(body, "connection_id")
+            self.service.delete_highq(connection_id)
+            return {"connection_id": connection_id, "deleted": True}
+
+        if operation == "dependency_impact":
+            resource_type, resource_id = self._required_pair(body, "resource_type", "resource_id")
+            return self.service.dependency_impact(resource_type, resource_id)
 
         raise AssertionError(f"unhandled settings transport operation: {operation}")
 
@@ -250,3 +278,13 @@ class SettingsTransport:
     def _require_empty(payload: Mapping[str, Any], operation: str) -> None:
         if payload:
             raise SettingsTransportError(f"{operation} does not accept a payload")
+
+    @staticmethod
+    def _required_pair(payload: Mapping[str, Any], first: str, second: str) -> tuple[str, str]:
+        extra = set(payload) - {first, second}
+        if extra:
+            raise SettingsTransportError("unexpected dependency impact fields: " + ", ".join(sorted(extra)))
+        values = tuple(str(payload.get(field) or "").strip() for field in (first, second))
+        if not all(values):
+            raise SettingsTransportError(f"{first} and {second} are required")
+        return values

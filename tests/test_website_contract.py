@@ -111,7 +111,7 @@ def test_reserved_shell_capabilities_have_explicit_truthful_states():
     shell = authenticated_shell(_readiness(complete=True), can_administer=True)
     for item in shell["navigation"]:
         assert "implemented" not in item
-        if item["id"] == "josh":
+        if item["id"] in {"josh", "administration"}:
             assert item["state"] == {
                 "declared": True,
                 "implemented": True,

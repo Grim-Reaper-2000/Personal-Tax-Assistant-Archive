@@ -102,6 +102,9 @@ credential-store contracts without claiming a production IdP or deployment.
 The [Platform Tool catalogue and runner guide](docs/platform-tools.md) documents the
 65 server-owned Tool DTOs, separate maturity and permission states, exact-scope
 approval, injected adapter seam, and mandatory readback before mutation success.
+The [governed Administration guide](docs/administration.md) documents the real
+configuration surface, connection/readiness tests, organisation/Activity provider
+seams, canonical Platform domain status and remaining deployment blockers.
 
 ## Development principles
 
