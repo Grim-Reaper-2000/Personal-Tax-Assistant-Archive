@@ -1,8 +1,9 @@
 """Authoritative HTTP host for the Agent Josh website.
 
-The public cinematic landing is served as static content. Prompt 2 identity,
-authorization, session, CSRF, and secret-storage boundaries remain authoritative for
-all authenticated application and settings routes.
+The public cinematic landing is static. Authenticated onboarding and Josh surfaces are
+served only after host authentication, and backend readiness decides which surface is
+reachable. Settings semantics remain owned by SettingsTransport. Josh requests are
+plan-only until a governed executor is registered in later implementation stages.
 """
 from __future__ import annotations
 
@@ -12,11 +13,13 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Protocol
 
 from .settings_transport import SettingsTransport, SettingsTransportError
+from .website_contract import website_contract
+from .website_josh import PlanOnlyJosh, WebsiteJoshError
 from .website_security import CsrfProtector, HostPrincipal
 
 StartResponse = Callable[[str, list[tuple[str, str]]], Any]
 MAX_REQUEST_BYTES = 64 * 1024
-WEBSITE_HOST_CONTRACT = "agent_josh_web_host_v2"
+WEBSITE_HOST_CONTRACT = "agent_josh_web_host_v3"
 CONTRACT_HEADER = "HTTP_X_AGENT_JOSH_CONTRACT"
 
 SURFACE_ROUTES = {
@@ -44,7 +47,7 @@ class PrincipalAuthenticator(Protocol):
 
 
 class WebsiteHost:
-    """WSGI host with a public static front door and protected application boundary."""
+    """WSGI host with a public front door and backend-gated authenticated product."""
 
     def __init__(
         self,
@@ -52,6 +55,7 @@ class WebsiteHost:
         authenticator: PrincipalAuthenticator,
         *,
         csrf_protector: CsrfProtector | None = None,
+        josh_planner: PlanOnlyJosh | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -60,6 +64,7 @@ class WebsiteHost:
         self.transport = transport
         self.authenticator = authenticator
         self.csrf_protector = csrf_protector
+        self.josh_planner = josh_planner
         self.max_request_bytes = max_request_bytes
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
 
@@ -69,20 +74,101 @@ class WebsiteHost:
 
         if path == "/" and method == "GET":
             return self._static(start_response, "index.html", html=True)
-        if method == "GET" and path in {"/landing.css", "/landing.js"}:
+        if method == "GET" and path in {"/landing.css", "/landing.js", "/product.css", "/product.js"}:
             return self._static(start_response, path.removeprefix("/"))
         if method in {"GET", "HEAD"} and path.startswith("/assets/"):
             return self._static(start_response, path.removeprefix("/"), head=method == "HEAD")
         if path == "/healthz" and method == "GET":
             return self._json(start_response, "200 OK", {"status": "ok"})
 
-        if path == "/app" or path in _PROTECTED_SURFACES:
+        principal = None
+        if path == "/app" or path in _PROTECTED_SURFACES or path.startswith("/api/"):
             principal = self._principal(environ)
             if principal is None:
                 return self._error(start_response, "401 Unauthorized", "authentication_required")
+
+        if path == "/api/session/bootstrap":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            if not isinstance(principal, HostPrincipal) or self.csrf_protector is None:
+                return self._error(start_response, "403 Forbidden", "session_bootstrap_unavailable")
+            csrf_token = self.csrf_protector.bootstrap_token(principal)
+            if not csrf_token:
+                return self._error(start_response, "403 Forbidden", "session_bootstrap_unavailable")
+            return self._json(
+                start_response,
+                "200 OK",
+                {
+                    "contract": WEBSITE_HOST_CONTRACT,
+                    "csrfToken": csrf_token,
+                    "subject": principal.subject,
+                    "canAdminister": "administration:access" in principal.permissions,
+                    "settingsReadable": "settings:read" in principal.permissions,
+                    "settingsWritable": "settings:write" in principal.permissions,
+                    "secretsWritable": "settings:secrets" in principal.permissions,
+                },
+            )
+
+        if path == "/api/website":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            schema = self._schema(principal)
+            if readiness is None or schema is None:
+                return self._error(start_response, "403 Forbidden", "website_projection_unavailable")
+            return self._json(
+                start_response,
+                "200 OK",
+                website_contract(
+                    readiness=readiness,
+                    schema=schema,
+                    can_administer=isinstance(principal, HostPrincipal)
+                    and "administration:access" in principal.permissions,
+                ),
+            )
+
+        if path == "/api/josh/plan":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, principal)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            try:
+                payload = self._request_payload(environ)
+                if set(payload) != {"request"}:
+                    raise WebsiteJoshError("only request is accepted by the plan-only endpoint")
+                result = self._josh().plan(str(payload.get("request") or ""))
+            except WebsiteJoshError:
+                return self._error(start_response, "400 Bad Request", "invalid_josh_request")
+            except Exception:
+                return self._error(start_response, "500 Internal Server Error", "josh_planner_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/app" or path in _PROTECTED_SURFACES:
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            if readiness is None:
+                return self._error(start_response, "403 Forbidden", "readiness_unavailable")
+            setup_complete = bool(readiness.get("setup_complete"))
+
+            if path == "/app/onboarding":
+                if setup_complete:
+                    return self._redirect(start_response, "/app/josh")
+                return self._static(start_response, "onboarding.html", html=True)
+
+            if path in {"/app", "/app/josh"}:
+                if not setup_complete:
+                    return self._redirect(start_response, "/app/onboarding")
+                return self._static(start_response, "josh.html", html=True)
+
             surface = _PROTECTED_SURFACES.get(path, "application")
+            if not setup_complete:
+                return self._redirect(start_response, "/app/onboarding")
             return self._json(
                 start_response,
                 "501 Not Implemented",
@@ -95,9 +181,6 @@ class WebsiteHost:
             )
 
         if path == "/api/settings/contract":
-            principal = self._principal(environ)
-            if principal is None:
-                return self._error(start_response, "401 Unauthorized", "authentication_required")
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
             return self._json(
@@ -114,17 +197,12 @@ class WebsiteHost:
 
         prefix = "/api/settings/"
         if path.startswith(prefix):
-            principal = self._principal(environ)
-            if principal is None:
-                return self._error(start_response, "401 Unauthorized", "authentication_required")
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
-            if str(environ.get(CONTRACT_HEADER) or "") != WEBSITE_HOST_CONTRACT:
-                return self._error(start_response, "409 Conflict", "contract_version_mismatch")
-            if not isinstance(principal, HostPrincipal):
-                return self._error(start_response, "403 Forbidden", "csrf_validation_failed")
-            if self.csrf_protector is None or not self.csrf_protector.validate(environ, principal):
-                return self._error(start_response, "403 Forbidden", "csrf_validation_failed")
+            gate = self._validate_browser_post(environ, principal)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
             operation = path[len(prefix):]
             if not operation or "/" in operation:
                 return self._error(start_response, "404 Not Found", "not_found")
@@ -142,6 +220,35 @@ class WebsiteHost:
             return self._json(start_response, "200 OK", result)
 
         return self._error(start_response, "404 Not Found", "not_found")
+
+    def _validate_browser_post(
+        self, environ: Mapping[str, Any], principal: Any
+    ) -> tuple[str, str] | None:
+        if str(environ.get(CONTRACT_HEADER) or "") != WEBSITE_HOST_CONTRACT:
+            return "409 Conflict", "contract_version_mismatch"
+        if not isinstance(principal, HostPrincipal):
+            return "403 Forbidden", "csrf_validation_failed"
+        if self.csrf_protector is None or not self.csrf_protector.validate(environ, principal):
+            return "403 Forbidden", "csrf_validation_failed"
+        return None
+
+    def _josh(self) -> PlanOnlyJosh:
+        if self.josh_planner is None:
+            self.josh_planner = PlanOnlyJosh()
+        return self.josh_planner
+
+    def _readiness(self, principal: Any) -> Mapping[str, Any] | None:
+        return self._transport_mapping("onboarding.readiness", principal)
+
+    def _schema(self, principal: Any) -> Mapping[str, Any] | None:
+        return self._transport_mapping("schema", principal)
+
+    def _transport_mapping(self, operation: str, principal: Any) -> Mapping[str, Any] | None:
+        try:
+            result = self.transport.dispatch(operation, principal=principal, payload={})
+        except Exception:
+            return None
+        return result if isinstance(result, Mapping) else None
 
     def _principal(self, environ: Mapping[str, Any]) -> Any | None:
         try:
@@ -200,6 +307,19 @@ class WebsiteHost:
             headers.append(("Content-Security-Policy", "default-src 'self'; media-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"))
         start_response("200 OK", headers)
         return [b"" if head else body]
+
+    @staticmethod
+    def _redirect(start_response: StartResponse, location: str) -> Iterable[bytes]:
+        start_response(
+            "303 See Other",
+            [
+                ("Location", location),
+                ("Content-Length", "0"),
+                ("Cache-Control", "no-store"),
+                ("X-Content-Type-Options", "nosniff"),
+            ],
+        )
+        return [b""]
 
     @staticmethod
     def _error(start_response: StartResponse, status: str, code: str) -> Iterable[bytes]:

@@ -79,14 +79,21 @@ class CsrfProtector:
     def __init__(self, store: SessionStore) -> None:
         self.store = store
 
-    def validate(self, environ: Mapping[str, Any], principal: HostPrincipal) -> bool:
+    def bootstrap_token(self, principal: HostPrincipal) -> str | None:
+        """Return the token only for the already-authenticated active session."""
         record = self.store.get(principal.session_id)
-        supplied = str(environ.get(CSRF_HEADER) or "")
-        if record is None or not record.active or not supplied or not record.csrf_token:
-            return False
+        if record is None or not record.active or not record.csrf_token:
+            return None
         if record.subject != principal.subject:
+            return None
+        return record.csrf_token
+
+    def validate(self, environ: Mapping[str, Any], principal: HostPrincipal) -> bool:
+        expected = self.bootstrap_token(principal)
+        supplied = str(environ.get(CSRF_HEADER) or "")
+        if not expected or not supplied:
             return False
-        return hmac.compare_digest(record.csrf_token, supplied)
+        return hmac.compare_digest(expected, supplied)
 
 
 class PermissionSettingsAuthorizer:

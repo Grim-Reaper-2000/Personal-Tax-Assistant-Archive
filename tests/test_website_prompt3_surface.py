@@ -1,0 +1,66 @@
+from pathlib import Path
+
+from portal_watcher.website_josh import PlanOnlyJosh
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+
+
+def _read(name: str) -> str:
+    return (WEB / name).read_text(encoding="utf-8")
+
+
+def test_onboarding_surface_is_backend_driven_and_secret_safe():
+    html = _read("onboarding.html")
+    script = _read("product.js")
+    assert 'data-surface="onboarding"' in html
+    assert 'id="stage-list"' in html
+    assert 'id="stage-body"' in html
+    assert 'jsonFetch("/api/session/bootstrap")' in script
+    assert 'jsonFetch("/api/website")' in script
+    assert 'settings("schema")' in script
+    assert 'website.onboarding.nextRequiredOperation' in script
+    assert 'settings("profile.update"' in script
+    assert 'settings("providers.upsert"' in script
+    assert 'settings("providers.test"' in script
+    assert 'settings("tenants.upsert"' in script
+    assert 'settings("product_routes.set"' in script
+    assert "localStorage" not in script
+    assert "sessionStorage" not in script
+    assert "indexedDB" not in script
+    assert 'type="password"' in script
+    assert "secret_ref" not in script
+    assert "style=" not in script
+
+
+def test_product_surface_has_first_class_mobile_and_reduced_motion_rules():
+    css = _read("product.css")
+    assert "@media (max-width: 760px)" in css
+    assert "env(safe-area-inset-top)" in css
+    assert "env(safe-area-inset-bottom)" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert "--tr-orange: #D64000" in css
+    assert "--tr-navy: #011B35" in css
+    assert ":focus-visible" in css
+
+
+def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
+    html = _read("josh.html")
+    script = _read("product.js")
+    assert 'data-surface="josh"' in html
+    assert 'id="message-input"' in html
+    assert 'id="working-context"' in html
+    assert 'jsonFetch("/api/josh/plan"' in script
+    assert "I have not executed any live action" in script
+    assert "No live execution was attempted" in script
+    assert "approval" not in script.split('body: JSON.stringify({ request: text })')[1].split("});", 1)[0]
+
+
+def test_real_committed_planner_can_answer_without_live_api_calls():
+    josh = PlanOnlyJosh(ROOT)
+    result = josh.plan("Which endpoint should I use for this API operation?")
+    assert result["contract"] == "agent_josh_plan_only_v1"
+    assert result["safety"]["liveExecutionEnabled"] is False
+    assert result["safety"]["noLiveApiCallsPerformed"] is True
+    assert result["plan"]["live_execution_enabled"] is False
