@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 from portal_watcher.website_josh import PlanOnlyJosh
 
@@ -36,12 +37,12 @@ def test_onboarding_surface_is_backend_driven_and_secret_safe():
 
 def test_product_surface_has_first_class_mobile_and_reduced_motion_rules():
     css = _read("product.css")
-    assert "@media (max-width: 760px)" in css
+    assert re.search(r"@media\s*\(max-width:\s*760px\)", css)
     assert "env(safe-area-inset-top)" in css
     assert "env(safe-area-inset-bottom)" in css
-    assert "@media (prefers-reduced-motion: reduce)" in css
-    assert "--tr-orange: #D64000" in css
-    assert "--tr-navy: #011B35" in css
+    assert re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", css)
+    assert re.search(r"--tr-orange:\s*#D64000", css)
+    assert re.search(r"--tr-navy:\s*#011B35", css)
     assert ":focus-visible" in css
 
 
