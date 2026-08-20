@@ -124,6 +124,7 @@ class WebsiteHost:
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
             readiness = self._readiness(principal)
             schema = self._schema(principal)
+            summary = self._summary(principal)
             if readiness is None or schema is None:
                 return self._error(start_response, "403 Forbidden", "website_projection_unavailable")
             return self._json(
@@ -133,6 +134,7 @@ class WebsiteHost:
                     readiness=readiness,
                     schema=schema,
                     can_administer=self.authorizer.authorize_surface(principal, "administration"),
+                    commander_name=self._commander_name(summary),
                 ),
             )
 
@@ -252,6 +254,20 @@ class WebsiteHost:
 
     def _schema(self, principal: Any) -> Mapping[str, Any] | None:
         return self._transport_mapping("schema", principal)
+
+    def _summary(self, principal: Any) -> Mapping[str, Any] | None:
+        return self._transport_mapping("summary", principal)
+
+    @staticmethod
+    def _commander_name(summary: Mapping[str, Any] | None) -> str | None:
+        profile = summary.get("profile") if summary else None
+        if not isinstance(profile, Mapping):
+            return None
+        value = profile.get("commander_name")
+        if not isinstance(value, str):
+            return None
+        cleaned = " ".join(value.split()).strip()
+        return cleaned or None
 
     def _transport_mapping(self, operation: str, principal: Any) -> Mapping[str, Any] | None:
         try:

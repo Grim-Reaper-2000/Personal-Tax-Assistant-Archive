@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#011B35">
-    <meta name="description" content="Enter Agent Josh, the Thomson Reuters tax and accounting assistant.">
-    <title>Agent Josh | Thomson Reuters</title>
+    <meta name="description" content="Enter Agent Josh, the Thomson Reuters&trade; tax and accounting assistant.">
+    <title>Agent Josh | Thomson Reuters&trade;</title>
     <link rel="stylesheet" href="/landing.css">
     <script src="/landing.js" defer></script>
   </head>
@@ -17,7 +17,7 @@
         <span class="tr-signal" aria-hidden="true">
           <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
         </span>
-        <span>Thomson Reuters<sup>™</sup></span>
+        <span>Thomson Reuters<sup>&trade;</sup></span>
       </div>
       <button
         class="sound-toggle"
@@ -67,7 +67,7 @@
       <div class="mist mist-front" aria-hidden="true"></div>
       <div class="grain" aria-hidden="true"></div>
 
-      <button class="portal" id="enter-experience" type="button">
+      <button class="portal" id="enter-experience" type="button" aria-describedby="enter-hint">
         <span class="portal-kicker">Through the unknown</span>
         <span class="portal-title" aria-label="Agent Josh">
           <span>AGENT</span>
@@ -89,15 +89,44 @@
         <span class="hint-desktop">Move through the fog · click to enter</span>
         <span class="hint-touch">Tap to enter</span>
       </p>
+
+      <section class="agent-onboarding" id="commander-onboarding" aria-hidden="true" aria-live="polite">
+        <form class="agent-name-form" id="commander-name-form">
+          <p class="onboarding-kicker">Identify yourself</p>
+          <label for="commander-name">Enter your commander name</label>
+          <div class="agent-name-line">
+            <span aria-hidden="true">Commander</span>
+            <input
+              id="commander-name"
+              name="commander_name"
+              type="text"
+              maxlength="80"
+              autocomplete="name"
+              enterkeyhint="go"
+              required
+              aria-describedby="commander-name-hint commander-status"
+            >
+          </div>
+          <p class="agent-name-hint" id="commander-name-hint">A presentation name only. Permissions remain server-owned.</p>
+          <p class="agent-name-status" id="commander-status" role="status"></p>
+          <button class="agent-continue" type="submit">
+            <span>Continue</span>
+            <svg viewBox="0 0 28 12" aria-hidden="true">
+              <path d="M1 6h24M20 1l5 5-5 5"></path>
+            </svg>
+          </button>
+        </form>
+        <p class="agent-welcome" id="commander-welcome"></p>
+      </section>
     </main>
 
     <footer class="landing-footer">
-      <span>© 2026 Thomson Reuters</span>
+      <span>&copy; 2026 Thomson Reuters</span>
     </footer>
 
     <noscript>
       <div class="noscript-panel">
-        JavaScript is needed for the cinematic transition. <a href="/app/onboarding">Continue to Agent Josh setup</a>.
+        JavaScript is needed for the cinematic transition. <a href="/app">Continue to Agent Josh</a>.
       </div>
     </noscript>
   </body>

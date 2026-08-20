@@ -33,11 +33,19 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert "createBrownNoiseBuffer" in script
     assert "fadeOceanOut" in script
     assert "startOceanSound().catch" in script
-    assert 'window.location.assign("/app/onboarding")' in script
+    assert "Enter your commander name" in html
+    assert 'id="commander-name-form"' in html
+    assert 'jsonFetch("/api/session/bootstrap")' in script
+    assert 'jsonFetch("/api/website")' in script
+    assert 'jsonFetch("/api/settings/profile.update"' in script
+    assert '"X-Agent-Josh-Contract-Version": String(session.contractVersion)' in script
+    assert 'body: JSON.stringify({ commander_name: name })' in script
+    assert 'window.location.assign("/app")' in script
+    assert "welcomeDelay = reduceMotion.matches ? 2500 : 2700" in script
     assert "localStorage" not in script
+    assert "sessionStorage" not in script
     assert 'document.body.classList.add("is-text-fading")' in script
     assert 'document.body.classList.add("is-scene-fading")' in script
-    assert "@view-transition" in css
     enter_hover = css.split(".portal:hover .portal-action,", 1)[1].split("}", 1)[0]
     assert "background: transparent" in enter_hover
     assert "color: var(--tr-orange)" in enter_hover
@@ -56,5 +64,9 @@ def test_landing_does_not_reintroduce_a_parallel_application_or_identity_store()
     html = _read("index.html")
     assert "/chat" not in script
     assert "backend-url" not in html
-    assert "agent-name" not in html
-    assert 'href="/app/onboarding"' in html
+    assert "localStorage" not in script
+    assert "sessionStorage" not in script
+    assert 'href="/app"' in html
+    assert 'window.location.assign("/app/onboarding")' not in script
+    assert "presentation name only" in html
+    assert "Permissions remain server-owned" in html
