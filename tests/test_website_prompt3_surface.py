@@ -23,6 +23,7 @@ def test_onboarding_surface_is_backend_driven_and_secret_safe():
     assert 'settings("schema")' in script
     assert 'website.onboarding.nextRequiredOperation' in script
     assert 'settings("profile.update"' in script
+    assert '"X-Agent-Josh-Contract-Version": String(session.contractVersion)' in script
     assert 'settings("providers.upsert"' in script
     assert 'settings("providers.test"' in script
     assert 'settings("tenants.upsert"' in script

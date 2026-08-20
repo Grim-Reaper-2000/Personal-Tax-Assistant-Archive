@@ -43,7 +43,7 @@
       headers: {
         "Content-Type": "application/json",
         "X-CSRF-Token": session.csrfToken,
-        "X-Agent-Josh-Contract": session.contract,
+        "X-Agent-Josh-Contract-Version": String(session.contractVersion),
       },
       body: JSON.stringify(payload),
     });
@@ -422,7 +422,7 @@
     const nav = document.querySelector("#shell-nav");
     nav.replaceChildren();
     shell.navigation.forEach((item) => {
-      if (item.implemented) {
+      if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
         link.href = `/app/${item.id.replaceAll("_", "-")}`;
         link.textContent = item.label;
@@ -447,7 +447,6 @@
       const kind = row.querySelector("dt")?.textContent?.toLowerCase();
       row.querySelector("dd").textContent = values.get(kind) || "Not selected";
     });
-    document.querySelector("#identity-label").textContent = commanderLabel;
   }
 
   function addMessage(role, text, detail = null) {
@@ -456,7 +455,6 @@
     article.className = "message";
     const label = document.createElement("strong");
     const body = document.createElement("p");
-    label.textContent = role === "user" ? commanderLabel : "Josh - deterministic planner";
     label.textContent = role === "user" ? commanderLabel : "Josh - deterministic planner";
     body.textContent = text;
     article.append(label, body);
@@ -492,7 +490,7 @@
         headers: {
           "Content-Type": "application/json",
           "X-CSRF-Token": session.csrfToken,
-          "X-Agent-Josh-Contract": session.contract,
+          "X-Agent-Josh-Contract-Version": String(session.contractVersion),
         },
         body: JSON.stringify({ request: text }),
       });

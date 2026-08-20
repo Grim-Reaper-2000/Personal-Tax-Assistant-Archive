@@ -17,6 +17,7 @@ on:
       - "src/portal_watcher/website_security.py"
       - "src/portal_watcher/website_josh.py"
       - "tests/test_capability_reconciliation.py"
+      - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
@@ -47,6 +48,7 @@ on:
       - "src/portal_watcher/website_security.py"
       - "src/portal_watcher/website_josh.py"
       - "tests/test_capability_reconciliation.py"
+      - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
@@ -94,6 +96,7 @@ jobs:
           src/portal_watcher/website_security.py
           src/portal_watcher/website_josh.py
           tests/test_capability_reconciliation.py
+          tests/test_platform_foundation.py
           tests/test_platform_runtime.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
@@ -116,6 +119,7 @@ jobs:
 
           files = [
               Path("tests/test_capability_reconciliation.py"),
+              Path("tests/test_platform_foundation.py"),
               Path("tests/test_platform_runtime.py"),
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),

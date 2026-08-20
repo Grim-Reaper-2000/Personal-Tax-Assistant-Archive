@@ -172,7 +172,7 @@ async function saveCommanderName(name) {
     headers: {
       "Content-Type": "application/json",
       "X-CSRF-Token": session.csrfToken,
-      "X-Agent-Josh-Contract": session.contract,
+      "X-Agent-Josh-Contract-Version": String(session.contractVersion),
     },
     body: JSON.stringify({ commander_name: name }),
   });

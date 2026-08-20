@@ -17,6 +17,10 @@ class SettingsTransportError(ValueError):
     """Raised for unknown, malformed, or unauthorized transport operations."""
 
 
+class SettingsAuthorizationError(SettingsTransportError):
+    """Raised when the host denies an otherwise valid settings operation."""
+
+
 class SettingsAuthorizer(Protocol):
     """Host-owned authorization decision; profile/persona is never authority."""
 
@@ -94,6 +98,8 @@ class SettingsTransport:
 
         return {
             "contract": "agent_josh_settings_transport_v1",
+            "contract_name": "agent_josh_settings_transport",
+            "contract_version": 1,
             "operations": [
                 {
                     "name": item.name,
@@ -106,6 +112,18 @@ class SettingsTransport:
             "secret_is_write_only": True,
             "authorization_is_host_owned": True,
         }
+
+    @staticmethod
+    def operations() -> tuple[TransportOperation, ...]:
+        """Return the declared operation definitions for a server-owned DTO."""
+
+        return tuple(sorted(_OPERATIONS.values(), key=lambda value: value.name))
+
+    @staticmethod
+    def operation(name: str) -> TransportOperation | None:
+        """Resolve one declared operation without exposing the service directly."""
+
+        return _OPERATIONS.get(name)
 
     def dispatch(
         self,
@@ -123,7 +141,7 @@ class SettingsTransport:
             mutation=definition.mutation,
             handles_secret=definition.handles_secret,
         ):
-            raise SettingsTransportError("settings operation is not authorized")
+            raise SettingsAuthorizationError("settings operation is not authorized")
 
         body = dict(payload or {})
         if operation == "schema":
