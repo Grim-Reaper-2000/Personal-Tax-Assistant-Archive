@@ -14,11 +14,12 @@ from portal_watcher.configuration import (
 )
 from portal_watcher.platform_entities_adapter import (
     CLIENT_MANAGER_DIRECTORY_PATH,
+    CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID,
     COMMON_ENTITIES_CAPABILITY_ID,
     COMMON_ENTITIES_PATH,
+    DATAFLOW_CLIENT_MANAGER_SCOPE,
     PLATFORM_ENTITIES_ACTION_ID,
     PLATFORM_ENTITIES_SCOPE,
-    PLATFORM_ORGANIZATIONS_SCOPE,
     ClientManagerDirectoryHttpResponse,
     OneSourceClientManagerDirectory,
     PlatformEntitiesAdapterError,
@@ -213,7 +214,10 @@ def _slice(*, machine=True, credential=SECRET, config=None):
 def test_scope_binding_does_not_invent_account_or_client_manager_context():
     tenant = _config().tenants["gxj"]
     assert PLATFORM_ENTITIES_SCOPE == "urn:tr:onesource:auth:api:administration.entities"
-    assert PLATFORM_ORGANIZATIONS_SCOPE == "urn:tr:onesource:auth:api:administration.organizations"
+    assert DATAFLOW_CLIENT_MANAGER_SCOPE == "urn:tr:onesource:auth:api:nextgendataflow"
+    assert CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID == (
+        "tr-public:9070ebef83ef2908b61e85cf6895c70ac4f6928dd37adda4932343e7f16bcbd8"
+    )
     assert platform_entities_scopes(tenant) == ("urn:tr:onesource:auth:api:administration.entities",)
     assert platform_entities_scopes(tenant, "NORTHSTAR") == (
         "urn:tr:onesource:auth:api:administration.entities",
@@ -398,7 +402,7 @@ def test_runner_configuration_gate_keeps_gfn_and_gxj_connection_evidence_indepen
     assert gxj_plan["configured"] is True
 
 
-def test_supported_client_directory_uses_organizations_scope_and_active_filter():
+def test_client_directory_uses_live_proven_dataflow_capability():
     tenant = _config().tenants["gxj"]
     token_provider = TokenProvider()
 
@@ -413,8 +417,12 @@ def test_supported_client_directory_uses_organizations_scope_and_active_filter()
                 "application/json",
                 {
                     "items": [
-                        {"id": "114", "number": "GXJ-DEMO", "name": "GXJ Demo", "status": 1},
-                        {"id": "115", "number": "INACTIVE", "name": "Inactive", "status": 0},
+                        {
+                            "clientId": "114",
+                            "clientNumber": "GXJ-DEMO",
+                            "clientName": "GXJ Demo",
+                        },
+                        {"clientId": "", "clientNumber": "INCOMPLETE", "clientName": "Incomplete"},
                     ]
                 },
             )
@@ -428,12 +436,12 @@ def test_supported_client_directory_uses_organizations_scope_and_active_filter()
     }
     assert token_provider.calls == [{
         "tenant": "gxj",
-        "scopes": (PLATFORM_ORGANIZATIONS_SCOPE,),
+        "scopes": (DATAFLOW_CLIENT_MANAGER_SCOPE,),
     }]
     assert transport.calls == [{
         "url": "https://api-emea.onesourcetax.com" + CLIENT_MANAGER_DIRECTORY_PATH,
         "token": TOKEN,
-        "query": {"offset": 0, "limit": 200, "sortBy": "name asc", "status": 1},
+        "query": {"$top": 200},
         "timeout_seconds": 15.0,
         "max_response_bytes": 1_048_576,
     }]
