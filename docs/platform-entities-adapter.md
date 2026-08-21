@@ -89,8 +89,8 @@ The production token seam uses the endpoint documented by
 - no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
 - for a known Client Manager route, an accessible client is discovered through the
   GXJ-live-evidenced `GET /dataflow/app/v1/clients` capability using
-  `urn:tr:onesource:auth:api:nextgendataflow`; its Client Number, not its Client ID, produces
-  `urn:tr:onesourcetax:auth:client:{client-number}`;
+  `urn:tr:onesource:auth:api:nextgendataflow`; its Client ID produces
+  `urn:tr:onesourcetax:auth:client:{client-id}`;
 - the selected Client ID and Client Number remain separate and are sent as
   `X-ONESOURCE-Client-Id` and `X-ONESOURCE-Client-Number` respectively.
 
@@ -169,7 +169,7 @@ Live validation is recorded per route shape:
 
 | Tenant | Route | Required token scopes | Entity headers |
 | --- | --- | --- | --- |
-| GXJ | Client Manager | `api:administration.entities` plus client-specific scope from Client Number | Both Client ID and Client Number |
+| GXJ | Client Manager | `api:administration.entities` plus client-specific scope from Client ID | Both Client ID and Client Number |
 | GFN | Native/non-CM | `api:administration.entities` only | None |
 
 Passing one row does not validate the other. Both bounded reads must succeed before the
@@ -178,10 +178,12 @@ current EMEA route matrix is considered live-validated.
 GFN is live-validated: its native Common Entities request returned HTTP 200 and one
 bounded item without client scope or Client Manager headers. The first GXJ attempt did
 not reach Common Entities because the preflight was incorrectly bound to an
-Administration Clients URL. That result was an Agent Josh integration defect, not a GXJ
-tenant or API failure. GXJ's durable ledger already proves the DataFlow Clients
-capability used by the corrected preflight; the final Common Entities request remains to
-be live-validated with the working Client Manager payload shape.
+Administration Clients URL. The corrected DataFlow preflight then resolved two clients,
+but the validator incorrectly placed the distinct Client Number in the OAuth client-scope
+suffix and GXJ rejected that token request as `invalid_scope`. Both results were Agent Josh
+integration defects, not GXJ tenant or general API failures. The OAuth client scope uses
+the selected Client ID; Client Number remains a separate Common Entities header. The final
+Common Entities request remains to be live-validated with that corrected payload shape.
 
 The supplied Developer Portal catalogue displays `api.entities` and
 `api.organizations`; the captured Common Entities and OAuth OpenAPI documents do not

@@ -55,19 +55,19 @@ class PlatformEntitiesAdapterError(RuntimeError):
 
 def platform_entities_scopes(
     tenant: OneSourceTenant,
-    client_number: str | None = None,
+    client_id: str | None = None,
 ) -> tuple[str, ...]:
-    """Bind Entities and, for Client Manager, the selected Client Number scope."""
+    """Bind Entities and, for Client Manager, the selected Client ID scope."""
     scopes = [PLATFORM_ENTITIES_SCOPE]
-    if client_number is not None:
-        number = str(client_number).strip()
+    if client_id is not None:
+        identifier = str(client_id).strip()
         if (
-            not number
-            or len(number) > 128
-            or any(character.isspace() or character == "," or ord(character) < 32 for character in number)
+            not identifier
+            or len(identifier) > 128
+            or any(character.isspace() or character == "," or ord(character) < 32 for character in identifier)
         ):
-            raise PlatformEntitiesAdapterError("client_number_invalid_for_scope")
-        scopes.append(CLIENT_SCOPE_PREFIX + number)
+            raise PlatformEntitiesAdapterError("client_id_invalid_for_scope")
+        scopes.append(CLIENT_SCOPE_PREFIX + identifier)
     return tuple(scopes)
 
 
@@ -379,7 +379,7 @@ class OneSourcePlatformEntitiesAdapter:
         tenant = config.tenants[tenant_id]
         client_mode = str(context.get("client_manager_mode") or DiscoveryMode.NATIVE.value)
         client_id, client_number = self._client_headers(client_mode, context)
-        scopes = platform_entities_scopes(tenant, client_number)
+        scopes = platform_entities_scopes(tenant, client_id)
         token = str(self.token_provider.access_token(tenant=tenant, scopes=scopes)).strip()
         if not token or len(token) > 16_384:
             raise PlatformEntitiesAdapterError("access_token_unavailable")

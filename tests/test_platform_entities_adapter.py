@@ -219,9 +219,9 @@ def test_scope_binding_does_not_invent_account_or_client_manager_context():
         "tr-public:9070ebef83ef2908b61e85cf6895c70ac4f6928dd37adda4932343e7f16bcbd8"
     )
     assert platform_entities_scopes(tenant) == ("urn:tr:onesource:auth:api:administration.entities",)
-    assert platform_entities_scopes(tenant, "NORTHSTAR") == (
+    assert platform_entities_scopes(tenant, "42") == (
         "urn:tr:onesource:auth:api:administration.entities",
-        "urn:tr:onesourcetax:auth:client:NORTHSTAR",
+        "urn:tr:onesourcetax:auth:client:42",
     )
 
 
@@ -291,7 +291,7 @@ def test_gxj_known_client_manager_route_discovers_context_before_entities():
         "tenant": "gxj",
         "scopes": (
             "urn:tr:onesource:auth:api:administration.entities",
-            "urn:tr:onesourcetax:auth:client:NORTHSTAR",
+            "urn:tr:onesourcetax:auth:client:42",
         ),
     }]
     request = transport.calls[0]
