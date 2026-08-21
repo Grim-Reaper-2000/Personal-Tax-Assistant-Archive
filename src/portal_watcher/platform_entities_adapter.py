@@ -32,12 +32,13 @@ from .website_security import AuthenticatedPrincipal, HostAuthorizer, Permission
 
 PLATFORM_ENTITIES_ACTION_ID = "platform.entities.list"
 COMMON_ENTITIES_PATH = "/administration/v1/entities"
-CLIENT_MANAGER_DIRECTORY_PATH = "/administration/organizations/clients"
+CLIENT_MANAGER_DIRECTORY_PATH = "/dataflow/app/v1/clients"
 COMMON_ENTITIES_API_TITLE = "Common Entities service"
 COMMON_ENTITIES_API_VERSION = "1.0"
 COMMON_ENTITIES_CAPABILITY_ID = "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5"
+CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID = "tr-public:9070ebef83ef2908b61e85cf6895c70ac4f6928dd37adda4932343e7f16bcbd8"
 PLATFORM_ENTITIES_SCOPE = "urn:tr:onesource:auth:api:administration.entities"
-PLATFORM_ORGANIZATIONS_SCOPE = "urn:tr:onesource:auth:api:administration.organizations"
+DATAFLOW_CLIENT_MANAGER_SCOPE = "urn:tr:onesource:auth:api:nextgendataflow"
 CLIENT_SCOPE_PREFIX = "urn:tr:onesourcetax:auth:client:"
 PLATFORM_MACHINE_PERMISSION = "platform.entities.read"
 MAX_ENTITY_PAGE = 100
@@ -143,7 +144,7 @@ class _RejectRedirects(HTTPRedirectHandler):
 
 
 class UrllibClientManagerDirectoryHttpTransport:
-    """Production transport restricted to active Client Manager discovery."""
+    """Production transport restricted to the live-proven DataFlow Clients read."""
 
     def __init__(self) -> None:
         self._opener = build_opener(_RejectRedirects())
@@ -194,7 +195,7 @@ class UrllibClientManagerDirectoryHttpTransport:
 
 
 class OneSourceClientManagerDirectory:
-    """Discover bounded active clients through the supported regional directory."""
+    """Discover bounded GXJ client context through the proven DataFlow capability."""
 
     def __init__(
         self,
@@ -215,7 +216,7 @@ class OneSourceClientManagerDirectory:
         token = str(
             self._token_provider.access_token(
                 tenant=tenant,
-                scopes=(PLATFORM_ORGANIZATIONS_SCOPE,),
+                scopes=(DATAFLOW_CLIENT_MANAGER_SCOPE,),
             )
         ).strip()
         if not token or len(token) > 16_384:
@@ -223,12 +224,7 @@ class OneSourceClientManagerDirectory:
         response = self._transport.get_clients(
             url=tenant.api_base_url.rstrip("/") + CLIENT_MANAGER_DIRECTORY_PATH,
             token=token,
-            query={
-                "offset": 0,
-                "limit": MAX_CLIENT_DIRECTORY_PAGE,
-                "sortBy": "name asc",
-                "status": 1,
-            },
+            query={"$top": MAX_CLIENT_DIRECTORY_PAGE},
             timeout_seconds=REQUEST_TIMEOUT_SECONDS,
             max_response_bytes=MAX_RESPONSE_BYTES,
         )
@@ -241,17 +237,17 @@ class OneSourceClientManagerDirectory:
             raise PlatformEntitiesAdapterError("client_manager_directory_contract_mismatch")
         items = []
         for raw in body["items"][:MAX_CLIENT_DIRECTORY_PAGE]:
-            if not isinstance(raw, Mapping) or raw.get("status") != 1:
+            if not isinstance(raw, Mapping):
                 continue
-            client_id = str(raw.get("id") or "").strip()
-            client_number = str(raw.get("number") or "").strip()
+            client_id = str(raw.get("clientId") or "").strip()
+            client_number = str(raw.get("clientNumber") or "").strip()
             if not client_id or len(client_id) > 128 or not client_number or len(client_number) > 128:
                 continue
             items.append(
                 {
                     "id": client_id,
                     "number": client_number,
-                    "label": str(raw.get("name") or client_number)[:256],
+                    "label": str(raw.get("clientName") or client_number)[:256],
                 }
             )
         snapshot = {"detected": True, "items": items}

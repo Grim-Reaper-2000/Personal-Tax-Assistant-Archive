@@ -20,11 +20,17 @@ The implementation was checked against these authoritative raw specifications in
   `0188F746AD732A463B8AC040F681A6A51C0254364D0233AEF3BB9AAD113E58C6`;
 - `api-specs/platform/ONESOURCE-OAuth2-Authentication.json`, SHA-256
   `D8A38187CE30EE0582B43D48AE4A268881456734813E091A8EAB24CC61AE669B`.
+- `api-specs/platform/ONESOURCE-DataFlow-APIs.json`, SHA-256
+  `3DEF312AEE69CECDCEEC2E428175841354835AB8FC774018CB9AE14CC58AA083`.
 
 The Common Entities contract documents regional HTTPS origins, bearer authorization,
 optional Client Manager headers, bounded pagination inputs and the `EntityResponse`
 shape. The OAuth contract proves `POST /oauth2/v1/token`, JSON requests, the
 `client_credentials` grant, comma-separated `scopes`, and the client-assertion fields.
+The DataFlow contract defines `GET /dataflow/app/v1/clients`, `$top` pagination, and
+the `clientId`, `clientNumber`, and `clientName` fields. GXJ live evidence records three
+HTTP 200 responses for that exact capability, including bounded Client Manager context
+discovery.
 The repository's existing GXJ validation adapter also supplies direct implementation
 evidence for Client ID + Client Secret with `client_credentials`. The shared provider
 supports both modes explicitly while preserving their different credential fields.
@@ -81,10 +87,9 @@ The production token seam uses the endpoint documented by
   `urn:tr:onesource:auth:api:administration.entities` in the documented
   comma-separated `scopes` field;
 - no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
-- for a known Client Manager route, an active client is discovered through
-  `GET /administration/organizations/clients` using the GXJ-live-evidenced
-  `urn:tr:onesource:auth:api:administration.organizations` runtime scope; its Client
-  Number, not its Client ID, produces
+- for a known Client Manager route, an accessible client is discovered through the
+  GXJ-live-evidenced `GET /dataflow/app/v1/clients` capability using
+  `urn:tr:onesource:auth:api:nextgendataflow`; its Client Number, not its Client ID, produces
   `urn:tr:onesourcetax:auth:client:{client-number}`;
 - the selected Client ID and Client Number remain separate and are sent as
   `X-ONESOURCE-Client-Id` and `X-ONESOURCE-Client-Number` respectively.
@@ -169,6 +174,14 @@ Live validation is recorded per route shape:
 
 Passing one row does not validate the other. Both bounded reads must succeed before the
 current EMEA route matrix is considered live-validated.
+
+GFN is live-validated: its native Common Entities request returned HTTP 200 and one
+bounded item without client scope or Client Manager headers. The first GXJ attempt did
+not reach Common Entities because the preflight was incorrectly bound to an
+Administration Clients URL. That result was an Agent Josh integration defect, not a GXJ
+tenant or API failure. GXJ's durable ledger already proves the DataFlow Clients
+capability used by the corrected preflight; the final Common Entities request remains to
+be live-validated with the working Client Manager payload shape.
 
 The supplied Developer Portal catalogue displays `api.entities` and
 `api.organizations`; the captured Common Entities and OAuth OpenAPI documents do not
