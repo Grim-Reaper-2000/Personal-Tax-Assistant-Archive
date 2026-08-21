@@ -1,0 +1,54 @@
+{
+  "actionId": "platform.entities.list",
+  "activity": {
+    "actionId": "platform.entities.list",
+    "actor": {
+      "principalType": "human",
+      "subject": "deployment-validator"
+    },
+    "containsCredentials": false,
+    "containsResultValues": false,
+    "eventType": "platform.tool.executed",
+    "outcome": "succeeded",
+    "personaOrCommanderAuthorityUsed": false,
+    "schemaVersion": 1,
+    "scopeDigest": "04f9da926eab2b706546dc41a70a0c88f214586db40db17ba29cb280b26eb694",
+    "success": true
+  },
+  "blocker": null,
+  "capabilityId": "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5",
+  "clientManagerContext": {
+    "clientIdAndNumberDistinct": false,
+    "resolved": false,
+    "routingMode": "native"
+  },
+  "containsSecretValues": false,
+  "containsTokenValues": false,
+  "httpStatus": 200,
+  "liveValidated": true,
+  "method": "GET",
+  "oauthAuthMode": "client_secret",
+  "path": "/administration/v1/entities",
+  "permissionEvidence": {
+    "human": true,
+    "machine": true,
+    "separate": true
+  },
+  "promotedActionIds": [
+    "platform.entities.list"
+  ],
+  "recordedAt": "2026-08-20T23:42:16.645205Z",
+  "returnedItemCount": 1,
+  "schemaVersion": 1,
+  "scopeDigest": "04f9da926eab2b706546dc41a70a0c88f214586db40db17ba29cb280b26eb694",
+  "state": "live_validated",
+  "success": true,
+  "tenantId": "gfn",
+  "tokenPath": "/oauth2/v1/token",
+  "verification": {
+    "attempted": true,
+    "basis": "bounded_read_contract",
+    "passed": true,
+    "required": true
+  }
+}

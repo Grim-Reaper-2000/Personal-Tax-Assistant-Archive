@@ -1,0 +1,36 @@
+{
+  "actionId": "platform.entities.list",
+  "blocker": "oauth_request_rejected",
+  "capabilityId": "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5",
+  "clientManagerContext": {
+    "clientIdAndNumberDistinct": true,
+    "resolved": true,
+    "routingMode": "client_manager"
+  },
+  "containsSecretValues": false,
+  "containsTokenValues": false,
+  "liveValidated": false,
+  "method": "GET",
+  "oauthAuthMode": "client_secret",
+  "oauthError": {
+    "classification": "invalid_scope",
+    "detail": "One or more scopes provided in the request is invalid.",
+    "httpStatus": 400
+  },
+  "path": "/administration/v1/entities",
+  "permissionEvidence": {
+    "human": true,
+    "machine": true,
+    "separate": true
+  },
+  "promotedActionIds": [
+    "platform.entities.list"
+  ],
+  "recordedAt": "2026-08-21T00:20:23.889495Z",
+  "schemaVersion": 1,
+  "scopeDigest": "dc3e78b17235279fa637dd73f4c02f1abc24532cebae404fe3ebdc6890792e66",
+  "state": "live_validation_failed",
+  "success": false,
+  "tenantId": "gxj",
+  "tokenPath": "/oauth2/v1/token"
+}

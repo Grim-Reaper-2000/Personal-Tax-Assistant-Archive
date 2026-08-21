@@ -56,15 +56,19 @@ than the catalogue labels. The Platform adapter therefore maps Common Entities t
 PR #10 replaced the live-evidenced Entities string with the portal catalogue value
 `urn:tr:onesource:auth:api.entities` without a successful live request on that head.
 The subsequent exact GFN request returned HTTP 400 `invalid_scope`, so that replacement
-must not remain the runtime mapping.
+must not remain the runtime mapping. After the Administration-form scope was restored,
+GFN's native bounded Common Entities request returned HTTP 200 and one verified item.
 
 GXJ still discovers an active Client Manager client and adds the client-specific scope
 derived from its Client Number for the Entities token. GFN remains native: it requests
-only the runtime Entities product scope and sends no client headers. If GFN also rejects
-the restored runtime string, the minimum missing non-secret fact is the literal
-Entities product-scope value copied from the GFN machine application's generated token
-example/export (or equivalent Developer Portal network payload), not another catalogue
-label or a guessed scope.
+only the runtime Entities product scope and sends no client headers. The corrected GXJ
+preflight now resolves distinct Client ID and Client Number values through the proven
+DataFlow Clients capability, but its combined Entities plus client-specific token
+request returned HTTP 400 `invalid_scope` before Common Entities was called. GFN's
+success therefore validates only the native route. The minimum missing non-secret GXJ
+fact is the exact accepted client-scoped token syntax from the machine application's
+generated token example/export (or equivalent Developer Portal network payload), not
+another catalogue label or a guessed scope.
 
 Presence in the portal catalogue proves configured machine-app support only. It does
 not prove endpoint behavior, permissions, tenant routing, response contracts, or
