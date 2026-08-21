@@ -1,6 +1,21 @@
 {
   "actionId": "platform.entities.list",
-  "blocker": "oauth_request_rejected",
+  "activity": {
+    "actionId": "platform.entities.list",
+    "actor": {
+      "principalType": "human",
+      "subject": "deployment-validator"
+    },
+    "containsCredentials": false,
+    "containsResultValues": false,
+    "eventType": "platform.tool.executed",
+    "outcome": "succeeded",
+    "personaOrCommanderAuthorityUsed": false,
+    "schemaVersion": 1,
+    "scopeDigest": "dc3e78b17235279fa637dd73f4c02f1abc24532cebae404fe3ebdc6890792e66",
+    "success": true
+  },
+  "blocker": null,
   "capabilityId": "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5",
   "clientManagerContext": {
     "clientIdAndNumberDistinct": true,
@@ -9,14 +24,10 @@
   },
   "containsSecretValues": false,
   "containsTokenValues": false,
-  "liveValidated": false,
+  "httpStatus": 200,
+  "liveValidated": true,
   "method": "GET",
   "oauthAuthMode": "client_secret",
-  "oauthError": {
-    "classification": "invalid_scope",
-    "detail": "One or more scopes provided in the request is invalid.",
-    "httpStatus": 400
-  },
   "path": "/administration/v1/entities",
   "permissionEvidence": {
     "human": true,
@@ -26,11 +37,18 @@
   "promotedActionIds": [
     "platform.entities.list"
   ],
-  "recordedAt": "2026-08-21T09:14:15.891954Z",
+  "recordedAt": "2026-08-21T13:03:39.262631Z",
+  "returnedItemCount": 0,
   "schemaVersion": 1,
   "scopeDigest": "dc3e78b17235279fa637dd73f4c02f1abc24532cebae404fe3ebdc6890792e66",
-  "state": "live_validation_failed",
-  "success": false,
+  "state": "live_validated",
+  "success": true,
   "tenantId": "gxj",
-  "tokenPath": "/oauth2/v1/token"
+  "tokenPath": "/oauth2/v1/token",
+  "verification": {
+    "attempted": true,
+    "basis": "bounded_read_contract",
+    "passed": true,
+    "required": true
+  }
 }

@@ -203,7 +203,7 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         # immediately reuses this bounded cache entry, so only one token request occurs.
         token_provider.access_token(
             tenant=tenant,
-            scopes=platform_entities_scopes(tenant, str(client_number) if client_number is not None else None),
+            scopes=platform_entities_scopes(tenant),
         )
         outcome = deployment.vertical_slice.execute(principal, str(authorization["ticketId"]))
         if outcome.get("state") != "succeeded" or outcome.get("success") is not True:

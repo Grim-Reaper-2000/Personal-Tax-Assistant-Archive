@@ -89,8 +89,10 @@ The production token seam uses the endpoint documented by
 - no HTTP Basic Authorization header: Client ID and Client Secret are JSON fields;
 - for a known Client Manager route, an accessible client is discovered through the
   GXJ-live-evidenced `GET /dataflow/app/v1/clients` capability using
-  `urn:tr:onesource:auth:api:nextgendataflow`; its Client Number, not its Client ID, produces
-  `urn:tr:onesourcetax:auth:client:{client-number}`;
+  `urn:tr:onesource:auth:api:nextgendataflow`;
+- Common Entities uses the product scope only. GXJ rejects Client ID- and Client
+  Number-based OAuth client scopes, while the product-only token with both client
+  headers reaches the collection successfully;
 - the selected Client ID and Client Number remain separate and are sent as
   `X-ONESOURCE-Client-Id` and `X-ONESOURCE-Client-Number` respectively.
 
@@ -169,31 +171,28 @@ Live validation is recorded per route shape:
 
 | Tenant | Route | Required token scopes | Entity headers |
 | --- | --- | --- | --- |
-| GXJ | Client Manager | `api:administration.entities` plus client-specific scope from Client Number | Both Client ID and Client Number |
+| GXJ | Client Manager | `api:administration.entities` only | Both Client ID and Client Number |
 | GFN | Native/non-CM | `api:administration.entities` only | None |
 
 Passing one row does not validate the other. Both bounded reads must succeed before the
 current EMEA route matrix is considered live-validated.
 
 GFN is [live-validated](../specs/tr-public-portal/live-validation/platform-entities-20260821/gfn-platform-entities-list.json): its native Common Entities request returned HTTP 200 and one
-bounded item without client scope or Client Manager headers. The first GXJ attempt did
-not reach Common Entities because the preflight was incorrectly bound to an
-Administration Clients URL. That result was an Agent Josh integration defect, not a GXJ
-tenant or API failure. GXJ's durable ledger already proves the DataFlow Clients
-capability used by the corrected preflight. A [post-fix GXJ run](../specs/tr-public-portal/live-validation/platform-entities-20260821/gxj-platform-entities-list.json) then resolved distinct
-Client ID and Client Number values through that proven DataFlow Clients route, but the
-combined Entities plus client-specific token request returned HTTP 400 `invalid_scope`.
-The corrected run therefore proves Client Manager discovery and payload separation, but
-it did not reach Common Entities and does not live-validate the GXJ route.
+bounded item without Client Manager headers. GXJ is also
+[live-validated](../specs/tr-public-portal/live-validation/platform-entities-20260821/gxj-platform-entities-list.json): the corrected preflight resolved distinct Client ID and
+Client Number values through the proven DataFlow Clients route, acquired an Entities
+product-only token, sent both client headers and received a bounded HTTP 200 Common
+Entities collection response. No entity values, credentials or tokens were retained.
 
 The supplied Developer Portal catalogue displays `api.entities` and
 `api.organizations`; the captured Common Entities and OAuth OpenAPI documents do not
 bind those labels to runtime product scopes. The committed GXJ HTTP 200 token event is
 the repository's exact runtime evidence and used the legacy Administration strings.
-GFN's later bounded validation proves that `api:administration.entities` is accepted for
-the native GFN route. It does not prove that GXJ accepts the same product scope when it
-is combined with a client-specific scope; that exact GXJ combination remains the
-minimum unresolved OAuth fact.
+The live token matrix proves that `api:administration.entities` is accepted for both
+GFN and GXJ. GXJ rejected the client scope alone, with the product scope, with an account
+scope, and when built from either discovered Client ID or Client Number. The bounded
+HTTP 200 obtained with the product-only token and both documented headers is therefore
+the adapter's authoritative Client Manager contract.
 
 If the selected credential is absent, the command records
 `state=live_validation_required` with a mode-specific blocker such as

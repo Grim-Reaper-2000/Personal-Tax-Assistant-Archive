@@ -183,7 +183,7 @@ def test_success_records_only_bounded_evidence_for_exact_action():
         assert evidence["activity"]["containsCredentials"] is False
 
 
-def test_gxj_live_route_uses_client_number_scope_and_keeps_client_id_for_headers():
+def test_gxj_live_route_uses_product_scope_and_keeps_client_context_for_headers():
     secret_ref = SecretReference("env", "PTA_PLATFORM_CLIENT_SECRET")
     token_calls = []
 
@@ -255,10 +255,7 @@ def test_gxj_live_route_uses_client_number_scope_and_keeps_client_id_for_headers
     assert code == 0
     assert token_calls == [(
         "gxj",
-        (
-            "urn:tr:onesource:auth:api:administration.entities",
-            "urn:tr:onesourcetax:auth:client:GXJ-DEMO",
-        ),
+        ("urn:tr:onesource:auth:api:administration.entities",),
     )]
     assert evidence["clientManagerContext"] == {
         "routingMode": "client_manager",

@@ -59,16 +59,13 @@ The subsequent exact GFN request returned HTTP 400 `invalid_scope`, so that repl
 must not remain the runtime mapping. After the Administration-form scope was restored,
 GFN's native bounded Common Entities request returned HTTP 200 and one verified item.
 
-GXJ still discovers an active Client Manager client and adds the client-specific scope
-derived from its Client Number for the Entities token. GFN remains native: it requests
-only the runtime Entities product scope and sends no client headers. The corrected GXJ
-preflight now resolves distinct Client ID and Client Number values through the proven
-DataFlow Clients capability, but its combined Entities plus client-specific token
-request returned HTTP 400 `invalid_scope` before Common Entities was called. GFN's
-success therefore validates only the native route. The minimum missing non-secret GXJ
-fact is the exact accepted client-scoped token syntax from the machine application's
-generated token example/export (or equivalent Developer Portal network payload), not
-another catalogue label or a guessed scope.
+GXJ discovers an active Client Manager client through DataFlow, but Common Entities uses
+only the runtime Entities product scope for its token. A bounded live matrix proved that
+Client ID- and Client Number-based OAuth client scopes are rejected for this GXJ machine
+application, while `api:administration.entities` alone is accepted. Sending the
+discovered Client ID and Client Number as the two documented Common Entities headers
+then returned HTTP 200. GFN remains native: it requests the same product scope and sends
+no client headers.
 
 Presence in the portal catalogue proves configured machine-app support only. It does
 not prove endpoint behavior, permissions, tenant routing, response contracts, or

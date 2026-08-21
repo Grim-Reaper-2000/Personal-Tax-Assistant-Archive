@@ -39,7 +39,6 @@ COMMON_ENTITIES_CAPABILITY_ID = "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c
 CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID = "tr-public:9070ebef83ef2908b61e85cf6895c70ac4f6928dd37adda4932343e7f16bcbd8"
 PLATFORM_ENTITIES_SCOPE = "urn:tr:onesource:auth:api:administration.entities"
 DATAFLOW_CLIENT_MANAGER_SCOPE = "urn:tr:onesource:auth:api:nextgendataflow"
-CLIENT_SCOPE_PREFIX = "urn:tr:onesourcetax:auth:client:"
 PLATFORM_MACHINE_PERMISSION = "platform.entities.read"
 MAX_ENTITY_PAGE = 100
 MAX_CLIENT_DIRECTORY_PAGE = 200
@@ -54,21 +53,16 @@ class PlatformEntitiesAdapterError(RuntimeError):
 
 
 def platform_entities_scopes(
-    tenant: OneSourceTenant,
-    client_number: str | None = None,
+    _tenant: OneSourceTenant,
 ) -> tuple[str, ...]:
-    """Bind Entities and, for Client Manager, the selected Client Number scope."""
-    scopes = [PLATFORM_ENTITIES_SCOPE]
-    if client_number is not None:
-        number = str(client_number).strip()
-        if (
-            not number
-            or len(number) > 128
-            or any(character.isspace() or character == "," or ord(character) < 32 for character in number)
-        ):
-            raise PlatformEntitiesAdapterError("client_number_invalid_for_scope")
-        scopes.append(CLIENT_SCOPE_PREFIX + number)
-    return tuple(scopes)
+    """Bind the live-proven Entities product scope for native and CM routes.
+
+    Common Entities receives Client Manager context through its distinct Client ID
+    and Client Number headers.  GXJ live evidence proves that adding either value as
+    an OAuth client scope is rejected while the product-only token plus both headers
+    reaches the bounded collection successfully.
+    """
+    return (PLATFORM_ENTITIES_SCOPE,)
 
 
 class PlatformAccessTokenProvider(Protocol):
@@ -379,7 +373,7 @@ class OneSourcePlatformEntitiesAdapter:
         tenant = config.tenants[tenant_id]
         client_mode = str(context.get("client_manager_mode") or DiscoveryMode.NATIVE.value)
         client_id, client_number = self._client_headers(client_mode, context)
-        scopes = platform_entities_scopes(tenant, client_number)
+        scopes = platform_entities_scopes(tenant)
         token = str(self.token_provider.access_token(tenant=tenant, scopes=scopes)).strip()
         if not token or len(token) > 16_384:
             raise PlatformEntitiesAdapterError("access_token_unavailable")
