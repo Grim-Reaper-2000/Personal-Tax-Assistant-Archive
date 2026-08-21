@@ -20,9 +20,21 @@ import tenant_config as _tc
 # _admin_base() is called at runtime so it always reflects the current tenant.
 
 def _admin_base() -> str:
-    """Admin orgs base URL — routed via the shared service resolver (2026-08-11)."""
+    """Admin orgs base URL - routed via the shared service resolver (2026-08-11)."""
     import tenant_config as _tc
     return _tc.resolve_service_base("admin_orgs") + "/administration/organizations"
+
+
+def _admin_base_for_tenant(tenant: dict) -> str:
+    """Admin orgs base for an already-resolved product tenant.
+
+    Product-action preflight may need Client Manager clients from the OCT-routed tenant
+    even when the independently configured Platform route points elsewhere.
+    """
+    base = str(tenant.get("admin_orgs_base_url") or tenant.get("base_url") or "").rstrip("/")
+    if not base:
+        raise ValueError(f"Tenant '{tenant.get('id', '?')}' has no base_url configured.")
+    return base + "/administration/organizations"
 
 def _acl_base() -> str:
     """Access-control base URL — routed via the shared service resolver (2026-08-11)."""
@@ -199,7 +211,7 @@ async def _get_entities_token() -> str:
     return token
 
 
-async def _get_admin_token() -> str:
+async def _get_admin_token(tenant: dict | None = None) -> str:
     """Get admin token for Users/Groups/Clients API using the ACTIVE tenant only.
 
     Uses organizations_scope from the active tenant's config. Never falls back to
@@ -207,7 +219,7 @@ async def _get_admin_token() -> str:
     the call will fail with a clear error so the user knows to check their settings.
     """
     now = time.time()
-    cfg = _cfg()
+    cfg = tenant if tenant is not None else _cfg()
     # (fixed 2026-08-11) via resolve_product_credentials, NOT a direct oct_client_id read --
     # a tenant using only the generic client_id/client_secret authenticated with EMPTY
     # credentials here. Cache key includes base so a region switch can't reuse a stale token.
@@ -266,9 +278,10 @@ async def _get_acl_token() -> str:
     return token
 
 
-async def _admin_get(path: str, params: dict | None = None) -> Any:
-    token = await _get_admin_token()
-    url = f"{_admin_base()}/{path.lstrip('/')}"
+async def _admin_get(path: str, params: dict | None = None, *, tenant: dict | None = None) -> Any:
+    token = await _get_admin_token(tenant)
+    base = _admin_base_for_tenant(tenant) if tenant is not None else _admin_base()
+    url = f"{base}/{path.lstrip('/')}"
     async with httpx.AsyncClient(timeout=20) as client:
         resp = await client.get(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"}, params=params or {})
     _check_perm(resp, path)
@@ -1395,9 +1408,9 @@ async def onesource_remove_client_from_group(client_id: str, group_id: str) -> d
 
 # ── Client Management ─────────────────────────────────────────────────────────
 
-def _require_client_manager() -> dict | None:
+def _require_client_manager(tenant: dict | None = None) -> dict | None:
     import tenant_config as _tc
-    cfg = _tc.get_onesource()
+    cfg = tenant if tenant is not None else _tc.get_onesource()
     if not cfg.get("client_manager_enabled", False):
         label = cfg.get("label", "active")
         return {
@@ -1430,7 +1443,29 @@ async def onesource_list_clients(
         returns 400 {"errors":{"status":["The value 'active' is not valid."]}} while
         status=1 gets past validation. The public tool now accepts only canonical 0/1 values.)
     """
-    err = _require_client_manager()
+    return await _list_clients_for_tenant(
+        None,
+        name=name,
+        number=number,
+        status=status,
+        sort_by=sort_by,
+        offset=offset,
+        limit=limit,
+    )
+
+
+async def _list_clients_for_tenant(
+    tenant: dict | None,
+    *,
+    name: str | None = None,
+    number: str | None = None,
+    status: int | None = None,
+    sort_by: str | None = None,
+    offset: int = 0,
+    limit: int = 100,
+) -> dict:
+    """List clients against an explicit resolved tenant for product preflight."""
+    err = _require_client_manager() if tenant is None else _require_client_manager(tenant)
     if err:
         return err
     try:
@@ -1447,7 +1482,10 @@ async def onesource_list_clients(
             params["status"] = status
         if sort_by is not None:
             params["sortBy"] = sort_by
-        data = await _admin_get("v1/clients", params)
+        if tenant is None:
+            data = await _admin_get("v1/clients", params)
+        else:
+            data = await _admin_get("v1/clients", params, tenant=tenant)
         return _paged(data, offset, limit, "clients")
     except _PermDenied as e:
         return e.payload

@@ -205,6 +205,24 @@ async def test_explicit_read_only_diagnostic_client_context_reaches_normal_datas
 
 
 @pytest.mark.anyio
+async def test_oct_dataset_filters_default_to_all_and_apply_when_selected(monkeypatch):
+    datasets = [
+        {"id": "a", "name": "Alpha", "purpose": "Tax return", "year": 2025},
+        {"id": "b", "name": "Beta", "purpose": {"name": "Provision"}, "year": 2025},
+        {"id": "c", "name": "Gamma", "purpose": "Tax return", "year": 2024},
+    ]
+
+    async def fake_get(*args, **kwargs):
+        return datasets
+
+    monkeypatch.setattr(onesource, "_oct_get", fake_get)
+
+    assert await onesource.oct_get_datasets() == datasets
+    assert await onesource.oct_get_datasets(tax_purpose="Tax return", year=2025) == [datasets[0]]
+    assert await onesource.oct_get_datasets(tax_purpose="All", year="all") == datasets
+
+
+@pytest.mark.anyio
 async def test_token_failure_preserves_onesource_problem_detail(monkeypatch):
     class Response:
         status_code = 400

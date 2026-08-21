@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Agent Josh",
-  "version": "1.0.22",
+  "version": "1.0.40",
   "description": "AI assistant for tax and accounting research across OneSource, HighQ and more.",
 
   "permissions": [

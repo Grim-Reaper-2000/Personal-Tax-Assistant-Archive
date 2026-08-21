@@ -567,6 +567,8 @@ async def _sr_get_with_accept(path: str, accept: str) -> Any:
 async def oct_get_datasets(
     search: str | None = None,
     client_manager_client_id: str | None = None,
+    tax_purpose: str | None = None,
+    year: int | str | None = None,
 ) -> dict:
     try:
         # Use the datasets endpoint which returns real entity/return data
@@ -577,6 +579,16 @@ async def oct_get_datasets(
         if search:
             s = search.lower()
             items = [d for d in items if s in d.get("name", "").lower()]
+        if tax_purpose and str(tax_purpose).strip().lower() != "all":
+            wanted_purpose = str(tax_purpose).strip().casefold()
+            def _purpose(item: dict) -> str:
+                value = item.get("purpose", "")
+                if isinstance(value, dict):
+                    value = value.get("name") or value.get("label") or value.get("value") or ""
+                return str(value).strip().casefold()
+            items = [item for item in items if _purpose(item) == wanted_purpose]
+        if year not in (None, "", 0, "all", "All"):
+            items = [item for item in items if str(item.get("year", "")) == str(year)]
         return items
     except _PermDenied as e:
         return e.payload
@@ -4334,8 +4346,26 @@ async def oct_export_cell_source(dataset_id: str, entity_id: str, sheet_name: st
 TOOLS = [
     {
         "name": "oct_get_datasets",
-        "description": "List datasets in OneSource Corporate Tax (OCT). Optionally filter by name.",
-        "input_schema": {"type": "object", "properties": {"search": {"type": "string", "description": "Filter datasets by name"}}, "required": []},
+        "description": (
+            "List datasets in OneSource Corporate Tax (OCT). The configured product route and "
+            "resolved Client Manager client are applied automatically. Optionally filter by "
+            "name, tax purpose or year; omit tax_purpose/year to include All."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "search": {"type": "string", "description": "Filter datasets by name"},
+                "tax_purpose": {
+                    "type": "string",
+                    "description": "Exact tax purpose selected from available datasets; omit for All",
+                },
+                "year": {
+                    "type": "integer",
+                    "description": "Dataset year selected from available datasets; omit for All",
+                },
+            },
+            "required": [],
+        },
     },
     {
         "name": "oct_get_dataset",

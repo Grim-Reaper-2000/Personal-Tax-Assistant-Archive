@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 
 import pytest
 
@@ -20,6 +21,9 @@ def _tenant(
     return {
         "id": tenant_id,
         "label": f"Tenant {tenant_id.upper()}",
+        "base_url": f"https://api-{region}.onesourcetax.com",
+        "client_id": f"{tenant_id}-machine-app",
+        "client_secret": "configured-secret",
         "region": {"value": region, "source": "configured"},
         "environment_identity": {
             "value": {"code": tenant_id.upper(), "edition": operating_model},
@@ -234,6 +238,178 @@ def test_runtime_discovery_can_override_unknown_config_with_traceable_source():
 
     assert result["readiness"]["status"] == "ready"
     assert result["client_manager"]["source"] == "runtime_discovered"
+
+
+def test_legacy_oct_route_uses_tenant_client_manager_and_structured_dataset_filters():
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj["client_manager_enabled"] = True
+    config = _config(gxj, routes={"oct": ["gxj"]})
+
+    result = context_resolution.resolve_product_context(
+        "oct",
+        action="list_datasets",
+        config=config,
+        requested_context={
+            "client_candidates": [
+                {"id": "cm-17", "label": "Northstar (NS-001)", "name": "Northstar"},
+            ],
+        },
+    )
+
+    assert result["tenant"]["id"] == "gxj"
+    assert result["connection"] == {
+        "base_url": "https://api-emea.onesourcetax.com",
+        "credentials": {"status": "ready", "source": "configured"},
+    }
+    assert result["client_manager"]["mode"] == "required"
+    assert result["readiness"]["status"] == "selection_required"
+    assert [item["field"] for item in result["questions"]] == ["client_manager.client_id"]
+    assert result["action_context"]["filters"] == [
+        {
+            "key": "tax_purpose",
+            "label": "Tax purpose",
+            "selection": "filter",
+            "required": False,
+            "default": "all",
+            "options_source": "oct_get_datasets.purpose",
+        },
+        {
+            "key": "year",
+            "label": "Year",
+            "selection": "filter",
+            "required": False,
+            "default": "all",
+            "options_source": "oct_get_datasets.year",
+        },
+    ]
+    assert not any(
+        item["field"] in {"capability.support_status", "capability.tenant_status", "client_manager.mode"}
+        for item in result["questions"]
+    )
+
+
+def test_selected_oct_client_proceeds_without_readiness_clarification():
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj["client_manager_enabled"] = True
+    result = context_resolution.resolve_product_context(
+        "oct",
+        action="list_datasets",
+        config=_config(gxj, routes={"oct": ["gxj"]}),
+        requested_context={"client_manager": {"client_id": "cm-17"}},
+    )
+
+    assert result["readiness"]["status"] == "ready"
+    assert result["questions"] == []
+    assert result["client_manager"]["client"]["id"] == "cm-17"
+
+
+def test_osr_and_otp_do_not_inherit_tenant_client_manager_flag():
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj["client_manager_enabled"] = True
+    otp_env = _tenant("otp-env", region="amer", operating_model="corporate", products={})
+    otp_env["client_manager_enabled"] = True
+    otp_env["otp_instance_id"] = "otp-instance-9"
+    config = _config(
+        gxj,
+        otp_env,
+        routes={"osr": ["gxj"], "otp": ["otp-env"]},
+    )
+
+    osr = context_resolution.resolve_product_context("osr", config=config)
+    otp = context_resolution.resolve_product_context("otp", config=config)
+
+    assert osr["tenant"]["id"] == "gxj"
+    assert osr["client_manager"]["mode"] == "not_used"
+    assert osr["readiness"]["status"] == "ready"
+    assert otp["tenant"]["id"] == "otp-env"
+    assert otp["client_manager"]["mode"] == "not_used"
+    assert otp["product_context"]["instance_id"] == "otp-instance-9"
+    assert otp["readiness"]["status"] == "ready"
+
+
+@pytest.mark.anyio
+async def test_action_preflight_discovers_oct_clients_from_routed_tenant(monkeypatch):
+    from tools import onesource_platform
+
+    gxj = _tenant("gxj", region="emea", operating_model="firm", products={})
+    gxj["client_manager_enabled"] = True
+    config = _config(gxj, routes={"oct": ["gxj"]})
+    monkeypatch.setattr(tenant_config, "_data", deepcopy(config))
+    request_context.set_structured_context({})
+    seen = {}
+
+    async def fake_clients(tenant, **kwargs):
+        seen.update({"tenant": tenant["id"], **kwargs})
+        return {
+            "clients": [
+                {"id": 17, "name": "Northstar", "number": "NS-001"},
+                {"id": 18, "name": "Contoso", "number": "CO-002"},
+            ],
+            "has_more": False,
+        }
+
+    monkeypatch.setattr(onesource_platform, "_list_clients_for_tenant", fake_clients)
+
+    result = await main.ALL_HANDLERS["resolve_product_context"]({
+        "product": "oct",
+        "action": "list_datasets",
+    })
+
+    assert seen["tenant"] == "gxj"
+    assert seen["status"] == 1
+    assert result["readiness"]["status"] == "selection_required"
+    assert [item["id"] for item in result["questions"][0]["candidates"]] == ["17", "18"]
+
+
+@pytest.mark.anyio
+async def test_agent_loop_emits_picker_instead_of_client_clarification():
+    from evals.engine import ScriptedInferenceClient
+
+    client = ScriptedInferenceClient({
+        "deterministic_inference": {
+            "provider": "deterministic",
+            "model": "context-picker-test",
+            "responses": [
+                '{"tool":"resolve_product_context","args":{"product":"oct","action":"list_datasets"}}',
+                "Which client should I use?",
+            ],
+        },
+    })
+
+    async def resolved_with_candidates(args):
+        return {
+            "product": "oct",
+            "questions": [{
+                "field": "client_manager.client_id",
+                "prompt": "Which Client Manager client should be used for oct?",
+                "selection": "picker",
+                "candidates": [{"id": "17", "label": "Northstar (NS-001)"}],
+            }],
+            "action_context": {"action": "list_datasets"},
+            "readiness": {"status": "selection_required", "blockers": []},
+        }
+
+    chunks = []
+    async for chunk in main.run_agent(
+        main.ChatRequest(message="List OCT datasets"),
+        inference_client=client,
+        tool_handlers={"resolve_product_context": resolved_with_candidates},
+        enable_background_logging=False,
+        stream_delay_seconds=0,
+    ):
+        chunks.append(chunk)
+
+    events = []
+    for chunk in chunks:
+        for line in chunk.splitlines():
+            if line.startswith("data: ") and line != "data: [DONE]":
+                events.append(json.loads(line[6:]))
+
+    picker = next(event for event in events if event["type"] == "context_picker")
+    assert picker["field"] == "client_manager.client_id"
+    assert picker["items"] == [{"id": "17", "label": "Northstar (NS-001)"}]
+    assert not any(event["type"] == "text" for event in events)
+    assert len(client.calls) == 1
 
 
 @pytest.mark.anyio

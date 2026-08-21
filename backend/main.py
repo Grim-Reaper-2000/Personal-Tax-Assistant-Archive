@@ -43,7 +43,7 @@ from authorization import (
 )
 
 # Ã¢"â‚¬Ã¢"â‚¬ App setup Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬Ã¢"â‚¬
-app = FastAPI(title="Tax Research Assistant", version="1.0.33")
+app = FastAPI(title="Tax Research Assistant", version="1.0.53")
 
 app.add_middleware(
     CORSMiddleware,
@@ -112,10 +112,11 @@ When you need to know which dataset/entity to work with and the user hasn't spec
 - Call oct_get_datasets() - the frontend automatically renders a picker card. Do NOT describe datasets in text. Do NOT ask "which dataset?" in text first - just call the tool and the user will see the picker.
 
 PRODUCT CONTEXT RULE:
-Before a significant ONESOURCE business action, call resolve_product_context for the requested product.
+Before a significant ONESOURCE business action, call resolve_product_context for the requested product and pass the intended action.
 - Use the returned product-specific tenant route; never assume one global tenant for every product.
-- Treat corporate/Firm operating model and Client Manager participation as configured/discovered capabilities, never infer them from the product name.
-- If readiness is blocked, unknown or missing_information, report the blocker or ask the returned question before using a downstream product tool.
+- Configured routing, region/base URL, credential readiness and tenant settings are authoritative. Never ask whether the product is enabled, which tenant to use, or whether Client Manager exists when the resolver has answered it.
+- Client Manager participation is product-and-tenant-specific: OCT may use it; OSR and OTP currently do not. OTP uses its own configured instance/client model.
+- If readiness is selection_required, stop writing prose and let the returned structured picker collect the selection. If readiness is blocked, report the concrete blocker.
 - Do not request Client Manager details when mode is not_used. Do not treat authentication or product existence as proof that templates, workspaces or instances are ready.
 
 CONFIRMATION RULES:
@@ -479,28 +480,41 @@ DOCUMENT MANAGEMENT:
 - onesource_get_document_filters(product_id) - get available filter fields for document search on an ONESOURCE product
 
 DATAFLOW TOOLS:
-- df_get_templates() - list all DataFlow templates
+- df_get_templates(template_name?, offset?, limit?) - discover templates by recognizable name; retain ID/version internally
 - df_get_template(template_id) - get template details and structure
-- df_list_requests(entity_id?, period?, year?, status?) - list DataFlow data collection requests
-- df_create_request(template_id, entity_id, period, year, name?) - create a new DataFlow request [REQUIRES CONFIRMATION]
+- df_list_requests(client_name?, entity_name?, template_name?, tax_type?, assigned_to?, status_name?, due_date_from?, due_date_to?, period?, year?, offset?, limit?, sort_by?) - discover requests by business fields; retain IDs internally
+- df_create_request(template_name?, entity_name?, period, year, tax_type) - create from discovered template/entity metadata; tax type is an explicit Common Data business value [REQUIRES CONFIRMATION]
 - df_get_request(request_id) - get full details of a DataFlow request
 - df_get_request_history(request_id) - get audit history of changes to a request
 - df_checkout_request(request_id, login?) - check out a request for editing [REQUIRES CONFIRMATION]
 - df_recalculate_request(request_id) - recalculate all formulas in a request [REQUIRES CONFIRMATION]
 - df_snapshot_request(request_id) - take a snapshot of a request
 - df_query_requests(filters) - search requests with filters
-- df_get_request_values(request_id, range_names?) - get cell values from a request
-- df_get_request_ranges(request_id, range_names?) - get range values from a request
+- df_get_request_values(request_id, names?) - get named cell values selected through template metadata
+- df_get_request_ranges(request_id, range_name?) - get selected range values using its exact internally retained name
 - df_get_request_table(request_id, table_name) - get table values from a request
-- df_set_values_bulk(request_ids, values) - set cell values across multiple requests [REQUIRES CONFIRMATION]
-- df_set_range_bulk(request_ids, range_name, values) - set range values [REQUIRES CONFIRMATION]
-- df_set_table_bulk(request_ids, table_name, rows) - set table data [REQUIRES CONFIRMATION]
-- df_get_platform_templates() - list platform DataCollection templates
-- df_get_clients() - list DataFlow clients
-- df_get_entities() - list DataFlow entities
-- df_get_periods() - list available DataFlow periods
-- df_get_years() - list available DataFlow years
-- df_get_jurisdictions() - list DataFlow jurisdictions
+- df_set_values_bulk(request_ids, values) - native multi-request cell-value write; surface returned per-request outcomes [REQUIRES CONFIRMATION]
+- df_set_range_bulk(request_ids, range_name, values) - native multi-request range write [REQUIRES CONFIRMATION]
+- df_set_table_bulk(request_ids, table_name, rows) - native multi-request table write [REQUIRES CONFIRMATION]
+- df_get_platform_templates(template_name?) - discover platform DataCollection templates by recognizable name
+- df_get_platform_template(template_id) - get all named inputs, ranges, tables and add-row metadata
+- df_search_platform_template_fields(template_id, query?, kinds?) - locally match human text to exact template-defined names
+- df_download_request_loader(request_id, read_only?) - download selected request loader as base64-safe Excel
+- df_download_latest_request_snapshot(request_id) - download selected request's latest snapshot as base64-safe Excel
+- df_download_request_snapshot(request_id, file_id) - download a selected historical snapshot as base64-safe Excel
+- df_download_platform_template(template_id) - download selected platform template as base64-safe Excel
+- df_get_clients(client_name?, client_number?, offset?, limit?) - discover DataFlow clients with paging
+- df_get_entities(entity_name?, entity_short_name?, entity_number?, offset?, limit?) - discover DataFlow entities in resolved Client Manager context
+- df_get_periods(client_name?, client_number?, offset?, limit?) - discover available DataFlow periods with paging
+- df_get_years(year?, offset?, limit?) - discover available DataFlow years with paging
+- df_get_jurisdictions(name?, code?, located_in?, offset?, limit?) - discover DataFlow jurisdictions with paging
+
+DATAFLOW BUSINESS-INTENT RULES:
+Start from recognizable request, client, entity, template, provider and defined-name metadata. Never ask
+the user for request/template/entity/snapshot IDs or exact range/table/cell names; retain those internally.
+Use native multi-request bulk endpoints, not hidden loops. Common Data Domains routing/auth remains
+evidence-gated: do not add or guess taxType defaults. For request document uploads, discover the request
+here and carry its ID to onesource_upload_document_to_dataflow; do not create a duplicate upload action.
 
 DATAHUB & INGEST TOOLS:
 - dh_list_collections() - list published DataHub collections (query service)
@@ -1344,6 +1358,7 @@ class ProductContextRequest(BaseModel):
     """Surface-independent, read-only context-resolution request."""
 
     product: str
+    action: str | None = None
     tenant_id: str | None = None
     context: dict = Field(default_factory=dict)
 
@@ -2042,6 +2057,27 @@ async def run_agent(
             # Fire whenever oct_get_datasets is called without a search filter.
             # This covers both "which dataset?" in conversation AND upload flows.
             # With a search term, pass through to the model (it's a lookup step, not user-facing).
+            _context_selection = None
+            if tool_name == "resolve_product_context" and isinstance(result, dict):
+                _context_selection = next(
+                    (
+                        item for item in result.get("questions", [])
+                        if item.get("selection") == "picker" and item.get("candidates")
+                    ),
+                    None,
+                )
+            if _context_selection:
+                yield sse({
+                    "type": "context_picker",
+                    "product": result.get("product"),
+                    "action": (result.get("action_context") or {}).get("action"),
+                    "field": _context_selection.get("field"),
+                    "question": _context_selection.get("prompt"),
+                    "items": _context_selection.get("candidates"),
+                })
+                yield "data: [DONE]\n\n"
+                return
+
             _is_dataset_list = (
                 tool_name == "oct_get_datasets"
                 and isinstance(result, list)
@@ -9426,6 +9462,7 @@ async def resolve_context_route(body: ProductContextRequest):
 
     return resolve_product_context(
         body.product,
+        action=body.action,
         tenant_id=body.tenant_id,
         requested_context=body.context,
     )
@@ -10600,7 +10637,7 @@ async def start_background_tasks():
     import logging as _l
     # Keep this version IN LOCKSTEP with extension/manifest.json -- they are separate
     # artifacts but a mismatch makes the build markers useless for telling which code is live.
-    _l.warning(f"[BUILD] Agent Josh backend 1.0.52 (related_apps CalendarApp→NextGenCalendar confirmed from live GFN entities; oct_create_entity retries with gb if uk rejected) from {__file__}")
+    _l.warning(f"[BUILD] Agent Josh backend 1.0.53 (authoritative product context and structured OCT Client Manager/dataset selection) from {__file__}")
     asyncio.create_task(_auto_review_issues())
 
 
