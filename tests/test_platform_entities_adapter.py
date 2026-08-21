@@ -123,6 +123,14 @@ class ClientDirectory:
         }
 
 
+class FailingClientDirectory:
+    def __init__(self, error):
+        self.error = error
+
+    def snapshot(self, *, tenant, product):
+        raise self.error
+
+
 class PermissionProvider:
     def __init__(self, *, machine=True):
         self.machine = machine
@@ -187,7 +195,7 @@ def _config(*, gxj_connected=True, gfn_connected=True):
     )
 
 
-def _slice(*, machine=True, credential=SECRET, config=None):
+def _slice(*, machine=True, credential=SECRET, config=None, client_manager_directory=None):
     store = MemoryStore(config or _config())
     secrets = MemorySecrets(credential)
     settings = SettingsService(store, secrets)
@@ -201,7 +209,7 @@ def _slice(*, machine=True, credential=SECRET, config=None):
         secrets,
         token_provider=token_provider,
         transport=transport,
-        client_manager_directory=ClientDirectory(),
+        client_manager_directory=client_manager_directory or ClientDirectory(),
         activity_sink=sink,
     )
     dependencies = deployment.administration_dependencies(activity_sink=sink)
@@ -437,6 +445,33 @@ def test_supported_client_directory_uses_organizations_scope_and_active_filter()
         "timeout_seconds": 15.0,
         "max_response_bytes": 1_048_576,
     }]
+
+
+def test_safe_client_directory_http_blocker_survives_context_resolution():
+    vertical, _, _, _ = _slice(
+        client_manager_directory=FailingClientDirectory(
+            PlatformEntitiesAdapterError("client_manager_directory_http_404")
+        )
+    )
+
+    resolved = vertical.resolve_context(AuthenticatedPrincipal("reader-1"), tenant_id="gxj")
+
+    assert resolved["state"] == "blocked_client_manager_readiness"
+    assert resolved["blocker"] == "client_manager_directory_http_404"
+
+
+def test_unexpected_client_directory_failure_remains_redacted():
+    vertical, _, _, _ = _slice(
+        client_manager_directory=FailingClientDirectory(
+            RuntimeError("sensitive remote failure detail")
+        )
+    )
+
+    resolved = vertical.resolve_context(AuthenticatedPrincipal("reader-1"), tenant_id="gxj")
+
+    assert resolved["state"] == "blocked_client_manager_readiness"
+    assert resolved["blocker"] == "client_manager_readiness_unavailable"
+    assert "sensitive remote failure detail" not in json.dumps(resolved)
 
 
 def test_missing_client_assertion_and_machine_permission_remain_distinct_blockers():

@@ -170,6 +170,18 @@ Live validation is recorded per route shape:
 Passing one row does not validate the other. Both bounded reads must succeed before the
 current EMEA route matrix is considered live-validated.
 
+Current approved live evidence records GFN as `live_validated`: the native request to
+`GET /administration/v1/entities` returned HTTP 200 and one bounded item, with no client
+scope or Client Manager headers. GXJ remains blocked before the Entities request. Its
+documented Clients discovery request to
+`GET /administration/organizations/clients` returned an empty HTTP 404 from the
+CloudFront edge when called with the accepted Organization Management token. A
+credential-free route-presence check returned the same empty CloudFront 404 from both
+the documented EMEA and global production origins. This is route-availability evidence,
+not evidence for an alternative path: the adapter must continue to fail closed until the
+published Clients route is reachable or a replacement contract is supplied by an
+authoritative source.
+
 The supplied Developer Portal catalogue displays `api.entities` and
 `api.organizations`; the captured Common Entities and OAuth OpenAPI documents do not
 bind those labels to runtime product scopes. The committed GXJ HTTP 200 token event is

@@ -45,6 +45,9 @@ MAX_CLIENT_DIRECTORY_PAGE = 200
 MAX_RESPONSE_BYTES = 1_048_576
 REQUEST_TIMEOUT_SECONDS = 15.0
 _SORT = re.compile(r"[+-]?(?:id|code|name|status|effective_date)")
+_SAFE_CLIENT_MANAGER_DIRECTORY_HTTP_BLOCKER = re.compile(
+    r"client_manager_directory_http_[1-5][0-9]{2}"
+)
 _SAFE_ENTITY_FIELDS = ("id", "unit_guid", "code", "name", "status", "country", "effective_date")
 
 
@@ -762,6 +765,19 @@ class PlatformEntitiesVerticalSlice:
             }
         try:
             snapshot = dict(provider.snapshot(tenant=tenant, product=ProductFamily.PLATFORM))
+        except PlatformEntitiesAdapterError as error:
+            error_code = str(error)
+            blocker = (
+                error_code
+                if _SAFE_CLIENT_MANAGER_DIRECTORY_HTTP_BLOCKER.fullmatch(error_code)
+                else "client_manager_readiness_unavailable"
+            )
+            return {
+                "state": "blocked_client_manager_readiness",
+                "mode": None,
+                "items": [],
+                "blocker": blocker,
+            }
         except Exception:
             return {
                 "state": "blocked_client_manager_readiness",
