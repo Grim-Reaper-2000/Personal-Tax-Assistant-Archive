@@ -18,6 +18,12 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert '<h1 class="sr-only">Agent Josh</h1>' in html
     assert 'id="enter-experience"' in html
     assert 'aria-label="Agent Josh"' in html
+    assert "Intelligent client onboarding" in html
+    assert "Win the client. Onboard with evidence." in html
+    assert "Start client onboarding" in html
+    assert "HighQ context" in html
+    assert "Verified entities" in html
+    assert "Governed actions" in html
     assert 'data-video-src="/assets/thames-fog.mp4"' in html
     assert 'class="scene-photo"' in html
     assert 'class="title-reflection"' in html
@@ -41,7 +47,7 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert '"X-Agent-Josh-Contract-Version": String(session.contractVersion)' in script
     assert 'body: JSON.stringify({ commander_name: name })' in script
     assert 'window.location.assign("/app")' in script
-    assert "welcomeDelay = reduceMotion.matches ? 2500 : 2700" in script
+    assert "welcomeDelay = reduceMotion.matches ? 250 : 900" in script
     assert "localStorage" not in script
     assert "sessionStorage" not in script
     assert 'document.body.classList.add("is-text-fading")' in script

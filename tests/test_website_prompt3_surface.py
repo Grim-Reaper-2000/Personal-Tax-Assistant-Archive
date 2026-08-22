@@ -73,13 +73,16 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     css = _read("product.css")
     for identifier in (
         "cockpit-metrics",
+        "environment-grid",
         "control-grid",
         "identity-content",
+        "entity-list",
         "service-grid",
         "provisioning-list",
         "prepare-highq-action",
         "approve-highq-action",
         "evidence-summary",
+        "evidence-sources",
         "evidence-download",
     ):
         assert f'id="{identifier}"' in html
@@ -89,7 +92,13 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     assert 'decision: "approved"' in script
     assert "scopeFingerprint" in script
     assert "ONESOURCE will not be changed" in script
+    assert "Client confirmed" in script
+    assert "Services in scope" in script
+    assert "Companies House" in script
+    assert "Approval required" in html
     assert ".cockpit-grid" in css
+    assert ".environment-grid" in css
+    assert ".entities-panel" in css
     assert ".approval-panel" in css
     assert ".evidence-panel" in css
     assert "--tr-orange: #D64000" in css

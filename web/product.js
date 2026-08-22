@@ -542,29 +542,63 @@
     if (!cockpit) return;
     const ready = cockpit.controls.readyForProvisioning === true;
     const verified = cockpit.approval.state === "verified";
-    document.querySelector("#josh-heading").textContent = `${cockpit.client.legalName} is ${ready ? "ready for controlled handoff" : "blocked for review"}.`;
+    const selectedServices = cockpit.scope.services.filter((item) => item.selected).length;
+    const planReady = cockpit.provisioning.status === "ready_for_review";
+    const clientVerified = cockpit.identity.clientVerified === true;
+    const entityVerified = cockpit.identity.entityVerified === true;
+    document.querySelector("#josh-heading").textContent = `${cockpit.client.legalName} is ${ready ? "ready to onboard" : "not yet ready to onboard"}.`;
+    document.querySelector("#cockpit-lede").textContent = ready
+      ? `Josh has reconciled ${cockpit.summary.registerCount} HighQ registers, verified the client and entity, and prepared ${cockpit.summary.plannedActionCount} governed actions for review.`
+      : "Josh has assembled the onboarding context and highlighted the decisions that still need attention.";
     const decision = document.querySelector("#cockpit-decision");
     decision.classList.toggle("is-ready", ready);
-    decision.querySelector("strong").textContent = ready ? "Ready for review" : "Blocked";
+    decision.querySelector("strong").textContent = verified ? "Evidence complete" : ready ? "Approval required" : "Review required";
     document.querySelector("#cockpit-client-name").textContent = cockpit.client.legalName;
     document.querySelector("#cockpit-client-code").textContent = `${cockpit.client.clientCode} · ${cockpit.client.stage} · ${cockpit.client.riskRating} risk`;
 
     const metrics = [
-      [cockpit.summary.registerCount, "HighQ registers loaded"],
-      [cockpit.summary.mappedValueCount, "Values mapped with provenance"],
-      [cockpit.summary.plannedActionCount, "Provisioning actions generated"],
-      [cockpit.summary.externalWriteCount, "External writes verified"],
+      [clientVerified ? 1 : 0, "Client confirmed"],
+      [entityVerified ? 1 : 0, "Entity identified"],
+      [selectedServices, "Services in scope"],
+      [cockpit.summary.plannedActionCount, "Actions proposed"],
     ];
     document.querySelector("#cockpit-metrics").innerHTML = metrics.map(([value, label]) => `<article class="cockpit-metric"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
 
+    const environment = [
+      {
+        label: "Intelligence",
+        detail: website?.onboarding?.intelligence?.ready ? "Approved provider connected" : "Provider needs attention",
+        ready: website?.onboarding?.intelligence?.ready === true,
+        state: "Connected",
+      },
+      { label: "HighQ", detail: `${cockpit.summary.registerCount} onboarding registers reconciled`, ready: true, state: "Context loaded" },
+      {
+        label: "ONESOURCE",
+        detail: website?.onboarding?.products?.complete
+          ? `${website.onboarding.products.configuredCount} product routes ready`
+          : "Product routing needs attention",
+        ready: website?.onboarding?.products?.complete === true,
+        state: "Routed",
+      },
+      { label: "Companies House", detail: "Client and entity identities matched", ready: clientVerified && entityVerified, state: "Matched" },
+    ];
+    document.querySelector("#environment-grid").innerHTML = environment.map((item) => `
+      <article class="environment-item ${item.ready ? "is-connected" : "is-attention"}">
+        <span class="environment-mark" aria-hidden="true"></span>
+        <div><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.detail)}</small></div>
+        <span class="environment-state">${item.ready ? escapeHtml(item.state) : "Review"}</span>
+      </article>`).join("");
+
     const journey = [
-      ["HighQ context", true],
-      ["Identity and KYC", true],
-      ["Readiness", ready],
-      ["Provisioning plan", ready],
+      ["Engagement signed", cockpit.controls.engagementSigned === true],
+      ["Context loaded", cockpit.summary.registerCount > 0],
+      ["Entities verified", clientVerified && entityVerified],
+      ["Readiness checked", ready],
+      ["Actions prepared", planReady],
       [verified ? "Evidence complete" : "Approval and evidence", verified],
     ];
-    document.querySelector("#journey-steps").innerHTML = journey.map(([label, complete], index) => `<li class="${complete ? "is-complete" : index === 4 ? "is-current" : ""}"><strong>${escapeHtml(label)}</strong>${complete ? "Complete" : "Awaiting controlled action"}</li>`).join("");
+    const firstIncomplete = journey.findIndex((item) => !item[1]);
+    document.querySelector("#journey-steps").innerHTML = journey.map(([label, complete], index) => `<li class="${complete ? "is-complete" : index === firstIncomplete ? "is-current" : ""}"><strong>${escapeHtml(label)}</strong>${complete ? "Complete" : index === firstIncomplete ? "Current step" : "Next"}</li>`).join("");
     document.querySelector("#journey-write-count").textContent = `${cockpit.summary.externalWriteCount} external write${cockpit.summary.externalWriteCount === 1 ? "" : "s"} verified`;
 
     document.querySelector("#control-grid").innerHTML = Object.entries(cockpitLabels).map(([key, label]) => {
@@ -574,11 +608,29 @@
     cockpitStatus(document.querySelector("#readiness-status"), ready, "Ready", "Blocked");
 
     const identity = cockpit.identity;
-    document.querySelector("#identity-content").innerHTML = [
-      { label: cockpit.client.legalName, detail: `${cockpit.client.companyNumber} · ${identity.clientStatus}`, verified: identity.clientVerified, initial: "C" },
-      { label: identity.entityName, detail: `${identity.entityCompanyNumber} · ERP ${identity.erpUnitCode}`, verified: identity.entityVerified, initial: "E" },
-    ].map((item) => `<article class="identity-record"><span class="identity-initial" aria-hidden="true">${item.initial}</span><div><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.detail)}</small></div>${chip(item.verified, "Verified", "Mismatch")}</article>`).join("");
-    cockpitStatus(document.querySelector("#identity-status"), identity.clientVerified && identity.entityVerified, "Verified", "Review");
+    document.querySelector("#identity-content").innerHTML = `
+      <article class="identity-record">
+        <span class="identity-initial" aria-hidden="true">C</span>
+        <div><strong>${escapeHtml(cockpit.client.legalName)}</strong><small>${escapeHtml(cockpit.client.companyNumber)} · ${escapeHtml(titleCase(identity.clientStatus))}</small></div>
+        ${chip(identity.clientVerified, "Verified", "Mismatch")}
+      </article>
+      <div class="identity-address"><small>Registered office</small><strong>${escapeHtml(cockpit.client.registeredAddress)}</strong></div>`;
+    cockpitStatus(document.querySelector("#identity-status"), identity.clientVerified, "Verified", "Review");
+
+    document.querySelector("#entity-list").innerHTML = `
+      <article class="entity-card">
+        <div class="entity-card-heading">
+          <span class="identity-initial" aria-hidden="true">E</span>
+          <div><strong>${escapeHtml(identity.entityName)}</strong><small>${escapeHtml(identity.entityCompanyNumber)} · ${escapeHtml(titleCase(identity.entityStatus))}</small></div>
+          ${chip(identity.entityVerified, "Verified", "Review")}
+        </div>
+        <dl class="entity-details">
+          <div><dt>ERP code</dt><dd>${escapeHtml(identity.erpUnitCode)}</dd></div>
+          <div><dt>Type</dt><dd>${escapeHtml(identity.classification)}</dd></div>
+          <div><dt>Professional review</dt><dd>${identity.professionalReviewRequired ? "Required" : "Not required"}</dd></div>
+        </dl>
+      </article>`;
+    cockpitStatus(document.querySelector("#entities-status"), identity.entityVerified, "1 verified", "Review");
 
     const scope = cockpit.scope;
     document.querySelector("#scope-context").innerHTML = [
@@ -589,8 +641,13 @@
     document.querySelector("#service-grid").innerHTML = scope.services.map((item) => `<div class="service-item ${item.selected ? "is-selected" : ""}">${escapeHtml(titleCase(item.name))}</div>`).join("");
 
     const actions = cockpit.provisioning.actions;
-    document.querySelector("#provisioning-list").innerHTML = actions.map((item, index) => `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(item.status !== "blocked", item.approvalStatus || "Ready", "Blocked")}</article>`).join("");
-    cockpitStatus(document.querySelector("#provisioning-status"), cockpit.provisioning.status === "ready_for_review", "Review ready", "Blocked");
+    document.querySelector("#provisioning-heading").textContent = `${actions.length} recommended onboarding actions`;
+    document.querySelector("#provisioning-list").innerHTML = actions.map((item, index) => {
+      const actionReady = item.status !== "blocked";
+      const statusLabel = String(item.approvalStatus || "").toLowerCase().includes("required") ? "Approval" : "Planned";
+      return `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(actionReady, statusLabel, "Blocked")}</article>`;
+    }).join("");
+    cockpitStatus(document.querySelector("#provisioning-status"), planReady, "Plan ready", "Blocked");
 
     const approval = cockpit.approval;
     const action = approval.action;
@@ -615,12 +672,18 @@
     const evidenceKind = evidence.kind;
     const readback = evidence.execution?.readbackVerified === true ? "Verified" : "Not claimed";
     const highqWrites = evidence.externalWrites?.highq ?? evidence.execution?.external_write_count ?? 0;
+    document.querySelector("#evidence-sources").innerHTML = [
+      ["HighQ", `${cockpit.summary.registerCount} registers`],
+      ["Companies House", "2 identity matches"],
+      ["KYC & AML", "Checks complete"],
+      ["Engagement", "Signed scope"],
+    ].map(([label, value]) => `<div><span aria-hidden="true"></span><p><strong>${escapeHtml(label)}</strong><small>${escapeHtml(value)}</small></p></div>`).join("");
     document.querySelector("#evidence-summary").innerHTML = [
-      ["Evidence ID", evidenceId],
-      ["Evidence kind", titleCase(evidenceKind)],
-      ["HighQ writes", highqWrites],
+      ["Evidence package", evidenceId],
+      ["Outcome", titleCase(evidenceKind)],
+      ["HighQ updates", highqWrites],
       ["Readback", readback],
-      ["ONESOURCE writes", "0 · disabled"],
+      ["ONESOURCE updates", "0 · review only"],
     ].map(([label, value]) => `<div class="evidence-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 
     document.querySelector("#cockpit-context-list").innerHTML = [

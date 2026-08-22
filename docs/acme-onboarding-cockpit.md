@@ -3,6 +3,12 @@
 The authenticated `/app/josh` surface projects the deterministic Acme onboarding
 result as an operational cockpit. Its initial load is side-effect free. It shows:
 
+- the connected intelligence, HighQ, ONESOURCE and Companies House environment;
+- a concise signed-engagement-to-evidence journey for demo audiences;
+- client identity and the verified legal/operational entity as separate concepts;
+- engagement scope, readiness, recommended actions and their approval state in business language;
+- source evidence alongside the downloadable audit package;
+
 - nine HighQ registers and 116 mapped values with provenance;
 - Companies House identity status for the client and entity;
 - client acceptance, KYC, AML, fee, engagement, and scope readiness;

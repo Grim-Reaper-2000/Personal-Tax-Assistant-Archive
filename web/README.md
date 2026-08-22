@@ -1,11 +1,12 @@
 # Agent Josh web experience
 
-This directory contains the public cinematic entry experience for the authenticated Agent Josh website.
+This directory contains the public cinematic entry experience and authenticated client-onboarding experience for Agent Josh.
 
-- `index.html` is the cinematic landing experience served at `/` by the authoritative Python `WebsiteHost`.
+- `index.html` is the cinematic landing experience served at `/` by the authoritative Python `WebsiteHost`. Its first viewport now states the business story directly: win the client, onboard with evidence and operationalise across the firm's existing tax technology ecosystem.
 - `assets/maritime-fog-hero.png` is the generated cinematic fog-and-water fallback background.
 - `landing.css` provides the atmospheric fog, water, grain, reflection, mobile/coarse-pointer layout, safe-area handling, focus treatment and reduced-motion behaviour.
 - `landing.js` provides pointer parallax, optional generated sea ambience, optional Thames video detection, and the controlled transition into backend-owned `/app` routing.
+- `josh.html`, `product.css` and `product.js` present the Acme Global demo as a business-readable cockpit: connected environment, client, entities, engagement scope, readiness, actions, approval and evidence. The interface is a projection of the existing backend contracts; it does not create a second readiness or execution model.
 - Enter fades the Agent Josh title while retaining the maritime scene. Authenticated returning users receive the backend-exposed Commander welcome and continue to Josh; first-run users enter a Commander presentation name that is saved only through the existing CSRF-protected `profile.update` settings operation.
 - The public landing does **not** persist identity, provider data, backend addresses, credentials, conversation history or business context in browser storage.
 - The Commander name is presentation-only and never grants permission. Identity, readiness and setup remain authenticated and backend-derived; the public page never invents or duplicates onboarding state.

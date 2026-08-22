@@ -569,6 +569,50 @@ a {
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.06), 0 20px 52px rgba(0, 0, 0, 0.78);
 }
 
+.portal-promise {
+  width: min(46rem, calc(100vw - 3rem));
+  margin-top: clamp(1.5rem, 3.5vh, 2.5rem);
+  justify-self: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(0.88rem, 1.25vw, 1.15rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  opacity: 0;
+  text-shadow: 0 0 36px rgba(0, 0, 0, 0.95);
+  transform: translateY(0.6rem);
+  animation: reveal-copy 1.2s 650ms ease forwards;
+}
+
+.portal-flow {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 0;
+  margin-top: 1.15rem;
+  color: rgba(217, 217, 217, 0.68);
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(0.6rem);
+  animation: reveal-copy 1.2s 760ms ease forwards;
+}
+
+.portal-flow span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.portal-flow span + span::before {
+  width: 2.4rem;
+  height: 1px;
+  margin: 0 0.75rem;
+  content: "";
+  background: rgba(255, 255, 255, 0.32);
+}
+
 .title-reflection {
   position: absolute;
   z-index: 2;
@@ -595,7 +639,7 @@ a {
   align-items: center;
   justify-self: center;
   gap: 0.9rem;
-  margin-top: clamp(3.5rem, 8vh, 6rem);
+  margin-top: clamp(1.8rem, 4vh, 3rem);
   padding: 0.35rem 0;
   border: 0;
   background: transparent;
@@ -998,8 +1042,19 @@ a {
     line-height: 1.6;
   }
 
+  .portal-promise {
+    max-width: 19rem;
+    margin-top: 1.6rem;
+    font-size: 0.78rem;
+  }
+
+  .portal-flow {
+    display: none;
+  }
+
   .portal-action {
-    margin-top: 4.5rem;
+    margin-top: 2.1rem;
+    font-size: 0.64rem;
   }
 
   .agent-onboarding {

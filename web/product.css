@@ -852,11 +852,35 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .cockpit-metric strong { display: block; color: var(--tr-green); font-size: clamp(1.55rem, 3vw, 2.35rem); font-weight: 500; letter-spacing: -0.05em; }
 .cockpit-metric span { display: block; margin-top: 0.2rem; color: var(--tr-muted); font-size: 0.55rem; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.07em; }
 
+.environment-strip { margin-bottom: 1.6rem; }
+.environment-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--tr-line);
+  background: var(--tr-white);
+}
+.environment-item {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border-right: 1px solid var(--tr-line);
+}
+.environment-item:last-child { border-right: 0; }
+.environment-mark { width: 0.62rem; height: 0.62rem; border-radius: 50%; background: var(--tr-warn); }
+.environment-item.is-connected .environment-mark { background: var(--tr-success); }
+.environment-item strong { display: block; color: var(--tr-green); font-size: 0.68rem; }
+.environment-item small { display: block; margin-top: 0.15rem; color: var(--tr-muted); font-size: 0.51rem; line-height: 1.35; }
+.environment-state { grid-column: 2; color: var(--tr-success); font-size: 0.48rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.environment-item.is-attention .environment-state { color: var(--tr-warn); }
+
 .journey-strip { margin-bottom: 1rem; }
 .compact-heading { margin-bottom: 0.7rem; }
 .journey-steps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0;
   padding: 0;
   margin: 0;
@@ -927,8 +951,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
 .readiness-panel { grid-column: span 7; }
 .identity-panel { grid-column: span 5; }
-.scope-panel { grid-column: span 5; }
-.provisioning-panel { grid-column: span 7; }
+.entities-panel { grid-column: span 5; }
+.scope-panel { grid-column: span 7; }
+.provisioning-panel { grid-column: span 12; }
 .approval-panel { grid-column: span 7; border-top-color: var(--tr-orange); }
 .evidence-panel { grid-column: span 5; }
 
@@ -973,6 +998,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .identity-initial { display: grid; width: 2.1rem; height: 2.1rem; place-items: center; color: var(--tr-white); background: var(--tr-green); font-size: 0.62rem; font-weight: 700; }
 .identity-record strong { display: block; color: var(--tr-green); font-size: 0.68rem; }
 .identity-record small { color: var(--tr-muted); font-size: 0.53rem; }
+.identity-address { padding: 0.75rem; background: var(--tr-soft-green); }
+.identity-address small { display: block; color: var(--tr-muted); font-size: 0.49rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.identity-address strong { display: block; margin-top: 0.25rem; color: var(--tr-green); font-size: 0.57rem; line-height: 1.45; }
+
+.entity-card { padding: 0.75rem; border: 1px solid var(--tr-line); }
+.entity-card-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; }
+.entity-card-heading strong { display: block; color: var(--tr-green); font-size: 0.68rem; }
+.entity-card-heading small { display: block; margin-top: 0.1rem; color: var(--tr-muted); font-size: 0.53rem; }
+.entity-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--tr-line); }
+.entity-details div { min-width: 0; padding: 0.65rem 0.55rem 0 0; }
+.entity-details dt { color: var(--tr-muted); font-size: 0.48rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.entity-details dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; color: var(--tr-green); font-size: 0.55rem; font-weight: 700; }
 
 .scope-context {
   display: grid;
@@ -1010,6 +1047,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
 .evidence-link { color: var(--tr-orange); font-size: 0.57rem; font-weight: 700; text-decoration: none; }
 .evidence-link:focus-visible { outline: 2px solid var(--tr-orange); outline-offset: 2px; }
+.evidence-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin-bottom: 0.8rem; }
+.evidence-sources > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem; padding: 0.55rem; background: var(--tr-soft-green); }
+.evidence-sources > div > span { width: 0.48rem; height: 0.48rem; border-radius: 50%; background: var(--tr-success); }
+.evidence-sources p { margin: 0; }
+.evidence-sources strong { display: block; color: var(--tr-green); font-size: 0.54rem; }
+.evidence-sources small { display: block; margin-top: 0.08rem; color: var(--tr-muted); font-size: 0.47rem; }
 .evidence-summary { display: grid; gap: 0.5rem; }
 .evidence-row { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.55rem 0; border-top: 1px solid var(--tr-line); }
 .evidence-row:first-child { border-top: 0; }
@@ -1262,11 +1305,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .cockpit-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cockpit-metric:nth-child(2n) { border-right: 0; }
   .cockpit-metric:nth-child(-n + 2) { border-bottom: 1px solid var(--tr-line); }
+  .environment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .environment-item:nth-child(2n) { border-right: 0; }
+  .environment-item:nth-child(-n + 2) { border-bottom: 1px solid var(--tr-line); }
   .journey-steps { grid-template-columns: 1fr; }
   .journey-steps li { border-right: 0; border-bottom: 1px solid var(--tr-line); }
   .journey-steps li:last-child { border-bottom: 0; }
   .cockpit-grid { grid-template-columns: 1fr; }
-  .readiness-panel, .identity-panel, .scope-panel, .provisioning-panel, .approval-panel, .evidence-panel { grid-column: 1; }
+  .readiness-panel, .identity-panel, .entities-panel, .scope-panel, .provisioning-panel, .approval-panel, .evidence-panel { grid-column: 1; }
   .control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .provisioning-list { grid-template-columns: 1fr; }
   .approval-actions { display: grid; grid-template-columns: 1fr; }
@@ -1277,7 +1323,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .brand-copy small { display: none; }
   .topbar-status span:last-child { display: none; }
   .context-list { grid-template-columns: 1fr; }
-  .control-grid, .scope-context, .service-grid { grid-template-columns: 1fr; }
+  .environment-grid, .control-grid, .scope-context, .service-grid { grid-template-columns: 1fr; }
+  .environment-item { border-right: 0; border-bottom: 1px solid var(--tr-line); }
+  .environment-item:last-child { border-bottom: 0; }
+  .entity-details { grid-template-columns: 1fr; }
   .scope-context div { border-right: 0; border-bottom: 1px solid var(--tr-line); }
   .scope-context div:last-child { border-bottom: 0; }
   .approval-sequence { grid-template-columns: repeat(2, minmax(0, 1fr)); }

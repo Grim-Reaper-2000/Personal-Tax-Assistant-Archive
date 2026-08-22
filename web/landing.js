@@ -216,10 +216,10 @@ function revealCommanderForm(message = "") {
 function showCommanderWelcome(name) {
   commanderNameForm.setAttribute("aria-hidden", "true");
   commanderNameForm.inert = true;
-  commanderWelcome.textContent = `Welcome, Commander ${name}.`;
+  commanderWelcome.textContent = `Welcome, Commander ${name}. Opening the Acme Global onboarding journey.`;
   document.body.classList.add("has-agent-name");
 
-  const welcomeDelay = reduceMotion.matches ? 2500 : 2700;
+  const welcomeDelay = reduceMotion.matches ? 250 : 900;
   window.setTimeout(() => {
     fadeOceanOut();
     document.body.classList.add("is-text-fading");
