@@ -1,0 +1,27 @@
+# Agent Josh accounting framework rules
+# Human-authored rules: these recommend candidates and require review where judgement is needed.
+
+rules:
+  - id: uk_private_company_framework_candidate
+    description: Identify likely UK accounting framework candidates.
+    when:
+      jurisdiction: UK
+      entity_status: private_company
+      listed: false
+    then:
+      accounting_framework_candidates:
+        - FRS102
+        - FRS101
+
+  - id: listed_group_ifrs_candidate
+    description: Identify entities likely requiring IFRS consideration.
+    when:
+      listed: true
+      group_entity: true
+    then:
+      accounting_framework_candidates:
+        - IFRS
+
+policy:
+  - Accounting framework selection may require professional judgement.
+  - Rules generate recommendations, not automatic accounting conclusions.
