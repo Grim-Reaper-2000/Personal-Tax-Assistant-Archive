@@ -14,6 +14,22 @@ capabilities:
   - highq.discover_isheets
   - highq.read_isheet_schema
   - highq.read_documents
+  - highq.map_isheet_context
+
+field_mapping:
+  contract: highq_field_mapping.yaml
+  implementation: portal_watcher.highq_mapping
+  outputs:
+    - client_context
+    - entity_contexts
+    - engagement_context
+    - provisioning_context
+    - source_provenance
+  execution_boundary:
+    - schema_compatibility_required
+    - records_read_only
+    - unknown_fields_ignored
+    - no_provisioning_execution
 
 configuration:
   environment_variables:
@@ -28,6 +44,7 @@ verification:
     - authenticated_session
     - site_access_confirmed
     - schema_snapshot_created
+    - mapping_schema_compatible
 
 future:
   - highq.populate_isheet
