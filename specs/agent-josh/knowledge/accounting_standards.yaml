@@ -1,0 +1,54 @@
+providers:
+
+  - id: ifrs_foundation
+    name: IFRS Foundation / IASB
+    domain: IFRS
+    purpose: Global accounting standards knowledge
+
+  - id: frc_uk_gaap
+    name: Financial Reporting Council
+    domain:
+      - FRS100
+      - FRS101
+      - FRS102
+      - FRS105
+    purpose: UK accounting standards knowledge
+
+  - id: fasb
+    name: Financial Accounting Standards Board
+    domain: US GAAP
+    purpose: US accounting standards knowledge
+
+  - id: aasb
+    name: Australian Accounting Standards Board
+    domain: Australian Accounting Standards
+
+  - id: masb
+    name: Malaysian Accounting Standards Board
+    domain: Malaysian Accounting Standards
+
+  - id: anc
+    name: Autorite des Normes Comptables
+    domain: French GAAP
+
+  - id: dutch_accounting_standards_board
+    name: Dutch Accounting Standards Board
+    domain: Dutch GAAP
+
+model:
+  concepts:
+    - leases
+    - revenue
+    - fixed_assets
+    - provisions
+    - financial_instruments
+    - consolidation
+
+used_for:
+  - accounting_framework_assessment
+  - osr_template_selection
+  - review_intelligence
+
+rules:
+  - Accounting framework recommendations require entity context.
+  - Standards knowledge supports assessment and review, not automatic professional sign-off.
