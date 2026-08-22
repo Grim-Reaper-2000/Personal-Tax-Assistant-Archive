@@ -1,0 +1,60 @@
+providers:
+
+  - id: hmrc
+    name: HM Revenue & Customs
+    jurisdiction: UK
+    sources:
+      - manuals
+      - guidance
+      - notices
+
+  - id: irs
+    name: Internal Revenue Service
+    jurisdiction: US
+    sources:
+      - publications
+      - rulings
+      - procedures
+      - internal_revenue_manual
+
+  - id: ato
+    name: Australian Taxation Office
+    jurisdiction: Australia
+    sources:
+      - rulings
+      - guidance
+
+  - id: sars
+    name: South African Revenue Service
+    jurisdiction: South Africa
+    sources:
+      - interpretation_notes
+      - rulings
+
+  - id: lhdn
+    name: Inland Revenue Board of Malaysia
+    jurisdiction: Malaysia
+    sources:
+      - public_rulings
+
+  - id: dgfip
+    name: Direction generale des Finances publiques
+    jurisdiction: France
+    sources:
+      - BOFiP
+
+  - id: belastingdienst
+    name: Belastingdienst
+    jurisdiction: Netherlands
+    sources:
+      - guidance
+      - publications
+
+used_for:
+  - tax_analysis
+  - jurisdiction_assessment
+  - review_intelligence
+
+rules:
+  - Preserve jurisdiction and source provenance.
+  - Public guidance is evidence, not a replacement for professional judgement.

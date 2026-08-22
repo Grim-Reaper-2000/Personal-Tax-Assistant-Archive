@@ -1,0 +1,100 @@
+# Agent Josh deterministic Acme onboarding execution slice
+
+runtime:
+  id: agent-josh.acme-global-onboarding.v2
+  implementation: portal_watcher.acme_onboarding
+  fixture: tests/fixtures/acme_onboarding_demo.json
+  mode: deterministic_plan_only
+
+demo_interface:
+  command: tr-acme-onboarding-demo
+  default_format: console
+  machine_readable_format: json
+  optional_evidence_output: secret_safe_planning_evidence_json
+  execution_flags_exposed: false
+
+input_contract:
+  highq:
+    mapping: adapters/highq_field_mapping.yaml
+    required_registers:
+      - Client Acceptance Register
+      - KYC Entity Register
+      - AML Document Tracker
+      - Scoping Form
+      - Fee Estimate
+      - Engagement Overview
+      - PBC Tracker
+      - Deadline Tracker
+      - Client Portfolio
+    live_rule: A compatible read-only schema audit is required before live record mapping.
+  entity_intelligence:
+    provider: companies_house
+    allowed_facts:
+      - company_number
+      - company_name
+      - company_status
+      - registered_office_address
+      - sic_codes
+      - classification_hint
+    rule: Classification hints remain medium confidence and require professional review.
+  business_key_projection:
+    source: KYC Entity Register.Entity Short Name
+    target: client_erp_unit_code
+    rule: The demo fixture uses the agreed client-supplied ERP/unit code in this business field.
+
+stages:
+  - id: highq_context_loading
+    writes: false
+    output: mapped Agent Josh context with source provenance
+  - id: entity_intelligence
+    writes: false
+    output: Companies House identity reconciliation
+  - id: readiness_assessment
+    writes: false
+    fail_closed: true
+  - id: provisioning_plan_generation
+    writes: false
+    output_contract: ../provisioning/provisioning_plan.yaml
+  - id: highq_client_acceptance_enrichment
+    writes: prepared_only
+    output: exact-scope approval request
+
+expected_demo_result:
+  context_loaded: true
+  mapped_register_count: 9
+  client_legal_name: Acme Global Ltd
+  entity_legal_name: Acme UK Limited
+  client_erp_unit_code: UK001
+  companies_house_identity_verified: true
+  ready_for_provisioning: true
+  provisioning_plan_status: ready_for_review
+  highq_enrichment_status: awaiting_approval
+  external_write_performed: false
+
+highq_live_action:
+  target:
+    sheet_id: 321
+    sheet_name: Client Acceptance Register
+  operation_sequence:
+    - getISheetItem
+    - editIsheetItem
+    - getISheetItem
+  allowed_enrichment:
+    - Registered Address
+    - Companies House Number
+  controls:
+    - exact_scope_single_use_approval
+    - optimistic_precondition_fingerprint
+    - fixed_sheet_and_column_allowlist
+    - bounded_json_response
+    - credential_free_evidence
+    - positive_readback_required
+  live_validation_status: not_run
+
+invariants:
+  - Mapping and plan generation never trigger a write.
+  - The ONESOURCE provisioning plan remains plan-only.
+  - ONESOURCE generates its own downstream identifiers.
+  - Client ERP unit codes remain business integration keys.
+  - Unknown HighQ fields, credentials, tokens and raw responses are excluded.
+  - A successful PUT without matching readback is failure, not completion.

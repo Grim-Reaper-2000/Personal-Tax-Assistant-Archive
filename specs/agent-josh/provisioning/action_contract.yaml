@@ -1,0 +1,119 @@
+# Agent Josh Provisioning Action Contract
+
+contract:
+  id: agent-josh.provisioning-action
+  version: 1
+
+required_fields:
+  - id
+  - capability
+  - subject
+  - reason
+  - inputs
+  - dependencies
+  - resolution
+  - approval
+  - idempotency_key
+  - evidence_required
+  - status
+
+fields:
+  id:
+    description: Stable action identifier within the provisioning plan.
+
+  capability:
+    description: Business capability requested from the canonical capability registry.
+    examples:
+      - client.create
+      - entity.create
+      - oct.dataset.create
+      - osr.organisation.create
+      - dataflow.request.create
+      - calendar.obligation.create
+      - workflow.create
+
+  subject:
+    required:
+      - type
+      - key
+    types:
+      - client
+      - entity
+      - product_configuration
+      - operational_control
+
+  reason:
+    description: Evidence-backed explanation for including the action.
+
+  inputs:
+    description: Non-secret business data and references required by the adapter.
+    rules:
+      - Use references from dependency outputs where an object is created earlier in the plan.
+      - Do not embed credentials, tokens or private keys.
+      - Do not invent product identifiers that should be returned by ONESOURCE.
+
+  dependencies:
+    description: Action IDs that must be verified before this action can execute.
+
+  resolution:
+    required:
+      - status
+      - canonical_capability_id
+    status:
+      allowed:
+        - resolved
+        - pending
+        - unavailable
+    rules:
+      - Pending or unavailable resolution blocks execution but does not block planning.
+
+  approval:
+    required:
+      - required
+      - status
+    status:
+      allowed:
+        - not_required
+        - pending
+        - approved
+        - rejected
+
+  idempotency_key:
+    description: Stable key derived from plan, subject, capability and intended period.
+
+  evidence_required:
+    description: Whether execution and read-back evidence must be recorded.
+    allowed:
+      - true
+
+  status:
+    allowed:
+      - pending
+      - blocked
+      - approved
+      - executing
+      - verification_required
+      - verified
+      - skipped
+      - failed
+
+outputs:
+  required_after_execution:
+    - adapter_response_reference
+    - generated_references
+    - verification_record_id
+  rules:
+    - Store generated identifiers as outputs rather than onboarding inputs.
+    - Make dependency outputs addressable by later actions.
+
+failure_policy:
+  - Preserve the failed action and evidence.
+  - Do not execute dependent actions.
+  - Safe retries must reuse the idempotency key.
+  - Partial completion must remain visible at action and plan level.
+
+invariants:
+  - Every action belongs to exactly one provisioning plan.
+  - Every action is attributable to source evidence and a business reason.
+  - Entity and product actions cannot execute without verified client and entity context.
+  - Execution never follows directly from plan creation.

@@ -1,0 +1,91 @@
+# Agent Josh Client Digital Twin
+
+id: client.digital_twin
+
+purpose: >
+  Maintain a living operational understanding of a client across entities,
+  services, obligations, decisions, risks, evidence and historical activity.
+
+principles:
+  - source_provenance_required
+  - confidence_tracked
+  - no_unverified_business_facts
+  - professional_judgement_preserved
+
+client_profile:
+  identity:
+    sources:
+      - platform
+      - highq
+      - crm
+      - corporate_registry
+
+  contacts:
+    sources:
+      - highq
+      - client_documents
+
+entities:
+  purpose:
+    Track legal entities and their operational profiles.
+  links:
+    - entity.intelligence.assess
+    - accounting_framework.assess
+    - tax_profile.assess
+
+services:
+  purpose:
+    Represent agreed engagement scope and delivered services.
+  examples:
+    - corporate_tax
+    - statutory_reporting
+    - tax_provision
+
+products:
+  purpose:
+    Track configured technology services.
+  examples:
+    - OCT
+    - OSR
+    - DataFlow
+    - DataHub
+    - Calendar
+    - Workflow
+
+obligations:
+  purpose:
+    Maintain compliance responsibilities.
+  sources:
+    - calendar
+    - workflow
+    - product_status
+
+knowledge_history:
+  purpose:
+    Retain prior decisions and relevant context.
+  sources:
+    - prior_computations
+    - accounts
+    - review_records
+    - evidence_records
+
+risks:
+  categories:
+    - compliance
+    - data
+    - process
+    - relationship
+
+changes:
+  events:
+    - entity_structure_changed
+    - document_received
+    - deadline_approaching
+    - computation_ready
+
+outputs:
+  - client_status
+  - compliance_readiness
+  - risk_summary
+  - recommended_actions
+  - evidence_summary

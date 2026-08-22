@@ -1,0 +1,83 @@
+adapter:
+  id: highq
+  name: HighQ Adapter
+
+purpose:
+  Provide HighQ connectivity for client onboarding, collaboration and event ingestion.
+
+mode:
+  initial: read_only
+
+capabilities:
+  - highq.authenticate
+  - highq.discover_site
+  - highq.discover_isheets
+  - highq.read_isheet_schema
+  - highq.read_isheet_item
+  - highq.read_documents
+  - highq.map_isheet_context
+  - highq.plan_client_acceptance_enrichment
+  - highq.client_acceptance.enrich
+
+field_mapping:
+  contract: highq_field_mapping.yaml
+  implementation: portal_watcher.highq_mapping
+  outputs:
+    - client_context
+    - entity_contexts
+    - engagement_context
+    - provisioning_context
+    - source_provenance
+  execution_boundary:
+    - schema_compatibility_required
+    - records_read_only
+    - unknown_fields_ignored
+    - no_provisioning_execution
+
+controlled_write:
+  implementation: portal_watcher.acme_onboarding
+  capability: highq.client_acceptance.enrich
+  maturity: contract_tested_not_live_validated
+  target:
+    sheet_id: 321
+    sheet_name: Client Acceptance Register
+  allowed_columns:
+    - id: 5706
+      name: Registered Address
+    - id: 5707
+      name: Companies House Number
+  required_sequence:
+    - read_current_item
+    - compare_precondition_fingerprint
+    - verify_exact_scope_single_use_approval
+    - update_allowlisted_columns
+    - read_back_item
+    - verify_persisted_values
+  blocked_behaviours:
+    - write_during_context_mapping
+    - write_during_plan_generation
+    - write_without_fresh_read
+    - write_without_exact_scope_approval
+    - write_to_other_sheet_or_column
+    - overwrite_conflicting_business_value
+    - report_success_without_matching_readback
+
+configuration:
+  environment_variables:
+    - HIGHQ_BASE_URL
+    - HIGHQ_SITE_ID
+    - HIGHQ_CLIENT_ID
+    - HIGHQ_CLIENT_SECRET
+    - HIGHQ_REDIRECT_URI
+
+verification:
+  required:
+    - authenticated_session
+    - site_access_confirmed
+    - schema_snapshot_created
+    - mapping_schema_compatible
+    - controlled_write_requires_independent_readback
+
+future:
+  - highq.upload_document
+  - highq.consume_events

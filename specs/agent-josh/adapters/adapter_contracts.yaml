@@ -1,0 +1,93 @@
+# Agent Josh Adapter Contracts
+# Adapters expose business capabilities, not raw APIs.
+
+adapter_principles:
+  - Product systems remain system-of-record owners.
+  - Agent Josh consumes stable capability contracts.
+  - API, MCP, authentication and payload details remain inside adapters.
+  - Verification is mandatory after meaningful actions.
+
+adapters:
+  platform:
+    purpose: Core client and entity administration
+    capabilities:
+      - client.resolve
+      - client.create
+      - entity.resolve
+      - entity.create
+      - relationship.create
+      - permission.check
+    verification:
+      - object_exists
+      - relationship_confirmed
+
+  oct:
+    purpose: Corporate tax operations
+    capabilities:
+      - oct.client.setup
+      - oct.dataset.create
+      - oct.entity.configure
+      - oct.status.check
+    verification:
+      - dataset_exists
+      - entity_association_confirmed
+      - status_readback
+
+  osr:
+    purpose: Statutory reporting operations
+    capabilities:
+      - osr.organisation.create
+      - osr.template.apply
+      - osr.period.configure
+      - osr.status.check
+    verification:
+      - organisation_exists
+      - template_confirmed
+
+  dataflow:
+    purpose: Information collection and requests
+    capabilities:
+      - dataflow.request.create
+      - dataflow.request.status
+      - dataflow.response.retrieve
+    verification:
+      - request_exists
+      - ownership_confirmed
+
+  calendar:
+    purpose: Compliance obligations
+    capabilities:
+      - calendar.obligation.create
+      - calendar.deadline.calculate
+      - calendar.status.check
+    verification:
+      - obligation_exists
+
+  workflow:
+    purpose: Human process management
+    capabilities:
+      - workflow.create
+      - workflow.assign
+      - workflow.approve
+      - workflow.status
+    verification:
+      - workflow_exists
+      - ownership_confirmed
+
+  highq:
+    purpose: Engagement and collaboration layer
+    role:
+      - event_source
+      - collaboration_platform
+    capabilities:
+      - highq.event.consume
+      - highq.document.retrieve
+      - highq.form.retrieve
+      - highq.isheet.read
+    verification:
+      - source_event_confirmed
+
+execution_policy:
+  plan_before_execute: true
+  approval_before_risky_actions: true
+  verify_after_execution: true

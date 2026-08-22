@@ -1,0 +1,38 @@
+skill:
+  id: client.onboarding
+  name: Intelligent Client Onboarding
+  description: Convert a signed engagement into an operational client.
+
+trigger:
+  event: engagement.signed
+
+requires_context:
+  - TenantContext
+  - ClientContext
+  - EntityContext
+  - EngagementContext
+  - UserContext
+
+capabilities:
+  - client.resolve
+  - client.create
+  - entity.resolve
+  - entity.configure
+  - product.determine
+  - oct.setup
+  - osr.setup
+  - data.requirements.create
+  - calendar.create
+  - workflow.create
+  - verification.run
+
+approval:
+  required_for:
+    - production_client_creation
+    - external_changes
+
+verification:
+  - client_exists
+  - entities_linked
+  - required_products_configured
+  - evidence_created

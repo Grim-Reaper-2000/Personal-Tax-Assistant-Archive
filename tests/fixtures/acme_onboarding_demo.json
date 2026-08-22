@@ -1,0 +1,180 @@
+{
+  "scenario_id": "acme_global_onboarding_v2",
+  "observed_at": "2026-08-22T21:30:00Z",
+  "client_acceptance_item_id": 4101,
+  "event": {
+    "id": "highq-event-acme-engagement-signed",
+    "type": "engagement.signed",
+    "engagement_reference": "highq-engagement-acme-global",
+    "evidence_reference": "highq-event-evidence-acme-v1"
+  },
+  "highq_records": {
+    "Client Acceptance Register": {
+      "Client Name": "Acme Global",
+      "Client Code": "ACME-GLOBAL",
+      "Client Legal Name": "Acme Global Ltd",
+      "Companies House Number": "87654321",
+      "Client Type": "Corporate Group",
+      "Relationship Partner": "Synthetic Partner",
+      "Engagement Manager": "Synthetic Manager",
+      "Conflicts Check Status": "Complete",
+      "Risk Rating": "Standard",
+      "Acceptance Decision": "Approved",
+      "Partner Sign-off": "Approved",
+      "Date Approved": "2026-08-20",
+      "Onboarding Stage": "Accepted",
+      "Services in Scope": "Corporate Tax; Statutory Accounts; Tax Provision; Data Collection",
+      "Accounting Standard": "FRS 102",
+      "Financial Year End": "2026-03-31",
+      "Reporting Currency": "GBP",
+      "Number of Entities": 1,
+      "Engagement Letter Version": "v1",
+      "Engagement Letter Status": "Signed",
+      "HIGHQ_BEARER_TOKEN": "synthetic-value-that-must-be-ignored"
+    },
+    "KYC Entity Register": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "Entity Short Name": "UK001",
+        "Entity Role": "Trading Company",
+        "Country": "United Kingdom",
+        "Country of Incorporation": "United Kingdom",
+        "Registered Number": "12345678",
+        "Incorporation Date": "2012-01-20",
+        "Tax Year End": "2026-03-31",
+        "Functional Currency": "GBP",
+        "Accounting Standard": "FRS 102",
+        "Services in Scope": "Corporate Tax; Statutory Accounts; Tax Provision; Data Collection",
+        "Corporation Tax Return Template": "Trading Company Standard",
+        "Is Consolidation Node": false,
+        "UBO Identified": true,
+        "Director Count": 3,
+        "KYC Status": "Complete",
+        "Principal Activity": "Software services"
+      }
+    ],
+    "AML Document Tracker": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "AML Supervisor": "Synthetic AML Supervisor",
+        "Enhanced Due Diligence Required": false,
+        "Certificate of Incorporation": "Received",
+        "Confirmation Statement": "Received",
+        "Director Photo ID": "Received",
+        "UBO Documentation": "Received",
+        "PEP Check": "Clear",
+        "Sanctions Check": "Clear",
+        "AML Status": "Complete",
+        "Due Date": "2026-08-20"
+      }
+    ],
+    "Scoping Form": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "Corporation Tax Return": true,
+        "Statutory Accounts": true,
+        "Tax Provision": true,
+        "Tax Disclosures": true,
+        "Data Collection": true,
+        "Pillar Two": false,
+        "Advisory": false,
+        "QIP Applicable": false,
+        "Complexity Rating": "Standard",
+        "Corporation Tax Filing Deadline": "2027-03-31",
+        "Statutory Accounts Deadline": "2026-12-31",
+        "Companies House Deadline": "2026-12-31",
+        "Scoping Status": "Approved",
+        "Approved By": "Synthetic Partner"
+      }
+    ],
+    "Fee Estimate": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "Corporation Tax Return Fee": 12000,
+        "Statutory Accounts Fee": 18000,
+        "Tax Provision Fee": 9000,
+        "Data Collection Fee": 3000,
+        "Total Fee": 42000,
+        "Payment Terms": "30 days",
+        "Fee Status": "Approved",
+        "Partner Approved By": "Synthetic Partner",
+        "Date Approved": "2026-08-20"
+      }
+    ],
+    "Engagement Overview": {
+      "Client Name": "Acme Global",
+      "Engagement Reference": "highq-engagement-acme-global",
+      "Engagement Partner": "Synthetic Partner",
+      "Engagement Manager": "Synthetic Manager",
+      "Overall Status": "Onboarding",
+      "Corporation Tax Status": "Not Started",
+      "Statutory Accounts Status": "Not Started",
+      "Tax Provision Status": "Not Started",
+      "Next Key Date": "2026-09-01",
+      "Next Action": "Provision approved systems"
+    },
+    "PBC Tracker": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "Document Required": "Trial balance",
+        "Description": "Final trial balance for FY2026",
+        "Category": "Accounts",
+        "Priority": "High",
+        "Requested Date": "2026-08-22",
+        "Due Date": "2026-09-15",
+        "Status": "Requested"
+      }
+    ],
+    "Deadline Tracker": [
+      {
+        "Client Name": "Acme Global",
+        "Entity Name": "Acme UK Limited",
+        "Deadline Type": "Corporation Tax Filing",
+        "Statutory Deadline": "2027-03-31",
+        "Internal Target Date": "2027-03-01",
+        "QIP Applicable": false,
+        "Status": "Open"
+      }
+    ],
+    "Client Portfolio": {
+      "Client Name": "Acme Global",
+      "Client Code": "ACME-GLOBAL",
+      "Client Type": "Corporate Group",
+      "Relationship Partner": "Synthetic Partner",
+      "Engagement Manager": "Synthetic Manager",
+      "Onboarding Stage": "Accepted",
+      "Overall Engagement Status": "Onboarding",
+      "Services in Scope": "Corporate Tax; Statutory Accounts; Tax Provision; Data Collection",
+      "Number of Entities": 1,
+      "Annual Fee": 42000,
+      "Financial Year End": "2026-03-31",
+      "Back-end Systems Status": "Not Provisioned",
+      "Risk Rating": "Standard"
+    }
+  },
+  "companies_house": [
+    {
+      "company_number": "87654321",
+      "company_name": "ACME GLOBAL LTD",
+      "company_status": "active",
+      "registered_office_address": "1 Example Square, London, EC1A 1AA",
+      "sic_codes": ["70100"],
+      "classification_hint": "Group Holding Company",
+      "evidence_reference": "companies-house:87654321:snapshot-2026-08-22"
+    },
+    {
+      "company_number": "12345678",
+      "company_name": "ACME UK LIMITED",
+      "company_status": "active",
+      "registered_office_address": "2 Example Square, London, EC1A 1AB",
+      "sic_codes": ["62020"],
+      "classification_hint": "Trading Company",
+      "evidence_reference": "companies-house:12345678:snapshot-2026-08-22"
+    }
+  ]
+}

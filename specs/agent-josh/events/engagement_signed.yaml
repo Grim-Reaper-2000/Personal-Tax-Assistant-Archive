@@ -1,0 +1,29 @@
+event:
+  id: engagement.signed
+  description: A signed engagement has become an operational trigger.
+
+sources:
+  - highq
+  - crm
+  - manual
+
+payload:
+  required:
+    - client
+    - services
+    - entities
+  optional:
+    - jurisdictions
+    - engagement_terms
+    - responsible_people
+
+triggers:
+  - skill: client.onboarding
+
+rules:
+  - evaluate_service_scope
+  - classify_entities
+  - determine_required_products
+
+verification:
+  required: true

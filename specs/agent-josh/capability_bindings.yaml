@@ -1,0 +1,84 @@
+# Agent Josh capability bindings
+#
+# Maps business capabilities used by Agent Josh skills to canonical
+# capability registry entries. Runtime execution must resolve these
+# bindings before any adapter invocation.
+
+bindings:
+
+  - id: agent-josh.oct.dataset.create
+    business_capability: Create tax dataset
+    product: OCT
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - ClientContext
+      - EntityContext
+      - EngagementContext
+    verification:
+      - Confirm dataset exists
+      - Confirm entity association
+
+  - id: agent-josh.osr.organisation.create
+    business_capability: Create statutory reporting organisation
+    product: OSR
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - ClientContext
+      - EntityContext
+      - AccountingFramework
+    verification:
+      - Confirm organisation exists
+      - Confirm reporting configuration
+
+  - id: agent-josh.dataflow.request.create
+    business_capability: Create information request
+    product: DataFlow
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - ClientContext
+      - EntityContext
+      - DataRequirement
+    verification:
+      - Confirm request created
+      - Confirm request ownership
+
+  - id: agent-josh.calendar.create
+    business_capability: Create compliance obligation
+    product: Calendar
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - EntityContext
+      - Jurisdiction
+      - ServiceScope
+    verification:
+      - Confirm obligation exists
+
+  - id: agent-josh.workflow.create
+    business_capability: Create operational workflow
+    product: Workflow
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - ClientContext
+      - ServiceScope
+    verification:
+      - Confirm workflow exists
+
+policy:
+  - Agent Josh must reference canonical capability IDs before execution.
+  - Missing bindings block execution but do not block planning.
+  - Capability bindings do not imply API availability or permissions.

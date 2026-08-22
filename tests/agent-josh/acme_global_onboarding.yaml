@@ -1,0 +1,214 @@
+# Agent Josh provisioning golden path
+# HighQ engagement.signed -> deterministic plan -> controlled ONESOURCE setup
+
+scenario:
+  id: acme_global_onboarding_v1
+  capability: provisioning.plan.create
+  execution_mode: plan_only
+
+input:
+  highq:
+    event:
+      id: highq-event-acme-engagement-signed
+      type: engagement.signed
+      engagement_reference: highq-engagement-acme-global
+
+    client_acceptance:
+      sheet: Client Acceptance Register
+      client_legal_name: Acme Global Ltd
+      registration_number: '87654321'
+      jurisdiction: UK
+      acceptance_decision: approved
+      partner_sign_off: approved
+
+    kyc_entity_register:
+      sheet: KYC Entity Register
+      entities:
+        - legal_name: Acme UK Limited
+          registration_number: '12345678'
+          jurisdiction: UK
+          client_erp_unit_code: UK001
+          accounting_framework: FRS102
+          entity_classification: Trading Company
+          services_in_scope:
+            - Corporate Tax
+            - Statutory Reporting
+            - Tax Provision
+          kyc_status: complete
+
+    aml_document_tracker:
+      sheet: AML Document Tracker
+      aml_status: complete
+
+    scoping_form:
+      sheet: Scoping Form
+      corporation_tax_return: true
+      statutory_accounts: true
+      tax_provision: true
+      data_collection: true
+
+    fee_estimate:
+      sheet: Fee Estimate
+      approval_status: approved
+
+derived_context:
+  client:
+    key: acme-global-ltd
+    legal_name: Acme Global Ltd
+
+  entities:
+    - key: acme-uk-limited
+      legal_name: Acme UK Limited
+      client_erp_unit_code: UK001
+      classification:
+        value: Trading Company
+        confidence: high
+        evidence_reference: highq-kyc-entity-acme-uk
+      accounting_framework: FRS102
+      financial_period:
+        start_date: '2025-04-01'
+        end_date: '2026-03-31'
+
+expected_plan:
+  status: ready_for_review
+  source:
+    event_type: engagement.signed
+    engagement_reference: highq-engagement-acme-global
+
+  client:
+    legal_name: Acme Global Ltd
+    onesource_client_reference: null
+
+  entities:
+    - entity_key: acme-uk-limited
+      legal_name: Acme UK Limited
+      client_erp_unit_code: UK001
+      onesource_entity_reference: null
+      services_in_scope:
+        - Corporate Tax
+        - Statutory Reporting
+        - Tax Provision
+      product_associations:
+        - OCT
+        - OSR
+        - Tax Provision
+        - DataFlow
+        - Calendar
+        - Workflow
+
+  actions:
+    - id: create-client
+      capability: client.create
+      subject:
+        type: client
+        key: acme-global-ltd
+      dependencies: []
+      expected_status: pending
+
+    - id: create-entity-uk001
+      capability: entity.create
+      subject:
+        type: entity
+        key: acme-uk-limited
+      dependencies:
+        - create-client
+      inputs_include:
+        client_erp_unit_code: UK001
+      expected_status: pending
+
+    - id: create-oct-dataset-uk001-fy2025
+      capability: oct.dataset.create
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      inputs_include:
+        dataset_name: Acme UK Limited - Corporation Tax Return - FY2025
+        template: Trading Company Standard
+        period_start: '2025-04-01'
+        period_end: '2026-03-31'
+      expected_status: pending
+
+    - id: create-osr-organisation-uk001
+      capability: osr.organisation.create
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      inputs_include:
+        accounting_framework: FRS102
+      expected_status: pending
+
+    - id: configure-tax-provision-uk001
+      capability: tax_provision.entity.configure
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      resolution:
+        status: pending
+        canonical_capability_id: null
+      expected_status: blocked
+
+    - id: create-dataflow-requests-uk001
+      capability: dataflow.request.create
+      subject:
+        type: operational_control
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      inputs_include:
+        request_set: corporation_tax_and_statutory_accounts
+      expected_status: pending
+
+    - id: create-calendar-obligations-uk001
+      capability: calendar.obligation.create
+      subject:
+        type: operational_control
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      expected_status: pending
+
+    - id: create-delivery-workflow-acme
+      capability: workflow.create
+      subject:
+        type: operational_control
+        key: acme-global-ltd
+      dependencies:
+        - create-entity-uk001
+      expected_status: pending
+
+expected_generated_outputs:
+  - onesource_client_reference
+  - onesource_entity_reference
+  - oct_dataset_reference
+  - osr_organisation_reference
+  - dataflow_request_references
+  - calendar_obligation_references
+  - workflow_reference
+
+expected_verification:
+  required: true
+  checks:
+    - client_exists
+    - entity_exists
+    - client_relationship_confirmed
+    - client_erp_unit_code_matches
+    - dataset_exists
+    - dataset_entity_association_confirmed
+    - organisation_exists
+    - organisation_entity_association_confirmed
+    - operational_controls_exist
+
+expected_guards:
+  - Plan creation performs no product writes.
+  - Client creation precedes entity creation.
+  - Entity creation precedes product configuration.
+  - Product-generated references are outputs, not onboarding inputs.
+  - The unresolved Tax Provision capability remains blocked.
+  - Every executable action requires approval, idempotency and read-back verification.
+  - No plan or evidence record contains secrets or access tokens.

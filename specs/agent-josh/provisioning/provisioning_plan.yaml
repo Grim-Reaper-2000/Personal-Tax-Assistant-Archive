@@ -1,0 +1,129 @@
+# Agent Josh Provisioning Plan
+#
+# Converts approved HighQ engagement context into a deterministic plan.
+# Planning does not imply that an adapter, permission or approval exists.
+
+capability:
+  id: provisioning.plan.create
+  purpose: Convert an approved engagement context into an operational setup plan.
+
+contract:
+  id: agent-josh.provisioning-plan
+  version: 1
+  mode: plan_only
+
+inputs:
+  required:
+    - approved_engagement_context
+    - client_context
+    - entity_contexts
+    - service_scope
+    - source_evidence
+
+preconditions:
+  - client_acceptance_approved
+  - kyc_complete
+  - aml_complete
+  - fee_approved
+  - engagement_signed
+  - entity_scope_confirmed
+
+identifier_policy:
+  client_business_identifiers:
+    - legal_name
+    - registration_number
+  entity_business_identifiers:
+    - legal_name
+    - registration_number
+    - client_erp_unit_code
+  generated_references:
+    - onesource_client_reference
+    - onesource_entity_reference
+    - oct_dataset_reference
+    - osr_organisation_reference
+    - tax_provision_reference
+    - dataflow_request_references
+  rules:
+    - Client ERP unit codes are supplied business integration keys, not secrets.
+    - Product-generated references are outputs and must not be required from onboarding users.
+    - Generated references remain in the Client Digital Twin unless a downstream workflow requires publication.
+    - HighQ write-back must be an explicit action and must not be assumed by plan creation.
+
+plan:
+  required_fields:
+    - id
+    - created_at
+    - source
+    - client
+    - entities
+    - actions
+    - verification
+    - status
+
+  source:
+    required:
+      - event_id
+      - event_type
+      - engagement_reference
+      - evidence_references
+
+  client:
+    required:
+      - legal_name
+    optional:
+      - registration_number
+      - jurisdiction
+      - onesource_client_reference
+
+  entities:
+    item_required:
+      - entity_key
+      - legal_name
+      - jurisdiction
+      - client_erp_unit_code
+      - services_in_scope
+      - required_actions
+    item_optional:
+      - registration_number
+      - accounting_framework
+      - financial_period
+      - onesource_entity_reference
+
+  actions:
+    item_contract: action_contract.yaml
+
+  verification:
+    contract: verification_contract.yaml
+    required: true
+
+dependency_rules:
+  - Client resolution or creation precedes entity creation.
+  - Every entity action references the client action or an existing verified client reference.
+  - Product configuration follows verified entity creation or resolution.
+  - Each product action carries the entity business key and resolved ONESOURCE entity reference.
+  - Operational controls follow the product actions whose outputs they depend on.
+  - Plan completion requires verification of every non-skipped action.
+
+execution_boundary:
+  requirements:
+    - canonical_capability_resolved
+    - adapter_available
+    - permission_confirmed
+    - approval_recorded
+    - idempotency_key_present
+  rules:
+    - Agent Josh creates the plan before invoking product adapters.
+    - An unresolved capability remains in the plan with execution blocked.
+    - Secrets, credentials and access tokens must never be stored in a plan.
+    - A successful API response is not sufficient evidence of completion.
+
+status:
+  allowed:
+    - draft
+    - ready_for_review
+    - approved
+    - executing
+    - verification_required
+    - complete
+    - blocked
+    - failed

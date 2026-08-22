@@ -1,0 +1,38 @@
+provider:
+  id: companies_house
+  name: Companies House
+
+type:
+  corporate_registry
+
+authority:
+  high
+
+purpose:
+  Provide authoritative UK entity identity and corporate structure information.
+
+provides:
+  - legal_identity
+  - company_status
+  - company_number
+  - directors
+  - persons_with_significant_control
+  - filing_history
+  - accounts
+  - sic_codes
+  - registered_office
+
+used_for:
+  - entity_resolution
+  - entity_classification
+  - client_onboarding
+  - change_detection
+
+confidence:
+  identity: high
+  ownership: high
+  business_activity: medium
+
+rules:
+  - Do not treat registry data alone as professional judgement.
+  - Preserve source provenance for all extracted facts.

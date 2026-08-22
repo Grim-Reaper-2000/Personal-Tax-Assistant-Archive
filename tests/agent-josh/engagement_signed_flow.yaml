@@ -1,0 +1,46 @@
+# Agent Josh synthetic golden path test
+# ENGAGEMENT_SIGNED -> client onboarding -> capability recommendations
+
+scenario:
+  id: engagement_signed_client_onboarding_v1
+
+input:
+  event: engagement.signed
+  client: Acme Global Ltd
+  services:
+    - Corporate Tax
+    - Statutory Reporting
+  entities:
+    - name: Acme Trading Ltd
+      classification: Trading Company
+    - name: Acme Investments Ltd
+      classification: Investment Company
+  prior_year:
+    capital_allowances: true
+
+expected:
+  skill:
+    - client.onboarding
+
+  capabilities:
+    - oct.client.setup
+    - oct.dataset.create
+    - osr.organisation.create
+    - dataflow.requirements.create
+    - calendar.create
+    - workflow.create
+
+  rules_triggered:
+    - corporate_tax_required
+    - statutory_reporting_required
+    - trading_company_template
+    - investment_company_template
+    - prior_year_capital_allowances
+
+  evidence:
+    required: true
+    include:
+      - triggering_event
+      - rules_applied
+      - selected_capabilities
+      - verification_requirements

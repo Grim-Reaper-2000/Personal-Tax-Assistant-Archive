@@ -1,0 +1,158 @@
+# Agent Josh HighQ field mapping contract
+
+mapping:
+  id: highq.isheet.agent-josh-context.v1
+  implementation: portal_watcher.highq_mapping
+  mode: read_only
+
+audit_basis:
+  kind: highq_read_only_isheet_schema
+  schema_version: 1
+  observed_at: '2026-08-22T21:19:54.169057Z'
+  observed_surface:
+    isheets: 9
+    columns: 235
+    mapped_business_columns: 199
+    ignored_highq_audit_columns: 36
+  privacy_assertions:
+    base_url_persisted: false
+    credentials_persisted_in_audit: false
+    raw_response_bodies_persisted: false
+    record_values_persisted: false
+  rules:
+    - The raw environment-specific audit remains outside version control.
+    - Committed bindings contain only iSheet and column identifiers and names.
+    - A schema mismatch blocks mapping until the bindings are reviewed.
+
+source_contract:
+  records:
+    grouping: iSheet name or iSheet ID
+    field_keys:
+      - observed_column_name
+      - observed_column_id
+    values: preserved_without_inference
+  unknown_fields: ignored
+  selection:
+    singleton_registers:
+      - Client Acceptance Register
+      - Engagement Overview
+      - Client Portfolio
+    rule: More than one selected record for a singleton register is ambiguous and rejected.
+
+schema_bindings:
+  - id: 321
+    name: Client Acceptance Register
+    target: client.acceptance_record
+    cardinality: one_selected_record
+  - id: 322
+    name: KYC Entity Register
+    target: entities
+    cardinality: many
+  - id: 323
+    name: AML Document Tracker
+    target: provisioning.aml_documents
+    cardinality: many
+  - id: 324
+    name: Scoping Form
+    target: engagement.entity_scopes
+    cardinality: many
+  - id: 325
+    name: Fee Estimate
+    target: engagement.fee_estimates
+    cardinality: many
+  - id: 326
+    name: Engagement Overview
+    target: engagement.overview
+    cardinality: one_selected_record
+  - id: 327
+    name: PBC Tracker
+    target: provisioning.data_requirements
+    cardinality: many
+  - id: 328
+    name: Deadline Tracker
+    target: engagement.deadlines
+    cardinality: many
+  - id: 329
+    name: Client Portfolio
+    target: client.portfolio
+    cardinality: one_selected_record
+
+context_projection:
+  client:
+    authoritative_inputs:
+      - Client Acceptance Register.Client Legal Name
+      - Client Acceptance Register.Companies House Number
+      - Client Acceptance Register.Client Code
+    supplementary_rollup: Client Portfolio
+  entity:
+    authoritative_input: KYC Entity Register
+    identity_fields:
+      - Entity Name
+      - Registered Number
+      - Country of Incorporation
+      - Parent Entity
+    product_reference_fields:
+      - '[SYSTEM] Entity Reference'
+      - '[SYSTEM] Corporation Tax Reference'
+      - '[SYSTEM] Statutory Accounts Reference'
+      - '[SYSTEM] Tax Provision Reference'
+  engagement:
+    inputs:
+      - Client Acceptance Register
+      - Scoping Form
+      - Fee Estimate
+      - Engagement Overview
+      - Deadline Tracker
+  provisioning:
+    inputs:
+      - AML Document Tracker
+      - PBC Tracker
+      - Scoping Form
+      - Fee Estimate
+      - Client Acceptance Register.[SYSTEM] Client Reference
+
+readiness_projection:
+  fail_closed: true
+  preconditions:
+    client_acceptance_approved:
+      sources:
+        - Client Acceptance Register.Acceptance Decision
+        - Client Acceptance Register.Partner Sign-off
+    kyc_complete:
+      source: KYC Entity Register.KYC Status
+      aggregation: all_selected_entities
+    aml_complete:
+      source: AML Document Tracker.AML Status
+      aggregation: all_selected_records
+    fee_approved:
+      source: Fee Estimate.Fee Status
+      aggregation: all_selected_records
+    engagement_signed:
+      source: Client Acceptance Register.Engagement Letter Status
+    entity_scope_confirmed:
+      source: Scoping Form.Scoping Status
+      aggregation: all_selected_records
+  rule: Missing, pending or unrecognised status values remain blockers.
+
+provenance:
+  emitted_for_each_mapped_value:
+    - source
+    - sheet_id
+    - sheet_name
+    - column_id
+    - column_name
+    - selected_record_index
+    - target_context_path
+  excluded:
+    - record_value
+    - credential
+    - token
+    - base_url
+
+invariants:
+  - Mapping never performs a HighQ write.
+  - Mapping never causes provisioning execution.
+  - Source values are copied before entering the context.
+  - Unknown source fields are not copied into any context.
+  - Product references remain outputs or verified existing references, never invented inputs.
+  - Every readiness result is traceable to mapped source fields.

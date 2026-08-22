@@ -1,0 +1,32 @@
+# Agent Josh entity classification rules
+# Converts entity intelligence into configuration recommendations.
+
+rules:
+  - id: trading_company_template
+    when:
+      entity_type: Trading Company
+    then:
+      oct_template: Trading Company Standard
+      data_requirements:
+        - fixed_assets
+        - trading_income
+        - expenses
+
+  - id: investment_company_template
+    when:
+      entity_type: Investment Company
+    then:
+      oct_template: Investment Company Standard
+      data_requirements:
+        - investment_income
+        - dividends
+        - share_disposals
+
+  - id: partnership_template
+    when:
+      entity_type: Partnership
+    then:
+      oct_template: Partnership Standard
+      data_requirements:
+        - partner_details
+        - profit_allocations

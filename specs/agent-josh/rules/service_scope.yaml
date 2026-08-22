@@ -1,0 +1,24 @@
+# Agent Josh service scope rules
+# Determines required capabilities from agreed engagement services.
+
+rules:
+  - id: corporate_tax_required
+    when:
+      services:
+        contains: Corporate Tax
+    then:
+      capabilities:
+        - oct.client.setup
+        - oct.dataset.create
+        - calendar.tax_obligation.create
+        - dataflow.requirements.create
+
+  - id: statutory_reporting_required
+    when:
+      services:
+        contains: Statutory Reporting
+    then:
+      capabilities:
+        - osr.organisation.create
+        - osr.template.apply
+        - calendar.reporting_obligation.create

@@ -1,0 +1,58 @@
+adapter:
+  id: agent-josh.datahub
+  product: DataHub
+  purpose: Canonical data storage, exchange and validation layer
+
+principles:
+  - Agent Josh requests business data capabilities, not API operations
+  - Data lineage must be preserved from source to destination
+  - Source data and transformed data must remain distinguishable
+
+capabilities:
+  - id: datahub.data.store
+    purpose: Store validated business data
+    inputs:
+      - DataContext
+      - SourceEvidence
+    outputs:
+      - StoredDataContext
+    verification:
+      - Record exists
+      - Lineage retained
+
+  - id: datahub.data.retrieve
+    purpose: Retrieve data required by downstream processes
+    inputs:
+      - DataRequirement
+      - EntityContext
+    outputs:
+      - DataContext
+    verification:
+      - Retrieved data matches requested scope
+
+  - id: datahub.data.validate
+    purpose: Validate data quality and completeness
+    inputs:
+      - DataContext
+      - ValidationRules
+    outputs:
+      - ValidationResult
+    verification:
+      - Validation outcome recorded
+
+data_lineage:
+  required:
+    - source
+    - extraction_timestamp
+    - transformation_history
+    - destination
+
+boundaries:
+  owns:
+    - data storage
+    - data validation
+    - data exchange
+  does_not_own:
+    - tax judgement
+    - entity classification
+    - workflow decisions

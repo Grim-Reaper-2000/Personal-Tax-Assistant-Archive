@@ -1,0 +1,21 @@
+# Agent Josh data requirement rules
+# Generates information requests from known facts and prior activity.
+
+rules:
+  - id: prior_year_capital_allowances
+    when:
+      prior_year:
+        capital_allowances:
+          exists: true
+    then:
+      create_requests:
+        - fixed_asset_schedule
+
+  - id: overseas_activity
+    when:
+      entity:
+        has_foreign_activity: true
+    then:
+      create_requests:
+        - overseas_income
+        - permanent_establishment_review

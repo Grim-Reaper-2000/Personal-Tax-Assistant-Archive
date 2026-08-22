@@ -1,0 +1,70 @@
+# Agent Josh Evidence Model
+
+version: 1
+
+purpose:
+  Maintain traceable records of facts, decisions, actions, approvals and verification.
+
+principles:
+  - Every material decision must have provenance.
+  - Evidence supports professional judgement; it does not replace it.
+  - Execution success requires verification, not only an API response.
+
+record_types:
+  source_evidence:
+    description: Information used to support a decision.
+    examples:
+      - Companies House record
+      - accounts document
+      - prior computation
+      - tax authority guidance
+      - user input
+
+  reasoning_evidence:
+    description: Explanation of why a recommendation was generated.
+    examples:
+      - entity classification logic
+      - rules applied
+      - knowledge references
+
+  execution_evidence:
+    description: Proof that an action occurred.
+    examples:
+      - product response
+      - created object identifier
+      - read-back verification
+
+  approval_evidence:
+    description: Human authorisation of controlled actions.
+    examples:
+      - manager approval
+      - partner approval
+      - client confirmation
+
+record:
+  fields:
+    id: required
+    type: required
+    timestamp: required
+    source: required
+    subject: required
+    confidence: required
+    related_context: optional
+    decision: optional
+    action: optional
+    verification: optional
+
+confidence:
+  levels:
+    - high
+    - medium
+    - low
+
+workflow:
+  - collect_source
+  - interpret
+  - recommend
+  - approve_if_required
+  - execute
+  - verify
+  - store_evidence

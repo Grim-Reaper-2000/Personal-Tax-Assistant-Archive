@@ -1,0 +1,59 @@
+id: engagement.signed.client.onboarding.plan
+
+source_event:
+  engagement.signed
+
+skill:
+  client.onboarding
+
+purpose:
+  Convert a signed engagement event into a deterministic provisioning plan.
+
+lifecycle:
+  mode: plan_only
+  execution_requires:
+    - capability_validation
+    - permission_check
+    - approval_scope
+    - adapter_execution
+    - verification
+
+steps:
+  - id: resolve_client
+    capability: client.resolve
+    reason: Establish verified client context
+
+  - id: resolve_entities
+    capability: entity.resolve
+    reason: Establish entity context before product configuration
+
+  - id: determine_products
+    capability: product.determine
+    reason: Map engagement scope to required product capabilities
+
+  - id: configure_tax_products
+    capabilities:
+      - oct.client.setup
+      - oct.dataset.create
+      - osr.organisation.create
+    reason: Configure products required by engagement scope
+
+  - id: create_operational_controls
+    capabilities:
+      - calendar.create
+      - workflow.create
+      - dataflow.requirements.create
+    reason: Establish delivery process and information requirements
+
+  - id: verify_readiness
+    capability: verification.readback
+    reason: Confirm expected outcomes before completion
+
+evidence:
+  required: true
+  captures:
+    - triggering_event
+    - selected_skill
+    - applied_rules
+    - selected_capabilities
+    - verification_requirements
