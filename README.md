@@ -76,7 +76,9 @@ tests/   Synthetic and automated tests
 See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/architecture.md](docs/architecture.md) for the component design,
 [docs/agent-josh-platform-contract.md](docs/agent-josh-platform-contract.md) for
-the normative runtime, routing, skill, context/memory, and security constitution, and
+the normative runtime, routing, skill, context/memory, and security constitution,
+[docs/skill-runtime-contract.md](docs/skill-runtime-contract.md) for the
+component boundaries and immutable hand-offs used to execute a selected skill, and
 [docs/configuration.md](docs/configuration.md) for the shared settings schema,
 secret boundary, routing model, and client service contract, and
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The

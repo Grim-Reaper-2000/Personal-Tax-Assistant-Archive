@@ -278,6 +278,14 @@ normative in `docs/agent-josh-platform-contract.md` and machine-readable in
 `specs/agent-josh/platform_constitution.json`. Component contracts may be
 stricter, but may not weaken that constitution.
 
+The next architecture layer is normative in
+`docs/skill-runtime-contract.md` and machine-readable in
+`specs/agent-josh/skill_runtime_contract.json`. It defines the pinned artifact
+handoffs between skill selection, context and capability resolution, policy and
+approval checks, controlled execution, independent verification and durable
+evidence without duplicating product catalogues or enabling a generic live
+executor.
+
 The public-specification input is maintained through this independent flow:
 
 ```text

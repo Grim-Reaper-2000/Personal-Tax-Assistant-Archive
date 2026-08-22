@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.0.0",
+  "status": "normative_architecture_plan_only",
+  "generic_live_executor_enabled": false,
+  "live_onesource_execution_enabled": false,
+  "constitution": {
+    "path": "platform_constitution.json",
+    "required_contract_version": "1.0.0",
+    "dependencies": [
+      "/runtime/states",
+      "/runtime/transitions",
+      "/runtime/phases",
+      "/runtime/run_envelope_required_fields",
+      "/runtime/guards",
+      "/routing/route_decision_required_fields",
+      "/routing/policy",
+      "/skill_contract/required_fields",
+      "/skill_contract/policy",
+      "/context_model/node_required_fields",
+      "/context_model/policy",
+      "/memory_model/policy",
+      "/security_model/authorization_required_evidence",
+      "/security_model/approval_required_bindings",
+      "/security_model/policy"
+    ]
+  },
+  "runtime_protocol": {
+    "constitutional_phases": [
+      "event_validation",
+      "initial_context_snapshot",
+      "skill_selection",
+      "capability_planning",
+      "context_and_route_resolution",
+      "permission_and_policy_evaluation",
+      "approval",
+      "execution",
+      "verification",
+      "evidence_finalisation",
+      "memory_promotion"
+    ],
+    "component_order": [
+      "context_resolver",
+      "skill_definition",
+      "capability_resolver",
+      "policy_approval_checks",
+      "executor_boundary",
+      "verifier",
+      "evidence_output"
+    ],
+    "invocation_order": [
+      {"component": "context_resolver", "operation": "selection_context", "phase": "initial_context_snapshot"},
+      {"component": "skill_definition", "operation": "select", "phase": "skill_selection"},
+      {"component": "capability_resolver", "operation": "abstract_planning", "phase": "capability_planning"},
+      {"component": "context_resolver", "operation": "execution_context", "phase": "context_and_route_resolution"},
+      {"component": "capability_resolver", "operation": "binding_and_route_resolution", "phase": "context_and_route_resolution"},
+      {"component": "policy_approval_checks", "operation": "evaluate", "phase": "permission_and_policy_evaluation"},
+      {"component": "policy_approval_checks", "operation": "approval", "phase": "approval"},
+      {"component": "executor_boundary", "operation": "execute", "phase": "execution"},
+      {"component": "verifier", "operation": "verify", "phase": "verification"},
+      {"component": "evidence_output", "operation": "persist", "phase": "evidence_finalisation"},
+      {"component": "evidence_output", "operation": "memory_eligibility", "phase": "memory_promotion"}
+    ],
+    "handoff_artifacts": [
+      "context_snapshot",
+      "context_resolution_report",
+      "pinned_skill_definition",
+      "selection_decision",
+      "capability_plan",
+      "capability_resolution",
+      "route_decision",
+      "policy_decision",
+      "approval_disposition",
+      "execution_authority",
+      "adapter_receipt",
+      "verification_record",
+      "evidence_bundle",
+      "durable_persistence_acknowledgement",
+      "memory_promotion_decision"
+    ],
+    "policy": {
+      "coordinator_owns_state_transitions": true,
+      "components_may_directly_change_run_state": false,
+      "artifacts_are_immutable_and_digest_addressed": true,
+      "corrections_require_superseding_artifact": true,
+      "ambient_authority_allowed": false,
+      "planning_artifact_is_execution_authority": false,
+      "material_change_invalidates_execution_authority": true
+    }
+  },
+  "components": {
+    "skill_definition": {
+      "operates_in_phases": ["skill_selection"],
+      "consumes": ["validated_event", "selection_context_snapshot", "registered_skill_catalogue"],
+      "produces": ["pinned_skill_definition", "selection_decision"],
+      "definition_schema_ref": "platform_constitution.json#/skill_contract/required_fields",
+      "responsibilities": [
+        "validate_registered_definition",
+        "select_deterministically_from_eligible_versions",
+        "pin_skill_and_registry_digests"
+      ],
+      "may_not": [
+        "author_skill_fields_at_runtime",
+        "add_capability_references",
+        "invoke_adapter",
+        "grant_authority"
+      ]
+    },
+    "context_resolver": {
+      "operates_in_phases": ["initial_context_snapshot", "context_and_route_resolution"],
+      "invocations": ["selection_context", "execution_context"],
+      "consumes": ["declared_context_requirements", "approved_source_policies", "source_references"],
+      "produces": ["context_snapshot", "context_resolution_report"],
+      "context_node_schema_ref": "platform_constitution.json#/context_model/node_required_fields",
+      "responsibilities": [
+        "resolve_minimum_necessary_context",
+        "preserve_value_provenance_and_conflicts",
+        "apply_freshness_confidence_and_verification_policy",
+        "freeze_digest_addressed_snapshot"
+      ],
+      "may_not": [
+        "overwrite_conflicting_facts",
+        "promote_inference_to_authoritative_fact",
+        "resolve_credentials_into_context",
+        "broaden_model_egress"
+      ]
+    },
+    "capability_resolver": {
+      "operates_in_phases": ["capability_planning", "context_and_route_resolution"],
+      "invocations": ["abstract_planning", "binding_and_route_resolution"],
+      "consumes": ["pinned_skill_definition", "execution_context_snapshot", "registered_capability_catalogue"],
+      "produces": ["capability_plan", "capability_resolution", "route_decision"],
+      "route_schema_ref": "platform_constitution.json#/routing/route_decision_required_fields",
+      "responsibilities": [
+        "plan_registered_business_capabilities",
+        "validate_dependency_order",
+        "resolve_allowlisted_adapter_binding",
+        "pin_server_owned_route_decision"
+      ],
+      "may_not": [
+        "accept_raw_url_method_or_credential",
+        "invent_capability_or_binding",
+        "silently_select_ambiguous_route",
+        "invoke_adapter"
+      ]
+    },
+    "policy_approval_checks": {
+      "operates_in_phases": ["permission_and_policy_evaluation", "approval"],
+      "invocations": ["evaluate", "approval"],
+      "consumes": [
+        "run_envelope",
+        "capability_resolution",
+        "context_snapshot",
+        "human_permission_evidence",
+        "machine_permission_evidence",
+        "policy_snapshot",
+        "approval_evidence_if_required"
+      ],
+      "produces": ["policy_decision", "approval_disposition", "execution_authority"],
+      "authorization_evidence_ref": "platform_constitution.json#/security_model/authorization_required_evidence",
+      "approval_bindings_ref": "platform_constitution.json#/security_model/approval_required_bindings",
+      "responsibilities": [
+        "evaluate_permissions_policy_risk_and_separation_of_duties",
+        "validate_or_consume_exact_scope_approval",
+        "mint_single_action_short_lived_authority"
+      ],
+      "execution_authority_condition": "resolved_action_and_route_with_allow_policy_and_satisfied_approval_disposition",
+      "may_not": [
+        "treat_approval_as_permission",
+        "infer_missing_permission",
+        "allow_on_missing_policy_dependency",
+        "mint_authority_for_unresolved_action"
+      ]
+    },
+    "executor_boundary": {
+      "operates_in_phases": ["execution"],
+      "consumes": [
+        "registered_action",
+        "execution_authority",
+        "resolved_adapter_binding",
+        "current_route_readiness",
+        "current_permission_evidence",
+        "target_precondition_evidence"
+      ],
+      "produces": ["adapter_receipt"],
+      "responsibilities": [
+        "consume_authority_once",
+        "recheck_route_permissions_binding_and_target_preconditions",
+        "project_allowlisted_adapter_request",
+        "return_bounded_redacted_receipt"
+      ],
+      "may_not": [
+        "change_action_or_route",
+        "reuse_authority",
+        "claim_verified_success",
+        "retry_without_declared_safe_policy"
+      ]
+    },
+    "verifier": {
+      "operates_in_phases": ["verification"],
+      "consumes": ["adapter_receipt", "registered_verification_assertions", "resolved_read_capability"],
+      "produces": ["verification_record"],
+      "responsibilities": [
+        "perform_independent_readback_or_registered_equivalent",
+        "evaluate_every_required_assertion",
+        "record_pass_fail_or_inconclusive_with_evidence"
+      ],
+      "may_not": [
+        "mutate_target",
+        "translate_missing_readback_to_success",
+        "suppress_failed_assertion",
+        "initiate_compensation"
+      ]
+    },
+    "evidence_output": {
+      "operates_in_phases": ["evidence_finalisation", "memory_promotion"],
+      "consumes": ["run_envelope", "source_references", "all_runtime_artifacts"],
+      "produces": ["evidence_bundle", "durable_persistence_acknowledgement", "memory_promotion_decision"],
+      "responsibilities": [
+        "assemble_complete_artifact_lineage",
+        "redact_secrets_and_bound_payloads",
+        "persist_append_only_bundle",
+        "evaluate_memory_eligibility_separately"
+      ],
+      "may_not": [
+        "omit_failure_denial_or_unattempted_action",
+        "store_credentials_or_hidden_model_reasoning",
+        "promote_unverified_claim",
+        "acknowledge_persistence_before_durable_acceptance"
+      ]
+    }
+  },
+  "artifact_contract": {
+    "common_required_fields": [
+      "artifact_id",
+      "run_id",
+      "schema_version",
+      "contract_version",
+      "producer_component",
+      "created_at",
+      "correlation_id",
+      "causation_id",
+      "content_digest"
+    ],
+    "artifacts": {
+      "context_snapshot": {
+        "required_fields": ["snapshot_id", "invocation", "node_ids", "source_policy_digest", "snapshot_digest", "frozen_at"],
+        "node_schema_ref": "platform_constitution.json#/context_model/node_required_fields"
+      },
+      "pinned_skill_definition": {
+        "required_fields": ["skill_id", "skill_version", "registry_digest", "definition_digest", "selection_decision_id"],
+        "nested_schema_ref": "platform_constitution.json#/skill_contract/required_fields"
+      },
+      "selection_decision": {
+        "required_fields": ["event_id", "selection_context_snapshot_id", "eligible_skill_versions", "selected_skill_id", "selected_skill_version", "selection_method", "reason_codes", "outcome"]
+      },
+      "context_resolution_report": {
+        "required_fields": ["invocation", "requirements_digest", "snapshot_id", "snapshot_digest", "satisfied", "missing", "stale", "conflicting", "prohibited", "outcome"]
+      },
+      "capability_plan": {
+        "required_fields": ["plan_id", "plan_version", "skill_definition_digest", "context_snapshot_id", "ordered_actions", "dependency_digest", "plan_digest"]
+      },
+      "capability_resolution": {
+        "required_fields": ["action_id", "business_capability_id", "resolution_status", "binding_id", "binding_digest", "route_decision_id", "route_digest", "source_evidence_ids", "resolved_at"]
+      },
+      "route_decision": {
+        "nested_schema_ref": "platform_constitution.json#/routing/route_decision_required_fields"
+      },
+      "policy_decision": {
+        "required_fields": ["decision_id", "action_id", "policy_snapshot_id", "policy_version", "evaluated_evidence", "human_permission_result", "machine_permission_result", "risk_result", "separation_of_duties_result", "adapter_readiness_result", "outcome", "reason_codes", "decided_at"]
+      },
+      "approval_disposition": {
+        "required_fields": ["action_id", "requirement", "status", "approval_evidence_id", "approval_bindings_digest", "evaluated_at"]
+      },
+      "execution_authority": {
+        "required_fields": ["authority_id", "run_id", "plan_id", "plan_version", "action_id", "skill_id", "skill_version", "human_principal_id", "service_principal_id", "context_digest", "payload_digest", "route_digest", "binding_digest", "policy_snapshot_id", "policy_decision_id", "approval_disposition_id", "issued_at", "expires_at", "nonce", "single_use"]
+      },
+      "adapter_receipt": {
+        "required_fields": ["receipt_id", "authority_id", "action_id", "binding_id", "route_decision_id", "attempt_id", "started_at", "finished_at", "transport_outcome", "bounded_result_reference", "redaction_policy_id"]
+      },
+      "verification_record": {
+        "required_fields": ["verification_id", "action_id", "adapter_receipt_id", "verification_capability_id", "verification_route_decision_id", "assertions", "outcome", "evidence_ids", "verified_at"]
+      },
+      "evidence_bundle": {
+        "required_fields": ["bundle_id", "run_envelope_digest", "source_evidence_ids", "artifact_ids", "artifact_chain_digest", "action_outcomes", "verification_record_ids", "failure_and_denial_records", "redaction_policy_id", "persistence_status", "persisted_at"]
+      },
+      "durable_persistence_acknowledgement": {
+        "required_fields": ["bundle_id", "artifact_chain_digest", "storage_reference", "persistence_status", "persisted_at"]
+      },
+      "memory_promotion_decision": {
+        "required_fields": ["bundle_id", "policy_snapshot_id", "eligible_record_ids", "ineligible_record_reason_codes", "decided_at"]
+      }
+    }
+  },
+  "outcomes": {
+    "non_success": [
+      "needs_context",
+      "needs_approval",
+      "denied",
+      "blocked",
+      "execution_failed",
+      "verification_failed",
+      "evidence_failed"
+    ],
+    "required_fields": ["outcome", "safe_reason_codes", "next_permitted_state", "artifact_references"],
+    "policy": {
+      "missing_or_inconsistent_dependency_fails_closed": true,
+      "async_acceptance_is_completion": false,
+      "timeout_is_success": false,
+      "partial_failure_implies_rollback": false,
+      "compensation_requires_new_governed_action": true
+    }
+  },
+  "completion": {
+    "required_assertions": [
+      "all_required_actions_have_terminal_verified_outcomes",
+      "dependencies_verified_before_dependent_execution",
+      "no_unresolved_action_executed",
+      "no_rejected_action_executed",
+      "generated_references_correlated_to_business_identifiers",
+      "final_evidence_bundle_durably_persisted"
+    ],
+    "policy": {
+      "adapter_receipt_can_complete_run": false,
+      "verification_record_required_for_every_executed_action": true,
+      "evidence_acknowledgement_required_before_completed": true,
+      "coordinator_applies_constitutional_transition": true
+    }
+  }
+}

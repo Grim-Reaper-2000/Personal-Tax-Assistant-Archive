@@ -25,6 +25,8 @@ The existing contracts remain authoritative inside their narrower boundaries:
 - `docs/platform-foundation.md` defines canonical Platform actions, context
   resolvers and product-to-tenant routing;
 - `docs/platform-tools.md` defines the controlled Platform runner;
+- `docs/skill-runtime-contract.md` defines the component hand-offs that apply
+  this constitution to one selected skill;
 - `docs/configuration.md` defines stored tenant, product, instance and credential
   references;
 - `docs/website-authenticated-boundary.md` defines the current host identity and
@@ -228,7 +230,9 @@ verification remain deterministic even when no model is available.
 ## Implementation boundary and next work
 
 The constitution deliberately stops short of a generic live orchestrator. The
-next implementation can be mechanical:
+normative component protocol is defined in `docs/skill-runtime-contract.md` and
+`specs/agent-josh/skill_runtime_contract.json`. The next implementation can be
+mechanical:
 
 1. introduce typed run, context snapshot, route decision and skill registry
    objects matching the machine-readable required fields;
