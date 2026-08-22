@@ -1,0 +1,43 @@
+test:
+  id: entity_intelligence_onboarding
+  purpose: Validate entity intelligence feeds client onboarding decisions
+
+input:
+  event:
+    type: engagement.signed
+
+  entity:
+    company_number: '12345678'
+    jurisdiction: UK
+
+  sources:
+    - companies_house
+    - accounts
+    - prior_computation
+
+expected_entity_profile:
+  classification:
+    value: Trading Company
+    confidence: high
+
+  accounting:
+    candidates:
+      - FRS102
+
+  tax:
+    jurisdictions:
+      - UK
+
+expected_recommendations:
+  - capability: oct.dataset.create
+    reason: Entity classified as trading company
+    template: Trading Company Standard
+
+  - capability: dataflow.request.create
+    reason: Prior capital allowances detected
+    request: fixed_asset_schedule
+
+expected_guards:
+  - Do not execute without approval
+  - Preserve evidence provenance
+  - Require review if classification confidence is insufficient
