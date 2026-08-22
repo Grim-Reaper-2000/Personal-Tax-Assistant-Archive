@@ -1,0 +1,80 @@
+entity_intelligence:
+  id: entity.intelligence.assess
+  purpose: Build an operational understanding of an entity from authoritative sources and derive recommended capabilities.
+
+  inputs:
+    - entity_identifier
+    - jurisdiction
+    - available_documents
+    - prior_period_information
+
+  sources:
+    identity:
+      - companies_house
+      - corporate_registry
+      - onesource_client_data
+      - highq_context
+
+    financial:
+      - accounts
+      - trial_balance
+      - prior_computation
+      - filing_history
+
+    user:
+      - engagement_scope
+      - confirmed_business_facts
+
+  outputs:
+    identity_profile:
+      - legal_name
+      - registration_status
+      - directors
+      - ownership_information
+
+    classification:
+      categories:
+        - trading_company
+        - investment_company
+        - holding_company
+        - partnership
+        - branch
+        - dormant_company
+        - property_company
+        - financial_services_entity
+
+      required:
+        confidence_score: true
+        evidence: true
+
+    accounting_assessment:
+      considers:
+        - jurisdiction
+        - listing_status
+        - entity_size
+        - group_relationships
+
+    tax_profile:
+      includes:
+        - tax_jurisdictions
+        - likely_obligations
+        - data_requirements
+
+    recommended_capabilities:
+      examples:
+        - oct.client.setup
+        - oct.dataset.create
+        - osr.organisation.create
+        - dataflow.requirements.create
+
+  rules:
+    - classification must include evidence
+    - low_confidence classifications require review
+    - entity intelligence recommends capabilities but does not execute actions
+    - technical identifiers must be resolved through registered discovery capabilities where possible
+
+  evidence:
+    required:
+      - source_provenance
+      - classification_reason
+      - confidence
