@@ -897,12 +897,278 @@ def run_acme_onboarding_demo(scenario: Mapping[str, Any]) -> dict[str, Any]:
         "readiness": readiness,
         "provisioning_plan": plan,
         "prepared_highq_action": action,
+        "evidence": build_demo_evidence(
+            scenario_id=str(scenario["scenario_id"]),
+            observed_at=str(scenario.get("observed_at") or ""),
+            context=context,
+            intelligence=intelligence,
+            readiness=readiness,
+            plan=plan,
+            highq_action=action,
+        ),
         "secrets_or_credentials_persisted": False,
     }
     rendered = _canonical(result)
     if _SECRET_FIELD.search(rendered):
         raise AcmeOnboardingError("demo output contains a secret-bearing field name")
     return result
+
+
+def build_demo_evidence(
+    *,
+    scenario_id: str,
+    observed_at: str,
+    context: Mapping[str, Any],
+    intelligence: Mapping[str, Any],
+    readiness: Mapping[str, Any],
+    plan: Mapping[str, Any],
+    highq_action: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Build a compact, secret-safe planning evidence packet for the demo."""
+
+    provenance = [
+        dict(item)
+        for item in (context.get("provenance") or [])
+        if isinstance(item, Mapping)
+    ]
+    sheets = sorted(
+        {
+            (int(item["sheet_id"]), str(item["sheet_name"]))
+            for item in provenance
+            if item.get("sheet_id") is not None and item.get("sheet_name")
+        }
+    )
+    company_references = sorted(
+        {
+            str(item.get("evidence_reference"))
+            for item in [
+                intelligence.get("client") or {},
+                *(intelligence.get("entities") or []),
+            ]
+            if isinstance(item, Mapping) and item.get("evidence_reference")
+        }
+    )
+    unresolved_actions = [
+        str(item.get("id"))
+        for item in (plan.get("actions") or [])
+        if isinstance(item, Mapping)
+        and ((item.get("resolution") or {}).get("status") != "resolved")
+    ]
+    packet_identity = {
+        "scenario_id": scenario_id,
+        "observed_at": observed_at,
+        "plan_id": plan.get("id"),
+        "highq_action_id": highq_action.get("id"),
+        "provenance_fingerprint": _fingerprint(provenance),
+    }
+    return {
+        "evidence_id": _stable_id("demo-evidence", packet_identity),
+        "kind": "planning_evidence",
+        "scenario_id": scenario_id,
+        "observed_at": observed_at,
+        "sources": {
+            "highq": {
+                "sheet_count": len(sheets),
+                "sheets": [
+                    {"sheet_id": sheet_id, "sheet_name": sheet_name}
+                    for sheet_id, sheet_name in sheets
+                ],
+                "mapped_value_count": len(provenance),
+                "provenance_fingerprint": _fingerprint(provenance),
+            },
+            "companies_house": {"references": company_references},
+        },
+        "decisions": {
+            "ready_for_provisioning": bool(readiness.get("ready_for_provisioning")),
+            "readiness_blockers": list(readiness.get("blockers") or []),
+            "plan_id": plan.get("id"),
+            "plan_status": plan.get("status"),
+            "planned_action_count": len(plan.get("actions") or []),
+            "unresolved_action_ids": unresolved_actions,
+            "prepared_highq_action_id": highq_action.get("id"),
+            "prepared_highq_action_status": highq_action.get("status"),
+        },
+        "approval_boundary": {
+            "onesource": "plan_only_no_execution_adapter",
+            "highq": (highq_action.get("approval") or {}).get("kind"),
+            "highq_approval_status": (highq_action.get("approval") or {}).get("status"),
+            "highq_scope_fingerprint": _fingerprint(
+                (highq_action.get("approval") or {}).get("scope") or {}
+            ),
+        },
+        "execution": {
+            "external_write_count": 0,
+            "highq_write_performed": False,
+            "onesource_write_performed": False,
+            "readback_claimed": False,
+        },
+    }
+
+
+def _status_marker(value: Any) -> str:
+    status = str(value or "unknown")
+    return {
+        "complete": "OK",
+        "ready": "READY",
+        "ready_for_review": "REVIEW",
+        "awaiting_approval": "APPROVAL",
+        "blocked": "BLOCKED",
+        "pending": "PENDING",
+    }.get(status, status.upper())
+
+
+def render_acme_onboarding_demo(result: Mapping[str, Any]) -> str:
+    """Render the deterministic result as a readable, presentation-ready journey."""
+
+    context = result.get("context") or {}
+    client = context.get("client") or {}
+    intelligence = result.get("entity_intelligence") or {}
+    readiness = result.get("readiness") or {}
+    plan = result.get("provisioning_plan") or {}
+    highq_action = result.get("prepared_highq_action") or {}
+    evidence = result.get("evidence") or {}
+    provenance = context.get("provenance") or []
+
+    lines = [
+        "AGENT JOSH | CLIENT ONBOARDING DEMO",
+        "=" * 58,
+        f"Client: {client.get('legal_name') or 'Unknown'}",
+        "Mode: CONTROLLED DEMO / PLAN ONLY / ZERO EXTERNAL WRITES",
+        "",
+        "JOURNEY",
+    ]
+    stage_labels = {
+        "highq_context_loading": "HighQ Context Loading",
+        "entity_intelligence": "Entity Intelligence",
+        "readiness_assessment": "Readiness Assessment",
+        "provisioning_plan_generation": "Provisioning Plan Generation",
+        "highq_client_acceptance_enrichment": "HighQ Client Acceptance Enrichment",
+    }
+    for index, stage in enumerate(result.get("stages") or [], start=1):
+        stage_id = str(stage.get("id") or "")
+        label = stage_labels.get(stage_id, stage_id.replace("_", " ").title())
+        lines.append(
+            f"  {index}. [{_status_marker(stage.get('status'))}] "
+            f"{label}"
+        )
+
+    lines.extend(
+        [
+            "",
+            "1 | HIGHQ CONTEXT + PROVENANCE",
+            f"  Registers loaded: {evidence.get('sources', {}).get('highq', {}).get('sheet_count', 0)}/9",
+            f"  Mapped values: {len(provenance)}",
+        ]
+    )
+    provenance_by_sheet: dict[tuple[int, str], int] = {}
+    for item in provenance:
+        if not isinstance(item, Mapping):
+            continue
+        key = (int(item.get("sheet_id") or 0), str(item.get("sheet_name") or "Unknown"))
+        provenance_by_sheet[key] = provenance_by_sheet.get(key, 0) + 1
+    for (sheet_id, sheet_name), count in sorted(provenance_by_sheet.items()):
+        lines.append(f"    - {sheet_name} [{sheet_id}]: {count} mapped values")
+    lines.append("  Key lineage:")
+    important_targets = {
+        "client.acceptance_record.client_legal_name",
+        "client.acceptance_record.companies_house_number",
+        "entities[0].entity_name",
+        "entities[0].entity_short_name",
+        "engagement.entity_scopes[0].corporation_tax_return",
+        "engagement.entity_scopes[0].statutory_accounts",
+    }
+    key_lineage = [
+        item for item in provenance if isinstance(item, Mapping) and item.get("target") in important_targets
+    ]
+    if not key_lineage:
+        key_lineage = [item for item in provenance[:5] if isinstance(item, Mapping)]
+    for item in key_lineage[:8]:
+        lines.append(
+            "    - "
+            f"{item.get('sheet_name')} [{item.get('sheet_id')}]."
+            f"{item.get('column_name')} [{item.get('column_id')}] -> {item.get('target')}"
+        )
+
+    lines.extend(["", "2 | COMPANIES HOUSE RECONCILIATION"])
+    client_fact = intelligence.get("client") or {}
+    lines.append(
+        "  Client: "
+        f"{'VERIFIED' if client_fact.get('identity_verified') else 'NOT VERIFIED'} | "
+        f"{client_fact.get('legal_name')} | {client_fact.get('company_number')} | "
+        f"{client_fact.get('company_status')}"
+    )
+    lines.append(f"    Evidence: {client_fact.get('evidence_reference')}")
+    for entity in intelligence.get("entities") or []:
+        lines.append(
+            "  Entity: "
+            f"{'VERIFIED' if entity.get('identity_verified') else 'NOT VERIFIED'} | "
+            f"{entity.get('legal_name')} | {entity.get('company_number')} | "
+            f"ERP {entity.get('client_erp_unit_code') or '-'}"
+        )
+        lines.append(f"    Evidence: {entity.get('evidence_reference')}")
+
+    lines.extend(["", "3 | FAIL-CLOSED READINESS"])
+    for check, value in readiness.items():
+        if check in {"ready_for_provisioning", "blockers"}:
+            continue
+        lines.append(f"  [{'PASS' if value else 'FAIL'}] {check.replace('_', ' ')}")
+    lines.append(
+        f"  Decision: {'READY FOR REVIEW' if readiness.get('ready_for_provisioning') else 'BLOCKED'}"
+    )
+    for blocker in readiness.get("blockers") or []:
+        lines.append(f"    - Blocker: {blocker}")
+
+    lines.extend(
+        [
+            "",
+            "4 | PROVISIONING PLAN",
+            f"  Plan: {plan.get('id')} | {str(plan.get('status') or '').upper()}",
+            "  ONESOURCE execution: DISABLED",
+        ]
+    )
+    for index, action in enumerate(plan.get("actions") or [], start=1):
+        approval_status = (action.get("approval") or {}).get("status")
+        lines.append(
+            f"  {index:>2}. [{_status_marker(action.get('status'))}] {action.get('capability')} "
+            f"-> {action.get('subject', {}).get('key')} | approval: {approval_status}"
+        )
+        if (action.get("resolution") or {}).get("status") != "resolved":
+            lines.append("      Canonical capability unresolved; action remains blocked.")
+
+    lines.extend(["", "5 | APPROVAL BOUNDARIES"])
+    approval = highq_action.get("approval") or {}
+    target = highq_action.get("target") or {}
+    lines.extend(
+        [
+            "  ONESOURCE: plan only; no execution adapter is invoked.",
+            "  HighQ: prepared action only; no approval is accepted by this demo command.",
+            f"  Prepared action: {highq_action.get('id')} | {str(highq_action.get('status') or '').upper()}",
+            f"  Gate: {approval.get('kind')} | approval status: {approval.get('status')}",
+            f"  Target: {target.get('sheet_name')} [{target.get('sheet_id')}] item {target.get('item_id')}",
+        ]
+    )
+    for change in highq_action.get("changes") or []:
+        lines.append(
+            f"    - Proposed only: {change.get('column_name')} [{change.get('column_id')}] "
+            f"= {change.get('after')}"
+        )
+    lines.append("  Required live sequence (not run): READ -> approved PUT -> READBACK")
+
+    execution = evidence.get("execution") or {}
+    lines.extend(
+        [
+            "",
+            "6 | EVIDENCE OUTPUT",
+            f"  Evidence ID: {evidence.get('evidence_id')}",
+            f"  Kind: {evidence.get('kind')}",
+            f"  HighQ provenance fingerprint: {evidence.get('sources', {}).get('highq', {}).get('provenance_fingerprint')}",
+            f"  HighQ approval-scope fingerprint: {evidence.get('approval_boundary', {}).get('highq_scope_fingerprint')}",
+            f"  External writes performed: {execution.get('external_write_count', 0)}",
+            "",
+            "RESULT: Demonstration complete. Review and approval are still required; nothing was executed.",
+        ]
+    )
+    return "\n".join(lines)
 
 
 def _default_scenario_path() -> Path:
@@ -912,9 +1178,30 @@ def _default_scenario_path() -> Path:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the deterministic Acme onboarding demo")
     parser.add_argument("--scenario", type=Path, default=_default_scenario_path())
+    parser.add_argument(
+        "--format",
+        choices=("console", "json"),
+        default="console",
+        help="Render the guided console journey or the complete machine-readable result.",
+    )
+    parser.add_argument(
+        "--evidence-out",
+        type=Path,
+        help="Optionally write the compact, secret-safe planning evidence packet as JSON.",
+    )
     args = parser.parse_args(argv)
     scenario = json.loads(args.scenario.read_text(encoding="utf-8"))
-    print(json.dumps(run_acme_onboarding_demo(scenario), indent=2, sort_keys=True))
+    result = run_acme_onboarding_demo(scenario)
+    if args.evidence_out:
+        args.evidence_out.parent.mkdir(parents=True, exist_ok=True)
+        args.evidence_out.write_text(
+            json.dumps(result["evidence"], indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+    if args.format == "json":
+        print(json.dumps(result, indent=2, sort_keys=True))
+    else:
+        print(render_acme_onboarding_demo(result))
     return 0
 
 

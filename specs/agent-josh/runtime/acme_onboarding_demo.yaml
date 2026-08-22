@@ -6,6 +6,13 @@ runtime:
   fixture: tests/fixtures/acme_onboarding_demo.json
   mode: deterministic_plan_only
 
+demo_interface:
+  command: tr-acme-onboarding-demo
+  default_format: console
+  machine_readable_format: json
+  optional_evidence_output: secret_safe_planning_evidence_json
+  execution_flags_exposed: false
+
 input_contract:
   highq:
     mapping: adapters/highq_field_mapping.yaml

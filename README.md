@@ -140,12 +140,29 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.acme_onboarding
 ```
 
-The committed scenario uses the actual Site 248 iSheet and column names. The
-output shows HighQ context loading, Companies House entity intelligence,
-readiness, the plan-only ONESOURCE action graph, and a pending HighQ enrichment
-action. Live enrichment is intentionally available only through the controlled
-executor in `portal_watcher.acme_onboarding`; callers must supply runtime
-credentials outside source control and an exact-scope approval grant.
+The default console journey shows HighQ context loading and key provenance,
+Companies House reconciliation, fail-closed readiness, the complete plan-only
+ONESOURCE action graph, approval boundaries, and a compact planning-evidence
+summary. The committed scenario uses the actual Site 248 iSheet and column
+names. To inspect every mapped value and provenance record, request JSON:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.acme_onboarding --format json
+```
+
+An optional local evidence packet can be produced for demonstration handoff:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.acme_onboarding --evidence-out work/acme-evidence.json
+```
+
+The command itself has no execution flag and always reports zero external
+writes. Live HighQ enrichment is intentionally available only through the
+separate controlled executor in `portal_watcher.acme_onboarding`; callers must
+supply runtime credentials outside source control and an exact-scope approval
+grant. No ONESOURCE execution adapter is invoked by the demo.
 
 Create a policy-filtered integration pack from a clean committed checkout:
 

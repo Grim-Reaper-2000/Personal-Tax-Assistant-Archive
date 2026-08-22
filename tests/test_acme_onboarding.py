@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from portal_watcher.acme_onboarding import (
@@ -13,6 +16,8 @@ from portal_watcher.acme_onboarding import (
     HighQApprovalGrant,
     HighQISheetHttpTransport,
     build_client_acceptance_enrichment_action,
+    main,
+    render_acme_onboarding_demo,
     run_acme_onboarding_demo,
 )
 from portal_watcher.highq_live import HighQConfig
@@ -137,6 +142,64 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         scenario["scenario_id"] = "untrusted"
         with self.assertRaisesRegex(AcmeOnboardingError, "scenario_id"):
             run_acme_onboarding_demo(scenario)
+
+    def test_demo_builds_secret_safe_planning_evidence_without_execution_claims(self) -> None:
+        result = run_acme_onboarding_demo(_scenario())
+        evidence = result["evidence"]
+
+        self.assertEqual(evidence["kind"], "planning_evidence")
+        self.assertEqual(evidence["sources"]["highq"]["sheet_count"], 9)
+        self.assertEqual(evidence["sources"]["highq"]["mapped_value_count"], 116)
+        self.assertEqual(
+            evidence["decisions"]["unresolved_action_ids"],
+            ["configure-tax-provision-uk001"],
+        )
+        self.assertEqual(evidence["execution"]["external_write_count"], 0)
+        self.assertFalse(evidence["execution"]["highq_write_performed"])
+        self.assertFalse(evidence["execution"]["onesource_write_performed"])
+        self.assertFalse(evidence["execution"]["readback_claimed"])
+        rendered = json.dumps(evidence)
+        self.assertNotIn("synthetic-value-that-must-be-ignored", rendered)
+        self.assertNotIn("HIGHQ_BEARER_TOKEN", rendered)
+
+    def test_console_renderer_shows_the_full_controlled_journey(self) -> None:
+        rendered = render_acme_onboarding_demo(run_acme_onboarding_demo(_scenario()))
+
+        for expected in (
+            "HIGHQ CONTEXT + PROVENANCE",
+            "COMPANIES HOUSE RECONCILIATION",
+            "FAIL-CLOSED READINESS",
+            "PROVISIONING PLAN",
+            "APPROVAL BOUNDARIES",
+            "EVIDENCE OUTPUT",
+            "Acme Global Ltd",
+            "tax_provision.entity.configure",
+            "exact_scope_single_use",
+            "External writes performed: 0",
+            "nothing was executed",
+        ):
+            self.assertIn(expected, rendered)
+
+    def test_cli_can_emit_console_journey_and_local_evidence_packet(self) -> None:
+        with TemporaryDirectory() as directory:
+            evidence_path = Path(directory) / "evidence" / "acme.json"
+            output = StringIO()
+            with redirect_stdout(output):
+                exit_code = main(
+                    [
+                        "--scenario",
+                        str(SCENARIO_PATH),
+                        "--format",
+                        "console",
+                        "--evidence-out",
+                        str(evidence_path),
+                    ]
+                )
+
+            self.assertEqual(exit_code, 0)
+            self.assertIn("ZERO EXTERNAL WRITES", output.getvalue())
+            persisted = json.loads(evidence_path.read_text(encoding="utf-8"))
+            self.assertEqual(persisted["execution"]["external_write_count"], 0)
 
 
 class ControlledHighQEnrichmentTests(unittest.TestCase):
