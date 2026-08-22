@@ -1,0 +1,121 @@
+# Agent Josh Provisioning Verification Contract
+
+contract:
+  id: agent-josh.provisioning-verification
+  version: 1
+  purpose: Prove that planned operational setup exists and matches approved engagement context.
+
+principles:
+  - Verify by read-back from the system of record.
+  - Retain provenance for the trigger, approval, execution and verification.
+  - Treat an accepted API request as execution evidence, not completion evidence.
+  - Do not expose credentials, tokens or secret-bearing request headers.
+
+action_verification:
+  required_fields:
+    - id
+    - plan_id
+    - action_id
+    - capability
+    - system_of_record
+    - executed_at
+    - verified_at
+    - assertions
+    - evidence_references
+    - outcome
+
+  assertions:
+    item_required:
+      - name
+      - expected
+      - observed
+      - result
+    results:
+      - pass
+      - fail
+      - inconclusive
+
+  outcome:
+    allowed:
+      - verified
+      - failed
+      - inconclusive
+
+capability_checks:
+  client.create:
+    - client_exists
+    - client_identity_matches
+
+  entity.create:
+    - entity_exists
+    - client_relationship_confirmed
+    - client_erp_unit_code_matches
+
+  oct.dataset.create:
+    - dataset_exists
+    - entity_association_confirmed
+    - period_matches
+    - template_matches
+
+  osr.organisation.create:
+    - organisation_exists
+    - entity_association_confirmed
+    - accounting_framework_matches
+
+  dataflow.request.create:
+    - request_exists
+    - entity_association_confirmed
+    - ownership_confirmed
+
+  calendar.obligation.create:
+    - obligation_exists
+    - entity_association_confirmed
+    - deadline_basis_matches
+
+  workflow.create:
+    - workflow_exists
+    - client_or_entity_relationship_confirmed
+    - ownership_confirmed
+
+evidence:
+  required:
+    - source_event_reference
+    - approval_evidence_reference
+    - adapter_execution_reference
+    - readback_snapshot_reference
+  generated_reference_policy:
+    - Record product-generated identifiers in the Client Digital Twin.
+    - Publish references to HighQ only when an approved downstream need exists.
+    - Redact secret-bearing fields before evidence is stored.
+
+plan_verification:
+  required_checks:
+    - every_action_has_terminal_status
+    - every_executed_action_has_verification_record
+    - every_dependency_was_verified_before_dependent_execution
+    - generated_references_are_correlated_to_business_identifiers
+    - no_unresolved_action_was_executed
+    - no_rejected_action_was_executed
+
+  outcomes:
+    complete:
+      requires:
+        - all_required_actions_verified
+        - all_required_references_recorded
+    blocked:
+      applies_when:
+        - capability_unresolved
+        - adapter_unavailable
+        - permission_missing
+        - approval_pending_or_rejected
+    failed:
+      applies_when:
+        - action_execution_failed
+        - readback_assertion_failed
+        - evidence_incomplete
+
+failure_handling:
+  - Mark the action and plan outcome explicitly.
+  - Preserve successful earlier actions and their evidence.
+  - Block dependent actions.
+  - Produce a remediation action rather than silently retrying unsafe writes.
