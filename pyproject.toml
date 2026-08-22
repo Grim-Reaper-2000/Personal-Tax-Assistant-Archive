@@ -14,6 +14,7 @@ tr-portal-watch = "portal_watcher.cli:main"
 tr-handover = "portal_watcher.handover_cli:main"
 tr-gxj-live-validate = "portal_watcher.onesource_live:main"
 tr-platform-entities-live-validate = "portal_watcher.platform_entities_live:main"
+tr-acme-onboarding-demo = "portal_watcher.acme_onboarding:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

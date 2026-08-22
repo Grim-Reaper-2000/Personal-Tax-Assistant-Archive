@@ -34,10 +34,15 @@ gates, ordered plan phases, and a validated 12-state lifecycle. It remains
 plan-only: no workflow execution adapter is implemented and no synthetic result
 is evidence of API reachability or business success. A separate,
 fixed-allowlist HighQ smoke adapter now validates selected read capabilities
-without enabling workflow execution or any write operation. Four HighQ REST
+without enabling general workflow execution. The Acme onboarding slice now
+loads all nine mapped HighQ registers, reconciles bounded Companies House facts,
+assesses readiness, builds a deterministic plan, and prepares one narrow Client
+Acceptance Register enrichment. That enrichment is disabled until an exact-scope
+single-use approval exists, and enforces read-before-write plus readback. Four HighQ REST
 reads are independently marked live-smoke-tested in sanitized validation
 metadata; the MCP endpoint was reachable but did not authenticate with the REST
-bearer token.
+bearer token. The enrichment transport is contract-tested but has not been
+executed against a live tenant.
 
 ## Components and planned adapters
 
@@ -50,6 +55,8 @@ bearer token.
 - Deterministic intent selection and plan-only workflow orchestration
 - Future provider-neutral live execution adapters (not yet implemented)
 - A secret-safe, read-only HighQ live-smoke adapter and sanitized maturity evidence
+- A deterministic Acme onboarding demo and separately approval-gated HighQ
+  Client Acceptance enrichment transport
 - A registry-driven GXJ live-validation harness with read-only defaults, explicit
   synthetic writes, before/action/readback enforcement, cleanup verification,
   and JSON/CSV/Markdown capability evidence
@@ -125,6 +132,20 @@ Run the synthetic tests with Python 3.11 or newer:
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
+
+Run the deterministic Acme onboarding demo (it performs no external writes):
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.acme_onboarding
+```
+
+The committed scenario uses the actual Site 248 iSheet and column names. The
+output shows HighQ context loading, Companies House entity intelligence,
+readiness, the plan-only ONESOURCE action graph, and a pending HighQ enrichment
+action. Live enrichment is intentionally available only through the controlled
+executor in `portal_watcher.acme_onboarding`; callers must supply runtime
+credentials outside source control and an exact-scope approval grant.
 
 Create a policy-filtered integration pack from a clean committed checkout:
 
