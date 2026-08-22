@@ -1,0 +1,35 @@
+adapter:
+  id: highq
+  name: HighQ Adapter
+
+purpose:
+  Provide HighQ connectivity for client onboarding, collaboration and event ingestion.
+
+mode:
+  initial: read_only
+
+capabilities:
+  - highq.authenticate
+  - highq.discover_site
+  - highq.discover_isheets
+  - highq.read_isheet_schema
+  - highq.read_documents
+
+configuration:
+  environment_variables:
+    - HIGHQ_BASE_URL
+    - HIGHQ_SITE_ID
+    - HIGHQ_CLIENT_ID
+    - HIGHQ_CLIENT_SECRET
+    - HIGHQ_REDIRECT_URI
+
+verification:
+  required:
+    - authenticated_session
+    - site_access_confirmed
+    - schema_snapshot_created
+
+future:
+  - highq.populate_isheet
+  - highq.upload_document
+  - highq.consume_events
