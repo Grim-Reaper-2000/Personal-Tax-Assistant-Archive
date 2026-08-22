@@ -273,6 +273,11 @@ optional ranker -> deterministic intent selection -> runtime plan
 The LLM may help form proposals, but it cannot bypass validation, capability
 registration, approval policy, or result verification.
 
+The cross-platform rules that bind this dependency direction together are
+normative in `docs/agent-josh-platform-contract.md` and machine-readable in
+`specs/agent-josh/platform_constitution.json`. Component contracts may be
+stricter, but may not weaken that constitution.
+
 The public-specification input is maintained through this independent flow:
 
 ```text

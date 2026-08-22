@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.0.0",
+  "status": "normative_architecture_plan_only",
+  "live_onesource_execution_enabled": false,
+  "runtime": {
+    "states": [
+      "planned",
+      "discovering",
+      "awaiting_input",
+      "awaiting_approval",
+      "ready_to_execute",
+      "executing",
+      "awaiting_async_completion",
+      "verifying",
+      "completed",
+      "partial_failure",
+      "failed",
+      "blocked"
+    ],
+    "transitions": {
+      "planned": ["discovering", "awaiting_input", "awaiting_approval", "ready_to_execute", "blocked", "failed"],
+      "discovering": ["awaiting_input", "awaiting_approval", "ready_to_execute", "blocked", "failed"],
+      "awaiting_input": ["discovering", "awaiting_approval", "ready_to_execute", "blocked", "failed"],
+      "awaiting_approval": ["ready_to_execute", "blocked", "failed"],
+      "ready_to_execute": ["executing", "blocked", "failed"],
+      "executing": ["awaiting_async_completion", "verifying", "partial_failure", "failed"],
+      "awaiting_async_completion": ["verifying", "partial_failure", "failed"],
+      "verifying": ["completed", "partial_failure", "failed"],
+      "completed": [],
+      "partial_failure": ["executing", "failed"],
+      "failed": [],
+      "blocked": []
+    },
+    "phases": [
+      "event_validation",
+      "initial_context_snapshot",
+      "skill_selection",
+      "capability_planning",
+      "context_and_route_resolution",
+      "permission_and_policy_evaluation",
+      "approval",
+      "execution",
+      "verification",
+      "evidence_finalisation",
+      "memory_promotion"
+    ],
+    "run_envelope_required_fields": [
+      "run_id",
+      "event_id",
+      "correlation_id",
+      "causation_id",
+      "requesting_principal_id",
+      "executing_principal_id",
+      "skill_id",
+      "skill_version",
+      "context_snapshot_id",
+      "plan_id",
+      "plan_version",
+      "route_decision_ids",
+      "policy_snapshot_id",
+      "state",
+      "created_at"
+    ],
+    "guards": {
+      "event_is_not_execution_instruction": true,
+      "plan_is_not_execution_authority": true,
+      "permission_and_route_rechecked_before_execution": true,
+      "approval_checked_when_consumed": true,
+      "target_preconditions_checked_before_mutation": true,
+      "verification_required_before_completed": true,
+      "evidence_persisted_before_completed": true,
+      "automatic_retry_requires_declared_idempotency_and_evidence": true,
+      "compensation_is_new_governed_action": true
+    }
+  },
+  "routing": {
+    "resolution_order": [
+      "business_capability",
+      "product",
+      "organisation_environment",
+      "tenant",
+      "product_instance_surface",
+      "credential_reference",
+      "client_manager_readiness",
+      "adapter_binding"
+    ],
+    "route_decision_required_fields": [
+      "route_decision_id",
+      "business_capability_id",
+      "product_id",
+      "organisation_environment_id",
+      "tenant_id",
+      "instance_id",
+      "surface_id",
+      "credential_reference_id",
+      "client_manager_state",
+      "adapter_binding_id",
+      "source_evidence_ids",
+      "resolved_at",
+      "route_digest"
+    ],
+    "policy": {
+      "server_owned": true,
+      "model_selected_route_allowed": false,
+      "raw_url_or_method_from_request_allowed": false,
+      "tenant_enablement_implies_product_enablement": false,
+      "client_manager_is_product_specific": true,
+      "route_pinned_before_approval": true,
+      "mutation_silent_failover_allowed": false,
+      "cross_tenant_failover_after_approval_allowed": false,
+      "route_change_invalidates_approval": true,
+      "fallback_requires_full_policy_re_evaluation": true
+    }
+  },
+  "skill_contract": {
+    "required_fields": [
+      "id",
+      "version",
+      "owner",
+      "outcome",
+      "trigger_types",
+      "inputs",
+      "outputs",
+      "required_context",
+      "capability_refs",
+      "rule_refs",
+      "plan_constraints",
+      "risk_class",
+      "human_permissions",
+      "machine_permissions",
+      "approval_policy",
+      "verification_assertions",
+      "evidence_requirements",
+      "idempotency_policy",
+      "retry_policy",
+      "compensation_policy",
+      "memory_reads",
+      "memory_writes"
+    ],
+    "policy": {
+      "version_pinned_to_run": true,
+      "deterministic_catalogue_selection": true,
+      "model_may_rank_registered_candidates_only": true,
+      "model_may_add_capabilities": false,
+      "direct_adapter_invocation": false,
+      "missing_binding_blocks_execution": true,
+      "skill_change_invalidates_approval": true
+    }
+  },
+  "context_model": {
+    "node_required_fields": [
+      "key",
+      "type",
+      "subject_id",
+      "value_or_reference",
+      "tenant_product_scope",
+      "source_id",
+      "evidence_ids",
+      "observed_at",
+      "effective_at",
+      "confidence",
+      "verification_state",
+      "sensitivity",
+      "freshness_policy"
+    ],
+    "value_classes": [
+      "authoritative_fact",
+      "observed_fact",
+      "human_assertion",
+      "derived_inference"
+    ],
+    "policy": {
+      "run_context_is_immutable_snapshot": true,
+      "snapshot_is_digest_addressed": true,
+      "minimum_necessary_context": true,
+      "conflicts_preserved_with_provenance": true,
+      "fact_specific_source_policy": true,
+      "derived_inference_may_replace_authoritative_fact": false,
+      "stale_or_unverified_context_can_silently_pass": false
+    }
+  },
+  "memory_model": {
+    "classes": [
+      "verified_operational_reference",
+      "professional_decision_record",
+      "derived_observation",
+      "execution_evidence_ledger"
+    ],
+    "policy": {
+      "automatic_promotion_requires_verified_output_or_accepted_human_decision": true,
+      "corrections_supersede_and_preserve_lineage": true,
+      "execution_evidence_append_only": true,
+      "source_payloads_remain_in_owning_system_where_possible": true,
+      "retention_and_residency_are_deployment_policy": true,
+      "secrets_allowed": false,
+      "hidden_model_reasoning_allowed": false,
+      "unbounded_raw_prompt_or_response_allowed": false
+    }
+  },
+  "security_model": {
+    "authorization_required_evidence": [
+      "authenticated_principal",
+      "organisation_environment_scope",
+      "action_and_object_scope",
+      "route_decision",
+      "effective_human_permissions",
+      "effective_machine_permissions",
+      "risk_policy",
+      "separation_of_duties_policy",
+      "adapter_readiness"
+    ],
+    "approval_required_bindings": [
+      "human_subject",
+      "action_id",
+      "payload_context_digest",
+      "route_digest",
+      "policy_version",
+      "expiry",
+      "single_use"
+    ],
+    "policy": {
+      "default_allow": false,
+      "human_and_machine_principals_separate": true,
+      "approval_is_permission_grant": false,
+      "persona_has_authorization_meaning": false,
+      "model_has_authorization_authority": false,
+      "model_has_policy_override_authority": false,
+      "credentials_in_plans_context_memory_logs_or_evidence": false,
+      "secret_store_non_enumerable": true,
+      "adapter_origins_and_operations_allowlisted": true,
+      "untrusted_content_may_change_policy": false,
+      "model_egress_requires_tenant_policy_and_field_projection": true
+    }
+  }
+}
