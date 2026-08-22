@@ -28,50 +28,98 @@
           <div class="topbar-status" role="status"><span class="status-dot is-good"></span><span>Authenticated</span></div>
         </header>
 
-        <div class="shell-body">
-          <section class="josh-workspace" id="josh-content" tabindex="-1">
-            <div class="josh-scroll" id="josh-scroll">
-              <section class="josh-welcome" id="josh-welcome">
-                <p class="eyebrow">Agent Josh</p>
-                <h1 id="josh-heading">What needs moving?</h1>
-                <p class="lede">Ask for an outcome. Josh will resolve context, show blockers, request approval where required, and only claim execution when the registered backend can verify it.</p>
-                <div class="prompt-grid">
-                  <button class="prompt-card" type="button" data-prompt="Show me what needs my attention first."><strong>What needs attention?</strong><span>Start from governed work and readiness rather than a generic answer.</span></button>
-                  <button class="prompt-card" type="button" data-prompt="Help me understand the current client and entity context."><strong>Resolve the context</strong><span>Discover what is known and ask only for genuinely missing business input.</span></button>
-                  <button class="prompt-card" type="button" data-prompt="What can Agent Josh safely do in this environment right now?"><strong>What can you do?</strong><span>Separate documented capability, permission, execution readiness and live validation.</span></button>
-                </div>
+        <div class="cockpit-shell" id="josh-content" tabindex="-1">
+          <main class="cockpit-scroll" id="josh-scroll">
+            <section class="cockpit-hero" aria-labelledby="josh-heading">
+              <div>
+                <p class="eyebrow">Client onboarding cockpit</p>
+                <h1 id="josh-heading">Acme Global Ltd is ready for controlled handoff.</h1>
+                <p class="lede">Identity, risk, scope, and provenance are reconciled. Eight provisioning actions are ready for review; ONESOURCE execution remains disabled.</p>
+              </div>
+              <div class="cockpit-decision" id="cockpit-decision" role="status">
+                <span class="decision-mark" aria-hidden="true"></span>
+                <div><small>Overall readiness</small><strong>Loading</strong></div>
+              </div>
+            </section>
+
+            <section class="cockpit-metrics" id="cockpit-metrics" aria-label="Onboarding summary"></section>
+
+            <section class="journey-strip" aria-labelledby="journey-heading">
+              <div class="section-heading compact-heading">
+                <div><p class="eyebrow">Controlled journey</p><h2 id="journey-heading">Evidence before action</h2></div>
+                <p id="journey-write-count">No external writes</p>
+              </div>
+              <ol class="journey-steps" id="journey-steps"></ol>
+            </section>
+
+            <div class="cockpit-grid">
+              <section class="cockpit-panel readiness-panel" aria-labelledby="readiness-heading">
+                <header><div><p class="eyebrow">Readiness</p><h2 id="readiness-heading">Risk and acceptance</h2></div><span class="status-chip" id="readiness-status">Loading</span></header>
+                <div class="control-grid" id="control-grid"></div>
               </section>
-              <div class="messages" id="messages" aria-live="polite"></div>
+
+              <section class="cockpit-panel identity-panel" aria-labelledby="identity-heading">
+                <header><div><p class="eyebrow">Identity</p><h2 id="identity-heading">Companies House match</h2></div><span class="status-chip" id="identity-status">Loading</span></header>
+                <div id="identity-content" class="identity-content"></div>
+              </section>
+
+              <section class="cockpit-panel scope-panel" aria-labelledby="scope-heading">
+                <header><div><p class="eyebrow">Engagement scope</p><h2 id="scope-heading">Services and reporting context</h2></div></header>
+                <div class="scope-context" id="scope-context"></div>
+                <div class="service-grid" id="service-grid"></div>
+              </section>
+
+              <section class="cockpit-panel provisioning-panel" aria-labelledby="provisioning-heading">
+                <header><div><p class="eyebrow">Provisioning</p><h2 id="provisioning-heading">Eight actions, one safe blocker</h2></div><span class="status-chip" id="provisioning-status">Loading</span></header>
+                <div class="provisioning-list" id="provisioning-list"></div>
+              </section>
+
+              <section class="cockpit-panel approval-panel" aria-labelledby="approval-heading">
+                <header><div><p class="eyebrow">Approval gate</p><h2 id="approval-heading">HighQ Client Acceptance update</h2></div><span class="status-chip" id="approval-status">Loading</span></header>
+                <p class="panel-copy">The target and values are server-derived. A fresh read fixes the exact scope before one single-use approval can be consumed.</p>
+                <div class="change-list" id="highq-change-list"></div>
+                <ol class="approval-sequence" id="approval-sequence"></ol>
+                <div class="approval-actions">
+                  <button class="secondary" id="prepare-highq-action" type="button">Prepare live HighQ update</button>
+                  <button class="primary" id="approve-highq-action" type="button" disabled>Approve and update HighQ</button>
+                </div>
+                <div class="notice" id="approval-notice" hidden aria-live="polite"></div>
+              </section>
+
+              <section class="cockpit-panel evidence-panel" aria-labelledby="evidence-heading">
+                <header><div><p class="eyebrow">Evidence</p><h2 id="evidence-heading">Audit-ready outcome</h2></div><a class="evidence-link" id="evidence-download" href="/api/onboarding/evidence" download="agent-josh-acme-evidence.json">Download JSON</a></header>
+                <div class="evidence-summary" id="evidence-summary"></div>
+                <div class="boundary-callout"><span aria-hidden="true"></span><p><strong>ONESOURCE writes are disabled.</strong><br>The eight actions remain a reviewable plan; this flow can write only to the Client Acceptance Register.</p></div>
+              </section>
             </div>
 
-            <div class="composer-wrap">
+            <section class="ask-josh" aria-labelledby="ask-josh-heading">
+              <div><p class="eyebrow">Explain the decision</p><h2 id="ask-josh-heading">Ask Josh about the plan</h2></div>
+              <div class="messages" id="messages" aria-live="polite"></div>
               <form class="composer" id="composer">
                 <label class="sr-only" for="message-input">Ask Josh</label>
-                <textarea id="message-input" rows="2" maxlength="12000" placeholder="Ask Josh." required></textarea>
+                <textarea id="message-input" rows="2" maxlength="12000" placeholder="Ask why an action is ready or blocked." required></textarea>
                 <div class="composer-row">
-                  <span class="composer-note">Planning is available before execution. Consequential actions stay governed.</span>
-                  <button class="primary" id="send-button" type="submit">Send</button>
+                  <span class="composer-note">Explanations stay plan-only. Approval is accepted only at the exact HighQ gate above.</span>
+                  <button class="primary" id="send-button" type="submit">Ask Josh</button>
                 </div>
               </form>
-            </div>
-          </section>
+            </section>
+          </main>
 
-          <aside class="work-context-panel" aria-label="Current work context">
-            <div class="context-panel-heading">
-              <p class="eyebrow">Work context</p>
-              <span class="context-state">Live</span>
+          <aside class="work-context-panel cockpit-rail" aria-label="Current client context">
+            <div class="context-panel-heading"><p class="eyebrow">Current client</p><span class="context-state">Controlled</span></div>
+            <h2 id="cockpit-client-name">Acme Global Ltd</h2>
+            <p class="context-intro" id="cockpit-client-code">Loading client context</p>
+            <dl class="cockpit-context-list" id="cockpit-context-list"></dl>
+            <div class="provenance-card">
+              <p class="eyebrow">Source assurance</p>
+              <strong id="provenance-count">Loading provenance</strong>
+              <p>Nine HighQ registers and Companies House identity evidence support this decision.</p>
             </div>
-            <h2 id="commander-display">Commander</h2>
-            <p class="context-intro">Presentation identity is separate from permissions and authority.</p>
-            <dl class="context-list" id="context-list">
-              <div><dt>Client</dt><dd>Not selected</dd></div>
-              <div><dt>Entity</dt><dd>Not selected</dd></div>
-              <div><dt>Period</dt><dd>Not selected</dd></div>
-              <div><dt>Product</dt><dd>Not selected</dd></div>
-            </dl>
             <div class="context-assurance">
               <span class="assurance-mark" aria-hidden="true"></span>
-              <p><strong>Governed by the backend</strong><br>Context and readiness are never invented in this browser.</p>
+              <p><strong id="commander-display">Commander</strong><br>Presentation identity never grants approval authority.</p>
             </div>
           </aside>
         </div>

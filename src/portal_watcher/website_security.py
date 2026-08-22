@@ -27,6 +27,7 @@ SETTINGS_WRITE_PERMISSION = "settings:write"
 SETTINGS_SECRET_PERMISSION = "settings:secrets"
 SETTINGS_TEST_PERMISSION = "settings:connections:test"
 ADMINISTRATION_PERMISSION = "administration:access"
+HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION = "highq:client_acceptance:write"
 
 _OPAQUE_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 _SUBJECT = re.compile(r"[^\x00-\x1f\x7f]{1,128}")

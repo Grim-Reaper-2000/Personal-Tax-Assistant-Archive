@@ -57,7 +57,7 @@ def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
     assert 'data-surface="josh"' in html
     assert 'id="message-input"' in html
     assert 'id="working-context"' in html
-    assert 'class="work-context-panel"' in html
+    assert "work-context-panel" in html
     assert 'id="commander-display"' in html
     assert "commanderName" in script
     assert "commanderLabel" in script
@@ -65,6 +65,35 @@ def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
     assert "I have not executed any live action" in script
     assert "No live execution was attempted" in script
     assert "approval" not in script.split('body: JSON.stringify({ request: text })')[1].split("});", 1)[0]
+
+
+def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
+    html = _read("josh.html")
+    script = _read("product.js")
+    css = _read("product.css")
+    for identifier in (
+        "cockpit-metrics",
+        "control-grid",
+        "identity-content",
+        "service-grid",
+        "provisioning-list",
+        "prepare-highq-action",
+        "approve-highq-action",
+        "evidence-summary",
+        "evidence-download",
+    ):
+        assert f'id="{identifier}"' in html
+    assert 'jsonFetch("/api/onboarding/cockpit")' in script
+    assert '"/api/onboarding/highq/prepare"' in script
+    assert '"/api/onboarding/highq/approve"' in script
+    assert 'decision: "approved"' in script
+    assert "scopeFingerprint" in script
+    assert "ONESOURCE will not be changed" in script
+    assert ".cockpit-grid" in css
+    assert ".approval-panel" in css
+    assert ".evidence-panel" in css
+    assert "--tr-orange: #D64000" in css
+    assert "--tr-green: #123015" in css
 
 
 def test_real_committed_planner_can_answer_without_live_api_calls():

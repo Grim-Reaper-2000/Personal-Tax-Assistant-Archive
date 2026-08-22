@@ -20,9 +20,11 @@ from .settings_transport import (
 )
 from .website_contract import website_contract
 from .website_josh import PlanOnlyJosh, WebsiteJoshError
+from .website_onboarding import AcmeOnboardingCockpit, OnboardingCockpitError
 from .website_security import (
     ADMINISTRATION_PERMISSION,
     CONTRACT_VERSION_ENVIRON_KEY,
+    HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
     SETTINGS_READ_PERMISSION,
     SETTINGS_SECRET_PERMISSION,
     SETTINGS_WRITE_PERMISSION,
@@ -66,6 +68,7 @@ class WebsiteHost:
         authorizer: HostAuthorizer,
         *,
         josh_planner: PlanOnlyJosh | None = None,
+        onboarding_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
@@ -78,6 +81,7 @@ class WebsiteHost:
         self.authenticator = authenticator
         self.authorizer = authorizer
         self.josh_planner = josh_planner
+        self.onboarding_cockpit = onboarding_cockpit
         self.administration = administration or AdministrationService(
             transport,
             authorizer,
@@ -119,6 +123,9 @@ class WebsiteHost:
                     "subject": principal.subject,
                     "expiresAt": session.expires_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
                     "canAdminister": self.authorizer.has_human_permission(principal, ADMINISTRATION_PERMISSION),
+                    "canWriteHighQClientAcceptance": self.authorizer.has_human_permission(
+                        principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                    ),
                     "settingsReadable": self.authorizer.has_human_permission(principal, SETTINGS_READ_PERMISSION),
                     "settingsWritable": self.authorizer.has_human_permission(principal, SETTINGS_WRITE_PERMISSION),
                     "secretsWritable": self.authorizer.has_human_permission(principal, SETTINGS_SECRET_PERMISSION),
@@ -164,6 +171,81 @@ class WebsiteHost:
                 return self._error(start_response, "400 Bad Request", "invalid_josh_request")
             except Exception:
                 return self._error(start_response, "500 Internal Server Error", "josh_planner_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/onboarding/cockpit":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            try:
+                result = self._cockpit().snapshot(
+                    principal.subject,
+                    can_write_highq=self.authorizer.has_human_permission(
+                        principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                    ),
+                )
+            except OnboardingCockpitError:
+                return self._error(start_response, "503 Service Unavailable", "cockpit_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/onboarding/evidence":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            try:
+                result = self._cockpit().evidence(principal.subject)
+            except OnboardingCockpitError:
+                return self._error(start_response, "503 Service Unavailable", "evidence_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path in {
+            "/api/onboarding/highq/prepare",
+            "/api/onboarding/highq/approve",
+        }:
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            if not self.authorizer.has_human_permission(
+                principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+            ):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                payload = self._request_payload(environ)
+                if path.endswith("/prepare"):
+                    if payload:
+                        raise OnboardingCockpitError("browser_supplied_write_scope_rejected")
+                    result = self._cockpit().prepare_highq(principal.subject)
+                else:
+                    if set(payload) != {"actionId", "scopeFingerprint", "decision"}:
+                        raise OnboardingCockpitError("invalid_highq_approval")
+                    result = self._cockpit().approve_and_execute(
+                        principal.subject,
+                        action_id=str(payload.get("actionId") or ""),
+                        scope_fingerprint=str(payload.get("scopeFingerprint") or ""),
+                        decision=str(payload.get("decision") or ""),
+                    )
+            except OnboardingCockpitError as exc:
+                if exc.code in {
+                    "highq_action_not_prepared",
+                    "highq_approval_scope_mismatch",
+                    "highq_update_or_readback_failed",
+                }:
+                    return self._error(start_response, "409 Conflict", exc.code)
+                if exc.code == "highq_live_preparation_unavailable":
+                    return self._error(start_response, "503 Service Unavailable", exc.code)
+                return self._error(start_response, "400 Bad Request", exc.code)
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
             return self._json(start_response, "200 OK", result)
 
         if path == "/api/administration":
@@ -277,6 +359,11 @@ class WebsiteHost:
         if self.josh_planner is None:
             self.josh_planner = PlanOnlyJosh()
         return self.josh_planner
+
+    def _cockpit(self) -> AcmeOnboardingCockpit:
+        if self.onboarding_cockpit is None:
+            self.onboarding_cockpit = AcmeOnboardingCockpit()
+        return self.onboarding_cockpit
 
     def _readiness(self, principal: Any) -> Mapping[str, Any] | None:
         return self._transport_mapping("onboarding.readiness", principal)

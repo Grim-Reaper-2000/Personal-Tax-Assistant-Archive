@@ -164,6 +164,16 @@ separate controlled executor in `portal_watcher.acme_onboarding`; callers must
 supply runtime credentials outside source control and an exact-scope approval
 grant. No ONESOURCE execution adapter is invoked by the demo.
 
+The authenticated Josh surface now presents the same result as an onboarding
+cockpit at `/app/josh`. It shows readiness, Companies House identity, KYC, AML,
+scope, the eight-action provisioning plan, the HighQ approval gate, and the
+current evidence packet. The first write flow is restricted to the Client
+Acceptance Register and requires the host-provided
+`highq:client_acceptance:write` permission. Preparation performs a fresh read;
+approval consumes one exact scope; success requires positive readback. The
+[cockpit and write-back guide](docs/acme-onboarding-cockpit.md) records the full
+boundary and deployment requirements.
+
 Create a policy-filtered integration pack from a clean committed checkout:
 
 ```powershell

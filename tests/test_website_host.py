@@ -11,6 +11,7 @@ from portal_watcher.website_security import (
     SETTINGS_READ_PERMISSION,
     SETTINGS_SECRET_PERMISSION,
     SETTINGS_WRITE_PERMISSION,
+    HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
     AuthenticatedPrincipal,
     HostAuthorizer,
     PermissionSnapshot,
@@ -103,6 +104,43 @@ class FakeJosh:
         }
 
 
+class FakeCockpit:
+    def __init__(self):
+        self.prepared_for = []
+        self.approvals = []
+
+    def snapshot(self, principal_subject, *, can_write_highq):
+        return {
+            "contract": "agent_josh_onboarding_cockpit_v1",
+            "principal": principal_subject,
+            "approval": {"highqWritePermitted": can_write_highq},
+            "safety": {"onesourceWritesEnabled": False},
+        }
+
+    def prepare_highq(self, principal_subject):
+        self.prepared_for.append(principal_subject)
+        return {"id": "action-1", "scopeFingerprint": "scope-1"}
+
+    def approve_and_execute(
+        self, principal_subject, *, action_id, scope_fingerprint, decision
+    ):
+        self.approvals.append(
+            (principal_subject, action_id, scope_fingerprint, decision)
+        )
+        return {
+            "evidenceId": "evidence-1",
+            "execution": {"readbackVerified": True},
+            "externalWrites": {"highq": 1, "onesource": 0},
+        }
+
+    def evidence(self, principal_subject):
+        return {
+            "evidenceId": "evidence-1",
+            "principal": principal_subject,
+            "externalWrites": {"highq": 1, "onesource": 0},
+        }
+
+
 def _secured_app(
     *,
     setup_complete=False,
@@ -110,6 +148,7 @@ def _secured_app(
     permissions=frozenset(
         {SETTINGS_READ_PERMISSION, SETTINGS_WRITE_PERMISSION, SETTINGS_SECRET_PERMISSION}
     ),
+    onboarding_cockpit=None,
 ):
     principal = AuthenticatedPrincipal("user-1")
     record = SessionRecord(
@@ -134,6 +173,7 @@ def _secured_app(
         authenticator,
         authorizer,
         josh_planner=FakeJosh(),
+        onboarding_cockpit=onboarding_cockpit,
     )
 
 
@@ -391,6 +431,95 @@ def test_josh_plan_is_setup_gated_origin_bound_and_never_claims_execution():
     assert payload["contract"] == "agent_josh_plan_only_v1"
     assert payload["safety"]["liveExecutionEnabled"] is False
     assert payload["safety"]["noLiveApiCallsPerformed"] is True
+
+
+def test_cockpit_is_setup_gated_and_highq_write_requires_dedicated_permission():
+    cockpit = FakeCockpit()
+    incomplete = _secured_app(onboarding_cockpit=cockpit)
+    response = _request(
+        incomplete,
+        "/api/onboarding/highq/prepare",
+        method="POST",
+        payload={},
+    )
+    assert response["status"] == "409 Conflict"
+
+    read_only = _secured_app(setup_complete=True, onboarding_cockpit=cockpit)
+    snapshot = _request(
+        read_only,
+        "/api/onboarding/cockpit",
+        csrf=False,
+        origin=None,
+        contract=False,
+    )
+    payload = json.loads(snapshot["body"])
+    assert snapshot["status"] == "200 OK"
+    assert payload["approval"]["highqWritePermitted"] is False
+    denied = _request(
+        read_only,
+        "/api/onboarding/highq/prepare",
+        method="POST",
+        payload={},
+    )
+    assert denied["status"] == "403 Forbidden"
+    assert cockpit.prepared_for == []
+
+
+def test_highq_browser_flow_accepts_no_target_or_values_and_returns_readback_evidence():
+    cockpit = FakeCockpit()
+    app = _secured_app(
+        setup_complete=True,
+        permissions={
+            SETTINGS_READ_PERMISSION,
+            HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
+        },
+        onboarding_cockpit=cockpit,
+    )
+    rejected = _request(
+        app,
+        "/api/onboarding/highq/prepare",
+        method="POST",
+        payload={"itemId": 99, "Registered Address": "browser supplied"},
+    )
+    assert rejected["status"] == "400 Bad Request"
+    assert cockpit.prepared_for == []
+
+    prepared = _request(
+        app,
+        "/api/onboarding/highq/prepare",
+        method="POST",
+        payload={},
+    )
+    assert prepared["status"] == "200 OK"
+    assert cockpit.prepared_for == ["user-1"]
+
+    approved = _request(
+        app,
+        "/api/onboarding/highq/approve",
+        method="POST",
+        payload={
+            "actionId": "action-1",
+            "scopeFingerprint": "scope-1",
+            "decision": "approved",
+        },
+    )
+    evidence = json.loads(approved["body"])
+    assert approved["status"] == "200 OK"
+    assert evidence["execution"]["readbackVerified"] is True
+    assert evidence["externalWrites"] == {"highq": 1, "onesource": 0}
+    assert cockpit.approvals == [
+        ("user-1", "action-1", "scope-1", "approved")
+    ]
+
+    downloaded = _request(
+        app,
+        "/api/onboarding/evidence",
+        csrf=False,
+        origin=None,
+        contract=False,
+    )
+    assert downloaded["status"] == "200 OK"
+    assert json.loads(downloaded["body"])["externalWrites"]["onesource"] == 0
 
 
 def test_settings_contract_reports_explicit_operation_states():

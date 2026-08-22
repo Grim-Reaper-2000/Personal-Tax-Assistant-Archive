@@ -7,6 +7,7 @@
   let schema = null;
   let administration = null;
   let settingsContract = null;
+  let cockpit = null;
   let commanderLabel = "Commander";
 
   const escapeHtml = (value) => String(value ?? "")
@@ -54,6 +55,11 @@
   async function loadWebsite() {
     website = await jsonFetch("/api/website");
     return website;
+  }
+
+  async function loadCockpit() {
+    cockpit = await jsonFetch("/api/onboarding/cockpit");
+    return cockpit;
   }
 
   async function refreshContracts() {
@@ -506,11 +512,194 @@
     }
   }
 
+  const cockpitLabels = {
+    clientAcceptance: "Client acceptance",
+    kyc: "KYC complete",
+    aml: "AML complete",
+    feeApproval: "Fee approved",
+    engagementSigned: "Engagement signed",
+    scopeConfirmed: "Scope confirmed",
+  };
+
+  const capabilityLabels = {
+    "client.create": "Create client",
+    "entity.create": "Create entity",
+    "relationship.create": "Link client and entity",
+    "financial_period.create": "Create financial period",
+    "oct.configure": "Configure Corporate Tax",
+    "osr.configure": "Configure Statutory Accounts",
+    "tax_provision.configure": "Configure Tax Provision",
+    "workflow.create": "Create delivery workflow",
+  };
+
+  function cockpitStatus(target, ready, readyText, blockedText) {
+    if (!target) return;
+    target.className = `status-chip ${ready ? "is-ready" : "is-blocked"}`;
+    target.textContent = ready ? readyText : blockedText;
+  }
+
+  function renderCockpit() {
+    if (!cockpit) return;
+    const ready = cockpit.controls.readyForProvisioning === true;
+    const verified = cockpit.approval.state === "verified";
+    document.querySelector("#josh-heading").textContent = `${cockpit.client.legalName} is ${ready ? "ready for controlled handoff" : "blocked for review"}.`;
+    const decision = document.querySelector("#cockpit-decision");
+    decision.classList.toggle("is-ready", ready);
+    decision.querySelector("strong").textContent = ready ? "Ready for review" : "Blocked";
+    document.querySelector("#cockpit-client-name").textContent = cockpit.client.legalName;
+    document.querySelector("#cockpit-client-code").textContent = `${cockpit.client.clientCode} · ${cockpit.client.stage} · ${cockpit.client.riskRating} risk`;
+
+    const metrics = [
+      [cockpit.summary.registerCount, "HighQ registers loaded"],
+      [cockpit.summary.mappedValueCount, "Values mapped with provenance"],
+      [cockpit.summary.plannedActionCount, "Provisioning actions generated"],
+      [cockpit.summary.externalWriteCount, "External writes verified"],
+    ];
+    document.querySelector("#cockpit-metrics").innerHTML = metrics.map(([value, label]) => `<article class="cockpit-metric"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
+
+    const journey = [
+      ["HighQ context", true],
+      ["Identity and KYC", true],
+      ["Readiness", ready],
+      ["Provisioning plan", ready],
+      [verified ? "Evidence complete" : "Approval and evidence", verified],
+    ];
+    document.querySelector("#journey-steps").innerHTML = journey.map(([label, complete], index) => `<li class="${complete ? "is-complete" : index === 4 ? "is-current" : ""}"><strong>${escapeHtml(label)}</strong>${complete ? "Complete" : "Awaiting controlled action"}</li>`).join("");
+    document.querySelector("#journey-write-count").textContent = `${cockpit.summary.externalWriteCount} external write${cockpit.summary.externalWriteCount === 1 ? "" : "s"} verified`;
+
+    document.querySelector("#control-grid").innerHTML = Object.entries(cockpitLabels).map(([key, label]) => {
+      const passed = cockpit.controls[key] === true;
+      return `<article class="control-item ${passed ? "is-ready" : ""}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${passed ? "Passed" : "Needs attention"}</small></div></article>`;
+    }).join("");
+    cockpitStatus(document.querySelector("#readiness-status"), ready, "Ready", "Blocked");
+
+    const identity = cockpit.identity;
+    document.querySelector("#identity-content").innerHTML = [
+      { label: cockpit.client.legalName, detail: `${cockpit.client.companyNumber} · ${identity.clientStatus}`, verified: identity.clientVerified, initial: "C" },
+      { label: identity.entityName, detail: `${identity.entityCompanyNumber} · ERP ${identity.erpUnitCode}`, verified: identity.entityVerified, initial: "E" },
+    ].map((item) => `<article class="identity-record"><span class="identity-initial" aria-hidden="true">${item.initial}</span><div><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.detail)}</small></div>${chip(item.verified, "Verified", "Mismatch")}</article>`).join("");
+    cockpitStatus(document.querySelector("#identity-status"), identity.clientVerified && identity.entityVerified, "Verified", "Review");
+
+    const scope = cockpit.scope;
+    document.querySelector("#scope-context").innerHTML = [
+      ["Year end", scope.financialYearEnd],
+      ["Currency", scope.currency],
+      ["Accounting", scope.accountingStandard],
+    ].map(([label, value]) => `<div><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`).join("");
+    document.querySelector("#service-grid").innerHTML = scope.services.map((item) => `<div class="service-item ${item.selected ? "is-selected" : ""}">${escapeHtml(titleCase(item.name))}</div>`).join("");
+
+    const actions = cockpit.provisioning.actions;
+    document.querySelector("#provisioning-list").innerHTML = actions.map((item, index) => `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(item.status !== "blocked", item.approvalStatus || "Ready", "Blocked")}</article>`).join("");
+    cockpitStatus(document.querySelector("#provisioning-status"), cockpit.provisioning.status === "ready_for_review", "Review ready", "Blocked");
+
+    const approval = cockpit.approval;
+    const action = approval.action;
+    document.querySelector("#highq-change-list").innerHTML = action.changes.length
+      ? action.changes.map((item) => `<div class="change-item"><strong>${escapeHtml(item.column_name)}</strong><span>${escapeHtml(item.before || "Empty")} → ${escapeHtml(item.after)}</span></div>`).join("")
+      : `<div class="notice is-success">The live record already matches the verified Companies House values. No update is required.</div>`;
+    document.querySelector("#approval-sequence").innerHTML = action.sequence.map((item) => `<li>${escapeHtml(titleCase(item))}</li>`).join("");
+    const approvalReady = approval.state === "prepared_live" && action.approvalRequired;
+    const prepareButton = document.querySelector("#prepare-highq-action");
+    const approveButton = document.querySelector("#approve-highq-action");
+    prepareButton.disabled = !approval.highqWritePermitted || verified;
+    approveButton.disabled = !approvalReady || !approval.highqWritePermitted;
+    approveButton.dataset.actionId = action.id || "";
+    approveButton.dataset.scopeFingerprint = action.scopeFingerprint || "";
+    cockpitStatus(document.querySelector("#approval-status"), verified, "Verified", approval.state === "prepared_live" ? "Approval ready" : "Awaiting preparation");
+    if (!approval.highqWritePermitted) {
+      setApprovalNotice("Your authenticated role can review this plan but cannot approve the HighQ update.", "error");
+    }
+
+    const evidence = cockpit.evidence;
+    const evidenceId = evidence.evidenceId || evidence.evidence_id;
+    const evidenceKind = evidence.kind;
+    const readback = evidence.execution?.readbackVerified === true ? "Verified" : "Not claimed";
+    const highqWrites = evidence.externalWrites?.highq ?? evidence.execution?.external_write_count ?? 0;
+    document.querySelector("#evidence-summary").innerHTML = [
+      ["Evidence ID", evidenceId],
+      ["Evidence kind", titleCase(evidenceKind)],
+      ["HighQ writes", highqWrites],
+      ["Readback", readback],
+      ["ONESOURCE writes", "0 · disabled"],
+    ].map(([label, value]) => `<div class="evidence-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+
+    document.querySelector("#cockpit-context-list").innerHTML = [
+      ["Company number", cockpit.client.companyNumber],
+      ["Entity", identity.entityName],
+      ["ERP unit code", identity.erpUnitCode],
+      ["Year end", scope.financialYearEnd],
+      ["Accounting", scope.accountingStandard],
+      ["Classification", identity.classification],
+    ].map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
+    document.querySelector("#provenance-count").textContent = `${cockpit.summary.mappedValueCount} mapped values`;
+    document.querySelector("#working-context").textContent = `${cockpit.client.legalName} · ${identity.entityName}`;
+  }
+
+  function setApprovalNotice(message, kind = "") {
+    const notice = document.querySelector("#approval-notice");
+    if (!notice) return;
+    notice.hidden = !message;
+    notice.className = `notice${kind ? ` is-${kind}` : ""}`;
+    notice.textContent = message || "";
+  }
+
+  async function cockpitMutation(path, payload) {
+    return jsonFetch(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": session.csrfToken,
+        "X-Agent-Josh-Contract-Version": String(session.contractVersion),
+      },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  function bindCockpitEvents() {
+    document.querySelector("#prepare-highq-action").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      setApprovalNotice("Reading the current Client Acceptance record and fixing the exact update scope.");
+      try {
+        await cockpitMutation("/api/onboarding/highq/prepare", {});
+        await loadCockpit();
+        renderCockpit();
+        setApprovalNotice("Live read complete. Review the exact values, then approve the single-use update.", "success");
+      } catch (error) {
+        setApprovalNotice(`The live HighQ action could not be prepared (${error.code || "request_failed"}). No write was attempted.`, "error");
+      } finally {
+        button.disabled = !cockpit?.approval?.highqWritePermitted || cockpit?.approval?.state === "verified";
+      }
+    });
+    document.querySelector("#approve-highq-action").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const approved = window.confirm("Approve this exact Client Acceptance Register update? Agent Josh will update only the two displayed fields, read them back, and produce evidence. ONESOURCE will not be changed.");
+      if (!approved) return;
+      button.disabled = true;
+      setApprovalNotice("Approval accepted. Updating HighQ and verifying the readback.");
+      try {
+        await cockpitMutation("/api/onboarding/highq/approve", {
+          actionId: button.dataset.actionId,
+          scopeFingerprint: button.dataset.scopeFingerprint,
+          decision: "approved",
+        });
+        await loadCockpit();
+        renderCockpit();
+        setApprovalNotice("HighQ was updated and the readback matched. The evidence package is ready.", "success");
+      } catch (error) {
+        setApprovalNotice(`The update did not reach a verified outcome (${error.code || "request_failed"}). No success state was recorded.`, "error");
+      }
+    });
+  }
+
   async function startJosh() {
     try {
       await bootstrapSession();
       await loadWebsite();
       renderShell();
+      await loadCockpit();
+      renderCockpit();
+      bindCockpitEvents();
       const form = document.querySelector("#composer");
       const input = document.querySelector("#message-input");
       form.addEventListener("submit", (event) => {
@@ -524,13 +713,7 @@
         input.value = button.dataset.prompt || "";
         form.requestSubmit();
       }));
-      const menu = document.querySelector("#mobile-nav");
-      const rail = document.querySelector("#shell-rail");
-      menu.addEventListener("click", () => {
-        const open = rail.classList.toggle("is-open");
-        menu.setAttribute("aria-expanded", String(open));
-        menu.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-      });
+      bindMobileNavigation();
     } catch (error) {
       showFatal(error);
     }
