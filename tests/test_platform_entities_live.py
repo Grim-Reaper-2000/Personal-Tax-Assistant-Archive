@@ -407,3 +407,33 @@ def test_invalid_scope_records_only_bounded_oauth_diagnostic():
     encoded = json.dumps(evidence)
     assert "synthetic-client-secret" not in encoded
     assert "access_token" not in encoded
+
+
+def test_local_encrypted_config_preserves_native_and_client_manager_routes():
+    class CredentialStore:
+        def __init__(self, tenant_id):
+            self.tenant_id = tenant_id
+
+        def load(self):
+            return type(
+                "Credentials",
+                (),
+                {
+                    "tenant_id": self.tenant_id,
+                    "client_id": "consumer-key",
+                    "tenant_code": self.tenant_id.upper(),
+                    "region": "EMEA",
+                },
+            )()
+
+    with patch.object(live, "OneSourceCredentialStore", CredentialStore):
+        native = live._local_encrypted_config("gfn", client_manager=False)
+        managed = live._local_encrypted_config("gxj", client_manager=True)
+
+    assert native.tenants["gfn"].client_manager_enabled is False
+    assert native.product_routes[ProductFamily.PLATFORM].discovery_mode is DiscoveryMode.NATIVE
+    assert managed.tenants["gxj"].client_manager_enabled is True
+    assert managed.product_routes[ProductFamily.PLATFORM].discovery_mode is DiscoveryMode.CLIENT_MANAGER
+    assert managed.tenants["gxj"].client_secret_ref == SecretReference(
+        "credential_store", "agent-josh/onesource/gxj"
+    )

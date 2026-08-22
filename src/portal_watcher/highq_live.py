@@ -539,6 +539,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--api-version", default=DEFAULT_API_VERSION)
     parser.add_argument("--timeout", type=float, default=20.0)
     parser.add_argument(
+        "--check-config",
+        action="store_true",
+        help="validate non-secret HighQ settings without requiring credentials or making requests",
+    )
+    parser.add_argument(
         "--prompt-bearer-token",
         action="store_true",
         help="prompt without echo and place the token only in this process environment",
@@ -553,12 +558,28 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.check_config:
+        config = HighQConfig.from_env(require_bearer_token=False)
+        print(json.dumps({"configuration": config.safe_summary()}, indent=2, sort_keys=True))
+        return 0
     if args.prompt_app_secret and not os.environ.get("HIGHQ_APP_SECRET"):
         os.environ["HIGHQ_APP_SECRET"] = getpass.getpass("HighQ app secret: ")
     if args.prompt_bearer_token and not os.environ.get("HIGHQ_BEARER_TOKEN"):
         os.environ["HIGHQ_BEARER_TOKEN"] = getpass.getpass("HighQ bearer token: ")
-    config = HighQConfig.from_env(require_bearer_token=True)
+    config = HighQConfig.from_env(require_bearer_token=False)
+    encrypted_credential_used = False
+    if not config.bearer_token:
+        from .highq_credentials import HighQCredentialError, HighQCredentialStore
+
+        try:
+            config = HighQCredentialStore().resolve_config(config, timeout=args.timeout)
+            encrypted_credential_used = True
+        except HighQCredentialError as exc:
+            raise HighQConfigError(str(exc)) from None
     report = run_smoke(config, api_version=args.api_version, timeout=args.timeout)
+    if encrypted_credential_used:
+        report["privacy"]["credentials_persisted"] = True
+        report["privacy"]["credential_protection"] = "windows_dpapi_current_user"
     rendered = json.dumps(redact_secrets(report, config.secret_values()), indent=2, sort_keys=True)
     print(rendered)
     return 0 if any(item["live_smoke_tested"] for item in report["rest"]["reads"]) else 1

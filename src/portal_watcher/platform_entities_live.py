@@ -13,9 +13,25 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import tempfile
 from typing import Any, Mapping, Sequence
 
-from .configuration import EnvironmentSecretStore, JsonConfigStore, ProductFamily
+from .configuration import (
+    AppConfig,
+    ClientManagerSupport,
+    CompositeSecretStore,
+    ConnectionTestRecord,
+    DiscoveryMode,
+    EnvironmentSecretStore,
+    JsonConfigStore,
+    OneSourceTenant,
+    PlatformOAuthMode,
+    ProductFamily,
+    ProductRoute,
+    Region,
+    SecretReference,
+)
+from .onesource_credentials import OneSourceCredentialStore, OneSourceDpapiSecretStore
 from .platform_entities_adapter import (
     COMMON_ENTITIES_CAPABILITY_ID,
     COMMON_ENTITIES_PATH,
@@ -111,8 +127,19 @@ def build_parser() -> argparse.ArgumentParser:
         prog="tr-platform-entities-live-validate",
         description="Perform one governed live platform.entities.list validation.",
     )
-    parser.add_argument("--config", type=Path, required=True)
+    configuration = parser.add_mutually_exclusive_group(required=True)
+    configuration.add_argument("--config", type=Path)
+    configuration.add_argument(
+        "--local-encrypted-credential",
+        action="store_true",
+        help="build temporary non-secret routing from the selected local DPAPI registration",
+    )
     parser.add_argument("--tenant-id", required=True)
+    parser.add_argument(
+        "--client-manager",
+        action="store_true",
+        help="use bounded Client Manager discovery before the entity read",
+    )
     parser.add_argument("--principal-subject", required=True)
     parser.add_argument("--human-permission-evidenced", action="store_true", required=True)
     parser.add_argument("--machine-permission-evidenced", action="store_true", required=True)
@@ -123,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
 def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     evidence = _base_evidence(args)
     try:
-        secrets = EnvironmentSecretStore()
+        secrets = CompositeSecretStore(EnvironmentSecretStore(), OneSourceDpapiSecretStore())
         store = JsonConfigStore(args.config)
         config = store.load()
         route = config.product_routes.get(ProductFamily.PLATFORM)
@@ -230,6 +257,55 @@ def run_live_validation(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         return 1, _finish(evidence, "live_validation_failed", False, "unexpected_validation_failure")
 
 
+def _local_encrypted_config(
+    tenant_id: str,
+    *,
+    client_manager: bool,
+) -> AppConfig:
+    """Build commit-safe routing around one encrypted local machine app."""
+
+    credentials = OneSourceCredentialStore(tenant_id).load()
+    tenant = OneSourceTenant(
+        id=credentials.tenant_id,
+        label=credentials.tenant_id.upper(),
+        code=credentials.tenant_code or credentials.tenant_id.upper(),
+        region=Region(credentials.region),
+        client_id=credentials.client_id,
+        client_secret_ref=SecretReference(
+            "credential_store",
+            f"agent-josh/onesource/{credentials.tenant_id}",
+        ),
+        platform_oauth_mode=PlatformOAuthMode.CLIENT_SECRET,
+        client_manager_enabled=client_manager,
+        is_default=True,
+    )
+    route = ProductRoute(
+        product=ProductFamily.PLATFORM,
+        tenant_id=tenant.id,
+        client_manager_support=(
+            ClientManagerSupport.SUPPORTED
+            if client_manager
+            else ClientManagerSupport.UNSUPPORTED
+        ),
+        discovery_mode=(
+            DiscoveryMode.CLIENT_MANAGER if client_manager else DiscoveryMode.NATIVE
+        ),
+    )
+    tested_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    connection = ConnectionTestRecord(
+        "onesource_tenant",
+        tenant.id,
+        tested_at,
+        "connected",
+        True,
+    )
+    return AppConfig(
+        tenants={tenant.id: tenant},
+        product_routes={ProductFamily.PLATFORM: route},
+        connection_tests={connection.key: connection},
+    )
+
+
 def _base_evidence(args: argparse.Namespace) -> dict[str, Any]:
     return {
         "schemaVersion": LIVE_EVIDENCE_SCHEMA_VERSION,
@@ -283,7 +359,18 @@ def _write_evidence(path: Path, evidence: Mapping[str, Any]) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    code, evidence = run_live_validation(args)
+    if args.local_encrypted_credential:
+        with tempfile.TemporaryDirectory(prefix="agent-josh-platform-discovery-") as directory:
+            args.config = Path(directory) / "settings.json"
+            JsonConfigStore(args.config).save(
+                _local_encrypted_config(
+                    args.tenant_id,
+                    client_manager=bool(args.client_manager),
+                )
+            )
+            code, evidence = run_live_validation(args)
+    else:
+        code, evidence = run_live_validation(args)
     _write_evidence(args.evidence_output, evidence)
     print(json.dumps(evidence, indent=2, sort_keys=True, ensure_ascii=False))
     return code

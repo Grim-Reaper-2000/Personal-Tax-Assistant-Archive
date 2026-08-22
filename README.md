@@ -77,8 +77,8 @@ validation, schema, and classification limits. The
 normalized capability groups, REST reconciliation, watcher signals, and public
 documentation gaps. The
 [HighQ live-validation guide](docs/highq-live-validation.md) documents the
-environment adapter, fixed read allowlist, sanitized evidence, and separate
-contract/live maturity fields. The
+environment adapter, fixed read allowlist, OAuth bootstrap, local iSheet schema
+audit, sanitized evidence, and separate contract/live maturity fields. The
 [GXJ live-validation guide](docs/gxj-live-validation.md) documents the scoped
 ONESOURCE capability ledger, OTP/OData exclusion, safe-write policy, route
 detection, evidence outputs, and rerun controls. The

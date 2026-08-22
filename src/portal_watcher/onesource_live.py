@@ -1123,6 +1123,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     evidence_dir = args.evidence_dir or Path("specs/tr-public-portal/live-validation") / ("gxj-" + timestamp)
     registry = json.loads(args.registry.read_text(encoding="utf-8-sig"))
     env = load_env_file(args.env_file)
+    if not args.dry_run:
+        from .onesource_credentials import OneSourceCredentialError, resolve_gxj_environment
+
+        try:
+            env = resolve_gxj_environment(env)
+        except OneSourceCredentialError as exc:
+            raise SystemExit(str(exc)) from None
     region = str(env.get("PTA_GXJ_REGION") or "EMEA").upper()
     if args.spec_manifest.exists():
         resolver: PublicSpecResolver | None = PublicSpecResolver(args.spec_manifest, region=region)

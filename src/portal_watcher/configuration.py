@@ -203,6 +203,20 @@ class EnvironmentSecretStore:
         return value or None
 
 
+class CompositeSecretStore:
+    """Resolve a reference from ordered server-side stores without serializing it."""
+
+    def __init__(self, *stores: SecretStore) -> None:
+        self._stores = stores
+
+    def resolve(self, reference: SecretReference) -> str | None:
+        for store in self._stores:
+            value = store.resolve(reference)
+            if value:
+                return value
+        return None
+
+
 @dataclass(frozen=True)
 class OneSourceTenant:
     id: str

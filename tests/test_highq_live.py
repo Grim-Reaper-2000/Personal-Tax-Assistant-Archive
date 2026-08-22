@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 from portal_watcher.highq_live import (
     HighQConfig,
@@ -10,6 +14,7 @@ from portal_watcher.highq_live import (
     HighQReadClient,
     _redirect_verification,
     _summarize_payload,
+    main,
     redact_secrets,
 )
 
@@ -68,6 +73,20 @@ class HighQLiveTests(unittest.TestCase):
         environment["HIGHQ_BASE_URL"] = "http://example.highq.test/example"
         with self.assertRaisesRegex(HighQConfigError, "HTTPS"):
             HighQConfig.from_env(environment)
+
+    def test_check_config_cli_needs_no_credential_and_makes_no_request(self) -> None:
+        environment = {
+            "HIGHQ_BASE_URL": self.environment["HIGHQ_BASE_URL"],
+            "HIGHQ_SITE_ID": self.environment["HIGHQ_SITE_ID"],
+            "HIGHQ_APP_ID": self.environment["HIGHQ_APP_ID"],
+            "HIGHQ_REDIRECT_URI": self.environment["HIGHQ_REDIRECT_URI"],
+        }
+        output = StringIO()
+        with patch.dict(os.environ, environment, clear=True), redirect_stdout(output):
+            self.assertEqual(main(["--check-config"]), 0)
+        report = json.loads(output.getvalue())
+        self.assertFalse(report["configuration"]["app_secret_configured"])
+        self.assertFalse(report["configuration"]["bearer_token_configured"])
 
     def test_redaction_covers_explicit_and_named_credential_forms(self) -> None:
         secret = self.environment["HIGHQ_BEARER_TOKEN"]

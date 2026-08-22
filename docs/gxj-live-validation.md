@@ -48,6 +48,51 @@ tokens, client secrets, raw response bodies, PII/customer data, or private URLs.
 
 ## Running
 
+### Encrypted local credentials
+
+GXJ uses the OAuth `client_credentials` grant. It does not require browser
+authorization and does not issue a refresh token: Agent Josh requests a new
+short-lived access token from the stored machine-app registration whenever a
+new process or scope needs one.
+
+The same encrypted setup is available for the `gxj`, `gfn`, and `6y9`
+machine-app registrations. Migrate each existing per-user registration once:
+
+```powershell
+.\scripts\test-onesource-connection.ps1 -TenantId gxj -Migrate
+.\scripts\test-onesource-connection.ps1 -TenantId gfn -Migrate
+.\scripts\test-onesource-connection.ps1 -TenantId 6y9 -Migrate
+```
+
+This copies each matched client ID, client secret, and region into a separate
+`.pta/onesource-<tenant>.dpapi.json` file, encrypted with Windows DPAPI for the
+current Windows account. It does not print credential values or modify the
+source configuration, and `.pta/` is ignored by Git. Confirm the encrypted
+registrations without a network request:
+
+```powershell
+.\scripts\test-onesource-connection.ps1 -TenantId gxj -Status
+.\scripts\test-onesource-connection.ps1 -TenantId gfn -Status
+.\scripts\test-onesource-connection.ps1 -TenantId 6y9 -Status
+```
+
+Test token acquisition at any time without re-entering credentials:
+
+```powershell
+.\scripts\test-onesource-connection.ps1 -TenantId gxj
+.\scripts\test-onesource-connection.ps1 -TenantId gfn
+.\scripts\test-onesource-connection.ps1 -TenantId 6y9
+```
+
+The token is deliberately short lived and is not saved. The client ID and
+secret are retained securely, so a fresh token can be obtained automatically.
+The original `test-onesource-gxj-connection.ps1` command remains available as
+a backwards-compatible GXJ shortcut.
+
+The live validation harness automatically fills missing `PTA_GXJ_CLIENT_ID`,
+`PTA_GXJ_CLIENT_SECRET`, and `PTA_GXJ_REGION` values from this encrypted store.
+Explicit process environment values still take precedence.
+
 Refresh current public specifications into ignored state first:
 
 ```powershell
