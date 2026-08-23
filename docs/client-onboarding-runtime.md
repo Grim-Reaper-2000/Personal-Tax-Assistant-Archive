@@ -1,0 +1,80 @@
+# `client.onboarding` production runtime
+
+Status: first production skill implementation, version 1.0.0. It conforms to
+the frozen platform constitution and Skill Runtime contract. It does not change
+either architecture contract, enable a generic executor, or enable live
+ONESOURCE execution.
+
+## Implemented slice
+
+The deterministic skill catalogue is
+`specs/agent-josh/skills/registry.json`, and the versioned definition is
+`specs/agent-josh/skills/client_onboarding.yaml`. The definition uses JSON syntax,
+which is valid YAML, so the runtime can load it with the Python standard library
+and validate every field required by the constitution without adding a parser
+dependency. The controlled wiring is
+`specs/agent-josh/runtime/client_onboarding_runtime.json`.
+
+`portal_watcher.client_onboarding_runtime.ClientOnboardingCoordinator` adapts
+the existing deterministic Acme journey into the Skill Runtime protocol:
+
+```text
+validated engagement.signed event
+  -> minimum selection-context snapshot
+  -> pinned client.onboarding@1.0.0 definition
+  -> HighQ mapping + Companies House execution-context snapshot
+  -> deterministic provisioning capability plan
+  -> blocked plan-only product resolutions
+  -> resolved controlled HighQ route
+  -> separate human/machine permission decision
+  -> exact-scope approval disposition
+```
+
+Each emitted hand-off carries the common artifact envelope, a stable ID and a
+content digest. The coordinator validates the artifact against
+`skill_runtime_contract.json` before returning it. The run pins the skill,
+context, plan, binding, route and policy identifiers in its envelope.
+
+## Execution boundary
+
+Planning performs no external writes and cannot mint execution authority. The
+only registered mutation binding is the existing
+`ControlledHighQClientAcceptanceEnricher`, restricted to Client Acceptance
+Register sheet 321 and Companies House identity columns 5706 and 5707. That
+runner retains its read-before-write precondition, exact-scope single-use
+approval, fixed operation allowlist and positive readback requirement.
+
+Human permission, machine permission and approval are evaluated separately.
+Missing permission denies the controlled action; permission does not satisfy
+approval. A prepared change stops at `awaiting_approval`. The planning result
+contains no execution authority, adapter receipt or verification record.
+
+All client, entity, OCT, OSR, Tax Provision, DataFlow, Calendar and Workflow
+actions are emitted with `blocked_plan_only` capability resolutions. No route,
+binding or credential reference is fabricated for them. The unresolved Tax
+Provision action remains visible in the plan. A production run cannot become
+`completed` until future governed execution, independent verification and
+durable evidence components emit the remaining runtime artifacts.
+
+## Context and evidence
+
+The coordinator reuses the committed HighQ field mapping, Companies House
+identity allowlist, provisioning action/dependency contracts, verification
+assertions and evidence vocabulary. Runtime artifacts carry bounded node IDs,
+digests and opaque source references rather than raw source responses. The Acme
+planning evidence remains explicitly non-execution evidence and reports zero
+external writes.
+
+The committed Acme fixture is a deterministic contract example, not proof of a
+live tenant route or permission. Server-owned principal, organisation,
+environment, tenant, instance and policy identifiers must be supplied to every
+coordinator invocation; they are never accepted from the engagement event.
+
+## Remaining enablement gates
+
+Before any provisioning mutation can be enabled, its capability must have a
+registered controlled binding and server-owned route, effective human and
+machine permissions, an exact policy and approval disposition, single-action
+execution authority, target precondition checks, independent readback, and a
+durable evidence sink. Those are implementation gates, not changes to the
+frozen architecture.

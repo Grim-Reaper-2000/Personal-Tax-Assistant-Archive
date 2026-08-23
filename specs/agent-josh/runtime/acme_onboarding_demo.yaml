@@ -6,6 +6,15 @@ runtime:
   fixture: tests/fixtures/acme_onboarding_demo.json
   mode: deterministic_plan_only
 
+production_skill_runtime:
+  skill: client.onboarding@1.0.0
+  definition: ../skills/client_onboarding.yaml
+  wiring: client_onboarding_runtime.json
+  coordinator: portal_watcher.client_onboarding_runtime.ClientOnboardingCoordinator
+  side_effects: false
+  execution_authority_issued: false
+  live_onesource_execution_enabled: false
+
 demo_interface:
   command: tr-acme-onboarding-demo
   default_format: console

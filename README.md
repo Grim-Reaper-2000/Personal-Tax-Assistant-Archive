@@ -34,7 +34,11 @@ gates, ordered plan phases, and a validated 12-state lifecycle. It remains
 plan-only: no workflow execution adapter is implemented and no synthetic result
 is evidence of API reachability or business success. A separate,
 fixed-allowlist HighQ smoke adapter now validates selected read capabilities
-without enabling general workflow execution. The Acme onboarding slice now
+without enabling general workflow execution. The first production skill,
+`client.onboarding@1.0.0`, now loads and validates against the frozen platform
+constitution, pins its runtime artifacts, and stops at the controlled HighQ
+approval boundary. Every ONESOURCE/product resolution remains explicitly
+blocked plan-only. The Acme onboarding slice
 loads all nine mapped HighQ registers, reconciles bounded Companies House facts,
 assesses readiness, builds a deterministic plan, and prepares one narrow Client
 Acceptance Register enrichment. That enrichment is disabled until an exact-scope
@@ -57,6 +61,8 @@ executed against a live tenant.
 - A secret-safe, read-only HighQ live-smoke adapter and sanitized maturity evidence
 - A deterministic Acme onboarding demo and separately approval-gated HighQ
   Client Acceptance enrichment transport
+- A versioned `client.onboarding` definition and side-effect-free Skill Runtime
+  coordinator with pinned context, capability, route, policy and approval artifacts
 - A registry-driven GXJ live-validation harness with read-only defaults, explicit
   synthetic writes, before/action/readback enforcement, cleanup verification,
   and JSON/CSV/Markdown capability evidence
@@ -78,7 +84,9 @@ See [docs/provenance.md](docs/provenance.md) before contributing,
 [docs/agent-josh-platform-contract.md](docs/agent-josh-platform-contract.md) for
 the normative runtime, routing, skill, context/memory, and security constitution,
 [docs/skill-runtime-contract.md](docs/skill-runtime-contract.md) for the
-component boundaries and immutable hand-offs used to execute a selected skill, and
+component boundaries and immutable hand-offs used to execute a selected skill,
+[docs/client-onboarding-runtime.md](docs/client-onboarding-runtime.md) for the
+first production skill implementation and its disabled execution boundaries, and
 [docs/configuration.md](docs/configuration.md) for the shared settings schema,
 secret boundary, routing model, and client service contract, and
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
@@ -167,6 +175,9 @@ writes. Live HighQ enrichment is intentionally available only through the
 separate controlled executor in `portal_watcher.acme_onboarding`; callers must
 supply runtime credentials outside source control and an exact-scope approval
 grant. No ONESOURCE execution adapter is invoked by the demo.
+
+The production skill wiring and its still-disabled execution boundaries are
+documented in [the client onboarding runtime guide](docs/client-onboarding-runtime.md).
 
 The authenticated Josh surface now presents the same result as an onboarding
 cockpit at `/app/josh`. It shows readiness, Companies House identity, KYC, AML,

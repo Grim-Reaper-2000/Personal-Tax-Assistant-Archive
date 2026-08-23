@@ -284,7 +284,10 @@ The next architecture layer is normative in
 handoffs between skill selection, context and capability resolution, policy and
 approval checks, controlled execution, independent verification and durable
 evidence without duplicating product catalogues or enabling a generic live
-executor.
+executor. The first conforming implementation is the versioned
+`client.onboarding` registry, definition and coordinator described in
+`docs/client-onboarding-runtime.md`; it leaves the architecture contracts frozen
+and all ONESOURCE mutations plan-only.
 
 The public-specification input is maintained through this independent flow:
 

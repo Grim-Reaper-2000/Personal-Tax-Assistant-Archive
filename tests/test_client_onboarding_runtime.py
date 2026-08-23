@@ -1,0 +1,283 @@
+from __future__ import annotations
+
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pytest
+
+from portal_watcher.client_onboarding_runtime import (
+    ClientOnboardingCoordinator,
+    ClientOnboardingRuntimeError,
+    load_client_onboarding_skill,
+)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCENARIO_PATH = ROOT / "tests" / "fixtures" / "acme_onboarding_demo.json"
+SKILL_PATH = ROOT / "specs" / "agent-josh" / "skills" / "client_onboarding.yaml"
+SKILL_REGISTRY_PATH = ROOT / "specs" / "agent-josh" / "skills" / "registry.json"
+WIRING_PATH = (
+    ROOT / "specs" / "agent-josh" / "runtime" / "client_onboarding_runtime.json"
+)
+CONSTITUTION_PATH = ROOT / "specs" / "agent-josh" / "platform_constitution.json"
+RUNTIME_PATH = ROOT / "specs" / "agent-josh" / "skill_runtime_contract.json"
+
+
+def _load(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _scenario():
+    return _load(SCENARIO_PATH)
+
+
+def _plan(**overrides):
+    arguments = {
+        "requesting_principal_id": "user:practitioner@example.test",
+        "executing_principal_id": "service:agent-josh",
+        "organisation_environment_id": "org-env:synthetic-acme",
+        "tenant_id": "highq-site:248",
+        "instance_id": "highq-instance:synthetic-acme",
+        "human_permissions": (
+            "client.onboarding.plan",
+            "highq:client_acceptance:write",
+        ),
+        "machine_permissions": (
+            "highq:isheet:item:read",
+            "highq:isheet:item:write",
+        ),
+    }
+    arguments.update(overrides)
+    return ClientOnboardingCoordinator().plan(_scenario(), **arguments)
+
+
+def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
+    document = load_client_onboarding_skill()
+    skill = document["skill"]
+    constitution = _load(CONSTITUTION_PATH)
+
+    assert document == _load(SKILL_PATH)
+    assert document["status"] == "enabled_controlled_runtime"
+    assert set(constitution["skill_contract"]["required_fields"]) <= set(skill)
+    assert skill["id"] == "client.onboarding"
+    assert skill["version"] == "1.0.0"
+    assert skill["trigger_types"] == ["engagement.signed"]
+    assert skill["plan_constraints"]["onesource_execution_enabled"] is False
+    assert skill["retry_policy"]["automatic_execution_retry"] is False
+    assert skill["approval_policy"]["approval_is_permission"] is False
+    assert all(
+        (SKILL_PATH.parent / reference).resolve().is_file()
+        for reference in skill["rule_refs"]
+    )
+    registry = _load(SKILL_REGISTRY_PATH)
+    assert registry["selection_policy"] == "deterministic_registered_trigger"
+    assert registry["skills"] == [
+        {
+            "id": "client.onboarding",
+            "version": "1.0.0",
+            "status": "enabled_controlled_runtime",
+            "definition": "client_onboarding.yaml",
+            "trigger_types": ["engagement.signed"],
+        }
+    ]
+
+
+def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
+    wiring = _load(WIRING_PATH)
+    runtime_root = WIRING_PATH.parent
+
+    assert wiring["generic_live_executor_enabled"] is False
+    assert wiring["live_onesource_execution_enabled"] is False
+    assert all((runtime_root / value).resolve().is_file() for value in wiring["inputs"].values())
+    assert (runtime_root / wiring["definition"]).resolve().is_file()
+    assert set(wiring["bindings"]) == {"highq.client_acceptance.enrich"}
+    binding = wiring["bindings"]["highq.client_acceptance.enrich"]
+    assert binding["operations"] == [
+        "getISheetItem",
+        "editIsheetItem",
+        "getISheetItem",
+    ]
+    assert binding["target"] == {
+        "sheet_id": 321,
+        "allowed_column_ids": [5706, 5707],
+    }
+    assert binding["approval"] == "exact_scope_single_use"
+    assert binding["positive_readback_required"] is True
+
+
+def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
+    first = _plan()
+    second = _plan()
+
+    assert first == second
+    envelope = first["run_envelope"]
+    constitution = _load(CONSTITUTION_PATH)
+    assert set(constitution["runtime"]["run_envelope_required_fields"]) <= set(envelope)
+    assert envelope["skill_id"] == "client.onboarding"
+    assert envelope["skill_version"] == "1.0.0"
+    assert envelope["state"] == "awaiting_approval"
+    assert first["prepared_controlled_action"]["capability"] == (
+        "highq.client_acceptance.enrich"
+    )
+    assert first["prepared_controlled_action"]["status"] == "awaiting_approval"
+    assert first["execution_boundary"] == {
+        "generic_live_executor_enabled": False,
+        "live_onesource_execution_enabled": False,
+        "external_write_count": 0,
+        "execution_authority_issued": False,
+        "controlled_binding_id": "agent-josh.highq.client-acceptance.enrich.v1",
+        "approval_disposition_id": first["execution_boundary"][
+            "approval_disposition_id"
+        ],
+    }
+    assert first["completion_eligible"] is False
+    assert first["planning_evidence"]["execution"]["external_write_count"] == 0
+    assert first["planning_evidence"]["execution"]["onesource_write_performed"] is False
+    assert "execution_authority" in first["pending_artifact_kinds"]
+    assert "adapter_receipt" in first["pending_artifact_kinds"]
+    assert "verification_record" in first["pending_artifact_kinds"]
+
+
+def test_emitted_artifacts_have_common_and_shape_specific_contract_fields():
+    result = _plan()
+    runtime = _load(RUNTIME_PATH)
+    common = set(runtime["artifact_contract"]["common_required_fields"])
+    shapes = runtime["artifact_contract"]["artifacts"]
+
+    assert result["runtime_artifacts"]
+    for artifact in result["runtime_artifacts"]:
+        kind = artifact["kind"]
+        assert kind in shapes
+        assert common <= set(artifact)
+        assert set(shapes[kind].get("required_fields") or []) <= set(artifact)
+        assert artifact["run_id"] == result["run_envelope"]["run_id"]
+
+    route = next(
+        artifact
+        for artifact in result["runtime_artifacts"]
+        if artifact["kind"] == "route_decision"
+    )
+    constitution = _load(CONSTITUTION_PATH)
+    assert set(constitution["routing"]["route_decision_required_fields"]) <= set(route)
+    assert route["adapter_binding_id"] == (
+        "agent-josh.highq.client-acceptance.enrich.v1"
+    )
+    assert route["credential_reference_id"] == "deployment-owned:highq"
+
+
+def test_skill_capabilities_cover_plan_and_controlled_action_without_invention():
+    result = _plan()
+    declared = set(load_client_onboarding_skill()["skill"]["capability_refs"])
+    planned = {
+        action["capability"] for action in result["provisioning_plan"]["actions"]
+    }
+    planned.add(result["prepared_controlled_action"]["capability"])
+
+    assert planned == declared
+    resolutions = [
+        artifact
+        for artifact in result["runtime_artifacts"]
+        if artifact["kind"] == "capability_resolution"
+    ]
+    assert {item["business_capability_id"] for item in resolutions} == declared
+    for resolution in resolutions:
+        if resolution["business_capability_id"] == "highq.client_acceptance.enrich":
+            assert resolution["resolution_status"] == "resolved_controlled_runner"
+            assert resolution["binding_id"]
+        else:
+            assert resolution["resolution_status"] == "blocked_plan_only"
+            assert resolution["binding_id"] is None
+            assert resolution["route_decision_id"] is None
+
+
+def test_permission_and_approval_are_separate_and_fail_closed():
+    blocked = _plan(human_permissions=(), machine_permissions=())
+    assert blocked["run_envelope"]["state"] == "blocked"
+    highq_policy = next(
+        artifact
+        for artifact in blocked["runtime_artifacts"]
+        if artifact["kind"] == "policy_decision"
+        and artifact["action_id"] == blocked["prepared_controlled_action"]["id"]
+    )
+    assert highq_policy["outcome"] == "deny"
+    assert set(highq_policy["reason_codes"]) >= {
+        "missing_skill_permission",
+        "missing_human_permission",
+        "missing_machine_permission",
+    }
+    assert blocked["execution_boundary"]["execution_authority_issued"] is False
+
+    awaiting_approval = _plan()
+    highq_policy = next(
+        artifact
+        for artifact in awaiting_approval["runtime_artifacts"]
+        if artifact["kind"] == "policy_decision"
+        and artifact["action_id"] == awaiting_approval["prepared_controlled_action"]["id"]
+    )
+    approval = next(
+        artifact
+        for artifact in awaiting_approval["runtime_artifacts"]
+        if artifact["kind"] == "approval_disposition"
+        and artifact["action_id"] == awaiting_approval["prepared_controlled_action"]["id"]
+    )
+    assert highq_policy["human_permission_result"] == "allow"
+    assert highq_policy["machine_permission_result"] == "allow"
+    assert highq_policy["outcome"] == "needs_approval"
+    assert approval["status"] == "pending"
+    assert approval["requirement"] == "exact_scope_single_use"
+
+
+def test_failed_readiness_requests_context_and_never_promotes_the_run():
+    scenario = _scenario()
+    scenario["companies_house"][1]["company_name"] = "Different Company Limited"
+    arguments = {
+        "requesting_principal_id": "user:practitioner@example.test",
+        "executing_principal_id": "service:agent-josh",
+        "organisation_environment_id": "org-env:synthetic-acme",
+        "tenant_id": "highq-site:248",
+        "instance_id": "highq-instance:synthetic-acme",
+        "human_permissions": ("highq:client_acceptance:write",),
+        "machine_permissions": (
+            "highq:isheet:item:read",
+            "highq:isheet:item:write",
+        ),
+    }
+    result = ClientOnboardingCoordinator().plan(scenario, **arguments)
+
+    assert result["run_envelope"]["state"] == "awaiting_input"
+    assert result["provisioning_plan"]["status"] == "blocked"
+    report = next(
+        artifact
+        for artifact in result["runtime_artifacts"]
+        if artifact["kind"] == "context_resolution_report"
+        and artifact["invocation"] == "execution_context"
+    )
+    assert report["outcome"] == "needs_context"
+    assert "companies_house_identity_verified" in report["missing"]
+    assert result["execution_boundary"]["execution_authority_issued"] is False
+
+
+def test_unregistered_event_and_missing_server_scope_are_rejected():
+    scenario = _scenario()
+    scenario["event"] = deepcopy(scenario["event"])
+    scenario["event"]["type"] = "document.uploaded"
+    coordinator = ClientOnboardingCoordinator()
+    with pytest.raises(ClientOnboardingRuntimeError, match="engagement.signed"):
+        coordinator.plan(
+            scenario,
+            requesting_principal_id="user:test",
+            executing_principal_id="service:test",
+            organisation_environment_id="org:test",
+            tenant_id="tenant:test",
+            instance_id="instance:test",
+        )
+    with pytest.raises(ClientOnboardingRuntimeError, match="server-owned"):
+        coordinator.plan(
+            _scenario(),
+            requesting_principal_id="user:test",
+            executing_principal_id="service:test",
+            organisation_environment_id="",
+            tenant_id="tenant:test",
+            instance_id="instance:test",
+        )

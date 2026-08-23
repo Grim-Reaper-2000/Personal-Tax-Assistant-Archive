@@ -231,17 +231,17 @@ verification remain deterministic even when no model is available.
 
 The constitution deliberately stops short of a generic live orchestrator. The
 normative component protocol is defined in `docs/skill-runtime-contract.md` and
-`specs/agent-josh/skill_runtime_contract.json`. The next implementation can be
-mechanical:
+`specs/agent-josh/skill_runtime_contract.json`.
 
-1. introduce typed run, context snapshot, route decision and skill registry
-   objects matching the machine-readable required fields;
-2. adapt `client.onboarding` to the versioned skill contract;
-3. have the existing planner emit pinned skill/context/route/policy digests;
-4. extend controlled runners to consume those objects without weakening their
-   current gates; and
-5. add a durable evidence/memory sink before enabling further mutations.
+The first mechanical implementation is now present for
+`client.onboarding@1.0.0`: a typed immutable artifact envelope, deterministic
+skill/context/capability coordination, pinned route and policy digests, and a
+hand-off to the existing controlled HighQ runner. See
+`docs/client-onboarding-runtime.md`. This implementation does not change the
+constitution or introduce generic execution authority.
 
-Until those steps exist and are tested, the Acme ONESOURCE provisioning journey
-remains plan-only. Existing narrow controlled adapters retain their own stricter
-allowlists and approval/readback requirements.
+Next work is to add a durable evidence/memory sink and then implement each
+product mutation as its own controlled binding, policy, authority and readback
+path. Until those gates exist and are tested, the Acme ONESOURCE provisioning
+journey remains plan-only. Existing narrow controlled adapters retain their own
+stricter allowlists and approval/readback requirements.

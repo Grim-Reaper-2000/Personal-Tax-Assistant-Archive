@@ -213,6 +213,11 @@ final bundle. The coordinator then applies the constitution's transition table.
 This is an architecture and interoperability contract. It does not introduce a
 generic orchestrator, credential provider, durable evidence store or live
 ONESOURCE adapter. The existing narrow controlled runners retain their stricter
-allowlists and verification controls. The next implementation slice should add
-typed artifact DTOs and a coordinator that can adapt `client.onboarding` to
-this protocol while keeping the current ONESOURCE journey plan-only.
+allowlists and verification controls.
+
+The first conforming implementation slice is documented in
+`docs/client-onboarding-runtime.md`. It adds an immutable runtime-artifact DTO
+and a `client.onboarding` coordinator that emits and validates the planning,
+resolution, route, policy and approval hand-offs. The coordinator performs no
+write, mints no execution authority and keeps the ONESOURCE journey plan-only;
+the architecture and completion boundary in this contract remain unchanged.

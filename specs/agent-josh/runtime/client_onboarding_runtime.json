@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.0.0",
+  "runtime_contract_version": "1.0.0",
+  "skill_id": "client.onboarding",
+  "skill_version": "1.0.0",
+  "status": "production_skill_controlled_execution",
+  "generic_live_executor_enabled": false,
+  "live_onesource_execution_enabled": false,
+  "definition": "../skills/client_onboarding.yaml",
+  "inputs": {
+    "skill_registry": "../skills/registry.json",
+    "event": "../events/engagement_signed.yaml",
+    "highq_mapping": "../adapters/highq_field_mapping.yaml",
+    "entity_intelligence": "../entity_intelligence.yaml",
+    "provisioning_plan": "../provisioning/provisioning_plan.yaml",
+    "provisioning_action": "../provisioning/action_contract.yaml",
+    "verification": "../provisioning/verification_contract.yaml",
+    "evidence": "../evidence/evidence_model.yaml",
+    "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
+  },
+  "coordinator": {
+    "implementation": "portal_watcher.client_onboarding_runtime.ClientOnboardingCoordinator",
+    "operation": "plan",
+    "side_effects": false,
+    "emits_runtime_contract_artifacts": true,
+    "mints_execution_authority_during_planning": false
+  },
+  "bindings": {
+    "highq.client_acceptance.enrich": {
+      "binding_id": "agent-josh.highq.client-acceptance.enrich.v1",
+      "implementation": "portal_watcher.acme_onboarding.ControlledHighQClientAcceptanceEnricher",
+      "product_id": "highq",
+      "operations": ["getISheetItem", "editIsheetItem", "getISheetItem"],
+      "target": {
+        "sheet_id": 321,
+        "allowed_column_ids": [5706, 5707]
+      },
+      "status": "controlled_runner_available",
+      "approval": "exact_scope_single_use",
+      "precondition_read_required": true,
+      "positive_readback_required": true
+    }
+  },
+  "plan_only_capability_prefixes": [
+    "client.",
+    "entity.",
+    "oct.",
+    "osr.",
+    "tax_provision.",
+    "dataflow.",
+    "calendar.",
+    "workflow."
+  ],
+  "state_policy": {
+    "missing_or_conflicting_context": "awaiting_input",
+    "prepared_controlled_mutation": "awaiting_approval",
+    "no_controlled_change_and_unexecutable_plan_actions": "blocked",
+    "completion_allowed": false
+  },
+  "invariants": [
+    "The engagement event is selection evidence, never execution authority.",
+    "HighQ mapping and entity intelligence are read-only.",
+    "The coordinator performs no external write and mints no execution authority.",
+    "Only the registered HighQ controlled runner may consume a separately validated approval.",
+    "All ONESOURCE and operational provisioning actions remain plan-only.",
+    "A plan, policy decision, approval, or adapter receipt cannot complete the run.",
+    "Credentials, tokens, raw HighQ responses, and hidden reasoning are excluded from artifacts."
+  ]
+}

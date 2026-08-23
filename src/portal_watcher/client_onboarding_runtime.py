@@ -1,0 +1,670 @@
+"""Runtime-contract coordinator for the production ``client.onboarding`` skill.
+
+The coordinator adapts the deterministic Acme onboarding slice into immutable,
+digest-addressed runtime artifacts.  Planning is side-effect free.  It exposes
+the existing narrow HighQ runner as a separately controlled binding and keeps
+every ONESOURCE and operational provisioning mutation disabled.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Any, Mapping, Sequence
+
+from .acme_onboarding import run_acme_onboarding_demo
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SKILL_PATH = ROOT / "specs" / "agent-josh" / "skills" / "client_onboarding.yaml"
+SKILL_REGISTRY_PATH = ROOT / "specs" / "agent-josh" / "skills" / "registry.json"
+WIRING_PATH = (
+    ROOT / "specs" / "agent-josh" / "runtime" / "client_onboarding_runtime.json"
+)
+RUNTIME_CONTRACT_PATH = (
+    ROOT / "specs" / "agent-josh" / "skill_runtime_contract.json"
+)
+CONSTITUTION_PATH = ROOT / "specs" / "agent-josh" / "platform_constitution.json"
+
+_SECRET_FIELD = re.compile(
+    r"(?:authorization|bearer|password|private.?key|client.?secret|app.?secret|access.?token)",
+    re.IGNORECASE,
+)
+
+
+class ClientOnboardingRuntimeError(ValueError):
+    """Raised when a run cannot satisfy the frozen runtime contract."""
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
+
+
+def _stable_id(prefix: str, value: Any) -> str:
+    return f"{prefix}-{_digest(value)[:16]}"
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ClientOnboardingRuntimeError(f"cannot load runtime asset {path.name}") from exc
+    if not isinstance(value, dict):
+        raise ClientOnboardingRuntimeError(f"runtime asset {path.name} must be an object")
+    return value
+
+
+def load_client_onboarding_skill() -> dict[str, Any]:
+    """Load and constitutionally validate the pinned skill definition."""
+
+    document = _load_json(SKILL_PATH)
+    constitution = _load_json(CONSTITUTION_PATH)
+    skill = document.get("skill")
+    if not isinstance(skill, dict):
+        raise ClientOnboardingRuntimeError("client.onboarding skill object is required")
+    required = set(constitution["skill_contract"]["required_fields"])
+    missing = sorted(required - set(skill))
+    if missing:
+        raise ClientOnboardingRuntimeError(
+            f"client.onboarding definition is missing constitutional fields: {missing}"
+        )
+    if skill.get("id") != "client.onboarding" or not skill.get("version"):
+        raise ClientOnboardingRuntimeError("client.onboarding identity and version are required")
+    registry = _load_json(SKILL_REGISTRY_PATH)
+    registered = [
+        item
+        for item in registry.get("skills") or []
+        if item.get("id") == skill["id"] and item.get("version") == skill["version"]
+    ]
+    if len(registered) != 1 or registered[0].get("status") != document.get("status"):
+        raise ClientOnboardingRuntimeError(
+            "client.onboarding must have one matching enabled registry entry"
+        )
+    if registered[0].get("definition") != SKILL_PATH.name:
+        raise ClientOnboardingRuntimeError("client.onboarding registry path is invalid")
+    if registered[0].get("trigger_types") != skill.get("trigger_types"):
+        raise ClientOnboardingRuntimeError("client.onboarding registry trigger drifted")
+    missing_rules = [
+        reference
+        for reference in skill.get("rule_refs") or []
+        if not (SKILL_PATH.parent / reference).resolve().is_file()
+    ]
+    if missing_rules:
+        raise ClientOnboardingRuntimeError(
+            f"client.onboarding rule references are missing: {missing_rules}"
+        )
+    if skill["plan_constraints"].get("onesource_execution_enabled") is not False:
+        raise ClientOnboardingRuntimeError("live ONESOURCE execution must remain disabled")
+    return deepcopy(document)
+
+
+@dataclass(frozen=True)
+class RuntimeArtifact:
+    """One immutable hand-off artifact with the runtime's common envelope."""
+
+    kind: str
+    value: Mapping[str, Any]
+
+    @classmethod
+    def build(
+        cls,
+        kind: str,
+        body: Mapping[str, Any],
+        *,
+        run_id: str,
+        producer_component: str,
+        created_at: str,
+        correlation_id: str,
+        causation_id: str,
+    ) -> "RuntimeArtifact":
+        payload = deepcopy(dict(body))
+        identity = {"kind": kind, "run_id": run_id, "body": payload}
+        payload.update(
+            {
+                "artifact_id": _stable_id(kind, identity),
+                "run_id": run_id,
+                "schema_version": 1,
+                "contract_version": "1.0.0",
+                "producer_component": producer_component,
+                "created_at": created_at,
+                "correlation_id": correlation_id,
+                "causation_id": causation_id,
+            }
+        )
+        payload["content_digest"] = _digest(payload)
+        return cls(kind=kind, value=payload)
+
+    def as_dict(self) -> dict[str, Any]:
+        return deepcopy(dict(self.value))
+
+
+def validate_runtime_artifact(artifact: RuntimeArtifact) -> None:
+    """Validate an emitted artifact against required frozen-contract fields."""
+
+    contract = _load_json(RUNTIME_CONTRACT_PATH)["artifact_contract"]
+    common = set(contract["common_required_fields"])
+    shape = contract["artifacts"].get(artifact.kind)
+    if shape is None:
+        raise ClientOnboardingRuntimeError(f"unknown runtime artifact: {artifact.kind}")
+    required = common | set(shape.get("required_fields") or [])
+    nested_reference = shape.get("nested_schema_ref")
+    if nested_reference == "platform_constitution.json#/routing/route_decision_required_fields":
+        required |= set(
+            _load_json(CONSTITUTION_PATH)["routing"]["route_decision_required_fields"]
+        )
+    missing = sorted(required - set(artifact.value))
+    if missing:
+        raise ClientOnboardingRuntimeError(
+            f"{artifact.kind} is missing runtime fields: {missing}"
+        )
+    expected_digest = _digest(
+        {key: value for key, value in artifact.value.items() if key != "content_digest"}
+    )
+    if artifact.value["content_digest"] != expected_digest:
+        raise ClientOnboardingRuntimeError(f"{artifact.kind} content digest is invalid")
+
+
+def _context_node_ids(demo: Mapping[str, Any]) -> tuple[list[str], list[str]]:
+    context = demo["context"]
+    intelligence = demo["entity_intelligence"]
+    node_ids = [
+        _stable_id("context-node", ["client", context["client"].get("legal_name")]),
+        _stable_id("context-node", ["engagement", demo["provisioning_plan"]["source"]]),
+    ]
+    evidence_ids = [
+        str(item)
+        for item in demo["provisioning_plan"]["source"].get("evidence_references") or []
+        if item
+    ]
+    evidence_ids.append(
+        "highq-mapping:highq.isheet.agent-josh-context.v1:"
+        + demo["evidence"]["sources"]["highq"]["provenance_fingerprint"]
+    )
+    evidence_ids.extend(demo["evidence"]["sources"]["companies_house"]["references"])
+    for entity in intelligence.get("entities") or []:
+        node_ids.append(
+            _stable_id("context-node", ["entity", entity.get("company_number")])
+        )
+    return node_ids, evidence_ids
+
+
+class ClientOnboardingCoordinator:
+    """Build the first governed skill run without performing external writes."""
+
+    def __init__(self) -> None:
+        self.skill_document = load_client_onboarding_skill()
+        self.wiring = _load_json(WIRING_PATH)
+        skill = self.skill_document["skill"]
+        if (self.wiring.get("skill_id"), self.wiring.get("skill_version")) != (
+            skill["id"],
+            skill["version"],
+        ):
+            raise ClientOnboardingRuntimeError("runtime wiring does not pin the skill version")
+        if self.wiring.get("live_onesource_execution_enabled") is not False:
+            raise ClientOnboardingRuntimeError("runtime wiring enabled ONESOURCE execution")
+        if self.wiring.get("generic_live_executor_enabled") is not False:
+            raise ClientOnboardingRuntimeError("runtime wiring enabled a generic executor")
+        bindings = self.wiring.get("bindings") or {}
+        if set(bindings) != {"highq.client_acceptance.enrich"}:
+            raise ClientOnboardingRuntimeError("runtime wiring contains an unapproved binding")
+        highq_binding = bindings["highq.client_acceptance.enrich"]
+        if highq_binding.get("operations") != [
+            "getISheetItem",
+            "editIsheetItem",
+            "getISheetItem",
+        ] or highq_binding.get("target") != {
+            "sheet_id": 321,
+            "allowed_column_ids": [5706, 5707],
+        }:
+            raise ClientOnboardingRuntimeError("controlled HighQ binding scope drifted")
+        missing_inputs = [
+            reference
+            for reference in (self.wiring.get("inputs") or {}).values()
+            if not (WIRING_PATH.parent / reference).resolve().is_file()
+        ]
+        if missing_inputs:
+            raise ClientOnboardingRuntimeError(
+                f"runtime wiring input references are missing: {missing_inputs}"
+            )
+
+    def plan(
+        self,
+        scenario: Mapping[str, Any],
+        *,
+        requesting_principal_id: str,
+        executing_principal_id: str,
+        organisation_environment_id: str,
+        tenant_id: str,
+        instance_id: str,
+        human_permissions: Sequence[str] = (),
+        machine_permissions: Sequence[str] = (),
+        policy_snapshot_id: str = "agent-josh-policy-v1",
+    ) -> dict[str, Any]:
+        """Produce pinned planning/policy artifacts and a controlled action hand-off."""
+
+        required_identifiers = {
+            "requesting_principal_id": requesting_principal_id,
+            "executing_principal_id": executing_principal_id,
+            "organisation_environment_id": organisation_environment_id,
+            "tenant_id": tenant_id,
+            "instance_id": instance_id,
+            "policy_snapshot_id": policy_snapshot_id,
+        }
+        missing_identifiers = [key for key, value in required_identifiers.items() if not value]
+        if missing_identifiers:
+            raise ClientOnboardingRuntimeError(
+                f"server-owned run identifiers are required: {missing_identifiers}"
+            )
+
+        event = scenario.get("event")
+        if not isinstance(event, Mapping) or event.get("type") != "engagement.signed":
+            raise ClientOnboardingRuntimeError("validated engagement.signed event is required")
+        created_at = str(scenario.get("observed_at") or "")
+        if not created_at:
+            raise ClientOnboardingRuntimeError("an observed_at timestamp is required")
+
+        demo = run_acme_onboarding_demo(scenario)
+        skill = self.skill_document["skill"]
+        skill_digest = _digest(skill)
+        registry_digest = _digest(_load_json(SKILL_REGISTRY_PATH))
+        wiring_digest = _digest(self.wiring)
+        event_id = str(event.get("id") or "")
+        correlation_id = _stable_id("correlation", [event_id, tenant_id])
+        run_id = _stable_id("skill-run", [event_id, skill["id"], skill["version"], tenant_id])
+        node_ids, source_evidence_ids = _context_node_ids(demo)
+
+        artifacts: list[RuntimeArtifact] = []
+
+        def emit(kind: str, producer: str, body: Mapping[str, Any]) -> RuntimeArtifact:
+            artifact = RuntimeArtifact.build(
+                kind,
+                body,
+                run_id=run_id,
+                producer_component=producer,
+                created_at=created_at,
+                correlation_id=correlation_id,
+                causation_id=event_id,
+            )
+            validate_runtime_artifact(artifact)
+            artifacts.append(artifact)
+            return artifact
+
+        selection_snapshot = emit(
+            "context_snapshot",
+            "context_resolver",
+            {
+                "snapshot_id": _stable_id("selection-context", event),
+                "invocation": "selection_context",
+                "node_ids": [_stable_id("context-node", ["event_type", event["type"]])],
+                "source_policy_digest": _digest("engagement.signed.selection.v1"),
+                "snapshot_digest": _digest({"type": event["type"], "event_id": event_id}),
+                "frozen_at": created_at,
+            },
+        )
+        emit(
+            "context_resolution_report",
+            "context_resolver",
+            {
+                "invocation": "selection_context",
+                "requirements_digest": _digest(["validated_engagement_event"]),
+                "snapshot_id": selection_snapshot.value["snapshot_id"],
+                "snapshot_digest": selection_snapshot.value["snapshot_digest"],
+                "satisfied": ["validated_engagement_event"],
+                "missing": [],
+                "stale": [],
+                "conflicting": [],
+                "prohibited": [],
+                "outcome": "resolved",
+            },
+        )
+        selection = emit(
+            "selection_decision",
+            "skill_definition",
+            {
+                "event_id": event_id,
+                "selection_context_snapshot_id": selection_snapshot.value["snapshot_id"],
+                "eligible_skill_versions": [f"{skill['id']}@{skill['version']}"],
+                "selected_skill_id": skill["id"],
+                "selected_skill_version": skill["version"],
+                "selection_method": "deterministic_registered_trigger",
+                "reason_codes": ["registered_engagement_signed_trigger"],
+                "outcome": "selected",
+            },
+        )
+        emit(
+            "pinned_skill_definition",
+            "skill_definition",
+            {
+                "skill_id": skill["id"],
+                "skill_version": skill["version"],
+                "registry_digest": registry_digest,
+                "definition_digest": skill_digest,
+                "selection_decision_id": selection.value["artifact_id"],
+            },
+        )
+
+        readiness = demo["readiness"]
+        execution_snapshot = emit(
+            "context_snapshot",
+            "context_resolver",
+            {
+                "snapshot_id": _stable_id("execution-context", [node_ids, readiness]),
+                "invocation": "execution_context",
+                "node_ids": node_ids,
+                "source_policy_digest": _digest(
+                    ["highq.isheet.agent-josh-context.v1", "companies_house"]
+                ),
+                "snapshot_digest": _digest(
+                    {
+                        "node_ids": node_ids,
+                        "readiness": readiness,
+                        "source_evidence_ids": source_evidence_ids,
+                    }
+                ),
+                "frozen_at": created_at,
+            },
+        )
+        missing_context = list(readiness.get("blockers") or [])
+        emit(
+            "context_resolution_report",
+            "context_resolver",
+            {
+                "invocation": "execution_context",
+                "requirements_digest": _digest(skill["required_context"]),
+                "snapshot_id": execution_snapshot.value["snapshot_id"],
+                "snapshot_digest": execution_snapshot.value["snapshot_digest"],
+                "satisfied": [
+                    item for item in skill["required_context"] if not missing_context
+                ],
+                "missing": missing_context,
+                "stale": [],
+                "conflicting": [],
+                "prohibited": [],
+                "outcome": "resolved" if not missing_context else "needs_context",
+            },
+        )
+
+        provision_actions = demo["provisioning_plan"]["actions"]
+        highq_action = demo["prepared_highq_action"]
+        planned_capabilities = {
+            action["capability"] for action in provision_actions
+        } | {highq_action["capability"]}
+        if planned_capabilities != set(skill["capability_refs"]):
+            raise ClientOnboardingRuntimeError(
+                "planned capabilities do not exactly match the pinned skill definition"
+            )
+        ordered_actions = [
+            {
+                "action_id": action["id"],
+                "business_capability_id": action["capability"],
+                "dependencies": list(action["dependencies"]),
+                "execution_mode": "plan_only",
+            }
+            for action in provision_actions
+        ]
+        ordered_actions.append(
+            {
+                "action_id": highq_action["id"],
+                "business_capability_id": highq_action["capability"],
+                "dependencies": [],
+                "execution_mode": "controlled_runner",
+            }
+        )
+        plan_digest = _digest(ordered_actions)
+        capability_plan = emit(
+            "capability_plan",
+            "capability_resolver",
+            {
+                "plan_id": demo["provisioning_plan"]["id"],
+                "plan_version": 1,
+                "skill_definition_digest": skill_digest,
+                "context_snapshot_id": execution_snapshot.value["snapshot_id"],
+                "ordered_actions": ordered_actions,
+                "dependency_digest": _digest(
+                    {item["action_id"]: item["dependencies"] for item in ordered_actions}
+                ),
+                "plan_digest": plan_digest,
+            },
+        )
+
+        highq_binding = self.wiring["bindings"]["highq.client_acceptance.enrich"]
+        binding_digest = _digest(highq_binding)
+        route_body = {
+            "route_decision_id": _stable_id(
+                "route", [tenant_id, instance_id, highq_binding["binding_id"]]
+            ),
+            "business_capability_id": "highq.client_acceptance.enrich",
+            "product_id": "highq",
+            "organisation_environment_id": organisation_environment_id,
+            "tenant_id": tenant_id,
+            "instance_id": instance_id,
+            "surface_id": "highq-rest-v14-isheet-item",
+            "credential_reference_id": "deployment-owned:highq",
+            "client_manager_state": "not_applicable",
+            "adapter_binding_id": highq_binding["binding_id"],
+            "source_evidence_ids": source_evidence_ids,
+            "resolved_at": created_at,
+        }
+        route_body["route_digest"] = _digest(route_body)
+        route = emit("route_decision", "capability_resolver", route_body)
+
+        for action in provision_actions:
+            emit(
+                "capability_resolution",
+                "capability_resolver",
+                {
+                    "action_id": action["id"],
+                    "business_capability_id": action["capability"],
+                    "resolution_status": "blocked_plan_only",
+                    "binding_id": None,
+                    "binding_digest": None,
+                    "route_decision_id": None,
+                    "route_digest": None,
+                    "source_evidence_ids": source_evidence_ids,
+                    "resolved_at": created_at,
+                },
+            )
+        emit(
+            "capability_resolution",
+            "capability_resolver",
+            {
+                "action_id": highq_action["id"],
+                "business_capability_id": highq_action["capability"],
+                "resolution_status": "resolved_controlled_runner",
+                "binding_id": highq_binding["binding_id"],
+                "binding_digest": binding_digest,
+                "route_decision_id": route.value["route_decision_id"],
+                "route_digest": route.value["route_digest"],
+                "source_evidence_ids": source_evidence_ids,
+                "resolved_at": created_at,
+            },
+        )
+
+        human_grants = set(human_permissions)
+        machine_grants = set(machine_permissions)
+        highq_human_required = {
+            "client.onboarding.plan",
+            "highq:client_acceptance:write",
+        }
+        highq_machine_required = {
+            "highq:isheet:item:read",
+            "highq:isheet:item:write",
+        }
+        human_allowed = highq_human_required.issubset(human_grants)
+        machine_allowed = highq_machine_required.issubset(machine_grants)
+        context_allowed = not missing_context
+        changes_prepared = bool(highq_action.get("changes"))
+        highq_policy_outcome = (
+            "needs_approval"
+            if human_allowed and machine_allowed and context_allowed and changes_prepared
+            else "allow"
+            if human_allowed and machine_allowed and context_allowed
+            else "deny"
+        )
+        reason_codes = []
+        if "client.onboarding.plan" not in human_grants:
+            reason_codes.append("missing_skill_permission")
+        if "highq:client_acceptance:write" not in human_grants:
+            reason_codes.append("missing_human_permission")
+        if not machine_allowed:
+            reason_codes.append("missing_machine_permission")
+        if not context_allowed:
+            reason_codes.append("context_not_ready")
+        if highq_policy_outcome == "needs_approval":
+            reason_codes.append("exact_scope_approval_required")
+        if not changes_prepared:
+            reason_codes.append("no_change_required")
+
+        for action in provision_actions:
+            policy = emit(
+                "policy_decision",
+                "policy_approval_checks",
+                {
+                    "decision_id": _stable_id("policy", [run_id, action["id"]]),
+                    "action_id": action["id"],
+                    "policy_snapshot_id": policy_snapshot_id,
+                    "policy_version": "1.0.0",
+                    "evaluated_evidence": source_evidence_ids,
+                    "human_permission_result": "not_evaluated_execution_disabled",
+                    "machine_permission_result": "not_evaluated_execution_disabled",
+                    "risk_result": "blocked",
+                    "separation_of_duties_result": "not_evaluated_execution_disabled",
+                    "adapter_readiness_result": "unavailable_plan_only",
+                    "outcome": "blocked",
+                    "reason_codes": ["live_execution_disabled"],
+                    "decided_at": created_at,
+                },
+            )
+            emit(
+                "approval_disposition",
+                "policy_approval_checks",
+                {
+                    "action_id": action["id"],
+                    "requirement": "required_before_execution",
+                    "status": "not_evaluated_execution_disabled",
+                    "approval_evidence_id": None,
+                    "approval_bindings_digest": _digest(
+                        [action["id"], execution_snapshot.value["snapshot_digest"]]
+                    ),
+                    "evaluated_at": created_at,
+                    "policy_decision_id": policy.value["decision_id"],
+                },
+            )
+
+        highq_policy = emit(
+            "policy_decision",
+            "policy_approval_checks",
+            {
+                "decision_id": _stable_id("policy", [run_id, highq_action["id"]]),
+                "action_id": highq_action["id"],
+                "policy_snapshot_id": policy_snapshot_id,
+                "policy_version": "1.0.0",
+                "evaluated_evidence": source_evidence_ids,
+                "human_permission_result": "allow" if human_allowed else "deny",
+                "machine_permission_result": "allow" if machine_allowed else "deny",
+                "risk_result": "needs_approval" if changes_prepared else "allow",
+                "separation_of_duties_result": "requires_distinct_approver",
+                "adapter_readiness_result": "controlled_runner_available",
+                "outcome": highq_policy_outcome,
+                "reason_codes": reason_codes,
+                "decided_at": created_at,
+            },
+        )
+        approval = emit(
+            "approval_disposition",
+            "policy_approval_checks",
+            {
+                "action_id": highq_action["id"],
+                "requirement": "exact_scope_single_use" if changes_prepared else "not_required",
+                "status": (
+                    "pending"
+                    if highq_policy_outcome == "needs_approval"
+                    else "not_required"
+                    if highq_policy_outcome == "allow"
+                    else "blocked_by_policy"
+                ),
+                "approval_evidence_id": None,
+                "approval_bindings_digest": _digest(
+                    {
+                        "human_subject": requesting_principal_id,
+                        "action_id": highq_action["id"],
+                        "payload_context_digest": _digest(
+                            [
+                                highq_action["approval"]["scope"],
+                                execution_snapshot.value["snapshot_digest"],
+                            ]
+                        ),
+                        "route_digest": route.value["route_digest"],
+                        "policy_version": "1.0.0",
+                        "single_use": True,
+                    }
+                ),
+                "evaluated_at": created_at,
+                "policy_decision_id": highq_policy.value["decision_id"],
+            },
+        )
+
+        if missing_context:
+            state = "awaiting_input"
+        elif highq_policy_outcome == "needs_approval":
+            state = "awaiting_approval"
+        else:
+            state = "blocked"
+
+        emitted = [artifact.kind for artifact in artifacts]
+        pending_artifacts = [
+            kind
+            for kind in _load_json(RUNTIME_CONTRACT_PATH)["runtime_protocol"][
+                "handoff_artifacts"
+            ]
+            if kind not in set(emitted)
+        ]
+        result = {
+            "run_envelope": {
+                "run_id": run_id,
+                "event_id": event_id,
+                "correlation_id": correlation_id,
+                "causation_id": event_id,
+                "requesting_principal_id": requesting_principal_id,
+                "executing_principal_id": executing_principal_id,
+                "skill_id": skill["id"],
+                "skill_version": skill["version"],
+                "context_snapshot_id": execution_snapshot.value["snapshot_id"],
+                "plan_id": capability_plan.value["plan_id"],
+                "plan_version": capability_plan.value["plan_version"],
+                "route_decision_ids": [route.value["route_decision_id"]],
+                "policy_snapshot_id": policy_snapshot_id,
+                "state": state,
+                "created_at": created_at,
+            },
+            "skill_definition_digest": skill_digest,
+            "runtime_wiring_digest": wiring_digest,
+            "provisioning_plan": deepcopy(demo["provisioning_plan"]),
+            "prepared_controlled_action": deepcopy(highq_action),
+            "planning_evidence": deepcopy(demo["evidence"]),
+            "runtime_artifacts": [
+                {"kind": artifact.kind, **artifact.as_dict()} for artifact in artifacts
+            ],
+            "emitted_artifact_kinds": emitted,
+            "pending_artifact_kinds": pending_artifacts,
+            "execution_boundary": {
+                "generic_live_executor_enabled": False,
+                "live_onesource_execution_enabled": False,
+                "external_write_count": 0,
+                "execution_authority_issued": False,
+                "controlled_binding_id": highq_binding["binding_id"],
+                "approval_disposition_id": approval.value["artifact_id"],
+            },
+            "completion_eligible": False,
+        }
+        if _SECRET_FIELD.search(_canonical(result)):
+            raise ClientOnboardingRuntimeError("runtime output contains a secret-bearing field")
+        return result
