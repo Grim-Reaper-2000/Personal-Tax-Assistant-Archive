@@ -132,6 +132,10 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         ],
     }
     assert first["completion_eligible"] is False
+    assert first["experience_projection"]["context"]["client"]["legal_name"] == (
+        "Acme Global Ltd"
+    )
+    assert first["experience_projection"]["readiness"]["ready_for_provisioning"] is True
     assert first["planning_evidence"]["execution"]["external_write_count"] == 0
     assert first["planning_evidence"]["execution"]["onesource_write_performed"] is False
     assert "execution_authority" in first["pending_artifact_kinds"]

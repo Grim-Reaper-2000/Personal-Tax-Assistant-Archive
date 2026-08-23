@@ -23,8 +23,10 @@ from .website_josh import PlanOnlyJosh, WebsiteJoshError
 from .website_onboarding import AcmeOnboardingCockpit, OnboardingCockpitError
 from .website_security import (
     ADMINISTRATION_PERMISSION,
+    CLIENT_ONBOARDING_PLAN_PERMISSION,
     CONTRACT_VERSION_ENVIRON_KEY,
     HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
+    HIGHQ_CLIENT_ACCEPTANCE_MACHINE_PERMISSIONS,
     SETTINGS_READ_PERMISSION,
     SETTINGS_SECRET_PERMISSION,
     SETTINGS_WRITE_PERMISSION,
@@ -123,6 +125,9 @@ class WebsiteHost:
                     "subject": principal.subject,
                     "expiresAt": session.expires_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
                     "canAdminister": self.authorizer.has_human_permission(principal, ADMINISTRATION_PERMISSION),
+                    "canStartClientOnboarding": self.authorizer.has_human_permission(
+                        principal, CLIENT_ONBOARDING_PLAN_PERMISSION
+                    ),
                     "canWriteHighQClientAcceptance": self.authorizer.has_human_permission(
                         principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
                     ),
@@ -190,6 +195,42 @@ class WebsiteHost:
                 return self._error(start_response, "503 Service Unavailable", "cockpit_unavailable")
             return self._json(start_response, "200 OK", result)
 
+        if path == "/api/onboarding/start":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            permissions = self.authorizer.permission_snapshot(principal)
+            if (
+                permissions is None
+                or CLIENT_ONBOARDING_PLAN_PERMISSION not in permissions.human_permissions
+            ):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                payload = self._request_payload(environ)
+                if payload:
+                    raise OnboardingCockpitError("browser_supplied_run_scope_rejected")
+                machine_permissions = sorted(
+                    permissions.machine_permissions.get("highq", frozenset())
+                )
+                result = self._cockpit().start(
+                    principal.subject,
+                    human_permissions=tuple(sorted(permissions.human_permissions)),
+                    machine_permissions=tuple(machine_permissions),
+                )
+            except OnboardingCockpitError as exc:
+                if exc.code == "onboarding_runtime_unavailable":
+                    return self._error(start_response, "503 Service Unavailable", exc.code)
+                return self._error(start_response, "400 Bad Request", exc.code)
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
+            return self._json(start_response, "200 OK", result)
+
         if path == "/api/onboarding/evidence":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
@@ -198,7 +239,9 @@ class WebsiteHost:
                 return self._error(start_response, "409 Conflict", "setup_incomplete")
             try:
                 result = self._cockpit().evidence(principal.subject)
-            except OnboardingCockpitError:
+            except OnboardingCockpitError as exc:
+                if exc.code == "onboarding_run_not_started":
+                    return self._error(start_response, "409 Conflict", exc.code)
                 return self._error(start_response, "503 Service Unavailable", "evidence_unavailable")
             return self._json(start_response, "200 OK", result)
 
@@ -215,8 +258,18 @@ class WebsiteHost:
             readiness = self._readiness(principal)
             if readiness is None or not readiness.get("setup_complete"):
                 return self._error(start_response, "409 Conflict", "setup_incomplete")
-            if not self.authorizer.has_human_permission(
-                principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+            if (
+                not self.authorizer.has_human_permission(
+                    principal, CLIENT_ONBOARDING_PLAN_PERMISSION
+                )
+                or not self.authorizer.has_human_permission(
+                    principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                )
+                or not self.authorizer.has_machine_permissions(
+                    principal,
+                    "highq",
+                    HIGHQ_CLIENT_ACCEPTANCE_MACHINE_PERMISSIONS,
+                )
             ):
                 return self._error(start_response, "403 Forbidden", "authorization_required")
             try:
@@ -236,8 +289,10 @@ class WebsiteHost:
                     )
             except OnboardingCockpitError as exc:
                 if exc.code in {
+                    "onboarding_run_not_started",
                     "highq_action_not_prepared",
                     "highq_approval_scope_mismatch",
+                    "highq_runtime_policy_blocked",
                     "highq_update_or_readback_failed",
                 }:
                     return self._error(start_response, "409 Conflict", exc.code)

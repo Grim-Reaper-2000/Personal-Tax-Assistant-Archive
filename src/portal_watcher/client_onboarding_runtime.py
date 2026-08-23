@@ -650,6 +650,12 @@ class ClientOnboardingCoordinator:
             "provisioning_plan": deepcopy(demo["provisioning_plan"]),
             "prepared_controlled_action": deepcopy(highq_action),
             "planning_evidence": deepcopy(demo["evidence"]),
+            "experience_projection": {
+                "scenario_id": demo["scenario_id"],
+                "context": deepcopy(demo["context"]),
+                "entity_intelligence": deepcopy(demo["entity_intelligence"]),
+                "readiness": deepcopy(demo["readiness"]),
+            },
             "runtime_artifacts": [
                 {"kind": artifact.kind, **artifact.as_dict()} for artifact in artifacts
             ],

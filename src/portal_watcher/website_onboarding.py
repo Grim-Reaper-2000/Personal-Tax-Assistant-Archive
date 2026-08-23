@@ -1,9 +1,10 @@
-"""Server-owned Acme onboarding cockpit and controlled HighQ write boundary.
+"""Server-owned production-skill cockpit and controlled HighQ write boundary.
 
-The cockpit projects the deterministic demo result without performing external
-calls. A live HighQ action is prepared only after an authenticated request and
-executed only after an exact-scope, single-use approval. ONESOURCE execution is
-not exposed by this service.
+An authenticated user explicitly starts the deterministic Acme run. The cockpit
+then projects the pinned ``client.onboarding@1.0.0`` runtime result. A live HighQ
+action is prepared only after that governed run reaches its approval boundary
+and is executed only after an exact-scope, single-use approval. ONESOURCE
+execution is not exposed by this service.
 """
 from __future__ import annotations
 
@@ -22,13 +23,18 @@ from .acme_onboarding import (
     HighQApprovalGrant,
     HighQISheetHttpTransport,
     HighQISheetTransport,
-    run_acme_onboarding_demo,
 )
 from .highq_credentials import HighQCredentialError, HighQCredentialStore
 from .highq_live import HighQConfig, HighQConfigError
+from .client_onboarding_runtime import (
+    ClientOnboardingCoordinator,
+    ClientOnboardingRuntimeError,
+)
 
 
 COCKPIT_CONTRACT = "agent_josh_onboarding_cockpit_v1"
+SKILL_ID = "client.onboarding"
+SKILL_VERSION = "1.0.0"
 
 
 class OnboardingCockpitError(RuntimeError):
@@ -48,13 +54,14 @@ def _fingerprint(value: Any) -> str:
 
 
 class AcmeOnboardingCockpit:
-    """Project the demo and own per-principal controlled HighQ action state."""
+    """Own per-principal production skill runs and controlled HighQ state."""
 
     def __init__(
         self,
         repository_root: Path | None = None,
         *,
         transport_factory: Callable[[], HighQISheetTransport] | None = None,
+        coordinator_factory: Callable[[], ClientOnboardingCoordinator] | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         root = (repository_root or Path(__file__).resolve().parents[2]).resolve()
@@ -66,19 +73,60 @@ class AcmeOnboardingCockpit:
         if not isinstance(scenario, Mapping):
             raise OnboardingCockpitError("cockpit_evidence_unavailable")
         self._scenario = dict(scenario)
-        self._result = run_acme_onboarding_demo(self._scenario)
         self._transport_factory = transport_factory or self._live_transport
+        self._coordinator_factory = coordinator_factory or ClientOnboardingCoordinator
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._runs: dict[str, dict[str, Any]] = {}
         self._prepared: dict[str, dict[str, Any]] = {}
         self._execution_evidence: dict[str, dict[str, Any]] = {}
 
+    def start(
+        self,
+        principal_subject: str,
+        *,
+        human_permissions: tuple[str, ...],
+        machine_permissions: tuple[str, ...],
+    ) -> dict[str, Any]:
+        """Start one idempotent, server-scoped production skill run."""
+
+        existing = self._runs.get(principal_subject)
+        if existing is not None:
+            return self.snapshot(
+                principal_subject,
+                can_write_highq="highq:client_acceptance:write" in human_permissions,
+            )
+        try:
+            result = self._coordinator_factory().plan(
+                self._scenario,
+                requesting_principal_id=f"user:{principal_subject}",
+                executing_principal_id="service:agent-josh-cockpit",
+                organisation_environment_id="org-env:agent-josh-acme-demo",
+                tenant_id="highq-site:agent-josh-acme-demo",
+                instance_id="highq-instance:agent-josh-acme-demo",
+                human_permissions=human_permissions,
+                machine_permissions=machine_permissions,
+                policy_snapshot_id="agent-josh-cockpit-policy-v1",
+            )
+        except ClientOnboardingRuntimeError as exc:
+            raise OnboardingCockpitError("onboarding_runtime_unavailable") from exc
+        self._runs[principal_subject] = result
+        self._prepared.pop(principal_subject, None)
+        self._execution_evidence.pop(principal_subject, None)
+        return self.snapshot(
+            principal_subject,
+            can_write_highq="highq:client_acceptance:write" in human_permissions,
+        )
+
     def snapshot(self, principal_subject: str, *, can_write_highq: bool) -> dict[str, Any]:
+        runtime = self._runs.get(principal_subject)
+        if runtime is None:
+            return self._not_started_snapshot(can_write_highq=can_write_highq)
         state = self._prepared.get(principal_subject)
-        result = self._result
-        context = result["context"]
-        intelligence = result["entity_intelligence"]
-        plan = result["provisioning_plan"]
-        evidence = result["evidence"]
+        projection = runtime["experience_projection"]
+        context = projection["context"]
+        intelligence = projection["entity_intelligence"]
+        plan = runtime["provisioning_plan"]
+        evidence = runtime["planning_evidence"]
         client = context.get("client") or {}
         client_fact = intelligence.get("client") or {}
         entity = next(iter(intelligence.get("entities") or []), {})
@@ -92,17 +140,37 @@ class AcmeOnboardingCockpit:
         prepared_action = (
             deepcopy(state["action"])
             if state
-            else deepcopy(result["prepared_highq_action"])
+            else deepcopy(runtime["prepared_controlled_action"])
         )
         execution = deepcopy(self._execution_evidence.get(principal_subject))
         highq_state = "verified" if execution else (
-            "prepared_live" if state else "awaiting_preparation"
+            "prepared_live"
+            if state
+            else "awaiting_preparation"
+            if runtime["run_envelope"]["state"] == "awaiting_approval"
+            else "blocked"
         )
+        envelope = runtime["run_envelope"]
         return {
             "contract": COCKPIT_CONTRACT,
-            "scenarioId": result["scenario_id"],
+            "scenarioId": projection["scenario_id"],
             "observedAt": self._scenario.get("observed_at"),
-            "mode": "controlled_onboarding",
+            "mode": "production_skill_controlled_execution",
+            "run": {
+                "started": True,
+                "skillId": SKILL_ID,
+                "skillVersion": SKILL_VERSION,
+                "runId": envelope["run_id"],
+                "eventId": envelope["event_id"],
+                "state": envelope["state"],
+                "contextSnapshotId": envelope["context_snapshot_id"],
+                "planId": envelope["plan_id"],
+                "runtimeArtifactCount": len(runtime["runtime_artifacts"]),
+                "emittedArtifactKinds": list(runtime["emitted_artifact_kinds"]),
+                "pendingArtifactKinds": list(runtime["pending_artifact_kinds"]),
+                "controlledActionState": highq_state,
+                "completionEligible": runtime["completion_eligible"],
+            },
             "client": {
                 "legalName": client.get("legal_name"),
                 "clientCode": client.get("client_code"),
@@ -126,16 +194,16 @@ class AcmeOnboardingCockpit:
                 ),
             },
             "controls": {
-                "clientAcceptance": result["readiness"].get("client_acceptance_approved"),
-                "kyc": result["readiness"].get("kyc_complete"),
-                "aml": result["readiness"].get("aml_complete"),
-                "feeApproval": result["readiness"].get("fee_approved"),
-                "engagementSigned": result["readiness"].get("engagement_signed"),
-                "scopeConfirmed": result["readiness"].get("entity_scope_confirmed"),
+                "clientAcceptance": projection["readiness"].get("client_acceptance_approved"),
+                "kyc": projection["readiness"].get("kyc_complete"),
+                "aml": projection["readiness"].get("aml_complete"),
+                "feeApproval": projection["readiness"].get("fee_approved"),
+                "engagementSigned": projection["readiness"].get("engagement_signed"),
+                "scopeConfirmed": projection["readiness"].get("entity_scope_confirmed"),
                 "sanctions": aml.get("sanctions_check"),
                 "pep": aml.get("pep_check"),
-                "readyForProvisioning": result["readiness"].get("ready_for_provisioning"),
-                "blockers": list(result["readiness"].get("blockers") or []),
+                "readyForProvisioning": projection["readiness"].get("ready_for_provisioning"),
+                "blockers": list(projection["readiness"].get("blockers") or []),
             },
             "scope": {
                 "entityName": scope.get("entity_name"),
@@ -196,13 +264,71 @@ class AcmeOnboardingCockpit:
             },
         }
 
+    def _not_started_snapshot(self, *, can_write_highq: bool) -> dict[str, Any]:
+        acceptance = self._scenario.get("highq_records", {}).get(
+            CLIENT_ACCEPTANCE_SHEET_NAME, {}
+        )
+        return {
+            "contract": COCKPIT_CONTRACT,
+            "scenarioId": self._scenario.get("scenario_id"),
+            "observedAt": self._scenario.get("observed_at"),
+            "mode": "not_started",
+            "run": {
+                "started": False,
+                "skillId": SKILL_ID,
+                "skillVersion": SKILL_VERSION,
+                "runId": None,
+                "eventId": None,
+                "state": "not_started",
+                "contextSnapshotId": None,
+                "planId": None,
+                "runtimeArtifactCount": 0,
+                "emittedArtifactKinds": [],
+                "pendingArtifactKinds": [],
+                "controlledActionState": "not_started",
+                "completionEligible": False,
+            },
+            "client": {
+                "legalName": acceptance.get("Client Legal Name") or "Acme Global Ltd",
+                "clientCode": acceptance.get("Client Code"),
+            },
+            "approval": {
+                "highqWritePermitted": can_write_highq,
+                "state": "not_started",
+                "action": {
+                    "id": None,
+                    "status": "not_started",
+                    "target": {},
+                    "changes": [],
+                    "approvalRequired": False,
+                    "approvalKind": None,
+                    "scopeFingerprint": None,
+                    "sequence": [],
+                },
+                "onesource": "disabled",
+                "writeBoundary": "Client Acceptance Register only",
+            },
+            "safety": {
+                "onesourceWritesEnabled": False,
+                "browserSuppliedTargetAccepted": False,
+                "browserSuppliedValuesAccepted": False,
+                "credentialsReturned": False,
+            },
+        }
+
     def prepare_highq(self, principal_subject: str) -> dict[str, Any]:
         """Perform the pre-write HighQ read and store its exact action server-side."""
+
+        runtime = self._runs.get(principal_subject)
+        if runtime is None:
+            raise OnboardingCockpitError("onboarding_run_not_started")
+        if runtime["run_envelope"]["state"] != "awaiting_approval":
+            raise OnboardingCockpitError("highq_runtime_policy_blocked")
 
         try:
             transport = self._transport_factory()
             executor = ControlledHighQClientAcceptanceEnricher(transport)
-            client_fact = self._result["entity_intelligence"]["client"]
+            client_fact = runtime["experience_projection"]["entity_intelligence"]["client"]
             action = executor.prepare(
                 item_id=int(self._scenario["client_acceptance_item_id"]),
                 enrichment={
@@ -230,6 +356,9 @@ class AcmeOnboardingCockpit:
     ) -> dict[str, Any]:
         """Consume one exact approval, update HighQ, read back, and emit evidence."""
 
+        runtime = self._runs.get(principal_subject)
+        if runtime is None:
+            raise OnboardingCockpitError("onboarding_run_not_started")
         state = self._prepared.get(principal_subject)
         if state is None:
             raise OnboardingCockpitError("highq_action_not_prepared")
@@ -251,13 +380,17 @@ class AcmeOnboardingCockpit:
             result = state["executor"].execute(action, approval)
         except HighQActionError as exc:
             raise OnboardingCockpitError("highq_update_or_readback_failed") from exc
-        evidence = self._execution_packet(action, result)
+        evidence = self._execution_packet(runtime, action, result)
         self._execution_evidence[principal_subject] = evidence
         return deepcopy(evidence)
 
     def evidence(self, principal_subject: str) -> dict[str, Any]:
+        runtime = self._runs.get(principal_subject)
+        if runtime is None:
+            raise OnboardingCockpitError("onboarding_run_not_started")
         return deepcopy(
-            self._execution_evidence.get(principal_subject) or self._result["evidence"]
+            self._execution_evidence.get(principal_subject)
+            or runtime["planning_evidence"]
         )
 
     @staticmethod
@@ -275,7 +408,10 @@ class AcmeOnboardingCockpit:
         }
 
     def _execution_packet(
-        self, action: Mapping[str, Any], result: Mapping[str, Any]
+        self,
+        runtime: Mapping[str, Any],
+        action: Mapping[str, Any],
+        result: Mapping[str, Any],
     ) -> dict[str, Any]:
         observed = self._clock().astimezone(UTC).isoformat().replace("+00:00", "Z")
         execution = {
@@ -289,7 +425,8 @@ class AcmeOnboardingCockpit:
             "verification": deepcopy(result.get("evidence") or {}),
         }
         identity = {
-            "planningEvidenceId": self._result["evidence"]["evidence_id"],
+            "planningEvidenceId": runtime["planning_evidence"]["evidence_id"],
+            "runId": runtime["run_envelope"]["run_id"],
             "actionId": action.get("id"),
             "approvalId": execution["approvalId"],
             "observedAt": observed,
@@ -299,6 +436,19 @@ class AcmeOnboardingCockpit:
             "evidenceId": f"highq-write-evidence-{_fingerprint(identity)[:16]}",
             "kind": "verified_highq_write_evidence",
             "observedAt": observed,
+            "runtime": {
+                "runId": runtime["run_envelope"]["run_id"],
+                "skillId": runtime["run_envelope"]["skill_id"],
+                "skillVersion": runtime["run_envelope"]["skill_version"],
+                "planningEvidenceId": runtime["planning_evidence"]["evidence_id"],
+                "approvalDispositionId": runtime["execution_boundary"]["approval_disposition_id"],
+                "controlledBindingId": runtime["execution_boundary"]["controlled_binding_id"],
+                "runtimeArtifactIds": [
+                    item["artifact_id"] for item in runtime["runtime_artifacts"]
+                ],
+                "overallCompletionEligible": False,
+                "remainingActions": "plan_only",
+            },
             "target": deepcopy(action.get("target") or {}),
             "changes": deepcopy(action.get("changes") or []),
             "execution": execution,

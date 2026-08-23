@@ -48,7 +48,36 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             clock=lambda: datetime(2026, 8, 22, 22, 0, tzinfo=UTC),
         )
 
-    def test_snapshot_is_presentable_and_keeps_onesource_disabled(self):
+    def start(self, principal="user-1"):
+        return self.cockpit.start(
+            principal,
+            human_permissions=(
+                "client.onboarding.plan",
+                "highq:client_acceptance:write",
+            ),
+            machine_permissions=(
+                "highq:isheet:item:read",
+                "highq:isheet:item:write",
+            ),
+        )
+
+    def test_user_starts_runtime_before_cockpit_projects_the_skill_run(self):
+        initial = self.cockpit.snapshot("user-1", can_write_highq=True)
+        self.assertFalse(initial["run"]["started"])
+        self.assertEqual(initial["run"]["state"], "not_started")
+        self.assertEqual(initial["approval"]["state"], "not_started")
+        self.assertEqual(self.transport.reads, 0)
+        self.assertEqual(self.transport.writes, [])
+
+        started = self.start()
+        self.assertTrue(started["run"]["started"])
+        self.assertEqual(started["run"]["skillId"], "client.onboarding")
+        self.assertEqual(started["run"]["skillVersion"], "1.0.0")
+        self.assertEqual(started["run"]["state"], "awaiting_approval")
+        self.assertGreater(started["run"]["runtimeArtifactCount"], 0)
+
+    def test_runtime_snapshot_is_presentable_and_keeps_onesource_disabled(self):
+        self.start()
         snapshot = self.cockpit.snapshot("user-1", can_write_highq=True)
         self.assertEqual(snapshot["contract"], COCKPIT_CONTRACT)
         self.assertEqual(snapshot["client"]["legalName"], "Acme Global Ltd")
@@ -67,6 +96,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(self.transport.writes, [])
 
     def test_prepare_approval_update_readback_and_evidence_are_one_controlled_flow(self):
+        self.start()
         action = self.cockpit.prepare_highq("user-1")
         self.assertEqual(self.transport.reads, 1)
         self.assertEqual(self.transport.writes, [])
@@ -96,6 +126,9 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertTrue(evidence["execution"]["writePerformed"])
         self.assertTrue(evidence["execution"]["readbackVerified"])
         self.assertEqual(evidence["externalWrites"], {"highq": 1, "onesource": 0})
+        self.assertEqual(evidence["runtime"]["skillId"], "client.onboarding")
+        self.assertEqual(evidence["runtime"]["skillVersion"], "1.0.0")
+        self.assertFalse(evidence["runtime"]["overallCompletionEligible"])
         self.assertTrue(evidence["controls"]["singleUseApproval"])
         self.assertFalse(evidence["controls"]["credentialsPersistedInEvidence"])
 
@@ -115,14 +148,29 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             )
 
     def test_principals_cannot_consume_each_others_prepared_action(self):
+        self.start()
         action = self.cockpit.prepare_highq("user-1")
-        with self.assertRaisesRegex(OnboardingCockpitError, "highq_action_not_prepared"):
+        with self.assertRaisesRegex(OnboardingCockpitError, "onboarding_run_not_started"):
             self.cockpit.approve_and_execute(
                 "user-2",
                 action_id=action["id"],
                 scope_fingerprint=action["scopeFingerprint"],
                 decision="approved",
             )
+
+    def test_missing_machine_permission_blocks_live_preparation(self):
+        blocked = self.cockpit.start(
+            "user-1",
+            human_permissions=(
+                "client.onboarding.plan",
+                "highq:client_acceptance:write",
+            ),
+            machine_permissions=(),
+        )
+        self.assertEqual(blocked["run"]["state"], "blocked")
+        with self.assertRaisesRegex(OnboardingCockpitError, "highq_runtime_policy_blocked"):
+            self.cockpit.prepare_highq("user-1")
+        self.assertEqual(self.transport.reads, 0)
 
 
 if __name__ == "__main__":

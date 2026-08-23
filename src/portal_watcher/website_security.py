@@ -27,7 +27,11 @@ SETTINGS_WRITE_PERMISSION = "settings:write"
 SETTINGS_SECRET_PERMISSION = "settings:secrets"
 SETTINGS_TEST_PERMISSION = "settings:connections:test"
 ADMINISTRATION_PERMISSION = "administration:access"
+CLIENT_ONBOARDING_PLAN_PERMISSION = "client.onboarding.plan"
 HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION = "highq:client_acceptance:write"
+HIGHQ_CLIENT_ACCEPTANCE_MACHINE_PERMISSIONS = frozenset(
+    {"highq:isheet:item:read", "highq:isheet:item:write"}
+)
 
 _OPAQUE_TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 _SUBJECT = re.compile(r"[^\x00-\x1f\x7f]{1,128}")
@@ -199,6 +203,17 @@ class HostAuthorizer:
     def has_human_permission(self, principal: AuthenticatedPrincipal, permission: str) -> bool:
         snapshot = self.permission_snapshot(principal)
         return snapshot is not None and permission in snapshot.human_permissions
+
+    def has_machine_permissions(
+        self,
+        principal: AuthenticatedPrincipal,
+        product: str,
+        required: frozenset[str],
+    ) -> bool:
+        snapshot = self.permission_snapshot(principal)
+        if snapshot is None:
+            return False
+        return required.issubset(snapshot.machine_permissions.get(product, frozenset()))
 
     def authorize(
         self,

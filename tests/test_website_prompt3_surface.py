@@ -72,6 +72,11 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     script = _read("product.js")
     css = _read("product.css")
     for identifier in (
+        "start-onboarding-run",
+        "runtime-run-id",
+        "runtime-state",
+        "runtime-context-id",
+        "runtime-artifact-count",
         "cockpit-metrics",
         "environment-grid",
         "control-grid",
@@ -87,6 +92,8 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     ):
         assert f'id="{identifier}"' in html
     assert 'jsonFetch("/api/onboarding/cockpit")' in script
+    assert 'cockpitMutation("/api/onboarding/start", {})' in script
+    assert "client.onboarding@1.0.0" in html
     assert '"/api/onboarding/highq/prepare"' in script
     assert '"/api/onboarding/highq/approve"' in script
     assert 'decision: "approved"' in script

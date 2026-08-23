@@ -834,6 +834,46 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .cockpit-decision small { display: block; color: var(--tr-muted); font-size: 0.56rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .cockpit-decision strong { display: block; margin-top: 0.16rem; color: var(--tr-green); font-size: 0.76rem; }
 
+.run-not-started .requires-run { display: none !important; }
+.run-not-started .cockpit-shell { grid-template-columns: minmax(0, 1fr); }
+.run-launch[hidden] { display: none; }
+
+.run-launch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--tr-line-strong);
+  border-left: 0.35rem solid var(--tr-orange);
+  background: var(--tr-soft-green);
+}
+
+.run-launch h2 { margin: 0.2rem 0 0.55rem; color: var(--tr-green); font-size: clamp(1.45rem, 3vw, 2.1rem); }
+.run-launch code { color: inherit; font-family: inherit; font-weight: 500; }
+.run-launch p:last-child { max-width: 62rem; margin: 0; color: var(--tr-muted); font-size: 0.75rem; line-height: 1.6; }
+.run-launch .notice { grid-column: 1 / -1; margin: 0; }
+
+.runtime-strip {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--tr-line);
+  background: var(--tr-green);
+  color: var(--tr-white);
+}
+
+.runtime-strip .eyebrow { margin: 0; color: rgba(255, 255, 255, 0.65); }
+.runtime-strip h2 { margin: 0.18rem 0 0; color: var(--tr-white); font-size: 1rem; font-weight: 500; }
+.runtime-strip dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; }
+.runtime-strip dl div { min-width: 0; padding: 0.2rem 0.85rem; border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.runtime-strip dt { color: rgba(255, 255, 255, 0.58); font-size: 0.52rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.runtime-strip dd { overflow: hidden; margin: 0.25rem 0 0; color: var(--tr-white); font-size: 0.66rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
 .cockpit-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1302,6 +1342,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .cockpit-hero { align-items: start; flex-direction: column; }
   .cockpit-hero h1 { font-size: clamp(2.7rem, 13vw, 4.7rem); }
   .cockpit-decision { width: 100%; flex-basis: auto; }
+  .run-launch { grid-template-columns: 1fr; }
+  .run-launch .primary { width: 100%; }
+  .runtime-strip { grid-template-columns: 1fr; }
+  .runtime-strip dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .runtime-strip dl div { padding: 0.55rem; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.18); }
   .cockpit-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cockpit-metric:nth-child(2n) { border-right: 0; }
   .cockpit-metric:nth-child(-n + 2) { border-bottom: 1px solid var(--tr-line); }

@@ -70,6 +70,21 @@ live tenant route or permission. Server-owned principal, organisation,
 environment, tenant, instance and policy identifiers must be supplied to every
 coordinator invocation; they are never accepted from the engagement event.
 
+## Cockpit integration
+
+The authenticated Agent Josh cockpit now starts this coordinator through
+`POST /api/onboarding/start`. The endpoint accepts no caller-selected scope and
+passes only server-owned run identifiers and permission-provider evidence. The
+runtime returns a bounded `experience_projection` derived from the same mapped
+context, entity intelligence and readiness result used to build the immutable
+artifacts; the cockpit no longer runs a parallel planning path.
+
+The subsequent live HighQ preparation is allowed only for a started run whose
+policy state is `awaiting_approval`. Its verified evidence carries the run,
+skill, planning-evidence, approval-disposition and binding lineage. The overall
+run remains completion-ineligible because all ONESOURCE and operational actions
+are still plan-only and durable evidence persistence is not implemented.
+
 ## Remaining enablement gates
 
 Before any provisioning mutation can be enabled, its capability must have a

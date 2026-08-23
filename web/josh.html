@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/product.css">
     <script src="/product.js" defer></script>
   </head>
-  <body class="product-page" data-surface="josh">
+  <body class="product-page run-not-started" data-surface="josh">
     <a class="skip-link" href="#josh-content">Skip to Josh</a>
     <div class="shell">
       <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
@@ -42,9 +42,29 @@
               </div>
             </section>
 
-            <section class="cockpit-metrics" id="cockpit-metrics" aria-label="Onboarding summary"></section>
+            <section class="run-launch" id="run-launch" aria-labelledby="run-launch-heading">
+              <div>
+                <p class="eyebrow">Production skill</p>
+                <h2 id="run-launch-heading">Start <code>client.onboarding@1.0.0</code></h2>
+                <p>Josh will resolve the signed engagement, client and entity context, evaluate readiness, and build the governed action and evidence plan. Starting the run performs no external writes.</p>
+              </div>
+              <button class="primary" id="start-onboarding-run" type="button">Start Acme onboarding</button>
+              <div class="notice" id="run-start-notice" hidden aria-live="polite"></div>
+            </section>
 
-            <section class="environment-strip" aria-labelledby="environment-heading">
+            <section class="runtime-strip requires-run" aria-labelledby="runtime-heading">
+              <div><p class="eyebrow">Skill runtime</p><h2 id="runtime-heading">client.onboarding@1.0.0</h2></div>
+              <dl>
+                <div><dt>Run</dt><dd id="runtime-run-id">Loading</dd></div>
+                <div><dt>State</dt><dd id="runtime-state">Loading</dd></div>
+                <div><dt>Context</dt><dd id="runtime-context-id">Loading</dd></div>
+                <div><dt>Artifacts</dt><dd id="runtime-artifact-count">Loading</dd></div>
+              </dl>
+            </section>
+
+            <section class="cockpit-metrics requires-run" id="cockpit-metrics" aria-label="Onboarding summary"></section>
+
+            <section class="environment-strip requires-run" aria-labelledby="environment-heading">
               <div class="section-heading compact-heading">
                 <div><p class="eyebrow">Connected environment</p><h2 id="environment-heading">One journey across the existing ecosystem</h2></div>
                 <p>No product replacement required</p>
@@ -52,7 +72,7 @@
               <div class="environment-grid" id="environment-grid"></div>
             </section>
 
-            <section class="journey-strip" aria-labelledby="journey-heading">
+            <section class="journey-strip requires-run" aria-labelledby="journey-heading">
               <div class="section-heading compact-heading">
                 <div><p class="eyebrow">Onboarding journey</p><h2 id="journey-heading">From signed engagement to governed action</h2></div>
                 <p id="journey-write-count">No external writes</p>
@@ -60,7 +80,7 @@
               <ol class="journey-steps" id="journey-steps"></ol>
             </section>
 
-            <div class="cockpit-grid">
+            <div class="cockpit-grid requires-run">
               <section class="cockpit-panel readiness-panel" aria-labelledby="readiness-heading">
                 <header><div><p class="eyebrow">Readiness</p><h2 id="readiness-heading">Can onboarding proceed?</h2></div><span class="status-chip" id="readiness-status">Loading</span></header>
                 <div class="control-grid" id="control-grid"></div>
@@ -107,7 +127,7 @@
               </section>
             </div>
 
-            <section class="ask-josh" aria-labelledby="ask-josh-heading">
+            <section class="ask-josh requires-run" aria-labelledby="ask-josh-heading">
               <div><p class="eyebrow">Explain the decision</p><h2 id="ask-josh-heading">Ask Josh about the plan</h2></div>
               <div class="messages" id="messages" aria-live="polite"></div>
               <form class="composer" id="composer">
@@ -121,7 +141,7 @@
             </section>
           </main>
 
-          <aside class="work-context-panel cockpit-rail" aria-label="Current client context">
+          <aside class="work-context-panel cockpit-rail requires-run" aria-label="Current client context">
             <div class="context-panel-heading"><p class="eyebrow">Client</p><span class="context-state">New win</span></div>
             <h2 id="cockpit-client-name">Acme Global Ltd</h2>
             <p class="context-intro" id="cockpit-client-code">Loading client context</p>

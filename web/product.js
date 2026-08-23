@@ -540,6 +540,29 @@
 
   function renderCockpit() {
     if (!cockpit) return;
+    const run = cockpit.run || { started: false, state: "not_started" };
+    document.body.classList.toggle("run-not-started", !run.started);
+    const launch = document.querySelector("#run-launch");
+    launch.hidden = run.started;
+    if (!run.started) {
+      document.querySelector("#josh-heading").textContent = `Start ${cockpit.client.legalName} onboarding.`;
+      document.querySelector("#cockpit-lede").textContent = "Run the pinned production skill to resolve context, check readiness, prepare governed actions and create planning evidence.";
+      const decision = document.querySelector("#cockpit-decision");
+      decision.classList.remove("is-ready");
+      decision.querySelector("strong").textContent = "Not started";
+      const startButton = document.querySelector("#start-onboarding-run");
+      startButton.disabled = session?.canStartClientOnboarding !== true;
+      if (startButton.disabled) {
+        setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.0.0.", "error");
+      }
+      return;
+    }
+    document.querySelector("#runtime-run-id").textContent = run.runId;
+    document.querySelector("#runtime-state").textContent = run.controlledActionState === "verified"
+      ? "HighQ verified · run incomplete"
+      : titleCase(run.state);
+    document.querySelector("#runtime-context-id").textContent = run.contextSnapshotId;
+    document.querySelector("#runtime-artifact-count").textContent = `${run.runtimeArtifactCount} validated`;
     const ready = cockpit.controls.readyForProvisioning === true;
     const verified = cockpit.approval.state === "verified";
     const selectedServices = cockpit.scope.services.filter((item) => item.selected).length;
@@ -658,7 +681,7 @@
     const approvalReady = approval.state === "prepared_live" && action.approvalRequired;
     const prepareButton = document.querySelector("#prepare-highq-action");
     const approveButton = document.querySelector("#approve-highq-action");
-    prepareButton.disabled = !approval.highqWritePermitted || verified;
+    prepareButton.disabled = !approval.highqWritePermitted || verified || approval.state !== "awaiting_preparation";
     approveButton.disabled = !approvalReady || !approval.highqWritePermitted;
     approveButton.dataset.actionId = action.id || "";
     approveButton.dataset.scopeFingerprint = action.scopeFingerprint || "";
@@ -706,6 +729,14 @@
     notice.textContent = message || "";
   }
 
+  function setRunStartNotice(message, kind = "") {
+    const notice = document.querySelector("#run-start-notice");
+    if (!notice) return;
+    notice.hidden = !message;
+    notice.className = `notice${kind ? ` is-${kind}` : ""}`;
+    notice.textContent = message || "";
+  }
+
   async function cockpitMutation(path, payload) {
     return jsonFetch(path, {
       method: "POST",
@@ -719,6 +750,19 @@
   }
 
   function bindCockpitEvents() {
+    document.querySelector("#start-onboarding-run").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      setRunStartNotice("Starting the pinned skill and validating its runtime artifacts. No external write will be attempted.");
+      try {
+        cockpit = await cockpitMutation("/api/onboarding/start", {});
+        renderCockpit();
+        setRunStartNotice("");
+      } catch (error) {
+        setRunStartNotice(`The onboarding runtime could not start (${error.code || "request_failed"}). No external write was attempted.`, "error");
+        button.disabled = session?.canStartClientOnboarding !== true;
+      }
+    });
     document.querySelector("#prepare-highq-action").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;

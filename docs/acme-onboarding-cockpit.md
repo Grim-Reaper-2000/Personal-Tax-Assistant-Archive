@@ -1,7 +1,19 @@
 # Acme onboarding cockpit and controlled HighQ write-back
 
-The authenticated `/app/josh` surface projects the deterministic Acme onboarding
-result as an operational cockpit. Its initial load is side-effect free. It shows:
+The authenticated `/app/josh` surface is the demo experience for the pinned
+`client.onboarding@1.0.0` production skill. Its initial load is side-effect free
+and shows an explicit **Start Acme onboarding** boundary. The browser cannot
+choose the event, tenant, instance, organisation environment, or policy scope.
+
+`POST /api/onboarding/start` accepts an empty object only. The authoritative host
+supplies the authenticated principal plus separate human and HighQ machine/API
+grants to `ClientOnboardingCoordinator.plan`. The cockpit becomes populated only
+after the coordinator validates and emits the frozen runtime artifacts for
+context selection, skill pinning, context resolution, capability planning,
+routing, policy and approval. Starting remains planning-only and performs zero
+external writes.
+
+Once started, the cockpit shows:
 
 - the connected intelligence, HighQ, ONESOURCE and Companies House environment;
 - a concise signed-engagement-to-evidence journey for demo audiences;
@@ -23,7 +35,8 @@ The only external mutation exposed by the cockpit is the allowlisted enrichment
 of one Client Acceptance Register item. The browser cannot choose the sheet,
 item, columns, or values.
 
-1. `POST /api/onboarding/highq/prepare` accepts an empty object only.
+1. `POST /api/onboarding/highq/prepare` accepts an empty object only and is
+   rejected unless the principal has a started run at `awaiting_approval`.
 2. The server reads the current item and derives the exact update from bounded
    Companies House evidence.
 3. The user reviews the two allowed fields: Registered Address and Companies
@@ -35,10 +48,12 @@ item, columns, or values.
 6. Success is recorded only when every readback value matches. The evidence
    packet contains fingerprints and control outcomes, not credentials or tokens.
 
-The host permission provider must grant
-`highq:client_acceptance:write` to the authenticated human principal. Settings
-permissions, the Commander presentation name, and browser-provided values cannot
-satisfy this grant.
+The host permission provider must grant `client.onboarding.plan` and
+`highq:client_acceptance:write` to the authenticated human principal, plus
+`highq:isheet:item:read` and `highq:isheet:item:write` to the HighQ machine
+principal. These grants are rechecked at the live preparation and approval
+boundary. Settings permissions, the Commander presentation name, and
+browser-provided values cannot satisfy them.
 
 ## Runtime boundary
 
@@ -46,6 +61,10 @@ The live transport resolves HighQ configuration from server-side environment
 settings and, when required, the local encrypted credential store. The bearer
 token is never returned to the cockpit or written to evidence.
 
+Verified HighQ evidence is correlated back to the skill run ID, pinned skill,
+planning evidence, approval disposition, controlled binding, and runtime
+artifact IDs. It does not claim the overall skill is complete.
+
 ONESOURCE execution is not implemented by this surface. The eight actions remain
-`plan_only`, and every cockpit and evidence response reports ONESOURCE writes as
-disabled or zero.
+`plan_only`, the unresolved Tax Provision action remains blocked, and every
+cockpit and evidence response reports ONESOURCE writes as disabled or zero.
