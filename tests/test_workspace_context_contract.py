@@ -44,6 +44,7 @@ def test_client_onboarding_is_preserved_as_firm_only_implementation():
     assert skill["version"] == "1.0.0"
     assert skill["supported_workspace_kinds"] == ["firm_engagement"]
     assert skill["context_scope"]["primary_subject_role"] == "client_organisation"
+    assert skill["context_scope"]["workspace_configuration_required"] is True
     assert contract["workspace"]["kinds"]["firm_engagement"]["onboarding"][
         "implemented_skill"
     ] == "client.onboarding@1.0.0"
@@ -125,6 +126,9 @@ def test_switching_workspaces_loads_isolated_configuration_without_reconfigurati
     assert policy["connections_or_permissions_leak_between_workspaces"] is False
     assert policy["prior_workspace_route_may_be_reused_without_resolution"] is False
     assert policy["in_flight_run_changes_workspace"] is False
+    assert _load(CONTRACT_PATH)["skill_compatibility"]["policy"][
+        "workspace_configuration_version_pinned_to_run"
+    ] is True
 
 
 def test_context_and_user_experience_are_workspace_scoped():

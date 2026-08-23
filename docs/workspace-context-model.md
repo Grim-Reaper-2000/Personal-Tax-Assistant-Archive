@@ -132,8 +132,9 @@ The registry checks workspace compatibility before selecting the skill. An
 unsupported kind blocks selection; the model cannot reinterpret a corporate
 organisation as a client to make a skill eligible.
 
-Every run pins `workspace_id` and `workspace_kind`. Every context node is scoped
-to the workspace and records its `subject_role`. Those fields improve scoping
+Every run pins `workspace_id`, `workspace_kind` and
+`workspace_configuration_version`. Every context node is scoped to the
+workspace and records its `subject_role`. Those fields improve scoping
 and explanation, but neither field grants access. Human permissions,
 machine/API permissions, route readiness, policy and approval remain separate
 server-owned gates.

@@ -67,6 +67,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     assert skill["version"] == "1.0.0"
     assert skill["supported_workspace_kinds"] == ["firm_engagement"]
     assert skill["context_scope"]["client_context_required"] is True
+    assert skill["context_scope"]["workspace_configuration_required"] is True
     assert skill["context_scope"]["corporate_tax_function_supported"] is False
     assert skill["trigger_types"] == ["engagement.signed"]
     assert skill["plan_constraints"]["onesource_execution_enabled"] is False

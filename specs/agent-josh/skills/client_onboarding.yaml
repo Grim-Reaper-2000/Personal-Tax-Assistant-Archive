@@ -10,6 +10,7 @@
     "supported_workspace_kinds": ["firm_engagement"],
     "context_scope": {
       "workspace_context_required": true,
+      "workspace_configuration_required": true,
       "organisation_context_required": true,
       "primary_subject_role": "client_organisation",
       "client_context_required": true,
@@ -22,6 +23,7 @@
       "entity_identity_evidence",
       "authenticated_principal",
       "workspace_context_snapshot",
+      "workspace_configuration_snapshot",
       "organisation_environment_scope"
     ],
     "outputs": [
