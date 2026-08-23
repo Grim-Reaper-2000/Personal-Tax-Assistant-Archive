@@ -73,6 +73,9 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     css = _read("product.css")
     for identifier in (
         "start-onboarding-run",
+        "rehearsal-bar",
+        "rehearsal-steps",
+        "restart-rehearsal",
         "runtime-run-id",
         "runtime-state",
         "runtime-context-id",
@@ -86,6 +89,7 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
         "provisioning-list",
         "prepare-highq-action",
         "approve-highq-action",
+        "approval-scope-confirm",
         "evidence-summary",
         "evidence-sources",
         "evidence-download",
@@ -93,12 +97,17 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
         assert f'id="{identifier}"' in html
     assert 'jsonFetch("/api/onboarding/cockpit")' in script
     assert 'cockpitMutation("/api/onboarding/start", {})' in script
+    assert 'cockpitMutation("/api/onboarding/rehearsal/reset", {})' in script
     assert "client.onboarding@1.0.0" in html
     assert '"/api/onboarding/highq/prepare"' in script
     assert '"/api/onboarding/highq/approve"' in script
     assert 'decision: "approved"' in script
+    approve_handler = script.split(
+        'document.querySelector("#approve-highq-action").addEventListener', 1
+    )[1].split("  }\n\n  async function startJosh", 1)[0]
+    assert "window.confirm" not in approve_handler
     assert "scopeFingerprint" in script
-    assert "ONESOURCE will not be changed" in script
+    assert "ONESOURCE will not be changed" in html
     assert "Client confirmed" in script
     assert "Services in scope" in script
     assert "Companies House" in script
@@ -108,6 +117,8 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     assert ".entities-panel" in css
     assert ".approval-panel" in css
     assert ".evidence-panel" in css
+    assert ".rehearsal-bar" in css
+    assert ".approval-confirm" in css
     assert "--tr-orange: #D64000" in css
     assert "--tr-green: #123015" in css
 

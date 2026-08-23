@@ -63,6 +63,7 @@ class AcmeOnboardingCockpit:
         transport_factory: Callable[[], HighQISheetTransport] | None = None,
         coordinator_factory: Callable[[], ClientOnboardingCoordinator] | None = None,
         clock: Callable[[], datetime] | None = None,
+        rehearsal_mode: bool = False,
     ) -> None:
         root = (repository_root or Path(__file__).resolve().parents[2]).resolve()
         scenario_path = root / "tests" / "fixtures" / "acme_onboarding_demo.json"
@@ -76,6 +77,7 @@ class AcmeOnboardingCockpit:
         self._transport_factory = transport_factory or self._live_transport
         self._coordinator_factory = coordinator_factory or ClientOnboardingCoordinator
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._rehearsal_mode = rehearsal_mode is True
         self._runs: dict[str, dict[str, Any]] = {}
         self._prepared: dict[str, dict[str, Any]] = {}
         self._execution_evidence: dict[str, dict[str, Any]] = {}
@@ -155,7 +157,12 @@ class AcmeOnboardingCockpit:
             "contract": COCKPIT_CONTRACT,
             "scenarioId": projection["scenario_id"],
             "observedAt": self._scenario.get("observed_at"),
-            "mode": "production_skill_controlled_execution",
+            "mode": (
+                "rehearsal_skill_controlled_execution"
+                if self._rehearsal_mode
+                else "production_skill_controlled_execution"
+            ),
+            "rehearsal": self._rehearsal_projection(),
             "run": {
                 "started": True,
                 "skillId": SKILL_ID,
@@ -228,6 +235,11 @@ class AcmeOnboardingCockpit:
                     if execution
                     else 0
                 ),
+                "simulatedWriteCount": (
+                    int((execution.get("simulatedWrites") or {}).get("highq") or 0)
+                    if execution
+                    else 0
+                ),
             },
             "provisioning": {
                 "status": plan.get("status"),
@@ -273,6 +285,7 @@ class AcmeOnboardingCockpit:
             "scenarioId": self._scenario.get("scenario_id"),
             "observedAt": self._scenario.get("observed_at"),
             "mode": "not_started",
+            "rehearsal": self._rehearsal_projection(),
             "run": {
                 "started": False,
                 "skillId": SKILL_ID,
@@ -324,6 +337,9 @@ class AcmeOnboardingCockpit:
             raise OnboardingCockpitError("onboarding_run_not_started")
         if runtime["run_envelope"]["state"] != "awaiting_approval":
             raise OnboardingCockpitError("highq_runtime_policy_blocked")
+        existing = self._prepared.get(principal_subject)
+        if existing is not None:
+            return self._public_action(existing["action"])
 
         try:
             transport = self._transport_factory()
@@ -345,6 +361,18 @@ class AcmeOnboardingCockpit:
         }
         self._execution_evidence.pop(principal_subject, None)
         return self._public_action(action)
+
+    def reset_rehearsal(
+        self, principal_subject: str, *, can_write_highq: bool
+    ) -> dict[str, Any]:
+        """Clear one local rehearsal without weakening the production boundary."""
+
+        if not self._rehearsal_mode:
+            raise OnboardingCockpitError("rehearsal_mode_required")
+        self._runs.pop(principal_subject, None)
+        self._prepared.pop(principal_subject, None)
+        self._execution_evidence.pop(principal_subject, None)
+        return self._not_started_snapshot(can_write_highq=can_write_highq)
 
     def approve_and_execute(
         self,
@@ -423,6 +451,7 @@ class AcmeOnboardingCockpit:
             "readbackVerified": result.get("readback_verified") is True,
             "transport": deepcopy(result.get("transport") or {}),
             "verification": deepcopy(result.get("evidence") or {}),
+            "simulated": self._rehearsal_mode,
         }
         identity = {
             "planningEvidenceId": runtime["planning_evidence"]["evidence_id"],
@@ -434,7 +463,11 @@ class AcmeOnboardingCockpit:
         }
         return {
             "evidenceId": f"highq-write-evidence-{_fingerprint(identity)[:16]}",
-            "kind": "verified_highq_write_evidence",
+            "kind": (
+                "verified_highq_rehearsal_evidence"
+                if self._rehearsal_mode
+                else "verified_highq_write_evidence"
+            ),
             "observedAt": observed,
             "runtime": {
                 "runId": runtime["run_envelope"]["run_id"],
@@ -461,9 +494,29 @@ class AcmeOnboardingCockpit:
                 "credentialsPersistedInEvidence": False,
             },
             "externalWrites": {
-                "highq": 1 if execution["writePerformed"] else 0,
+                "highq": (
+                    0
+                    if self._rehearsal_mode
+                    else (1 if execution["writePerformed"] else 0)
+                ),
                 "onesource": 0,
             },
+            "simulatedWrites": {
+                "highq": (
+                    1
+                    if self._rehearsal_mode and execution["writePerformed"]
+                    else 0
+                ),
+                "onesource": 0,
+            },
+        }
+
+    def _rehearsal_projection(self) -> dict[str, Any]:
+        return {
+            "enabled": self._rehearsal_mode,
+            "resetAvailable": self._rehearsal_mode,
+            "highqTransport": "simulated" if self._rehearsal_mode else "live",
+            "liveHighQWriteEnabled": not self._rehearsal_mode,
         }
 
     @staticmethod

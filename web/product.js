@@ -538,10 +538,30 @@
     target.textContent = ready ? readyText : blockedText;
   }
 
+  function renderRehearsalProgress(run) {
+    const rehearsal = cockpit?.rehearsal;
+    const bar = document.querySelector("#rehearsal-bar");
+    if (!bar) return;
+    bar.hidden = rehearsal?.enabled !== true;
+    if (bar.hidden) return;
+    const approvalState = cockpit?.approval?.state || "not_started";
+    const steps = [
+      ["Start skill", run.started === true],
+      ["Review exact scope", ["prepared_live", "verified"].includes(approvalState)],
+      ["Approve and verify", approvalState === "verified"],
+    ];
+    const firstIncomplete = steps.findIndex((item) => !item[1]);
+    document.querySelector("#rehearsal-steps").innerHTML = steps.map(([label, complete], index) => `
+      <li class="${complete ? "is-complete" : index === firstIncomplete ? "is-current" : ""}">
+        <span>${String(index + 1).padStart(2, "0")}</span><strong>${escapeHtml(label)}</strong>
+      </li>`).join("");
+  }
+
   function renderCockpit() {
     if (!cockpit) return;
     const run = cockpit.run || { started: false, state: "not_started" };
     document.body.classList.toggle("run-not-started", !run.started);
+    renderRehearsalProgress(run);
     const launch = document.querySelector("#run-launch");
     launch.hidden = run.started;
     if (!run.started) {
@@ -559,7 +579,7 @@
     }
     document.querySelector("#runtime-run-id").textContent = run.runId;
     document.querySelector("#runtime-state").textContent = run.controlledActionState === "verified"
-      ? "HighQ verified · run incomplete"
+      ? `${cockpit.rehearsal?.enabled ? "Simulated " : ""}HighQ verified · run incomplete`
       : titleCase(run.state);
     document.querySelector("#runtime-context-id").textContent = run.contextSnapshotId;
     document.querySelector("#runtime-artifact-count").textContent = `${run.runtimeArtifactCount} validated`;
@@ -575,7 +595,9 @@
       : "Josh has assembled the onboarding context and highlighted the decisions that still need attention.";
     const decision = document.querySelector("#cockpit-decision");
     decision.classList.toggle("is-ready", ready);
-    decision.querySelector("strong").textContent = verified ? "Evidence complete" : ready ? "Approval required" : "Review required";
+    decision.querySelector("strong").textContent = verified
+      ? (cockpit.rehearsal?.enabled ? "Rehearsal complete" : "Evidence complete")
+      : ready ? "Approval required" : "Review required";
     document.querySelector("#cockpit-client-name").textContent = cockpit.client.legalName;
     document.querySelector("#cockpit-client-code").textContent = `${cockpit.client.clientCode} · ${cockpit.client.stage} · ${cockpit.client.riskRating} risk`;
 
@@ -622,7 +644,9 @@
     ];
     const firstIncomplete = journey.findIndex((item) => !item[1]);
     document.querySelector("#journey-steps").innerHTML = journey.map(([label, complete], index) => `<li class="${complete ? "is-complete" : index === firstIncomplete ? "is-current" : ""}"><strong>${escapeHtml(label)}</strong>${complete ? "Complete" : index === firstIncomplete ? "Current step" : "Next"}</li>`).join("");
-    document.querySelector("#journey-write-count").textContent = `${cockpit.summary.externalWriteCount} external write${cockpit.summary.externalWriteCount === 1 ? "" : "s"} verified`;
+    document.querySelector("#journey-write-count").textContent = cockpit.rehearsal?.enabled
+      ? `${cockpit.summary.simulatedWriteCount} simulated HighQ update${cockpit.summary.simulatedWriteCount === 1 ? "" : "s"} verified · 0 real writes`
+      : `${cockpit.summary.externalWriteCount} external write${cockpit.summary.externalWriteCount === 1 ? "" : "s"} verified`;
 
     document.querySelector("#control-grid").innerHTML = Object.entries(cockpitLabels).map(([key, label]) => {
       const passed = cockpit.controls[key] === true;
@@ -681,8 +705,13 @@
     const approvalReady = approval.state === "prepared_live" && action.approvalRequired;
     const prepareButton = document.querySelector("#prepare-highq-action");
     const approveButton = document.querySelector("#approve-highq-action");
+    const scopeConfirm = document.querySelector("#approval-scope-confirm");
+    const confirmation = document.querySelector("#approval-confirm");
+    prepareButton.textContent = cockpit.rehearsal?.enabled ? "Prepare simulated HighQ update" : "Prepare live HighQ update";
     prepareButton.disabled = !approval.highqWritePermitted || verified || approval.state !== "awaiting_preparation";
-    approveButton.disabled = !approvalReady || !approval.highqWritePermitted;
+    confirmation.hidden = !approvalReady;
+    if (!approvalReady) scopeConfirm.checked = false;
+    approveButton.disabled = !approvalReady || !approval.highqWritePermitted || !scopeConfirm.checked;
     approveButton.dataset.actionId = action.id || "";
     approveButton.dataset.scopeFingerprint = action.scopeFingerprint || "";
     cockpitStatus(document.querySelector("#approval-status"), verified, "Verified", approval.state === "prepared_live" ? "Approval ready" : "Awaiting preparation");
@@ -693,8 +722,14 @@
     const evidence = cockpit.evidence;
     const evidenceId = evidence.evidenceId || evidence.evidence_id;
     const evidenceKind = evidence.kind;
+    const evidenceOutcome = evidenceKind === "verified_highq_rehearsal_evidence"
+      ? "Verified rehearsal evidence"
+      : evidenceKind === "verified_highq_write_evidence"
+        ? "Verified HighQ write"
+        : titleCase(evidenceKind);
     const readback = evidence.execution?.readbackVerified === true ? "Verified" : "Not claimed";
     const highqWrites = evidence.externalWrites?.highq ?? evidence.execution?.external_write_count ?? 0;
+    const simulatedHighqWrites = evidence.simulatedWrites?.highq ?? 0;
     document.querySelector("#evidence-sources").innerHTML = [
       ["HighQ", `${cockpit.summary.registerCount} registers`],
       ["Companies House", "2 identity matches"],
@@ -703,8 +738,9 @@
     ].map(([label, value]) => `<div><span aria-hidden="true"></span><p><strong>${escapeHtml(label)}</strong><small>${escapeHtml(value)}</small></p></div>`).join("");
     document.querySelector("#evidence-summary").innerHTML = [
       ["Evidence package", evidenceId],
-      ["Outcome", titleCase(evidenceKind)],
-      ["HighQ updates", highqWrites],
+      ["Outcome", evidenceOutcome],
+      [cockpit.rehearsal?.enabled ? "Real HighQ updates" : "HighQ updates", highqWrites],
+      ...(cockpit.rehearsal?.enabled ? [["Simulated HighQ updates", simulatedHighqWrites]] : []),
       ["Readback", readback],
       ["ONESOURCE updates", "0 · review only"],
     ].map(([label, value]) => `<div class="evidence-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
@@ -750,6 +786,25 @@
   }
 
   function bindCockpitEvents() {
+    document.querySelector("#restart-rehearsal").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        cockpit = await cockpitMutation("/api/onboarding/rehearsal/reset", {});
+        renderCockpit();
+        setApprovalNotice("");
+        setRunStartNotice("Scenario reset. Start Acme onboarding when you are ready to rehearse again.", "success");
+        document.querySelector("#josh-scroll").scrollTo({ top: 0, behavior: "smooth" });
+      } catch (error) {
+        setRunStartNotice(`The rehearsal could not be reset (${error.code || "request_failed"}).`, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.querySelector("#approval-scope-confirm").addEventListener("change", (event) => {
+      const approvalReady = cockpit?.approval?.state === "prepared_live";
+      document.querySelector("#approve-highq-action").disabled = !approvalReady || !event.currentTarget.checked;
+    });
     document.querySelector("#start-onboarding-run").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
@@ -766,24 +821,26 @@
     document.querySelector("#prepare-highq-action").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
-      setApprovalNotice("Reading the current Client Acceptance record and fixing the exact update scope.");
+      const simulated = cockpit?.rehearsal?.enabled === true;
+      setApprovalNotice(`${simulated ? "Reading the simulated" : "Reading the current"} Client Acceptance record and fixing the exact update scope.`);
       try {
         await cockpitMutation("/api/onboarding/highq/prepare", {});
         await loadCockpit();
         renderCockpit();
-        setApprovalNotice("Live read complete. Review the exact values, then approve the single-use update.", "success");
+        setApprovalNotice(`${simulated ? "Simulated" : "Live"} read complete. Review the exact values, confirm the scope, then approve the single-use update.`, "success");
       } catch (error) {
-        setApprovalNotice(`The live HighQ action could not be prepared (${error.code || "request_failed"}). No write was attempted.`, "error");
+        setApprovalNotice(`The HighQ action could not be prepared (${error.code || "request_failed"}). No write was attempted.`, "error");
       } finally {
-        button.disabled = !cockpit?.approval?.highqWritePermitted || cockpit?.approval?.state === "verified";
+        button.disabled = !cockpit?.approval?.highqWritePermitted || cockpit?.approval?.state !== "awaiting_preparation";
       }
     });
     document.querySelector("#approve-highq-action").addEventListener("click", async (event) => {
       const button = event.currentTarget;
-      const approved = window.confirm("Approve this exact Client Acceptance Register update? Agent Josh will update only the two displayed fields, read them back, and produce evidence. ONESOURCE will not be changed.");
-      if (!approved) return;
+      const scopeConfirm = document.querySelector("#approval-scope-confirm");
+      if (!scopeConfirm.checked || cockpit?.approval?.state !== "prepared_live") return;
       button.disabled = true;
-      setApprovalNotice("Approval accepted. Updating HighQ and verifying the readback.");
+      const simulated = cockpit?.rehearsal?.enabled === true;
+      setApprovalNotice(`Approval accepted. ${simulated ? "Applying the simulated HighQ update" : "Updating HighQ"} and verifying the readback.`);
       try {
         await cockpitMutation("/api/onboarding/highq/approve", {
           actionId: button.dataset.actionId,
@@ -792,9 +849,11 @@
         });
         await loadCockpit();
         renderCockpit();
-        setApprovalNotice("HighQ was updated and the readback matched. The evidence package is ready.", "success");
+        setApprovalNotice(`${simulated ? "The simulated HighQ record" : "HighQ"} was updated and the readback matched. The evidence package is ready.`, "success");
       } catch (error) {
         setApprovalNotice(`The update did not reach a verified outcome (${error.code || "request_failed"}). No success state was recorded.`, "error");
+      } finally {
+        button.disabled = cockpit?.approval?.state !== "prepared_live" || !scopeConfirm.checked;
       }
     });
   }

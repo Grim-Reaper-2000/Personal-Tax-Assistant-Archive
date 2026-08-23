@@ -16,6 +16,7 @@ tr-gxj-live-validate = "portal_watcher.onesource_live:main"
 tr-platform-entities-live-validate = "portal_watcher.platform_entities_live:main"
 tr-highq-schema-audit = "portal_watcher.highq_discovery:main"
 tr-acme-onboarding-demo = "portal_watcher.acme_onboarding:main"
+tr-agent-josh-demo = "portal_watcher.demo_host:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

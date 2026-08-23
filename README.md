@@ -189,6 +189,20 @@ approval consumes one exact scope; success requires positive readback. The
 [cockpit and write-back guide](docs/acme-onboarding-cockpit.md) records the full
 boundary and deployment requirements.
 
+For a repeatable end-of-month rehearsal, run the loopback-only demo host:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.demo_host
+```
+
+Open `http://127.0.0.1:8765/app/josh`. This mode runs the real pinned skill,
+approval, readback and evidence flow against an in-memory HighQ record. It is
+clearly labelled in the cockpit, records zero real external writes, keeps every
+ONESOURCE action plan-only, and provides **Restart scenario** for the next
+rehearsal. The three presenter beats are: start the skill, review the exact
+HighQ scope, then approve and verify the simulated update.
+
 Create a policy-filtered integration pack from a clean committed checkout:
 
 ```powershell

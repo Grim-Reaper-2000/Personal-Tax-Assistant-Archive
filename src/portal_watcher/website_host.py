@@ -231,6 +231,36 @@ class WebsiteHost:
                 return self._error(start_response, "400 Bad Request", "invalid_request")
             return self._json(start_response, "200 OK", result)
 
+        if path == "/api/onboarding/rehearsal/reset":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            if not self.authorizer.has_human_permission(
+                principal, CLIENT_ONBOARDING_PLAN_PERMISSION
+            ):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                payload = self._request_payload(environ)
+                if payload:
+                    raise OnboardingCockpitError("browser_supplied_run_scope_rejected")
+                result = self._cockpit().reset_rehearsal(
+                    principal.subject,
+                    can_write_highq=self.authorizer.has_human_permission(
+                        principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                    ),
+                )
+            except OnboardingCockpitError as exc:
+                if exc.code == "rehearsal_mode_required":
+                    return self._error(start_response, "409 Conflict", exc.code)
+                return self._error(start_response, "400 Bad Request", exc.code)
+            return self._json(start_response, "200 OK", result)
+
         if path == "/api/onboarding/evidence":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")

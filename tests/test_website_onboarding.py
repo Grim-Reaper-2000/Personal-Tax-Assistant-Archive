@@ -103,6 +103,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(action["status"], "awaiting_approval")
         self.assertTrue(action["approvalRequired"])
         self.assertEqual(len(action["changes"]), 2)
+        self.assertEqual(self.cockpit.prepare_highq("user-1"), action)
+        self.assertEqual(self.transport.reads, 1)
 
         with self.assertRaisesRegex(
             OnboardingCockpitError, "highq_approval_scope_mismatch"
@@ -171,6 +173,56 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         with self.assertRaisesRegex(OnboardingCockpitError, "highq_runtime_policy_blocked"):
             self.cockpit.prepare_highq("user-1")
         self.assertEqual(self.transport.reads, 0)
+
+    def test_rehearsal_records_zero_real_writes_and_can_restart(self):
+        cockpit = AcmeOnboardingCockpit(
+            ROOT,
+            transport_factory=FakeHighQTransport,
+            rehearsal_mode=True,
+            clock=lambda: datetime(2026, 8, 22, 22, 0, tzinfo=UTC),
+        )
+        started = cockpit.start(
+            "user-1",
+            human_permissions=(
+                "client.onboarding.plan",
+                "highq:client_acceptance:write",
+            ),
+            machine_permissions=(
+                "highq:isheet:item:read",
+                "highq:isheet:item:write",
+            ),
+        )
+        self.assertTrue(started["rehearsal"]["enabled"])
+        action = cockpit.prepare_highq("user-1")
+        evidence = cockpit.approve_and_execute(
+            "user-1",
+            action_id=action["id"],
+            scope_fingerprint=action["scopeFingerprint"],
+            decision="approved",
+        )
+        self.assertEqual(evidence["externalWrites"], {"highq": 0, "onesource": 0})
+        self.assertEqual(evidence["simulatedWrites"], {"highq": 1, "onesource": 0})
+        self.assertTrue(evidence["execution"]["simulated"])
+
+        reset = cockpit.reset_rehearsal("user-1", can_write_highq=True)
+        self.assertFalse(reset["run"]["started"])
+        restarted = cockpit.start(
+            "user-1",
+            human_permissions=(
+                "client.onboarding.plan",
+                "highq:client_acceptance:write",
+            ),
+            machine_permissions=(
+                "highq:isheet:item:read",
+                "highq:isheet:item:write",
+            ),
+        )
+        self.assertTrue(restarted["run"]["started"])
+        self.assertEqual(len(cockpit.prepare_highq("user-1")["changes"]), 2)
+
+    def test_production_cockpit_cannot_use_rehearsal_reset(self):
+        with self.assertRaisesRegex(OnboardingCockpitError, "rehearsal_mode_required"):
+            self.cockpit.reset_rehearsal("user-1", can_write_highq=True)
 
 
 if __name__ == "__main__":

@@ -787,6 +787,29 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   background-size: 4rem 4rem;
 }
 
+.rehearsal-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(214, 64, 0, 0.34);
+  border-left: 0.35rem solid var(--tr-orange);
+  background: var(--tr-white);
+}
+
+.rehearsal-bar[hidden] { display: none; }
+.rehearsal-copy h2 { margin: 0.12rem 0 0.25rem; color: var(--tr-green); font-size: 1rem; }
+.rehearsal-copy p:last-child { margin: 0; color: var(--tr-muted); font-size: 0.84rem; line-height: 1.45; }
+.rehearsal-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.rehearsal-steps li { min-width: 0; padding: 0.35rem 0.5rem; border-left: 1px solid var(--tr-line-strong); color: var(--tr-muted); }
+.rehearsal-steps span { display: block; color: var(--tr-muted); font-size: 0.68rem; }
+.rehearsal-steps strong { display: block; overflow-wrap: anywhere; font-size: 0.84rem; line-height: 1.3; }
+.rehearsal-steps li.is-current strong { color: var(--tr-orange); }
+.rehearsal-steps li.is-complete strong { color: var(--tr-success); }
+.rehearsal-bar .ghost { min-width: 7.5rem; white-space: nowrap; }
+
 .cockpit-hero {
   display: flex;
   align-items: end;
@@ -1084,6 +1107,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .approval-sequence li::before { display: block; margin-bottom: 0.22rem; content: counter(approval-step, decimal-leading-zero); color: var(--tr-orange); font-size: 0.48rem; font-weight: 700; }
 .approval-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
 .approval-actions button { flex: 1; }
+.approval-confirm { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 0.55rem; margin: 0 0 0.75rem; padding: 0.7rem; color: var(--tr-green); background: var(--tr-surface); font-size: 0.84rem; line-height: 1.45; cursor: pointer; }
+.approval-confirm[hidden] { display: none; }
+.approval-confirm input { width: 1rem; height: 1rem; margin: 0.05rem 0 0; accent-color: var(--tr-orange); }
 
 .evidence-link { color: var(--tr-orange); font-size: 0.57rem; font-weight: 700; text-decoration: none; }
 .evidence-link:focus-visible { outline: 2px solid var(--tr-orange); outline-offset: 2px; }
@@ -1254,6 +1280,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .tool-summary span { color: var(--tr-muted); font-size: 0.5rem; overflow-wrap: anywhere; }
 .activity-card { margin-top: 1rem; }
 
+@media (max-width: 1400px) {
+  .cockpit-shell { grid-template-columns: minmax(0, 1fr); }
+  .cockpit-scroll { height: auto; min-height: calc(100svh - 4.15rem); }
+  .cockpit-rail { position: static; height: auto; border-top: 1px solid var(--tr-line); border-left: 0; }
+  .cockpit-context-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+}
+
 @media (max-width: 1100px) {
   .shell-body { grid-template-columns: minmax(0, 1fr); }
   .work-context-panel {
@@ -1271,6 +1304,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .cockpit-scroll { height: auto; min-height: calc(100svh - 4.15rem); }
   .cockpit-rail { position: static; height: auto; border-top: 1px solid var(--tr-line); border-left: 0; }
   .cockpit-context-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .rehearsal-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .rehearsal-steps { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @media (max-width: 760px) {
@@ -1339,6 +1374,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .button-pair, .section-heading .secondary { width: 100%; }
   .button-pair .secondary { flex: 1; }
   .cockpit-scroll { padding: 2rem 1rem max(3rem, env(safe-area-inset-bottom)); }
+  .rehearsal-bar { grid-template-columns: 1fr; align-items: start; }
+  .rehearsal-steps { grid-column: 1; grid-row: auto; }
+  .rehearsal-bar .ghost { width: 100%; }
   .cockpit-hero { align-items: start; flex-direction: column; }
   .cockpit-hero h1 { font-size: clamp(2.7rem, 13vw, 4.7rem); }
   .cockpit-decision { width: 100%; flex-basis: auto; }

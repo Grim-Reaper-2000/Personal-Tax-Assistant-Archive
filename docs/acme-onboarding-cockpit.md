@@ -68,3 +68,30 @@ artifact IDs. It does not claim the overall skill is complete.
 ONESOURCE execution is not implemented by this surface. The eight actions remain
 `plan_only`, the unresolved Tax Provision action remains blocked, and every
 cockpit and evidence response reports ONESOURCE writes as disabled or zero.
+
+## Repeatable rehearsal mode
+
+The repository includes a loopback-only rehearsal composition for the Acme
+scenario. Start it with:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.demo_host
+```
+
+Then open `http://127.0.0.1:8765/app/josh` and follow the on-screen three-step
+guide:
+
+1. Start `client.onboarding@1.0.0` and explain that context, permissions and
+   runtime artifacts are server-owned.
+2. Prepare the simulated HighQ update and review the two exact allowlisted
+   values derived from Companies House evidence.
+3. Confirm the inline scope, approve once, and show positive readback plus the
+   evidence package.
+
+Use **Restart scenario** to return to the opening state. Each rehearsal receives
+a fresh in-memory HighQ record, so the two-field change is always available.
+The evidence distinguishes `simulatedWrites.highq: 1` from
+`externalWrites.highq: 0`; ONESOURCE remains disabled with zero writes. The
+rehearsal host binds only to `127.0.0.1`, accepts only loopback requests and is
+not a production identity or deployment path.

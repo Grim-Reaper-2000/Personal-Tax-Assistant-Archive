@@ -30,15 +30,25 @@
 
         <div class="cockpit-shell" id="josh-content" tabindex="-1">
           <main class="cockpit-scroll" id="josh-scroll">
+            <section class="rehearsal-bar" id="rehearsal-bar" hidden aria-labelledby="rehearsal-heading">
+              <div class="rehearsal-copy">
+                <p class="eyebrow">Safe local rehearsal</p>
+                <h2 id="rehearsal-heading">Practise the complete Acme story</h2>
+                <p>HighQ is simulated in memory. ONESOURCE remains plan-only. No real external system can be changed.</p>
+              </div>
+              <ol class="rehearsal-steps" id="rehearsal-steps" aria-label="Rehearsal progress"></ol>
+              <button class="ghost" id="restart-rehearsal" type="button">Restart scenario</button>
+            </section>
+
             <section class="cockpit-hero" aria-labelledby="josh-heading">
               <div>
                 <p class="eyebrow">New client &middot; Acme Global</p>
-                <h1 id="josh-heading">Acme Global is ready to onboard.</h1>
-                <p class="lede" id="cockpit-lede">Josh has brought together the client record, verified the legal entities, checked engagement readiness and prepared the next actions.</p>
+                <h1 id="josh-heading">Start Acme Global onboarding.</h1>
+                <p class="lede" id="cockpit-lede">Run the pinned production skill to resolve context, check readiness and prepare governed actions.</p>
               </div>
               <div class="cockpit-decision" id="cockpit-decision" role="status">
                 <span class="decision-mark" aria-hidden="true"></span>
-                <div><small>Decision</small><strong>Loading</strong></div>
+                <div><small>Decision</small><strong>Not started</strong></div>
               </div>
             </section>
 
@@ -112,9 +122,13 @@
                 <p class="panel-copy">Josh will show the exact update before anything changes. Approval is single-use and the result is read back for verification.</p>
                 <div class="change-list" id="highq-change-list"></div>
                 <ol class="approval-sequence" id="approval-sequence"></ol>
+                <label class="approval-confirm" id="approval-confirm" hidden>
+                  <input id="approval-scope-confirm" type="checkbox">
+                  <span>I approve only the exact fields shown above. ONESOURCE will not be changed.</span>
+                </label>
                 <div class="approval-actions">
                   <button class="secondary" id="prepare-highq-action" type="button">Prepare live HighQ update</button>
-                  <button class="primary" id="approve-highq-action" type="button" disabled>Approve and update HighQ</button>
+                  <button class="primary" id="approve-highq-action" type="button" disabled>Approve exact update</button>
                 </div>
                 <div class="notice" id="approval-notice" hidden aria-live="polite"></div>
               </section>

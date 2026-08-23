@@ -547,6 +547,36 @@ def test_start_onboarding_passes_server_permission_evidence_and_rejects_browser_
     }
 
 
+def test_rehearsal_reset_rejects_browser_scope_and_is_disabled_in_production():
+    cockpit = AcmeOnboardingCockpit(ROOT)
+    app = _secured_app(
+        setup_complete=True,
+        permissions={SETTINGS_READ_PERMISSION, CLIENT_ONBOARDING_PLAN_PERMISSION},
+        onboarding_cockpit=cockpit,
+    )
+    rejected_scope = _request(
+        app,
+        "/api/onboarding/rehearsal/reset",
+        method="POST",
+        payload={"scenario": "browser-selected"},
+    )
+    assert rejected_scope["status"] == "400 Bad Request"
+    assert json.loads(rejected_scope["body"])["error"]["code"] == (
+        "browser_supplied_run_scope_rejected"
+    )
+
+    production = _request(
+        app,
+        "/api/onboarding/rehearsal/reset",
+        method="POST",
+        payload={},
+    )
+    assert production["status"] == "409 Conflict"
+    assert json.loads(production["body"])["error"]["code"] == (
+        "rehearsal_mode_required"
+    )
+
+
 def test_highq_browser_flow_accepts_no_target_or_values_and_returns_readback_evidence():
     cockpit = FakeCockpit()
     app = _secured_app(
