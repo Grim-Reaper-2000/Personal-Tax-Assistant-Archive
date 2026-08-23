@@ -11,14 +11,20 @@ Loads non-secret settings from files or environment variables and reads
 user-supplied credentials only at runtime. Configuration validates required
 values without logging secret material.
 
-The versioned model is shared across client types. It contains regional
-ONESOURCE tenants, product-to-tenant/instance routes, a separate HighQ registry,
+The versioned model is bound to one selected workspace. Each workspace contains
+its own regional ONESOURCE tenants, product-to-tenant/instance routes, separate HighQ registry,
 and optional AI provider records. EMEA, AMER, and APAC API origins are derived
 from the region rather than accepted as free-form input. Product routes carry
 their own Client Manager support and native/runtime discovery metadata, so
 tenant capability never implies product capability. OTP remains
 instance-addressable and surfaces such as OData can be disabled and classified
 as skipped.
+
+Account identity comes before workspace selection; operational configuration
+comes after it. Different workspaces may map every product independently and do
+not inherit connections, permissions, tenants or defaults from one another.
+The current `JsonConfigStore` remains the single-workspace compatibility
+implementation and must be explicitly bound by its host.
 
 `JsonConfigStore` writes credential references only to ignored local JSON.
 `SecretStore` resolves values from the environment or future host adapters.
@@ -286,8 +292,16 @@ approval checks, controlled execution, independent verification and durable
 evidence without duplicating product catalogues or enabling a generic live
 executor. The first conforming implementation is the versioned
 `client.onboarding` registry, definition and coordinator described in
-`docs/client-onboarding-runtime.md`; it leaves the architecture contracts frozen
+`docs/client-onboarding-runtime.md`; it preserves the architecture safety boundaries
 and all ONESOURCE mutations plan-only.
+
+The user-facing product/context boundary is normative in
+`docs/workspace-context-model.md` and
+`specs/agent-josh/workspace_context_contract.json`. Workspaces are the primary
+container. Organisation is the neutral subject abstraction; client is a
+conditional role inside a firm-engagement workspace. The existing
+`client.onboarding` runtime is intentionally the firm-mode specialization and
+is not eligible for a corporate tax-function workspace.
 
 The public-specification input is maintained through this independent flow:
 

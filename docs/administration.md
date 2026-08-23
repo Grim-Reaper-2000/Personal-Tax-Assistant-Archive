@@ -7,11 +7,12 @@ second settings API or move authority into the browser.
 
 ## What can be configured
 
-Administrators with the required host permissions can configure multiple ONESOURCE
+Within the selected workspace, administrators with the required workspace-scoped host permissions can configure multiple ONESOURCE
 tenants, write-only tenant credentials, default/fallback metadata, intelligence
 providers including OpenArena, write-only provider credentials, optional HighQ,
 product-to-tenant routes, product-specific Client Manager support/discovery modes,
-and presentation/product preferences. Settings deletion first uses the safe
+and presentation/product preferences. A different workspace has an independent
+configuration and grant scope. Settings deletion first uses the safe
 `dependency_impact` operation; referenced tenants remain blocked until their product
 routes are changed or removed.
 

@@ -94,7 +94,7 @@
 
   function friendlyStep(step) {
     return {
-      configure_profile: ["You", "Start with you.", "Give Josh a name to use for you and select the products that belong in this workspace."],
+      configure_profile: ["You", "Start with you.", "Give Josh a name to use for you and select the products Agent Josh may consider."],
       select_products: ["You", "Choose the working set.", "Select the ONESOURCE products Josh should consider. This affects routing, not your underlying product permissions."],
       configure_ai_provider: ["Intelligence", "Choose the intelligence layer.", "Configure an approved provider. Credentials are submitted once and remain write-only."],
       set_default_ai_provider: ["Intelligence", "Choose the default intelligence.", "Josh needs one enabled provider as the default. This does not change safety or execution permissions."],
@@ -104,7 +104,7 @@
       set_default_onesource_tenant: ["ONESOURCE", "Choose the default tenant.", "Select the default environment. Product routes can still point elsewhere where configured."],
       configure_onesource_secret: ["ONESOURCE", "Authorise the connection.", "Submit the tenant credential through the write-only secret boundary."],
       route_products: ["Products", "Route each product deliberately.", "Map enabled products to an environment. Client Manager remains product-specific and is never inferred from the tenant flag alone."],
-      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration now satisfies the first-run gates. Josh can open the authenticated workspace."],
+      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration now satisfies the first-run gates. Josh can open Workspaces."],
     }[step] || ["Setup", "Continue setup.", "The backend returned a setup step this client does not yet understand."];
   }
 
@@ -150,7 +150,7 @@
           <small>This is presentation only. It never grants access or permissions.</small>
         </div>
         <div class="form-row">
-          <label>Products in this workspace</label>
+          <label>Products available to Agent Josh</label>
           <div class="check-grid">${productChecks(profile.enabled_products || [])}</div>
           <small>Select at least one. Product availability and permissions remain server-owned.</small>
         </div>
@@ -174,7 +174,7 @@
     const body = document.querySelector("#stage-body");
     body.innerHTML = `
       <form class="form-grid" id="products-form">
-        <div class="form-row"><label>Products in this workspace</label><div class="check-grid">${productChecks(profile.enabled_products || [])}</div></div>
+        <div class="form-row"><label>Products available to Agent Josh</label><div class="check-grid">${productChecks(profile.enabled_products || [])}</div></div>
         <div class="actions"><button class="primary" type="submit">Save products</button></div>
       </form>`;
     body.querySelector("form").addEventListener("submit", async (event) => {
@@ -379,7 +379,7 @@
       <div class="notice is-success"><strong>Core setup is complete.</strong><br>The connected environment satisfies the server-owned readiness contract.</div>
       <div class="setup-summary-grid">${connections.map(([label, ready, detail]) => `<article class="setup-summary-item ${ready ? "is-ready" : "is-attention"}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></div></article>`).join("")}</div>
       <div class="notice"><strong>Configuration remains accessible.</strong><br>Review connection evidence, product-specific routing and permissions in Settings &amp; connections at any time.</div>
-      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/client-onboarding">Continue to client onboarding</a></div>
+      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/workspaces">Continue to Workspaces</a></div>
     </div>`;
   }
 
@@ -449,7 +449,8 @@
         const link = document.createElement("a");
         link.href = `/app/${item.id.replaceAll("_", "-")}`;
         link.textContent = item.label;
-        if (item.id === surface) link.setAttribute("aria-current", "page");
+        const activeSurface = surface === "client_onboarding" ? "workspaces" : surface;
+        if (item.id === activeSurface) link.setAttribute("aria-current", "page");
         nav.append(link);
       } else {
         const placeholder = document.createElement("a");
@@ -461,7 +462,10 @@
       }
     });
     const context = shell.workingContext || {};
-    document.querySelector("#working-context").textContent = context.hasContext ? context.display : "No business context selected";
+    const contextIndicator = document.querySelector("#working-context");
+    if (contextIndicator) {
+      contextIndicator.textContent = context.hasContext ? context.display : "No workspace selected";
+    }
     applyCommanderPresentation();
     document.querySelector("#identity-label").textContent = commanderLabel;
     const heading = document.querySelector("#josh-heading");
@@ -670,7 +674,7 @@
           ? "Start the isolated Acme rehearsal."
           : "Find the client to begin.";
         document.querySelector("#cockpit-lede").textContent = rehearsalSurface
-          ? "This page contains committed rehearsal evidence and simulated HighQ writes. It is separate from the live Client onboarding workspace."
+          ? "This page contains committed rehearsal evidence and simulated HighQ writes. It is separate from the live firm-engagement Client onboarding flow."
           : "Nothing is assumed or preloaded. Josh checks live Companies House and HighQ sources before returning any client context.";
       }
       const decision = document.querySelector("#cockpit-decision");
@@ -1022,6 +1026,17 @@
     }
   }
 
+  async function startWorkspaces() {
+    try {
+      await bootstrapSession();
+      await loadWebsite();
+      renderShell();
+      bindMobileNavigation();
+    } catch (error) {
+      showFatal(error);
+    }
+  }
+
   function setAdminNotice(message, kind = "") {
     const notice = document.querySelector("#admin-notice");
     if (!notice) return;
@@ -1270,6 +1285,7 @@
   }
 
   if (surface === "onboarding") startOnboarding();
+  if (surface === "workspaces") startWorkspaces();
   if (["josh", "client_onboarding"].includes(surface)) startJosh();
   if (surface === "administration") startAdministration();
 })();

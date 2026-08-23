@@ -18,9 +18,9 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert '<h1 class="sr-only">Agent Josh</h1>' in html
     assert 'id="enter-experience"' in html
     assert 'aria-label="Agent Josh"' in html
-    assert "Intelligent client onboarding" in html
-    assert "Win the client. Onboard with evidence." in html
-    assert "Start client onboarding" in html
+    assert "Tax work, in context" in html
+    assert "Move tax work. Act with evidence." in html
+    assert "Open Agent Josh" in html
     assert "HighQ context" in html
     assert "Verified entities" in html
     assert "Governed actions" in html

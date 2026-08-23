@@ -117,6 +117,18 @@ def test_acme_rehearsal_remains_explicit_and_separate_from_live_intake():
     assert 'id="client-intake-form"' not in html
 
 
+def test_workspaces_are_primary_and_cover_firm_and_corporate_modes():
+    html = _read("workspaces.html")
+    script = _read("product.js")
+    assert 'data-surface="workspaces"' in html
+    assert "Firm client engagement" in html
+    assert "Internal tax function" in html
+    assert "No client object is needed" in html
+    assert 'href="/app/client-onboarding"' in html
+    assert "Corporate onboarding not yet implemented" in html
+    assert 'if (surface === "workspaces") startWorkspaces();' in script
+
+
 def test_real_committed_planner_can_answer_without_live_api_calls():
     josh = PlanOnlyJosh(ROOT)
     result = josh.plan("Which endpoint should I use for this API operation?")

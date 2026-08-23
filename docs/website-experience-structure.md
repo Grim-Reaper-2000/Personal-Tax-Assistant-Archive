@@ -122,11 +122,12 @@ The setup flow should provide one deterministic next required step until core se
 
 ## 3. Authenticated application shell
 
-The authenticated website should have a stable shell that can support the broader Agent Josh platform as capabilities expand.
+The authenticated website should have a stable shell that can support the broader Agent Josh platform as capabilities expand. Workspaces are the primary user-facing container; Clients are not a universal top-level destination.
 
 Core destinations:
 
-- Josh
+- Workspaces
+- Josh (within the selected workspace/context)
 - My Work
 - Tools
 - Skills
@@ -146,9 +147,9 @@ Global application capabilities should include:
 
 The shell should avoid forcing users to understand product/API architecture in order to complete business work.
 
-## 4. Persistent context model
+## 4. Workspaces and persistent context
 
-The authenticated experience should distinguish three forms of context.
+The authenticated experience should first establish a Workspace and then distinguish three forms of context. A Workspace is a durable container for one body of tax work. It may be a `firm_engagement` or `corporate_tax_function`; it scopes work but grants no authority. See `docs/workspace-context-model.md`.
 
 ### 4.1 Security / routing context
 
@@ -169,8 +170,12 @@ This context is normally resolved behind the scenes and should be exposed only w
 
 Examples:
 
-- client
+- workspace
+- organisation and its role
+- client (firm-engagement mode only)
 - entity
+- tax function / tax process
+- system / data scope
 - period
 - dataset
 - project/work item
@@ -180,6 +185,8 @@ The current working context should be visible in a lightweight, business-readabl
 Missing discoverable context must become discovery and selection rather than an immediate blocker. Where multiple valid matches exist, Josh should present business-readable choices. Creation should be offered only where a real supported create capability exists and the user is authorised.
 
 Normal mode must never invent substantive business context.
+
+Firm engagement workspaces may use firm -> client -> engagement -> entity/service context. Corporate tax-function workspaces use owning organisation -> tax function -> entities -> tax processes -> systems/data and must not be treated as having a missing client.
 
 ### 4.3 Persona / view lens
 
@@ -213,7 +220,7 @@ The UX should embody the deterministic lifecycle without exposing raw implementa
 7. verify/read back
 8. report outcome
 
-A lightweight context indicator should make the current business scope understandable, for example a client/entity/period/product combination, while allowing an expert user to open **Why this context?** for the underlying resolution path.
+A lightweight context indicator should make the current business scope understandable, for example a workspace/organisation/entity/period/product combination, with client included only where applicable, while allowing an expert user to open **Why this context?** for the underlying resolution path.
 
 Josh should explain business decisions by default, not infrastructure decisions.
 
@@ -342,7 +349,8 @@ Potential areas include:
 - Connections / credentials
 - Intelligence / LLM providers
 - Platform Accounts
-- Clients and entities
+- Workspaces, organisations and entities
+- Clients and engagements (firm-mode only)
 - Reference data
 - Users
 - Groups
@@ -416,7 +424,8 @@ Cross-application search should resolve business objects, work, capabilities, an
 
 Search results may span, subject to authorisation:
 
-- clients/entities
+- workspaces/organisations/entities
+- clients/engagements where applicable
 - work items
 - workflows
 - skills
@@ -473,19 +482,20 @@ When this design is implemented:
 5. Treat Josh as the orchestration surface, not the sole storage location for state.
 6. Keep Tools, Skills, and Workflows distinct in user meaning.
 7. Preserve durable work/workflow state outside chat history.
-8. Maintain separate security/routing, working-business, and persona contexts.
-9. Use resolver/select-existing-or-create patterns for missing discoverable context.
-10. Never invent substantive business context in normal mode.
-11. Respect product -> tenant -> credential -> Client Manager readiness -> product-adapter routing.
-12. Keep human and machine/API permission concepts separate.
-13. Make approvals and destructive actions explicit.
-14. Make verification/readback first-class.
-15. Make documented-vs-live capability maturity visible where relevant.
-16. Make provenance/evidence available throughout the experience.
-17. Keep technical identifiers and infrastructure decisions behind business-readable UX by default.
-18. Keep Administration permission-gated and coherent.
-19. Let optional integrations be deferred unless genuinely required.
-20. Do not allow model choice or model output to bypass deterministic safety, permission, approval, context, or verification policy.
+8. Make Workspaces the primary product container and keep Organisation neutral; Client is a firm-mode role, not the root abstraction.
+9. Maintain separate security/routing, working-business, and persona contexts.
+10. Use resolver/select-existing-or-create patterns for missing discoverable context.
+11. Never invent substantive business context in normal mode.
+12. Respect workspace -> workspace configuration -> workspace/product route -> tenant -> credential -> Client Manager readiness -> product-adapter routing.
+13. Keep human and machine/API permission concepts separate.
+14. Make approvals and destructive actions explicit.
+15. Make verification/readback first-class.
+16. Make documented-vs-live capability maturity visible where relevant.
+17. Make provenance/evidence available throughout the experience.
+18. Keep technical identifiers and infrastructure decisions behind business-readable UX by default.
+19. Keep Administration permission-gated and coherent.
+20. Let optional integrations be deferred unless genuinely required.
+21. Do not allow model choice or model output to bypass deterministic safety, permission, approval, context, or verification policy.
 
 ## Repository status note
 

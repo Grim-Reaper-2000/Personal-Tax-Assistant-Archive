@@ -2,8 +2,9 @@
 
 ## Real-client intake
 
-The normal product experience has a dedicated **Client onboarding** workspace
-at `/app/client-onboarding`. It begins with no selected client and no readiness
+The normal product experience enters **Workspaces** at `/app/workspaces`.
+Choosing **Firm client engagement** opens the dedicated Client onboarding child
+flow at `/app/client-onboarding`. It begins with no selected client and no readiness
 claim. It does not load the Acme fixture. `POST /api/onboarding/company/lookup`
 accepts only `companyNumber` and
 an optional `clientName` comparison value. The server retrieves the public

@@ -35,7 +35,7 @@ def _schema_references(value):
 def test_skill_runtime_is_versioned_plan_only_and_json_round_trips():
     contract = _load(RUNTIME_PATH)
     assert contract["schema_version"] == 1
-    assert contract["contract_version"] == "1.0.0"
+    assert contract["contract_version"] == "1.1.0"
     assert contract["status"] == "normative_architecture_plan_only"
     assert contract["generic_live_executor_enabled"] is False
     assert contract["live_onesource_execution_enabled"] is False
@@ -149,6 +149,9 @@ def test_every_handoff_has_an_artifact_contract_and_common_trace_fields():
         "content_digest",
     }.issubset(set(artifact_contract["common_required_fields"]))
     assert {
+        "workspace_id",
+        "workspace_kind",
+        "workspace_configuration_version",
         "plan_version",
         "action_id",
         "skill_version",
@@ -161,6 +164,9 @@ def test_every_handoff_has_an_artifact_contract_and_common_trace_fields():
         "nonce",
         "single_use",
     }.issubset(set(artifacts["execution_authority"]["required_fields"]))
+    assert {"workspace_id", "workspace_kind"}.issubset(
+        set(artifacts["context_snapshot"]["required_fields"])
+    )
 
 
 def test_permissions_approval_execution_and_verification_remain_separate():

@@ -8,7 +8,7 @@ The repository already contains the durable backend contracts that the first web
 
 - `platform_foundation.py` — canonical 65-action Platform contract, context resolvers, permission boundaries, product routing and Client Manager state.
 - `capability_reconciliation.py` — conservative public-contract binding and execution/readback readiness for those canonical actions.
-- `configuration.py` — versioned secret-safe shared configuration, tenant/product/provider models and deterministic routing helpers.
+- `configuration.py` - versioned secret-safe single-workspace compatibility configuration, tenant/product/provider models and deterministic routing helpers.
 - `settings_service.py` — UX-ready CRUD, connection tests, product resolution, secret-safe summaries and resumable onboarding readiness.
 - `planner.py` / workflow registries — deterministic runtime planning and governed workflow inputs.
 
@@ -22,7 +22,13 @@ Build the smallest end-to-end authenticated surface that proves the shared backe
 
 Expose `SettingsService` through a transport adapter suitable for the web client. The transport is not a second settings implementation.
 
-Required first-run operations:
+The account bootstrap needs only authenticated identity and workspace selection.
+Operational settings operations are invoked inside a selected workspace and
+carry that workspace ID at the host boundary. The current transport is a
+single-workspace compatibility slice; it must not supply cross-workspace
+defaults.
+
+Required workspace-configuration operations:
 
 - read settings schema/options
 - read/resume onboarding readiness
@@ -39,18 +45,25 @@ All responses must use the existing sanitized service outputs. Raw secret values
 
 Authentication/authorization belongs around this service boundary. It must not be inferred from onboarding persona/profile fields.
 
-### 2. Resumable onboarding UI
+### 2. Resumable workspace onboarding UI
 
 The UI must render from `SettingsService.onboarding_readiness()` and `SettingsService.schema()`.
 
-Recommended visible sequence:
+Normative visible sequence:
 
-1. **You** — Commander/profile name and enabled products.
-2. **Intelligence** — provider type, model/deployment metadata, credential submission, test connection, default provider.
-3. **ONESOURCE** — friendly environment/tenant connection, region, credential submission, connection readiness.
-4. **Products** — route each enabled product using the shared product-routing contract; do not flatten Client Manager into one tenant switch.
-5. **Optional connections** — HighQ may be configured or deferred.
-6. **Ready** — concise readiness summary and entry into Josh.
+1. **You** - authenticate and enter the workspace selector; profile fields grant nothing.
+2. **Workspace** - create or select `firm_engagement` or `corporate_tax_function`.
+3. **Intelligence** - configure this workspace's approved provider and connection evidence.
+4. **ONESOURCE** - configure this workspace's tenant registry and credentials.
+5. **Products** - map every enabled product explicitly to a tenant/instance in this workspace; do not flatten Client Manager into one tenant switch.
+6. **Optional connections** - configure or omit HighQ for this workspace.
+7. **Permissions** - load the workspace's explicit human, machine, connection and product grants.
+8. **Ready** - persist the workspace configuration and enter it.
+
+Platform setup must not create operational connections, tenants, product routes
+or a client. The existing pre-workspace settings screen is transitional: until
+workspace persistence is implemented, its configuration can represent one
+explicitly host-bound workspace only and cannot be reused as a global default.
 
 Do not persist a separate wizard-completion record. Refresh/reload must resume from the backend-derived `next_required_step`.
 
@@ -58,7 +71,8 @@ Do not persist a separate wizard-completion record. Refresh/reload must resume f
 
 After `setup_complete`, enter the stable shell with destinations reserved for:
 
-- Josh
+- Workspaces (primary authenticated entry)
+- Josh (inside a selected workspace/context)
 - My Work
 - Tools
 - Skills
@@ -68,6 +82,11 @@ After `setup_complete`, enter the stable shell with destinations reserved for:
 - Administration (permission-gated)
 
 Only the onboarding/settings and shell navigation need to be functional in this first slice. Placeholder destinations must be visibly placeholder rather than pretending to be implemented.
+
+The Workspaces surface must present both firm engagement and corporate internal
+tax-function modes. The existing Client onboarding surface remains a child flow
+of firm engagement. Until corporate workspace persistence is implemented, its
+card must state that limitation rather than redirecting to client onboarding.
 
 ### 4. Platform administration readiness
 
@@ -94,7 +113,12 @@ An unresolved or ambiguous public-contract mapping must never become an executab
 - Product routing preserves product-specific instance and Client Manager semantics.
 - HighQ is optional and cannot block core setup.
 - `setup_complete` is determined by the backend service, not duplicated frontend rules.
-- Completing setup enters the authenticated application shell.
+- Completing setup enters the authenticated Workspaces surface.
+- Workspaces, not Clients, are the top-level business destination.
+- Connections, permissions, tenants and product routes belong to the selected workspace.
+- Every enabled product has an explicit workspace/product-to-tenant mapping.
+- Switching workspaces reloads its persisted configuration without reconfiguration or route reuse.
+- Corporate tax-function context does not require or infer a client.
 - No frontend code invents tenant IDs, client IDs, entity IDs, permissions, capability bindings or workflow safety decisions.
 
 ## Deliberately deferred

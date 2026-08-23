@@ -111,7 +111,7 @@ def test_reserved_shell_capabilities_have_explicit_truthful_states():
     shell = authenticated_shell(_readiness(complete=True), can_administer=True)
     for item in shell["navigation"]:
         assert "implemented" not in item
-        if item["id"] in {"client_onboarding", "administration"}:
+        if item["id"] in {"workspaces", "administration"}:
             assert item["state"] == {
                 "declared": True,
                 "implemented": True,
@@ -136,10 +136,20 @@ def test_reserved_shell_capabilities_have_explicit_truthful_states():
 
 
 def test_working_context_never_fabricates_missing_business_values():
-    view = working_context_view(client="Tesco plc", period="FY26", product="OCT")
-    assert view["display"] == "Tesco plc · FY26 · OCT"
-    assert {item["kind"] for item in view["items"]} == {"client", "period", "product"}
+    view = working_context_view(
+        workspace="Tesco tax function",
+        workspace_kind="corporate_tax_function",
+        organisation="Tesco plc",
+        period="FY26",
+        product="OCT",
+    )
+    assert view["display"] == "Tesco tax function · Tesco plc · FY26 · OCT"
+    assert {item["kind"] for item in view["items"]} == {
+        "workspace", "organisation", "period", "product"
+    }
     assert not any(item["kind"] == "entity" for item in view["items"])
+    assert not any(item["kind"] == "client" for item in view["items"])
+    assert view["workspaceKind"] == "corporate_tax_function"
 
 
 def test_technical_routing_is_hidden_behind_why_context():
@@ -167,14 +177,19 @@ def test_single_contract_returns_onboarding_or_shell_from_backend_state():
         schema=_schema(),
         can_administer=True,
         commander_name="Alex",
-        working_context=working_context_view(client="Acme", product="OCT"),
+        working_context=working_context_view(
+            workspace="Acme engagement",
+            workspace_kind="firm_engagement",
+            client="Acme",
+            product="OCT",
+        ),
     )
     assert complete["shell"]["administrationVisible"] is True
     assert complete["profile"]["commanderName"] == "Alex"
     assert complete["profile"]["grantsPermissions"] is False
     assert complete["shell"]["commanderName"] == "Alex"
     assert complete["shell"]["commanderNameGrantsPermissions"] is False
-    assert complete["shell"]["workingContext"]["display"] == "Acme · OCT"
+    assert complete["shell"]["workingContext"]["display"] == "Acme engagement · Acme · OCT"
 
 
 def test_unknown_backend_onboarding_step_is_not_guessed():

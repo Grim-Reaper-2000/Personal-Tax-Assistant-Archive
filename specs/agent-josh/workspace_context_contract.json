@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.0.0",
+  "status": "normative_product_context_foundation",
+  "primary_user_facing_concept": "workspace",
+  "purpose": "Scope Agent Josh work without assuming that every organisation is a professional-services client.",
+  "workspace": {
+    "required_fields": [
+      "workspace_id",
+      "workspace_kind",
+      "display_name",
+      "owning_organisation_id",
+      "configuration_id",
+      "primary_context_id",
+      "status",
+      "created_at"
+    ],
+    "kinds": {
+      "firm_engagement": {
+        "description": "Work performed by a firm for a client under one or more engagements.",
+        "required_subject_roles": [
+          "service_provider_organisation",
+          "client_organisation",
+          "engagement"
+        ],
+        "optional_subject_roles": [
+          "legal_entity",
+          "service",
+          "tax_process",
+          "product",
+          "system",
+          "data_scope"
+        ],
+        "onboarding": {
+          "mode": "firm_client_onboarding",
+          "implemented_skill": "client.onboarding@1.0.0"
+        }
+      },
+      "corporate_tax_function": {
+        "description": "Work performed by an in-house tax function for its own organisation or group.",
+        "required_subject_roles": [
+          "owning_organisation",
+          "tax_function"
+        ],
+        "optional_subject_roles": [
+          "legal_entity",
+          "tax_process",
+          "product",
+          "system",
+          "data_scope"
+        ],
+        "onboarding": {
+          "mode": "organisation_context_onboarding",
+          "implemented_skill": null
+        }
+      }
+    },
+    "policy": {
+      "workspace_is_primary_navigation_scope": true,
+      "workspace_kind_is_explicit_and_immutable_per_workspace": true,
+      "client_is_required_for_every_workspace": false,
+      "workspace_is_execution_authority": false,
+      "workspace_membership_grants_product_permission": false,
+      "workspace_configuration_is_resolved_before_operational_connections": true,
+      "workspace_kind_change_requires_new_workspace": true
+    }
+  },
+  "workspace_configuration": {
+    "required_fields": [
+      "configuration_id",
+      "workspace_id",
+      "configuration_version",
+      "connection_ids",
+      "onesource_tenant_ids",
+      "product_routes",
+      "permission_policy_id",
+      "status",
+      "effective_at"
+    ],
+    "connection_kinds": [
+      "onesource_tenant",
+      "highq",
+      "intelligence_provider",
+      "other_registered_connection"
+    ],
+    "permission_scope_required_fields": [
+      "workspace_id",
+      "human_permission_grants",
+      "machine_permission_grants",
+      "connection_access_grants",
+      "product_access_grants",
+      "policy_version"
+    ],
+    "product_route_required_fields": [
+      "route_id",
+      "workspace_id",
+      "configuration_version",
+      "product_id",
+      "primary_tenant_id",
+      "fallback_tenant_ids",
+      "instance_id",
+      "surface_id",
+      "credential_reference_id",
+      "client_manager_state"
+    ],
+    "policy": {
+      "connections_are_workspace_scoped": true,
+      "permissions_are_workspace_scoped": true,
+      "onesource_tenant_registry_is_workspace_scoped": true,
+      "highq_is_optional_per_workspace": true,
+      "product_routes_are_workspace_scoped": true,
+      "product_route_key_is_workspace_and_product": true,
+      "each_enabled_product_has_one_explicit_primary_tenant_mapping": true,
+      "different_products_may_map_to_different_tenants": true,
+      "tenant_enablement_does_not_enable_every_product": true,
+      "client_manager_state_is_evaluated_per_product_route": true,
+      "unscoped_global_tenant_fallback_allowed": false,
+      "workspace_configuration_grants_execution_authority": false
+    }
+  },
+  "workspace_switching": {
+    "required_runtime_actions": [
+      "select_workspace",
+      "load_pinned_workspace_configuration",
+      "load_workspace_permission_scope",
+      "load_workspace_connections_and_tenants",
+      "load_workspace_product_routes",
+      "clear_prior_workspace_runtime_context"
+    ],
+    "policy": {
+      "switching_requires_environment_reconfiguration": false,
+      "workspace_configurations_persist_independently": true,
+      "connections_or_permissions_leak_between_workspaces": false,
+      "prior_workspace_route_may_be_reused_without_resolution": false,
+      "in_flight_run_changes_workspace": false
+    }
+  },
+  "organisation_context": {
+    "required_fields": [
+      "organisation_id",
+      "display_name",
+      "role",
+      "identity_references",
+      "evidence_ids",
+      "verification_state"
+    ],
+    "roles": [
+      "service_provider_organisation",
+      "client_organisation",
+      "owning_organisation"
+    ],
+    "policy": {
+      "organisation_is_not_synonymous_with_client": true,
+      "client_role_allowed_only_in_firm_engagement": true,
+      "same_organisation_may_participate_in_multiple_workspaces": true,
+      "role_does_not_grant_authorization": true
+    }
+  },
+  "business_context": {
+    "required_fields": [
+      "context_id",
+      "workspace_id",
+      "context_type",
+      "subject_id",
+      "subject_role",
+      "parent_context_id",
+      "source_id",
+      "evidence_ids",
+      "verification_state"
+    ],
+    "context_types": [
+      "organisation",
+      "engagement",
+      "tax_function",
+      "legal_entity",
+      "service",
+      "tax_process",
+      "product",
+      "system",
+      "data_scope",
+      "period",
+      "work_item"
+    ],
+    "policy": {
+      "every_context_belongs_to_one_workspace": true,
+      "context_hierarchy_must_match_workspace_kind": true,
+      "minimum_necessary_context": true,
+      "missing_context_is_resolved_or_requested": true,
+      "substantive_context_may_be_invented": false,
+      "context_is_execution_authority": false
+    }
+  },
+  "onboarding_layers": {
+    "platform_setup": {
+      "purpose": "Establish authenticated account identity and access to the workspace selector; it does not establish an operational environment.",
+      "creates_client_context": false,
+      "creates_workspace_context": false,
+      "creates_operational_connections": false,
+      "creates_product_routes": false
+    },
+    "workspace_onboarding": {
+      "purpose": "Create or select a workspace, establish its organisation/context hierarchy, and configure that workspace's connections, permissions, tenants and per-product routes.",
+      "requires_client": false,
+      "creates_workspace_configuration": true
+    },
+    "skill_onboarding": {
+      "purpose": "Run a workspace-compatible business skill after the required context is available.",
+      "example": "client.onboarding is a firm_engagement implementation"
+    }
+  },
+  "skill_compatibility": {
+    "required_declaration_fields": [
+      "supported_workspace_kinds",
+      "context_scope"
+    ],
+    "policy": {
+      "workspace_kind_checked_before_skill_selection": true,
+      "unsupported_workspace_kind_blocks_selection": true,
+      "client_context_may_be_universally_inferred": false,
+      "skill_may_broaden_workspace_scope": false
+    }
+  },
+  "user_experience": {
+    "primary_destination": "Workspaces",
+    "working_context_indicator_order": [
+      "workspace",
+      "organisation",
+      "client",
+      "entity",
+      "tax_process",
+      "period",
+      "product",
+      "work_item"
+    ],
+    "policy": {
+      "clients_is_not_a_top_level_destination": true,
+      "client_onboarding_is_nested_under_firm_workspace": true,
+      "corporate_workspace_uses_client_language": false,
+      "technical_route_hidden_by_default": true
+    }
+  },
+  "migration": {
+    "legacy_clients_view": "Represent as a Workspaces view filtered to firm_engagement.",
+    "existing_client_onboarding_skill": "Retain client.onboarding as the firm_engagement-specific implementation.",
+    "existing_client_records": "Retain as client_organisation contexts within firm_engagement workspaces; do not promote client to a universal root object."
+  }
+}

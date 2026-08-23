@@ -1,9 +1,8 @@
 # `client.onboarding` production runtime
 
 Status: first production skill implementation, version 1.0.0. It conforms to
-the frozen platform constitution and Skill Runtime contract. It does not change
-either architecture contract, enable a generic executor, or enable live
-ONESOURCE execution.
+the workspace-aware platform constitution and Skill Runtime contract, version
+1.1.0. It does not enable a generic executor or live ONESOURCE execution.
 
 ## Implemented slice
 
@@ -14,6 +13,11 @@ which is valid YAML, so the runtime can load it with the Python standard library
 and validate every field required by the constitution without adding a parser
 dependency. The controlled wiring is
 `specs/agent-josh/runtime/client_onboarding_runtime.json`.
+
+This skill is explicitly scoped to the `firm_engagement` workspace kind. It
+retains `ClientContext` because a client is required in that mode; it is not an
+eligible onboarding path for a `corporate_tax_function` workspace. The neutral
+product model is defined in `docs/workspace-context-model.md`.
 
 `portal_watcher.client_onboarding_runtime.ClientOnboardingCoordinator` adapts
 the existing deterministic Acme journey into the Skill Runtime protocol:

@@ -45,6 +45,7 @@ LEGACY_CONTRACT_ENVIRON_KEY = "HTTP_X_AGENT_JOSH_CONTRACT"
 SURFACE_ROUTES = {
     "marketing": "/",
     "onboarding": "/app/onboarding",
+    "workspaces": "/app/workspaces",
     "client_onboarding": "/app/client-onboarding",
     "josh": "/app/josh",
     "acme_rehearsal": "/app/rehearsal/acme",
@@ -412,18 +413,22 @@ class WebsiteHost:
 
             if path == "/app/onboarding":
                 if setup_complete and not self.completed_setup_review:
-                    return self._redirect(start_response, "/app/client-onboarding")
+                    return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "onboarding.html", html=True)
             if path == "/app":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
                 if self.completed_setup_review:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._redirect(start_response, "/app/client-onboarding")
+                return self._redirect(start_response, "/app/workspaces")
             if path == "/app/josh":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._redirect(start_response, "/app/client-onboarding")
+                return self._redirect(start_response, "/app/workspaces")
+            if path == "/app/workspaces":
+                if not setup_complete:
+                    return self._redirect(start_response, "/app/onboarding")
+                return self._static(start_response, "workspaces.html", html=True)
             if path == "/app/client-onboarding":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")

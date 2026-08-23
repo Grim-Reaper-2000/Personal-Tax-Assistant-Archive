@@ -4,6 +4,23 @@ The settings layer is one backend contract for responsive web, mobile, and
 browser-extension clients. Clients render forms and send structured settings;
 they do not own tenant routing, provider selection, or secret handling.
 
+## Workspace boundary
+
+The normative operating model is workspace-first. A selected workspace owns a
+versioned configuration containing its operational connections, permission
+scope, ONESOURCE tenants and product routes. The same account can therefore
+switch between firm and corporate workspaces without reconfiguration while each
+workspace continues to use different HighQ connections, ONESOURCE tenants,
+products and grants.
+
+Shared infrastructure may store credentials and connector implementations, but
+workspace configuration contains only opaque references and explicit access
+grants. No account-global default tenant, connection or permission is execution
+authority. The current single-configuration `JsonConfigStore` is a compatibility
+implementation for one workspace; a host must bind it to an explicit workspace
+before its routes can participate in a governed run. It must never be used as a
+silent cross-workspace fallback.
+
 ## Local persistence and secrets
 
 `JsonConfigStore` persists versioned non-secret JSON. A recommended application
@@ -48,10 +65,14 @@ is separate because a browser deep link is not an API origin.
 
 ## Product routing
 
-Routes override the global default tenant for each product family: OCT / Corporate
+Within one workspace configuration, routes map each product family explicitly to
+its tenant: OCT / Corporate
 Tax, OSR / Statutory Reporting, OTP / Tax Provision Classic, Tax Provision,
 DataFlow, Data Hub, Calendar, Platform / Administration, GLM, Income Tax / OIT,
-and Workflow.
+and Workflow. The normative route key is `(workspace_id, product_id)`. Different
+products may map to different tenants, and switching workspace selects a
+different complete route map. A legacy default tenant is only a single-workspace
+setup convenience and is not a valid runtime fallback across workspaces.
 
 A route may carry a product-specific instance ID, edition, mode, ordered tenant
 fallbacks, and per-surface availability. Tax Provision Classic requires an
@@ -69,7 +90,7 @@ synthetic examples, not global claims about a named customer.
 
 ## HighQ connections
 
-HighQ is a separate registry. Each record contains a label, HTTPS base URL,
+HighQ is a separate, workspace-scoped registry. Each record contains a label, HTTPS base URL,
 site ID, REST/MCP availability metadata, credential reference, default flag,
 and fallback order. Selection is deterministic: default first, then explicit
 fallback order, then stable ID. No HighQ tenant or demo credential is committed

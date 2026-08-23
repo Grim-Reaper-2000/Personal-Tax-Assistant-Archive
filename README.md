@@ -35,7 +35,7 @@ plan-only: no workflow execution adapter is implemented and no synthetic result
 is evidence of API reachability or business success. A separate,
 fixed-allowlist HighQ smoke adapter now validates selected read capabilities
 without enabling general workflow execution. The first production skill,
-`client.onboarding@1.0.0`, now loads and validates against the frozen platform
+`client.onboarding@1.0.0`, now loads and validates against the versioned platform
 constitution, pins its runtime artifacts, and stops at the controlled HighQ
 approval boundary. Every ONESOURCE/product resolution remains explicitly
 blocked plan-only. The Acme onboarding slice
@@ -179,7 +179,12 @@ grant. No ONESOURCE execution adapter is invoked by the demo.
 The production skill wiring and its still-disabled execution boundaries are
 documented in [the client onboarding runtime guide](docs/client-onboarding-runtime.md).
 
-The authenticated **Client onboarding** workspace begins empty at
+The primary product model is now context-centric: authenticated users enter
+`/app/workspaces` and choose either a firm engagement or a corporate internal
+tax function. Organisation is neutral; client is a firm-mode role. The normative
+model is documented in [the workspace and context contract](docs/workspace-context-model.md).
+
+The firm-engagement **Client onboarding** child flow begins empty at
 `/app/client-onboarding`. It does not load the committed Acme fixture or return
 client readiness before a lookup. Configure `COMPANIES_HOUSE_API_KEY` on the server.
 Josh searches the HighQ Client Acceptance Register by company number, retrieves
@@ -202,7 +207,7 @@ python -m portal_watcher.demo_host
 ```
 
 Open `http://127.0.0.1:8765/app/rehearsal/acme`. This is an explicitly isolated
-rehearsal route, not the live Client onboarding workspace. The rehearsal begins at the product landing,
+rehearsal route, not the live firm-engagement Client onboarding flow. The rehearsal begins at the product landing,
 continues through the completed setup review and governed Settings & connections
 surface, and then opens the Acme rehearsal cockpit. This mode runs the real pinned skill,
 approval, readback and evidence flow against an in-memory HighQ record. It is

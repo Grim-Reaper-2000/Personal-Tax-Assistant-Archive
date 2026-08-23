@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "status": "normative_architecture_plan_only",
   "generic_live_executor_enabled": false,
   "live_onesource_execution_enabled": false,
   "constitution": {
     "path": "platform_constitution.json",
-    "required_contract_version": "1.0.0",
+    "required_contract_version": "1.1.0",
     "dependencies": [
       "/runtime/states",
       "/runtime/transitions",
@@ -96,6 +96,7 @@
       "definition_schema_ref": "platform_constitution.json#/skill_contract/required_fields",
       "responsibilities": [
         "validate_registered_definition",
+        "reject_workspace_kinds_not_declared_by_the_skill",
         "select_deterministically_from_eligible_versions",
         "pin_skill_and_registry_digests"
       ],
@@ -114,6 +115,8 @@
       "context_node_schema_ref": "platform_constitution.json#/context_model/node_required_fields",
       "responsibilities": [
         "resolve_minimum_necessary_context",
+        "bind_context_nodes_to_the_pinned_workspace",
+        "preserve_explicit_organisation_subject_roles",
         "preserve_value_provenance_and_conflicts",
         "apply_freshness_confidence_and_verification_policy",
         "freeze_digest_addressed_snapshot"
@@ -244,7 +247,7 @@
     ],
     "artifacts": {
       "context_snapshot": {
-        "required_fields": ["snapshot_id", "invocation", "node_ids", "source_policy_digest", "snapshot_digest", "frozen_at"],
+        "required_fields": ["snapshot_id", "invocation", "workspace_id", "workspace_kind", "node_ids", "source_policy_digest", "snapshot_digest", "frozen_at"],
         "node_schema_ref": "platform_constitution.json#/context_model/node_required_fields"
       },
       "pinned_skill_definition": {
@@ -273,7 +276,7 @@
         "required_fields": ["action_id", "requirement", "status", "approval_evidence_id", "approval_bindings_digest", "evaluated_at"]
       },
       "execution_authority": {
-        "required_fields": ["authority_id", "run_id", "plan_id", "plan_version", "action_id", "skill_id", "skill_version", "human_principal_id", "service_principal_id", "context_digest", "payload_digest", "route_digest", "binding_digest", "policy_snapshot_id", "policy_decision_id", "approval_disposition_id", "issued_at", "expires_at", "nonce", "single_use"]
+        "required_fields": ["authority_id", "run_id", "workspace_id", "workspace_kind", "workspace_configuration_version", "plan_id", "plan_version", "action_id", "skill_id", "skill_version", "human_principal_id", "service_principal_id", "context_digest", "payload_digest", "route_digest", "binding_digest", "policy_snapshot_id", "policy_decision_id", "approval_disposition_id", "issued_at", "expires_at", "nonce", "single_use"]
       },
       "adapter_receipt": {
         "required_fields": ["receipt_id", "authority_id", "action_id", "binding_id", "route_decision_id", "attempt_id", "started_at", "finished_at", "transport_outcome", "bounded_result_reference", "redaction_policy_id"]

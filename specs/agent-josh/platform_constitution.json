@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "status": "normative_architecture_plan_only",
   "live_onesource_execution_enabled": false,
   "runtime": {
@@ -52,6 +52,9 @@
       "causation_id",
       "requesting_principal_id",
       "executing_principal_id",
+      "workspace_id",
+      "workspace_kind",
+      "workspace_configuration_version",
       "skill_id",
       "skill_version",
       "context_snapshot_id",
@@ -76,10 +79,13 @@
   },
   "routing": {
     "resolution_order": [
+      "workspace",
+      "workspace_configuration",
       "business_capability",
       "product",
+      "workspace_product_route",
       "organisation_environment",
-      "tenant",
+      "workspace_tenant_connection",
       "product_instance_surface",
       "credential_reference",
       "client_manager_readiness",
@@ -87,8 +93,11 @@
     ],
     "route_decision_required_fields": [
       "route_decision_id",
+      "workspace_id",
+      "workspace_configuration_version",
       "business_capability_id",
       "product_id",
+      "workspace_product_route_id",
       "organisation_environment_id",
       "tenant_id",
       "instance_id",
@@ -102,6 +111,11 @@
     ],
     "policy": {
       "server_owned": true,
+      "workspace_scoped_configuration_required": true,
+      "unscoped_global_route_fallback_allowed": false,
+      "workspace_and_product_route_key_required": true,
+      "different_products_may_route_to_different_tenants": true,
+      "workspace_switch_requires_fresh_route_resolution": true,
       "model_selected_route_allowed": false,
       "raw_url_or_method_from_request_allowed": false,
       "tenant_enablement_implies_product_enablement": false,
@@ -119,6 +133,8 @@
       "version",
       "owner",
       "outcome",
+      "supported_workspace_kinds",
+      "context_scope",
       "trigger_types",
       "inputs",
       "outputs",
@@ -143,6 +159,9 @@
       "deterministic_catalogue_selection": true,
       "model_may_rank_registered_candidates_only": true,
       "model_may_add_capabilities": false,
+      "workspace_kind_checked_before_selection": true,
+      "unsupported_workspace_kind_blocks_selection": true,
+      "client_context_is_universally_required": false,
       "direct_adapter_invocation": false,
       "missing_binding_blocks_execution": true,
       "skill_change_invalidates_approval": true
@@ -152,7 +171,9 @@
     "node_required_fields": [
       "key",
       "type",
+      "workspace_id",
       "subject_id",
+      "subject_role",
       "value_or_reference",
       "tenant_product_scope",
       "source_id",
@@ -176,6 +197,9 @@
       "minimum_necessary_context": true,
       "conflicts_preserved_with_provenance": true,
       "fact_specific_source_policy": true,
+      "workspace_is_primary_business_scope": true,
+      "organisation_is_not_synonymous_with_client": true,
+      "client_role_is_conditional_on_workspace_kind": true,
       "derived_inference_may_replace_authoritative_fact": false,
       "stale_or_unverified_context_can_silently_pass": false
     }
@@ -201,11 +225,14 @@
   "security_model": {
     "authorization_required_evidence": [
       "authenticated_principal",
+      "workspace_id",
+      "workspace_membership",
       "organisation_environment_scope",
       "action_and_object_scope",
       "route_decision",
       "effective_human_permissions",
       "effective_machine_permissions",
+      "workspace_connection_access",
       "risk_policy",
       "separation_of_duties_policy",
       "adapter_readiness"
@@ -221,6 +248,9 @@
     ],
     "policy": {
       "default_allow": false,
+      "permissions_scoped_to_workspace": true,
+      "connections_scoped_to_workspace": true,
+      "permissions_inherited_between_workspaces": false,
       "human_and_machine_principals_separate": true,
       "approval_is_permission_grant": false,
       "persona_has_authorization_meaning": false,

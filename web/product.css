@@ -913,6 +913,37 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .run-launch p:last-child { max-width: 62rem; margin: 0; color: var(--tr-muted); font-size: 0.75rem; line-height: 1.6; }
 .run-launch .notice { grid-column: 1 / -1; margin: 0; }
 
+.workspace-index {
+  min-height: calc(100svh - 4.15rem);
+  padding: clamp(2rem, 5vw, 5rem);
+  background: linear-gradient(145deg, #f6f2ea 0%, #fff 52%, #eef3ef 100%);
+}
+
+.workspace-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.workspace-choice,
+.workspace-boundary {
+  padding: clamp(1.35rem, 3vw, 2.25rem);
+  border: 1px solid var(--tr-line-strong);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.workspace-choice.is-available { border-top: 4px solid var(--tr-orange); }
+.workspace-choice h2,
+.workspace-boundary h2 { margin: 0.25rem 0 0.7rem; color: var(--tr-green); }
+.workspace-choice > p:not(.eyebrow),
+.workspace-boundary > p:last-child { color: var(--tr-muted); line-height: 1.6; }
+.workspace-choice ol { min-height: 5.2rem; padding-left: 1.15rem; color: var(--tr-green); line-height: 1.7; }
+.workspace-choice-status { display: flex; align-items: center; gap: 0.45rem; min-height: 2rem; margin: 1rem 0; font-size: 0.68rem; font-weight: 700; }
+.workspace-action { display: inline-flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; }
+.workspace-action:disabled { cursor: not-allowed; opacity: 0.62; }
+.workspace-boundary { margin-top: 1rem; border-left: 4px solid var(--tr-green); }
+
 .client-intake { grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr); }
 .client-intake-form { display: grid; gap: 0.75rem; align-content: start; }
 .client-intake-form label { display: grid; gap: 0.35rem; color: var(--tr-green); font-size: 0.75rem; font-weight: 700; }
@@ -1453,6 +1484,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .journey-steps li { border-right: 0; border-bottom: 1px solid var(--tr-line); }
   .journey-steps li:last-child { border-bottom: 0; }
   .cockpit-grid { grid-template-columns: 1fr; }
+  .workspace-choice-grid { grid-template-columns: 1fr; }
   .readiness-panel, .identity-panel, .entities-panel, .scope-panel, .provisioning-panel, .approval-panel, .evidence-panel { grid-column: 1; }
   .control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .provisioning-list { grid-template-columns: 1fr; }

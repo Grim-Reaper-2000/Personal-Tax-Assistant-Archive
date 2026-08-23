@@ -30,7 +30,7 @@ No credential values, access tokens, refresh tokens, or client secrets from the 
 
 For OCT on a Client Manager-capable tenant, the expected orchestration is:
 
-`product -> tenant -> credential -> Client Manager capability/readiness -> client selection -> Client Number resolution -> client-context token -> OCT API`
+`workspace -> pinned workspace configuration -> OCT workspace/product route -> tenant -> credential -> Client Manager capability/readiness -> client selection -> Client Number resolution -> client-context token -> OCT API`
 
 The client is discoverable substantive context. In normal mode, if it is not already known, Agent Josh should enter a resolver/select-existing flow rather than inventing a client or treating the request as blocked. In test mode, any synthetic prerequisite remains subject to the Platform foundation rule that it may only be created through a real supported create capability and must be read back before use.
 

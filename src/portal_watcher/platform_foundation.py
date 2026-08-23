@@ -54,7 +54,9 @@ class ResolutionPlan:
 
 @dataclass(frozen=True)
 class Route:
-    product:str; tenant_id:str; credential_id:str; cm_state:CMState
+    workspace_id:str; workspace_configuration_version:str
+    workspace_product_route_id:str; product:str; tenant_id:str
+    credential_id:str; cm_state:CMState
     client_id:str|None=None; adapter:str|None=None
 
 # Canonical semantic IDs, not claims about undocumented vendor endpoint names.
@@ -204,14 +206,22 @@ def cm_transition(state:CMState,event:str,*,product_supports:bool|None=None,enab
         if product_supports and enabled:return CMState.CLIENT_REQUIRED if client_required else CMState.READY
     raise FoundationError(f"invalid Client Manager transition: {state.value} + {event}")
 
-def resolve_route(*,product:str,tenant_id:str|None,credential_id:str|None,cm_state:CMState,client_id:str|None=None)->Route:
+def resolve_route(*,workspace_id:str,workspace_configuration_version:str,
+                  workspace_product_route_id:str,product:str,tenant_id:str|None,
+                  credential_id:str|None,cm_state:CMState,
+                  client_id:str|None=None)->Route:
+    if not workspace_id: raise FoundationError("workspace is required before routing")
+    if not workspace_configuration_version: raise FoundationError("workspace configuration version is required before routing")
+    if not workspace_product_route_id: raise FoundationError("workspace/product route mapping is required before routing")
     if not product: raise FoundationError("product is required")
     if not tenant_id: raise FoundationError("tenant must be resolved before routing")
     if not credential_id: raise FoundationError("credential must be resolved before routing")
     if cm_state==CMState.CLIENT_REQUIRED and not client_id: raise FoundationError("Client Manager requires client context")
     if cm_state in {CMState.UNKNOWN,CMState.TENANT_UNRESOLVED,CMState.TENANT_RESOLVED,CMState.DISCOVERY_REQUIRED,CMState.CLIENT_RESOLVED}:
         raise FoundationError(f"Client Manager readiness is not final: {cm_state.value}")
-    return Route(product,tenant_id,credential_id,cm_state,client_id,f"{product}_adapter")
+    return Route(workspace_id,workspace_configuration_version,
+                 workspace_product_route_id,product,tenant_id,credential_id,
+                 cm_state,client_id,f"{product}_adapter")
 
 STATIC_TEST_VECTORS=(
 {"id":"missing-tenant-becomes-discovery","action":"platform.clients.list","mode":"normal","expect":["discover","select_existing"]},
@@ -219,5 +229,5 @@ STATIC_TEST_VECTORS=(
 {"id":"test-client-create-readback","action":"platform.entities.create","mode":"test","missing":"client_id","create":"platform.clients.create","readback":"platform.clients.get"},
 {"id":"payload-is-real-blocker","action":"platform.users.create","mode":"test","blocker":"user_spec: explicit business input required"},
 {"id":"cm-product-support-explicit","states":["unknown","tenant_unresolved","tenant_resolved","capability_discovery_required","unsupported_for_product"]},
-{"id":"route-product-tenant-credential","route_order":["product","tenant","credential","client_manager","product_adapter"]},
+{"id":"route-workspace-product-tenant-credential","route_order":["workspace","workspace_configuration","workspace_product_route","tenant","credential","client_manager","product_adapter"]},
 )

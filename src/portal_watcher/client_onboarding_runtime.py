@@ -92,6 +92,12 @@ def load_client_onboarding_skill() -> dict[str, Any]:
         raise ClientOnboardingRuntimeError("client.onboarding registry path is invalid")
     if registered[0].get("trigger_types") != skill.get("trigger_types"):
         raise ClientOnboardingRuntimeError("client.onboarding registry trigger drifted")
+    if registered[0].get("supported_workspace_kinds") != skill.get(
+        "supported_workspace_kinds"
+    ):
+        raise ClientOnboardingRuntimeError(
+            "client.onboarding registry workspace compatibility drifted"
+        )
     missing_rules = [
         reference
         for reference in skill.get("rule_refs") or []
@@ -132,7 +138,7 @@ class RuntimeArtifact:
                 "artifact_id": _stable_id(kind, identity),
                 "run_id": run_id,
                 "schema_version": 1,
-                "contract_version": "1.0.0",
+                "contract_version": "1.1.0",
                 "producer_component": producer_component,
                 "created_at": created_at,
                 "correlation_id": correlation_id,
@@ -172,10 +178,13 @@ def validate_runtime_artifact(artifact: RuntimeArtifact) -> None:
         raise ClientOnboardingRuntimeError(f"{artifact.kind} content digest is invalid")
 
 
-def _context_node_ids(demo: Mapping[str, Any]) -> tuple[list[str], list[str]]:
+def _context_node_ids(
+    demo: Mapping[str, Any], *, workspace_id: str
+) -> tuple[list[str], list[str]]:
     context = demo["context"]
     intelligence = demo["entity_intelligence"]
     node_ids = [
+        _stable_id("context-node", ["workspace", workspace_id]),
         _stable_id("context-node", ["client", context["client"].get("legal_name")]),
         _stable_id("context-node", ["engagement", demo["provisioning_plan"]["source"]]),
     ]
@@ -208,6 +217,19 @@ class ClientOnboardingCoordinator:
             skill["version"],
         ):
             raise ClientOnboardingRuntimeError("runtime wiring does not pin the skill version")
+        runtime_contract = _load_json(RUNTIME_CONTRACT_PATH)
+        if self.wiring.get("runtime_contract_version") != runtime_contract.get(
+            "contract_version"
+        ):
+            raise ClientOnboardingRuntimeError(
+                "runtime wiring does not pin the Skill Runtime contract version"
+            )
+        if self.wiring.get("supported_workspace_kinds") != skill.get(
+            "supported_workspace_kinds"
+        ):
+            raise ClientOnboardingRuntimeError(
+                "runtime wiring workspace compatibility drifted"
+            )
         if self.wiring.get("live_onesource_execution_enabled") is not False:
             raise ClientOnboardingRuntimeError("runtime wiring enabled ONESOURCE execution")
         if self.wiring.get("generic_live_executor_enabled") is not False:
@@ -241,6 +263,9 @@ class ClientOnboardingCoordinator:
         *,
         requesting_principal_id: str,
         executing_principal_id: str,
+        workspace_id: str,
+        workspace_kind: str,
+        workspace_configuration_version: str,
         organisation_environment_id: str,
         tenant_id: str,
         instance_id: str,
@@ -253,6 +278,9 @@ class ClientOnboardingCoordinator:
         required_identifiers = {
             "requesting_principal_id": requesting_principal_id,
             "executing_principal_id": executing_principal_id,
+            "workspace_id": workspace_id,
+            "workspace_kind": workspace_kind,
+            "workspace_configuration_version": workspace_configuration_version,
             "organisation_environment_id": organisation_environment_id,
             "tenant_id": tenant_id,
             "instance_id": instance_id,
@@ -273,13 +301,32 @@ class ClientOnboardingCoordinator:
 
         demo = run_acme_onboarding_demo(scenario)
         skill = self.skill_document["skill"]
+        if workspace_kind not in set(skill["supported_workspace_kinds"]):
+            raise ClientOnboardingRuntimeError(
+                f"client.onboarding is not compatible with workspace kind: {workspace_kind}"
+            )
         skill_digest = _digest(skill)
         registry_digest = _digest(_load_json(SKILL_REGISTRY_PATH))
         wiring_digest = _digest(self.wiring)
         event_id = str(event.get("id") or "")
-        correlation_id = _stable_id("correlation", [event_id, tenant_id])
-        run_id = _stable_id("skill-run", [event_id, skill["id"], skill["version"], tenant_id])
-        node_ids, source_evidence_ids = _context_node_ids(demo)
+        correlation_id = _stable_id(
+            "correlation",
+            [event_id, workspace_id, workspace_configuration_version, tenant_id],
+        )
+        run_id = _stable_id(
+            "skill-run",
+            [
+                event_id,
+                workspace_id,
+                workspace_configuration_version,
+                skill["id"],
+                skill["version"],
+                tenant_id,
+            ],
+        )
+        node_ids, source_evidence_ids = _context_node_ids(
+            demo, workspace_id=workspace_id
+        )
 
         artifacts: list[RuntimeArtifact] = []
 
@@ -303,7 +350,12 @@ class ClientOnboardingCoordinator:
             {
                 "snapshot_id": _stable_id("selection-context", event),
                 "invocation": "selection_context",
-                "node_ids": [_stable_id("context-node", ["event_type", event["type"]])],
+                "workspace_id": workspace_id,
+                "workspace_kind": workspace_kind,
+                "node_ids": [
+                    _stable_id("context-node", ["workspace", workspace_id]),
+                    _stable_id("context-node", ["event_type", event["type"]]),
+                ],
                 "source_policy_digest": _digest("engagement.signed.selection.v1"),
                 "snapshot_digest": _digest({"type": event["type"], "event_id": event_id}),
                 "frozen_at": created_at,
@@ -358,6 +410,8 @@ class ClientOnboardingCoordinator:
             {
                 "snapshot_id": _stable_id("execution-context", [node_ids, readiness]),
                 "invocation": "execution_context",
+                "workspace_id": workspace_id,
+                "workspace_kind": workspace_kind,
                 "node_ids": node_ids,
                 "source_policy_digest": _digest(
                     ["highq.isheet.agent-josh-context.v1", "companies_house"]
@@ -437,12 +491,25 @@ class ClientOnboardingCoordinator:
 
         highq_binding = self.wiring["bindings"]["highq.client_acceptance.enrich"]
         binding_digest = _digest(highq_binding)
+        workspace_product_route_id = _stable_id(
+            "workspace-product-route",
+            [workspace_id, workspace_configuration_version, "highq"],
+        )
         route_body = {
             "route_decision_id": _stable_id(
-                "route", [tenant_id, instance_id, highq_binding["binding_id"]]
+                "route",
+                [
+                    workspace_product_route_id,
+                    tenant_id,
+                    instance_id,
+                    highq_binding["binding_id"],
+                ],
             ),
+            "workspace_id": workspace_id,
+            "workspace_configuration_version": workspace_configuration_version,
             "business_capability_id": "highq.client_acceptance.enrich",
             "product_id": "highq",
+            "workspace_product_route_id": workspace_product_route_id,
             "organisation_environment_id": organisation_environment_id,
             "tenant_id": tenant_id,
             "instance_id": instance_id,
@@ -635,6 +702,9 @@ class ClientOnboardingCoordinator:
                 "causation_id": event_id,
                 "requesting_principal_id": requesting_principal_id,
                 "executing_principal_id": executing_principal_id,
+                "workspace_id": workspace_id,
+                "workspace_kind": workspace_kind,
+                "workspace_configuration_version": workspace_configuration_version,
                 "skill_id": skill["id"],
                 "skill_version": skill["version"],
                 "context_snapshot_id": execution_snapshot.value["snapshot_id"],
@@ -652,6 +722,10 @@ class ClientOnboardingCoordinator:
             "planning_evidence": deepcopy(demo["evidence"]),
             "experience_projection": {
                 "scenario_id": demo["scenario_id"],
+                "workspace": {
+                    "workspace_id": workspace_id,
+                    "workspace_kind": workspace_kind,
+                },
                 "context": deepcopy(demo["context"]),
                 "entity_intelligence": deepcopy(demo["entity_intelligence"]),
                 "readiness": deepcopy(demo["readiness"]),

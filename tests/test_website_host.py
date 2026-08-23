@@ -289,6 +289,7 @@ def test_authenticated_surface_routes_fail_closed_without_session():
     for route in (
         "/app",
         "/app/onboarding",
+        "/app/workspaces",
         "/app/client-onboarding",
         "/app/josh",
         "/api/session/bootstrap",
@@ -300,7 +301,7 @@ def test_authenticated_surface_routes_fail_closed_without_session():
         assert json.loads(response["body"])["error"]["code"] == "authentication_required"
 
 
-def test_backend_readiness_owns_setup_and_client_onboarding_routing():
+def test_backend_readiness_owns_setup_and_workspace_routing():
     incomplete = _secured_app(setup_complete=False)
     onboarding = _request(incomplete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "200 OK"
@@ -312,19 +313,26 @@ def test_backend_readiness_owns_setup_and_client_onboarding_routing():
     complete = _secured_app(setup_complete=True)
     onboarding = _request(complete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "303 See Other"
-    assert onboarding["headers"]["Location"] == "/app/client-onboarding"
+    assert onboarding["headers"]["Location"] == "/app/workspaces"
     josh = _request(complete, "/app/josh", csrf=False, origin=None, contract=False)
     assert josh["status"] == "303 See Other"
-    assert josh["headers"]["Location"] == "/app/client-onboarding"
-    workspace = _request(complete, "/app/client-onboarding", csrf=False, origin=None, contract=False)
+    assert josh["headers"]["Location"] == "/app/workspaces"
+    workspace = _request(complete, "/app/workspaces", csrf=False, origin=None, contract=False)
     assert workspace["status"] == "200 OK"
-    assert 'data-surface="client_onboarding"' in workspace["body"].decode()
-    assert "Acme" not in workspace["body"].decode()
+    assert 'data-surface="workspaces"' in workspace["body"].decode()
+    assert "Firm client engagement" in workspace["body"].decode()
+    assert "Internal tax function" in workspace["body"].decode()
+    assert "No client object is needed" in workspace["body"].decode()
+
+    firm_flow = _request(complete, "/app/client-onboarding", csrf=False, origin=None, contract=False)
+    assert firm_flow["status"] == "200 OK"
+    assert 'data-surface="client_onboarding"' in firm_flow["body"].decode()
+    assert "Acme" not in firm_flow["body"].decode()
 
 
 def test_unimplemented_destinations_and_administration_permission_are_truthful():
     assert set(SURFACE_ROUTES) == {
-        "marketing", "onboarding", "client_onboarding", "josh", "acme_rehearsal", "my_work", "tools", "skills",
+        "marketing", "onboarding", "workspaces", "client_onboarding", "josh", "acme_rehearsal", "my_work", "tools", "skills",
         "workflows", "dashboards", "activity", "administration",
     }
     app = _secured_app(setup_complete=True)
@@ -421,12 +429,12 @@ def test_website_projection_uses_canonical_contract_and_persona_grants_nothing()
     }
     assert payload["shell"]["commanderName"] == "Alex"
     assert payload["shell"]["commanderNameGrantsPermissions"] is False
-    onboarding = next(
+    workspaces = next(
         item for item in payload["shell"]["navigation"]
-        if item["id"] == "client_onboarding"
+        if item["id"] == "workspaces"
     )
-    assert onboarding["label"] == "Client onboarding"
-    assert onboarding["state"]["available"] is True
+    assert workspaces["label"] == "Workspaces"
+    assert workspaces["state"]["available"] is True
 
 
 def test_commander_handoff_uses_authenticated_mutation_and_cannot_bypass_readiness():

@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "contract_version": "1.0.0",
-  "runtime_contract_version": "1.0.0",
+  "runtime_contract_version": "1.1.0",
   "skill_id": "client.onboarding",
   "skill_version": "1.0.0",
+  "supported_workspace_kinds": ["firm_engagement"],
   "status": "production_skill_controlled_execution",
   "generic_live_executor_enabled": false,
   "live_onesource_execution_enabled": false,
@@ -60,6 +61,7 @@
   },
   "invariants": [
     "The engagement event is selection evidence, never execution authority.",
+    "The run is pinned to a firm_engagement workspace and configuration version; client.onboarding is ineligible in a corporate_tax_function workspace.",
     "HighQ mapping and entity intelligence are read-only.",
     "The coordinator performs no external write and mints no execution authority.",
     "Only the registered HighQ controlled runner may consume a separately validated approval.",

@@ -1,6 +1,6 @@
 # Agent Josh Skill Runtime contract
 
-Status: normative architecture contract, version 1.0.0. This contract refines the
+Status: normative architecture contract, version 1.1.0. This contract refines the
 Agent Josh platform constitution; it does not enable a generic live executor or
 live ONESOURCE execution.
 
@@ -53,6 +53,11 @@ validated event
   -> durable evidence bundle
 ```
 
+The run envelope pins a Workspace ID, kind and configuration version. Workspace compatibility is a
+deterministic eligibility check, not a prompt instruction: a skill is selectable
+only when its `supported_workspace_kinds` includes the pinned kind. Context nodes
+remain purpose-bounded runtime facts and are additionally bound to that workspace.
+
 The runtime uses the constitution's phases and 12 states unchanged. A component
 does not move a run directly. It proposes an outcome and appends its decision;
 the server-owned run coordinator applies a valid constitutional state
@@ -87,6 +92,11 @@ to the run. A model may rank already eligible candidates or generate an
 explanation, but cannot author fields, add capabilities or make a skill
 eligible. Skill code and prompt text are not execution authority.
 
+Eligibility includes the skill's declared workspace kinds and context scope.
+`client.onboarding` therefore remains available for `firm_engagement` and is
+blocked for `corporate_tax_function`; the resolver must not manufacture a client
+context to bridge that mismatch.
+
 ### Context resolver boundary
 
 The context resolver consumes declared context requirements and approved
@@ -96,6 +106,10 @@ requirements. It preserves value-level provenance and conflicts and projects
 the minimum fields required for the current purpose. It cannot silently turn an
 assertion or inference into an authoritative fact, expose credentials, or
 broaden model egress.
+
+The resolver also pins `workspace_id` and `workspace_kind`, and preserves each
+organisation's explicit subject role. A client is one role in firm mode, not a
+required root node for every context.
 
 ### Capability resolver boundary
 
@@ -116,7 +130,7 @@ bindings. It cannot create a missing permission or repair a denied policy.
 
 Only this server-owned boundary may mint execution authority. The authority is
 opaque to clients, short-lived, single-use and bound to exactly one action,
-skill version, plan version, human and service principal, context/payload/route
+workspace ID, kind and configuration version, skill version, plan version, human and service principal, context/payload/route
 digests, policy snapshot and approval disposition. `not_required` is an
 explicit evidenced disposition; it is not represented by omitting approval
 evaluation.

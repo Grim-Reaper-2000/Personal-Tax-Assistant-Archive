@@ -33,7 +33,7 @@ _NEXT_STEP_STAGE = {
 }
 
 CORE_NAVIGATION = (
-    ("client_onboarding", "Client onboarding"),
+    ("workspaces", "Workspaces"),
     ("my_work", "My Work"),
     ("tools", "Tools"),
     ("skills", "Skills"),
@@ -131,17 +131,24 @@ def onboarding_view(
 
 def working_context_view(
     *,
+    workspace: str | None = None,
+    workspace_kind: str | None = None,
+    organisation: str | None = None,
     product: str | None = None,
     client: str | None = None,
     entity: str | None = None,
+    tax_process: str | None = None,
     period: str | None = None,
     work_item: str | None = None,
     technical_route: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build a business-facing context label without inventing absent values."""
+    """Build a workspace-scoped business label without inventing absent values."""
     values = [
+        ("workspace", workspace),
+        ("organisation", organisation),
         ("client", client),
         ("entity", entity),
+        ("taxProcess", tax_process),
         ("period", period),
         ("product", product),
         ("workItem", work_item),
@@ -155,6 +162,7 @@ def working_context_view(
         "display": " · ".join(item["value"] for item in visible),
         "items": visible,
         "hasContext": bool(visible),
+        "workspaceKind": workspace_kind,
         "whyThisContext": dict(technical_route or {}),
         "technicalRouteVisibleByDefault": False,
     }
@@ -177,7 +185,7 @@ def authenticated_shell(
             "label": label,
             "state": (
                 _implemented_available()
-                if item_id == "client_onboarding"
+                if item_id == "workspaces"
                 else _declared_unavailable(blocker="visual_surface_not_implemented")
             ),
         }

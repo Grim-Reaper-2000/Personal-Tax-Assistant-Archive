@@ -1,16 +1,17 @@
 # Agent Josh web experience
 
-This directory contains the public cinematic entry experience and authenticated client-onboarding experience for Agent Josh.
+This directory contains the public cinematic entry experience and authenticated workspace experience for Agent Josh.
 
-- `index.html` is the cinematic landing experience served at `/` by the authoritative Python `WebsiteHost`. Its first viewport now states the business story directly: win the client, onboard with evidence and operationalise across the firm's existing tax technology ecosystem.
+- `index.html` is the cinematic landing experience served at `/` by the authoritative Python `WebsiteHost`. Its first viewport states the broader business story without assuming firm/client mode.
 - `assets/maritime-fog-hero.png` is the generated cinematic fog-and-water fallback background.
 - `landing.css` provides the atmospheric fog, water, grain, reflection, mobile/coarse-pointer layout, safe-area handling, focus treatment and reduced-motion behaviour.
 - `landing.js` provides pointer parallax, optional generated sea ambience, optional Thames video detection, and the controlled transition into backend-owned `/app` routing.
-- `client-onboarding.html`, `product.css` and `product.js` provide the live Client onboarding workspace. It begins empty and shows no client, readiness claim or workflow result until Companies House and HighQ return verified data.
+- `workspaces.html` is the primary authenticated business entry, presenting firm-engagement and corporate internal-tax-function contexts without treating Client as universal.
+- `client-onboarding.html`, `product.css` and `product.js` provide the live firm-engagement Client onboarding child flow. It begins empty and shows no client, readiness claim or workflow result until Companies House and HighQ return verified data.
 - `josh.html` is reserved for the explicitly isolated Acme rehearsal at `/app/rehearsal/acme`; it is not the live workspace and cannot be served by a production cockpit composition.
-- The local rehearsal path is `/` -> completed `/app/onboarding` setup review -> governed `/app/administration` Settings & connections -> `/app/rehearsal/acme`. The normal product path continues to `/app/client-onboarding`, and Settings remains available from authenticated navigation.
+- The local rehearsal path is `/` -> completed `/app/onboarding` setup review -> governed `/app/administration` Settings & connections -> `/app/rehearsal/acme`. The normal product path continues to `/app/workspaces`, and Settings remains available from authenticated navigation.
 - Rehearsal configuration uses the real `SettingsService` and `AdministrationService` against process-local configuration, secrets, connection tests and activity. Those adapters make the controls interactive without durable storage, network calls or external writes.
-- Enter fades the Agent Josh title while retaining the maritime scene. Authenticated returning users receive the backend-exposed Commander welcome and continue to Client onboarding; first-run users enter a Commander presentation name that is saved only through the existing CSRF-protected `profile.update` settings operation.
+- Enter fades the Agent Josh title while retaining the maritime scene. Authenticated returning users receive the backend-exposed Commander welcome and continue to Workspaces; first-run users enter a Commander presentation name that is saved only through the existing CSRF-protected `profile.update` settings operation.
 - The public landing does **not** persist identity, provider data, backend addresses, credentials, conversation history or business context in browser storage.
 - The Commander name is presentation-only and never grants permission. Identity, readiness and setup remain authenticated and backend-derived; the public page never invents or duplicates onboarding state.
 - The old standalone `app.html` / `app.js` direct-chat client is intentionally not part of this surface. Authenticated product routes stay behind `WebsiteHost` and the Prompt 2 session/authorisation/CSRF contract.

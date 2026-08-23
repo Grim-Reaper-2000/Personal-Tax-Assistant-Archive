@@ -56,15 +56,37 @@ def test_client_manager_ready_path():
     s=cm_transition(s,"routing_validated")
     assert s==CMState.READY
 
-def test_route_requires_product_tenant_credential():
-    r=resolve_route(product="oct",tenant_id="t",credential_id="c",cm_state=CMState.DISABLED)
-    assert (r.product,r.tenant_id,r.credential_id)==("oct","t","c")
+def test_route_requires_workspace_product_mapping_tenant_credential():
+    scope = {
+        "workspace_id": "workspace:firm-a",
+        "workspace_configuration_version": "firm-a-v3",
+        "workspace_product_route_id": "firm-a:oct",
+    }
+    r=resolve_route(**scope,product="oct",tenant_id="t",credential_id="c",cm_state=CMState.DISABLED)
+    assert (r.workspace_id,r.product,r.tenant_id,r.credential_id)==("workspace:firm-a","oct","t","c")
     try:
-        resolve_route(product="oct",tenant_id=None,credential_id="c",cm_state=CMState.DISABLED)
+        resolve_route(**scope,product="oct",tenant_id=None,credential_id="c",cm_state=CMState.DISABLED)
     except FoundationError as e:
         assert "tenant must be resolved" in str(e)
     else:
         raise AssertionError("missing tenant must fail")
+
+
+def test_route_rejects_unscoped_global_product_mapping():
+    try:
+        resolve_route(
+            workspace_id="",
+            workspace_configuration_version="config-v1",
+            workspace_product_route_id="route:oct",
+            product="oct",
+            tenant_id="t",
+            credential_id="c",
+            cm_state=CMState.DISABLED,
+        )
+    except FoundationError as error:
+        assert "workspace is required" in str(error)
+    else:
+        raise AssertionError("unscoped product route must fail")
 
 def test_permission_graphs_separate_human_and_machine():
     assert all(not p.startswith("platform.api_permissions.") for v in HUMAN_PERMISSION_GRAPH.values() for p in v)

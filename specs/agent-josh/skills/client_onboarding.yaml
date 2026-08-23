@@ -1,18 +1,27 @@
 {
   "schema_version": 1,
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "status": "enabled_controlled_runtime",
   "skill": {
     "id": "client.onboarding",
     "version": "1.0.0",
     "owner": "Agent Josh Platform",
     "outcome": "Convert an accepted, signed engagement into a verified operational-client provisioning plan and prepare only explicitly controlled mutations.",
+    "supported_workspace_kinds": ["firm_engagement"],
+    "context_scope": {
+      "workspace_context_required": true,
+      "organisation_context_required": true,
+      "primary_subject_role": "client_organisation",
+      "client_context_required": true,
+      "corporate_tax_function_supported": false
+    },
     "trigger_types": ["engagement.signed"],
     "inputs": [
       "validated_engagement_event",
       "highq_onboarding_register_references",
       "entity_identity_evidence",
       "authenticated_principal",
+      "workspace_context_snapshot",
       "organisation_environment_scope"
     ],
     "outputs": [
@@ -22,6 +31,8 @@
       "planning_evidence"
     ],
     "required_context": [
+      "WorkspaceContext",
+      "OrganisationContext",
       "TenantContext",
       "ClientContext",
       "EntityContext",

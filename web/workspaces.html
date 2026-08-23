@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#123015">
+    <title>Workspaces | Agent Josh | Thomson Reuters&trade;</title>
+    <link rel="stylesheet" href="/product.css">
+    <script src="/product.js" defer></script>
+  </head>
+  <body class="product-page" data-surface="workspaces">
+    <a class="skip-link" href="#workspace-index">Skip to workspaces</a>
+    <div class="shell">
+      <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
+        <div class="shell-brand">
+          <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span><strong>Agent Josh</strong><small>Thomson Reuters&trade;</small></span>
+        </div>
+        <nav class="shell-nav" id="shell-nav" aria-label="Primary"></nav>
+        <div class="shell-rail-footer"><span id="identity-label">Authenticated</span></div>
+      </aside>
+
+      <main class="shell-main">
+        <header class="shell-header">
+          <button class="mobile-nav" id="mobile-nav" type="button" aria-controls="shell-rail" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+          <p class="section-label">Workspaces</p>
+          <div class="context-pill" id="working-context">No workspace selected</div>
+          <div class="topbar-status" role="status"><span class="status-dot is-good"></span><span>Authenticated</span></div>
+        </header>
+
+        <div class="workspace-index" id="workspace-index" tabindex="-1">
+          <section class="cockpit-hero" aria-labelledby="workspaces-heading">
+            <div>
+              <p class="eyebrow">Business context first</p>
+              <h1 id="workspaces-heading">Choose what Josh is working with.</h1>
+              <p class="lede">A workspace holds one body of tax work and its business context. A client is required for a firm engagement, but never invented for an in-house tax function.</p>
+            </div>
+            <div class="cockpit-decision is-ready" role="status">
+              <span class="decision-mark" aria-hidden="true"></span>
+              <div><small>Context model</small><strong>Two modes defined</strong></div>
+            </div>
+          </section>
+
+          <section class="workspace-choice-grid" aria-label="Workspace types">
+            <article class="workspace-choice is-available">
+              <p class="eyebrow">Firm mode</p>
+              <h2>Firm client engagement</h2>
+              <p>For work performed by a firm for a client under an engagement.</p>
+              <ol>
+                <li>Firm organisation</li>
+                <li>Client organisation</li>
+                <li>Engagement, entities and services</li>
+              </ol>
+              <div class="workspace-choice-status"><span class="status-dot is-good"></span>Client onboarding implemented</div>
+              <a class="primary workspace-action" href="/app/client-onboarding">Start client onboarding</a>
+            </article>
+
+            <article class="workspace-choice">
+              <p class="eyebrow">Corporate mode</p>
+              <h2>Internal tax function</h2>
+              <p>For an in-house team working for its own organisation or group. No client object is needed.</p>
+              <ol>
+                <li>Owning organisation and tax function</li>
+                <li>Legal entities and tax processes</li>
+                <li>Products, systems and data</li>
+              </ol>
+              <div class="workspace-choice-status"><span class="status-dot"></span>Context contract defined · creation UI next</div>
+              <button class="secondary workspace-action" type="button" disabled>Corporate onboarding not yet implemented</button>
+            </article>
+          </section>
+
+          <section class="workspace-boundary" aria-labelledby="workspace-boundary-heading">
+            <p class="eyebrow">Governed boundary</p>
+            <h2 id="workspace-boundary-heading">A workspace scopes work. It does not grant authority.</h2>
+            <p>Each workspace keeps its own connections, permissions, ONESOURCE tenants and product-by-product routes. Switching loads that persisted scope without reconfiguration. Approvals and verification remain separate server-owned controls; missing business context is never fabricated.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

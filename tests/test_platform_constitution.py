@@ -18,7 +18,7 @@ def _constitution():
 def test_constitution_is_versioned_plan_only_and_json_round_trips():
     contract = _constitution()
     assert contract["schema_version"] == 1
-    assert contract["contract_version"] == "1.0.0"
+    assert contract["contract_version"] == "1.1.0"
     assert contract["status"] == "normative_architecture_plan_only"
     assert contract["live_onesource_execution_enabled"] is False
     assert json.loads(json.dumps(contract, sort_keys=True)) == contract
@@ -44,6 +44,9 @@ def test_run_envelope_pins_every_decision_that_can_change_execution():
         "causation_id",
         "requesting_principal_id",
         "executing_principal_id",
+        "workspace_id",
+        "workspace_kind",
+        "workspace_configuration_version",
         "skill_id",
         "skill_version",
         "context_snapshot_id",
@@ -53,19 +56,42 @@ def test_run_envelope_pins_every_decision_that_can_change_execution():
     }.issubset(required)
 
 
-def test_route_is_product_first_pinned_and_never_silently_fails_over():
+def test_route_is_workspace_first_product_explicit_and_never_silently_fails_over():
     routing = _constitution()["routing"]
     order = routing["resolution_order"]
-    assert order.index("product") < order.index("tenant")
-    assert order.index("tenant") < order.index("credential_reference")
+    assert order.index("workspace") < order.index("workspace_configuration")
+    assert order.index("workspace_configuration") < order.index("business_capability")
+    assert order.index("product") < order.index("workspace_product_route")
+    assert order.index("workspace_product_route") < order.index(
+        "workspace_tenant_connection"
+    )
+    assert order.index("workspace_tenant_connection") < order.index("credential_reference")
     assert order.index("credential_reference") < order.index("client_manager_readiness")
     assert order[-1] == "adapter_binding"
     policy = routing["policy"]
+    assert policy["workspace_scoped_configuration_required"] is True
+    assert policy["unscoped_global_route_fallback_allowed"] is False
+    assert policy["workspace_and_product_route_key_required"] is True
+    assert policy["different_products_may_route_to_different_tenants"] is True
+    assert policy["workspace_switch_requires_fresh_route_resolution"] is True
     assert policy["route_pinned_before_approval"] is True
     assert policy["mutation_silent_failover_allowed"] is False
     assert policy["cross_tenant_failover_after_approval_allowed"] is False
     assert policy["route_change_invalidates_approval"] is True
     assert policy["tenant_enablement_implies_product_enablement"] is False
+
+
+def test_route_decision_pins_workspace_configuration_and_product_mapping():
+    required = set(_constitution()["routing"]["route_decision_required_fields"])
+    assert {
+        "workspace_id",
+        "workspace_configuration_version",
+        "workspace_product_route_id",
+        "product_id",
+        "tenant_id",
+        "credential_reference_id",
+        "route_digest",
+    }.issubset(required)
 
 
 def test_skill_contract_is_implementation_complete_and_model_bounded():
@@ -74,6 +100,8 @@ def test_skill_contract_is_implementation_complete_and_model_bounded():
         "id",
         "version",
         "outcome",
+        "supported_workspace_kinds",
+        "context_scope",
         "required_context",
         "capability_refs",
         "human_permissions",
@@ -87,6 +115,8 @@ def test_skill_contract_is_implementation_complete_and_model_bounded():
     }.issubset(set(skill["required_fields"]))
     assert skill["policy"]["direct_adapter_invocation"] is False
     assert skill["policy"]["model_may_add_capabilities"] is False
+    assert skill["policy"]["unsupported_workspace_kind_blocks_selection"] is True
+    assert skill["policy"]["client_context_is_universally_required"] is False
     assert skill["policy"]["missing_binding_blocks_execution"] is True
 
 
@@ -95,6 +125,8 @@ def test_context_and_memory_keep_provenance_verification_and_secrets_safe():
     node_fields = set(contract["context_model"]["node_required_fields"])
     assert {
         "source_id",
+        "workspace_id",
+        "subject_role",
         "evidence_ids",
         "observed_at",
         "effective_at",
@@ -104,6 +136,8 @@ def test_context_and_memory_keep_provenance_verification_and_secrets_safe():
         "freshness_policy",
     }.issubset(node_fields)
     assert contract["context_model"]["policy"]["conflicts_preserved_with_provenance"] is True
+    assert contract["context_model"]["policy"]["organisation_is_not_synonymous_with_client"] is True
+    assert contract["context_model"]["policy"]["client_role_is_conditional_on_workspace_kind"] is True
     memory = contract["memory_model"]["policy"]
     assert memory["automatic_promotion_requires_verified_output_or_accepted_human_decision"] is True
     assert memory["corrections_supersede_and_preserve_lineage"] is True
@@ -116,6 +150,9 @@ def test_security_separates_permissions_approval_and_model_output():
     assert {
         "effective_human_permissions",
         "effective_machine_permissions",
+        "workspace_id",
+        "workspace_membership",
+        "workspace_connection_access",
         "route_decision",
         "separation_of_duties_policy",
     }.issubset(set(security["authorization_required_evidence"]))
@@ -124,6 +161,9 @@ def test_security_separates_permissions_approval_and_model_output():
     )
     policy = security["policy"]
     assert policy["default_allow"] is False
+    assert policy["permissions_scoped_to_workspace"] is True
+    assert policy["connections_scoped_to_workspace"] is True
+    assert policy["permissions_inherited_between_workspaces"] is False
     assert policy["human_and_machine_principals_separate"] is True
     assert policy["approval_is_permission_grant"] is False
     assert policy["model_has_authorization_authority"] is False
@@ -141,3 +181,4 @@ def test_normative_document_covers_all_five_constitution_areas():
         "## Security and permission model",
     ):
         assert heading in document
+    assert "docs/workspace-context-model.md" in document

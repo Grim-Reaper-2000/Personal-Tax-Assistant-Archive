@@ -36,6 +36,9 @@ def _plan(**overrides):
     arguments = {
         "requesting_principal_id": "user:practitioner@example.test",
         "executing_principal_id": "service:agent-josh",
+        "workspace_id": "workspace:acme-firm-engagement",
+        "workspace_kind": "firm_engagement",
+        "workspace_configuration_version": "acme-firm-config-v1",
         "organisation_environment_id": "org-env:synthetic-acme",
         "tenant_id": "highq-site:248",
         "instance_id": "highq-instance:synthetic-acme",
@@ -62,6 +65,9 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     assert set(constitution["skill_contract"]["required_fields"]) <= set(skill)
     assert skill["id"] == "client.onboarding"
     assert skill["version"] == "1.0.0"
+    assert skill["supported_workspace_kinds"] == ["firm_engagement"]
+    assert skill["context_scope"]["client_context_required"] is True
+    assert skill["context_scope"]["corporate_tax_function_supported"] is False
     assert skill["trigger_types"] == ["engagement.signed"]
     assert skill["plan_constraints"]["onesource_execution_enabled"] is False
     assert skill["retry_policy"]["automatic_execution_retry"] is False
@@ -78,6 +84,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
             "version": "1.0.0",
             "status": "enabled_controlled_runtime",
             "definition": "client_onboarding.yaml",
+            "supported_workspace_kinds": ["firm_engagement"],
             "trigger_types": ["engagement.signed"],
         }
     ]
@@ -89,6 +96,8 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
 
     assert wiring["generic_live_executor_enabled"] is False
     assert wiring["live_onesource_execution_enabled"] is False
+    assert wiring["runtime_contract_version"] == _load(RUNTIME_PATH)["contract_version"]
+    assert wiring["supported_workspace_kinds"] == ["firm_engagement"]
     assert all((runtime_root / value).resolve().is_file() for value in wiring["inputs"].values())
     assert (runtime_root / wiring["definition"]).resolve().is_file()
     assert set(wiring["bindings"]) == {"highq.client_acceptance.enrich"}
@@ -116,6 +125,9 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     assert set(constitution["runtime"]["run_envelope_required_fields"]) <= set(envelope)
     assert envelope["skill_id"] == "client.onboarding"
     assert envelope["skill_version"] == "1.0.0"
+    assert envelope["workspace_id"] == "workspace:acme-firm-engagement"
+    assert envelope["workspace_kind"] == "firm_engagement"
+    assert envelope["workspace_configuration_version"] == "acme-firm-config-v1"
     assert envelope["state"] == "awaiting_approval"
     assert first["prepared_controlled_action"]["capability"] == (
         "highq.client_acceptance.enrich"
@@ -168,6 +180,9 @@ def test_emitted_artifacts_have_common_and_shape_specific_contract_fields():
         "agent-josh.highq.client-acceptance.enrich.v1"
     )
     assert route["credential_reference_id"] == "deployment-owned:highq"
+    assert route["workspace_id"] == "workspace:acme-firm-engagement"
+    assert route["workspace_configuration_version"] == "acme-firm-config-v1"
+    assert route["workspace_product_route_id"]
 
 
 def test_skill_capabilities_cover_plan_and_controlled_action_without_invention():
@@ -238,6 +253,9 @@ def test_failed_readiness_requests_context_and_never_promotes_the_run():
     arguments = {
         "requesting_principal_id": "user:practitioner@example.test",
         "executing_principal_id": "service:agent-josh",
+        "workspace_id": "workspace:acme-firm-engagement",
+        "workspace_kind": "firm_engagement",
+        "workspace_configuration_version": "acme-firm-config-v1",
         "organisation_environment_id": "org-env:synthetic-acme",
         "tenant_id": "highq-site:248",
         "instance_id": "highq-instance:synthetic-acme",
@@ -272,6 +290,9 @@ def test_unregistered_event_and_missing_server_scope_are_rejected():
             scenario,
             requesting_principal_id="user:test",
             executing_principal_id="service:test",
+            workspace_id="workspace:test",
+            workspace_kind="firm_engagement",
+            workspace_configuration_version="test-config-v1",
             organisation_environment_id="org:test",
             tenant_id="tenant:test",
             instance_id="instance:test",
@@ -281,7 +302,15 @@ def test_unregistered_event_and_missing_server_scope_are_rejected():
             _scenario(),
             requesting_principal_id="user:test",
             executing_principal_id="service:test",
+            workspace_id="workspace:test",
+            workspace_kind="firm_engagement",
+            workspace_configuration_version="test-config-v1",
             organisation_environment_id="",
             tenant_id="tenant:test",
             instance_id="instance:test",
         )
+
+
+def test_client_onboarding_rejects_corporate_workspace_kind():
+    with pytest.raises(ClientOnboardingRuntimeError, match="not compatible"):
+        _plan(workspace_kind="corporate_tax_function")

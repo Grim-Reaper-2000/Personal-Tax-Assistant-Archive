@@ -119,6 +119,11 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert projection["connections"]["intelligence"][0]["connectionReady"] is True
     assert projection["connections"]["highq"][0]["connectionReady"] is True
 
+    workspaces = _request(app, "/app/workspaces")
+    assert workspaces["status"] == "200 OK"
+    assert "Firm client engagement" in workspaces["body"].decode()
+    assert "Internal tax function" in workspaces["body"].decode()
+
     live_workspace = _request(app, "/app/client-onboarding")
     assert live_workspace["status"] == "200 OK"
     assert "Acme" not in live_workspace["body"].decode()
