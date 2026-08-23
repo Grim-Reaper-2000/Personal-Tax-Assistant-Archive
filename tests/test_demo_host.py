@@ -119,7 +119,12 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert projection["connections"]["intelligence"][0]["connectionReady"] is True
     assert projection["connections"]["highq"][0]["connectionReady"] is True
 
-    cockpit = _request(app, "/app/josh")
+    live_workspace = _request(app, "/app/client-onboarding")
+    assert live_workspace["status"] == "200 OK"
+    assert "Acme" not in live_workspace["body"].decode()
+    assert 'id="client-intake-form"' in live_workspace["body"].decode()
+
+    cockpit = _request(app, "/app/rehearsal/acme")
     assert cockpit["status"] == "200 OK"
     assert 'id="start-onboarding-run"' in cockpit["body"].decode()
 

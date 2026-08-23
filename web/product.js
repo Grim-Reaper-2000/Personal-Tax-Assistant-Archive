@@ -379,7 +379,7 @@
       <div class="notice is-success"><strong>Core setup is complete.</strong><br>The connected environment satisfies the server-owned readiness contract.</div>
       <div class="setup-summary-grid">${connections.map(([label, ready, detail]) => `<article class="setup-summary-item ${ready ? "is-ready" : "is-attention"}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></div></article>`).join("")}</div>
       <div class="notice"><strong>Configuration remains accessible.</strong><br>Review connection evidence, product-specific routing and permissions in Settings &amp; connections at any time.</div>
-      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/josh">Continue to Josh</a></div>
+      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/client-onboarding">Continue to client onboarding</a></div>
     </div>`;
   }
 
@@ -575,6 +575,7 @@
   function renderClientIntake() {
     const intake = cockpit?.intake;
     const result = document.querySelector("#client-intake-result");
+    if (!result) return;
     document.body.classList.toggle("intake-selected", Boolean(intake));
     if (!intake) {
       result.hidden = true;
@@ -657,24 +658,31 @@
   function renderCockpit() {
     if (!cockpit) return;
     const run = cockpit.run || { started: false, state: "not_started" };
+    const rehearsalSurface = surface === "josh" && cockpit.rehearsal?.enabled === true;
     document.body.classList.toggle("run-not-started", !run.started);
     renderRehearsalProgress(run);
     renderClientIntake();
     const launch = document.querySelector("#run-launch");
-    launch.hidden = run.started || cockpit.rehearsal?.enabled !== true;
+    if (launch) launch.hidden = run.started || !rehearsalSurface;
     if (!run.started) {
       if (!cockpit.intake) {
-        document.querySelector("#josh-heading").textContent = "Find the client and establish its legal identity.";
-        document.querySelector("#cockpit-lede").textContent = "Josh checks the Client Acceptance Register, verifies the company with Companies House, then prepares the exact HighQ action for approval.";
+        document.querySelector("#josh-heading").textContent = rehearsalSurface
+          ? "Start the isolated Acme rehearsal."
+          : "Find the client to begin.";
+        document.querySelector("#cockpit-lede").textContent = rehearsalSurface
+          ? "This page contains committed rehearsal evidence and simulated HighQ writes. It is separate from the live Client onboarding workspace."
+          : "Nothing is assumed or preloaded. Josh checks live Companies House and HighQ sources before returning any client context.";
       }
       const decision = document.querySelector("#cockpit-decision");
       if (!cockpit.intake) {
         decision.classList.remove("is-ready");
-        decision.querySelector("strong").textContent = "Awaiting company";
+        decision.querySelector("strong").textContent = rehearsalSurface
+          ? "Rehearsal not started"
+          : "Awaiting client";
       }
       const startButton = document.querySelector("#start-onboarding-run");
-      startButton.disabled = session?.canStartClientOnboarding !== true;
-      if (startButton.disabled) {
+      if (startButton) startButton.disabled = session?.canStartClientOnboarding !== true;
+      if (startButton?.disabled) {
         setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.0.0.", "error");
       }
       return;
@@ -888,7 +896,8 @@
   }
 
   function bindCockpitEvents() {
-    document.querySelector("#client-intake-form").addEventListener("submit", async (event) => {
+    const intakeForm = document.querySelector("#client-intake-form");
+    if (intakeForm) intakeForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const button = document.querySelector("#lookup-company");
       const notice = document.querySelector("#client-intake-notice");
@@ -912,7 +921,8 @@
         button.disabled = false;
       }
     });
-    document.querySelector("#restart-rehearsal").addEventListener("click", async (event) => {
+    const restartButton = document.querySelector("#restart-rehearsal");
+    if (restartButton) restartButton.addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
       try {
@@ -931,7 +941,8 @@
       const approvalReady = cockpit?.approval?.state === "prepared_live";
       document.querySelector("#approve-highq-action").disabled = !approvalReady || !event.currentTarget.checked;
     });
-    document.querySelector("#start-onboarding-run").addEventListener("click", async (event) => {
+    const startRunButton = document.querySelector("#start-onboarding-run");
+    if (startRunButton) startRunButton.addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
       setRunStartNotice("Starting the pinned skill and validating its runtime artifacts. No external write will be attempted.");
@@ -994,7 +1005,7 @@
       bindCockpitEvents();
       const form = document.querySelector("#composer");
       const input = document.querySelector("#message-input");
-      form.addEventListener("submit", (event) => {
+      if (form && input) form.addEventListener("submit", (event) => {
         event.preventDefault();
         const text = input.value.trim();
         if (!text) return;
@@ -1259,6 +1270,6 @@
   }
 
   if (surface === "onboarding") startOnboarding();
-  if (surface === "josh") startJosh();
+  if (["josh", "client_onboarding"].includes(surface)) startJosh();
   if (surface === "administration") startAdministration();
 })();

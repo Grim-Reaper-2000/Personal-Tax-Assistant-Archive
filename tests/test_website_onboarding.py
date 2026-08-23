@@ -84,6 +84,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             ROOT,
             transport_factory=lambda: self.transport,
             clock=lambda: datetime(2026, 8, 22, 22, 0, tzinfo=UTC),
+            rehearsal_mode=True,
         )
 
     def start(self, principal="user-1"):
@@ -165,7 +166,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(self.transport.reads, 3)
         self.assertTrue(evidence["execution"]["writePerformed"])
         self.assertTrue(evidence["execution"]["readbackVerified"])
-        self.assertEqual(evidence["externalWrites"], {"highq": 1, "onesource": 0})
+        self.assertEqual(evidence["externalWrites"], {"highq": 0, "onesource": 0})
+        self.assertEqual(evidence["simulatedWrites"], {"highq": 1, "onesource": 0})
         self.assertEqual(evidence["runtime"]["skillId"], "client.onboarding")
         self.assertEqual(evidence["runtime"]["skillVersion"], "1.0.0")
         self.assertFalse(evidence["runtime"]["overallCompletionEligible"])
@@ -174,7 +176,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
 
         snapshot = self.cockpit.snapshot("user-1", can_write_highq=True)
         self.assertEqual(snapshot["approval"]["state"], "verified")
-        self.assertEqual(snapshot["summary"]["externalWriteCount"], 1)
+        self.assertEqual(snapshot["summary"]["externalWriteCount"], 0)
+        self.assertEqual(snapshot["summary"]["simulatedWriteCount"], 1)
         self.assertEqual(snapshot["evidence"]["evidenceId"], evidence["evidenceId"])
 
         with self.assertRaisesRegex(
@@ -259,8 +262,24 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(len(cockpit.prepare_highq("user-1")["changes"]), 2)
 
     def test_production_cockpit_cannot_use_rehearsal_reset(self):
+        cockpit = AcmeOnboardingCockpit(ROOT)
         with self.assertRaisesRegex(OnboardingCockpitError, "rehearsal_mode_required"):
-            self.cockpit.reset_rehearsal("user-1", can_write_highq=True)
+            cockpit.reset_rehearsal("user-1", can_write_highq=True)
+
+    def test_production_cockpit_starts_empty_without_loading_acme(self):
+        cockpit = AcmeOnboardingCockpit(ROOT)
+        snapshot = cockpit.snapshot("user-1", can_write_highq=True)
+        self.assertEqual(snapshot["mode"], "not_started")
+        self.assertIsNone(snapshot["scenarioId"])
+        self.assertIsNone(snapshot["client"]["legalName"])
+        self.assertIsNone(snapshot["client"]["companyNumber"])
+        self.assertIsNone(snapshot["run"]["skillId"])
+        with self.assertRaisesRegex(OnboardingCockpitError, "rehearsal_mode_required"):
+            cockpit.start(
+                "user-1",
+                human_permissions=("client.onboarding.plan",),
+                machine_permissions=("highq:isheet:item:read",),
+            )
 
     def test_verified_company_intake_creates_new_prospect_after_exact_approval(self):
         cockpit = AcmeOnboardingCockpit(

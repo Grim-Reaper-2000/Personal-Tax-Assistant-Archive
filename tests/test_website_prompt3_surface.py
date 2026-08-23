@@ -67,26 +67,16 @@ def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
     assert "approval" not in script.split('body: JSON.stringify({ request: text })')[1].split("});", 1)[0]
 
 
-def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
-    html = _read("josh.html")
+def test_live_client_onboarding_surface_starts_empty_and_has_no_acme_fixture():
+    html = _read("client-onboarding.html")
     script = _read("product.js")
     css = _read("product.css")
     for identifier in (
-        "start-onboarding-run",
-        "rehearsal-bar",
-        "rehearsal-steps",
-        "restart-rehearsal",
-        "runtime-run-id",
-        "runtime-state",
-        "runtime-context-id",
-        "runtime-artifact-count",
-        "cockpit-metrics",
-        "environment-grid",
-        "control-grid",
-        "identity-content",
-        "entity-list",
-        "service-grid",
-        "provisioning-list",
+        "client-intake-form",
+        "company-number",
+        "client-name",
+        "lookup-company",
+        "client-intake-result",
         "prepare-highq-action",
         "approve-highq-action",
         "approval-scope-confirm",
@@ -96,9 +86,7 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     ):
         assert f'id="{identifier}"' in html
     assert 'jsonFetch("/api/onboarding/cockpit")' in script
-    assert 'cockpitMutation("/api/onboarding/start", {})' in script
-    assert 'cockpitMutation("/api/onboarding/rehearsal/reset", {})' in script
-    assert "client.onboarding@1.0.0" in html
+    assert '"/api/onboarding/company/lookup"' in script
     assert '"/api/onboarding/highq/prepare"' in script
     assert '"/api/onboarding/highq/approve"' in script
     assert 'decision: "approved"' in script
@@ -108,19 +96,25 @@ def test_josh_surface_presents_controlled_acme_onboarding_cockpit():
     assert "window.confirm" not in approve_handler
     assert "scopeFingerprint" in script
     assert "ONESOURCE will not be changed" in html
-    assert "Client confirmed" in script
-    assert "Services in scope" in script
     assert "Companies House" in script
     assert "Approval required" in html
+    assert "Acme" not in html
+    assert "client.onboarding@1.0.0" not in html
+    assert "Nothing is assumed or preloaded" in html
     assert ".cockpit-grid" in css
-    assert ".environment-grid" in css
-    assert ".entities-panel" in css
     assert ".approval-panel" in css
     assert ".evidence-panel" in css
-    assert ".rehearsal-bar" in css
     assert ".approval-confirm" in css
     assert "--tr-orange: #D64000" in css
     assert "--tr-green: #123015" in css
+
+
+def test_acme_rehearsal_remains_explicit_and_separate_from_live_intake():
+    html = _read("josh.html")
+    assert 'id="rehearsal-bar"' in html
+    assert 'id="start-onboarding-run"' in html
+    assert "Practise the complete Acme story" in html
+    assert 'id="client-intake-form"' not in html
 
 
 def test_real_committed_planner_can_answer_without_live_api_calls():

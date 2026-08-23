@@ -1,10 +1,9 @@
-"""Server-owned production-skill cockpit and controlled HighQ write boundary.
+"""Live client intake cockpit and isolated rehearsal write boundary.
 
-An authenticated user explicitly starts the deterministic Acme run. The cockpit
-then projects the pinned ``client.onboarding@1.0.0`` runtime result. A live HighQ
-action is prepared only after that governed run reaches its approval boundary
-and is executed only after an exact-scope, single-use approval. ONESOURCE
-execution is not exposed by this service.
+The production cockpit begins without client context and acquires it only from
+Companies House plus the configured HighQ Client Acceptance Register. The
+committed Acme scenario is loaded only when an explicitly composed rehearsal
+host opts into rehearsal mode.
 """
 from __future__ import annotations
 
@@ -17,7 +16,6 @@ from typing import Any, Callable, Mapping
 from uuid import uuid4
 
 from .acme_onboarding import (
-    CLIENT_ACCEPTANCE_SHEET_NAME,
     ControlledHighQClientAcceptanceEnricher,
     HighQActionError,
     HighQApprovalGrant,
@@ -73,14 +71,16 @@ class AcmeOnboardingCockpit:
         rehearsal_mode: bool = False,
     ) -> None:
         root = (repository_root or Path(__file__).resolve().parents[2]).resolve()
-        scenario_path = root / "tests" / "fixtures" / "acme_onboarding_demo.json"
-        try:
-            scenario = json.loads(scenario_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise OnboardingCockpitError("cockpit_evidence_unavailable") from exc
-        if not isinstance(scenario, Mapping):
-            raise OnboardingCockpitError("cockpit_evidence_unavailable")
-        self._scenario = dict(scenario)
+        self._scenario: dict[str, Any] = {}
+        if rehearsal_mode is True:
+            scenario_path = root / "tests" / "fixtures" / "acme_onboarding_demo.json"
+            try:
+                scenario = json.loads(scenario_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise OnboardingCockpitError("cockpit_evidence_unavailable") from exc
+            if not isinstance(scenario, Mapping):
+                raise OnboardingCockpitError("cockpit_evidence_unavailable")
+            self._scenario = dict(scenario)
         self._transport_factory = transport_factory or self._live_transport
         self._coordinator_factory = coordinator_factory or ClientOnboardingCoordinator
         self._companies_house_factory = companies_house_factory or CompaniesHouseClient
@@ -91,6 +91,10 @@ class AcmeOnboardingCockpit:
         self._execution_evidence: dict[str, dict[str, Any]] = {}
         self._intakes: dict[str, dict[str, Any]] = {}
 
+    @property
+    def rehearsal_enabled(self) -> bool:
+        return self._rehearsal_mode
+
     def start(
         self,
         principal_subject: str,
@@ -98,7 +102,10 @@ class AcmeOnboardingCockpit:
         human_permissions: tuple[str, ...],
         machine_permissions: tuple[str, ...],
     ) -> dict[str, Any]:
-        """Start one idempotent, server-scoped production skill run."""
+        """Start the isolated, idempotent Acme rehearsal skill run."""
+
+        if not self._rehearsal_mode:
+            raise OnboardingCockpitError("rehearsal_mode_required")
 
         existing = self._runs.get(principal_subject)
         if existing is not None:
@@ -292,9 +299,6 @@ class AcmeOnboardingCockpit:
     def _not_started_snapshot(
         self, *, principal_subject: str, can_write_highq: bool
     ) -> dict[str, Any]:
-        acceptance = self._scenario.get("highq_records", {}).get(
-            CLIENT_ACCEPTANCE_SHEET_NAME, {}
-        )
         intake = self._intakes.get(principal_subject)
         state = self._prepared.get(principal_subject)
         execution = self._execution_evidence.get(principal_subject)
@@ -311,15 +315,15 @@ class AcmeOnboardingCockpit:
         action = deepcopy(state["action"]) if state else {}
         return {
             "contract": COCKPIT_CONTRACT,
-            "scenarioId": self._scenario.get("scenario_id"),
-            "observedAt": self._scenario.get("observed_at"),
+            "scenarioId": None,
+            "observedAt": official.get("observedAt"),
             "mode": "verified_client_intake" if intake else "not_started",
             "rehearsal": self._rehearsal_projection(),
             "intake": deepcopy((intake or {}).get("view")),
             "run": {
                 "started": False,
-                "skillId": SKILL_ID,
-                "skillVersion": SKILL_VERSION,
+                "skillId": None,
+                "skillVersion": None,
                 "runId": None,
                 "eventId": None,
                 "state": "not_started",
@@ -332,8 +336,8 @@ class AcmeOnboardingCockpit:
                 "completionEligible": False,
             },
             "client": {
-                "legalName": official.get("companyName") or acceptance.get("Client Legal Name") or "Acme Global Ltd",
-                "clientCode": acceptance.get("Client Code"),
+                "legalName": official.get("companyName"),
+                "clientCode": None,
                 "companyNumber": official.get("companyNumber"),
                 "registeredAddress": official.get("registeredOfficeAddress"),
                 "stage": "New Prospect" if intake and not (intake["view"]["highq"]["matched"]) else None,
@@ -368,6 +372,8 @@ class AcmeOnboardingCockpit:
     ) -> dict[str, Any]:
         """Verify one company and discover its Client Acceptance record."""
 
+        if self._rehearsal_mode:
+            raise OnboardingCockpitError("live_integrations_required")
         if len(client_name) > 200:
             raise OnboardingCockpitError("invalid_client_name")
         try:

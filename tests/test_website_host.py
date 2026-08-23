@@ -289,6 +289,7 @@ def test_authenticated_surface_routes_fail_closed_without_session():
     for route in (
         "/app",
         "/app/onboarding",
+        "/app/client-onboarding",
         "/app/josh",
         "/api/session/bootstrap",
         "/api/website",
@@ -299,7 +300,7 @@ def test_authenticated_surface_routes_fail_closed_without_session():
         assert json.loads(response["body"])["error"]["code"] == "authentication_required"
 
 
-def test_backend_readiness_owns_onboarding_and_josh_routing():
+def test_backend_readiness_owns_setup_and_client_onboarding_routing():
     incomplete = _secured_app(setup_complete=False)
     onboarding = _request(incomplete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "200 OK"
@@ -311,15 +312,19 @@ def test_backend_readiness_owns_onboarding_and_josh_routing():
     complete = _secured_app(setup_complete=True)
     onboarding = _request(complete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "303 See Other"
-    assert onboarding["headers"]["Location"] == "/app/josh"
+    assert onboarding["headers"]["Location"] == "/app/client-onboarding"
     josh = _request(complete, "/app/josh", csrf=False, origin=None, contract=False)
-    assert josh["status"] == "200 OK"
-    assert 'data-surface="josh"' in josh["body"].decode()
+    assert josh["status"] == "303 See Other"
+    assert josh["headers"]["Location"] == "/app/client-onboarding"
+    workspace = _request(complete, "/app/client-onboarding", csrf=False, origin=None, contract=False)
+    assert workspace["status"] == "200 OK"
+    assert 'data-surface="client_onboarding"' in workspace["body"].decode()
+    assert "Acme" not in workspace["body"].decode()
 
 
 def test_unimplemented_destinations_and_administration_permission_are_truthful():
     assert set(SURFACE_ROUTES) == {
-        "marketing", "onboarding", "josh", "my_work", "tools", "skills",
+        "marketing", "onboarding", "client_onboarding", "josh", "acme_rehearsal", "my_work", "tools", "skills",
         "workflows", "dashboards", "activity", "administration",
     }
     app = _secured_app(setup_complete=True)
@@ -337,6 +342,27 @@ def test_unimplemented_destinations_and_administration_permission_are_truthful()
     administration = _request(admin, "/app/administration", csrf=False, origin=None, contract=False)
     assert administration["status"] == "200 OK"
     assert 'data-surface="administration"' in administration["body"].decode()
+
+
+def test_acme_rehearsal_route_is_unavailable_from_the_live_cockpit():
+    live = _secured_app(
+        setup_complete=True,
+        onboarding_cockpit=AcmeOnboardingCockpit(ROOT),
+    )
+    response = _request(
+        live, "/app/rehearsal/acme", csrf=False, origin=None, contract=False
+    )
+    assert response["status"] == "404 Not Found"
+
+    rehearsal = _secured_app(
+        setup_complete=True,
+        onboarding_cockpit=AcmeOnboardingCockpit(ROOT, rehearsal_mode=True),
+    )
+    response = _request(
+        rehearsal, "/app/rehearsal/acme", csrf=False, origin=None, contract=False
+    )
+    assert response["status"] == "200 OK"
+    assert "Practise the complete Acme story" in response["body"].decode()
 
 
 def test_administration_api_is_permission_gated_and_reports_truthful_provider_gaps():
@@ -395,8 +421,12 @@ def test_website_projection_uses_canonical_contract_and_persona_grants_nothing()
     }
     assert payload["shell"]["commanderName"] == "Alex"
     assert payload["shell"]["commanderNameGrantsPermissions"] is False
-    josh = next(item for item in payload["shell"]["navigation"] if item["id"] == "josh")
-    assert josh["state"]["available"] is True
+    onboarding = next(
+        item for item in payload["shell"]["navigation"]
+        if item["id"] == "client_onboarding"
+    )
+    assert onboarding["label"] == "Client onboarding"
+    assert onboarding["state"]["available"] is True
 
 
 def test_commander_handoff_uses_authenticated_mutation_and_cannot_bypass_readiness():
@@ -691,12 +721,13 @@ def test_highq_browser_flow_accepts_no_target_or_values_and_returns_readback_evi
     assert json.loads(downloaded["body"])["externalWrites"]["onesource"] == 0
 
 
-def test_real_cockpit_http_flow_runs_skill_then_verifies_one_highq_write():
+def test_isolated_rehearsal_http_flow_runs_skill_then_verifies_one_highq_write():
     highq = RuntimeHighQTransport()
     cockpit = AcmeOnboardingCockpit(
         ROOT,
         transport_factory=lambda: highq,
         clock=lambda: datetime(2026, 8, 22, 22, tzinfo=UTC),
+        rehearsal_mode=True,
     )
     app = _secured_app(
         setup_complete=True,
@@ -753,7 +784,8 @@ def test_real_cockpit_http_flow_runs_skill_then_verifies_one_highq_write():
     evidence = json.loads(approved["body"])
     assert evidence["runtime"]["runId"] == started_payload["run"]["runId"]
     assert evidence["execution"]["readbackVerified"] is True
-    assert evidence["externalWrites"] == {"highq": 1, "onesource": 0}
+    assert evidence["externalWrites"] == {"highq": 0, "onesource": 0}
+    assert evidence["simulatedWrites"] == {"highq": 1, "onesource": 0}
     assert len(highq.writes) == 1
     assert highq.reads == 3
 
@@ -767,7 +799,8 @@ def test_real_cockpit_http_flow_runs_skill_then_verifies_one_highq_write():
     final_payload = json.loads(final["body"])
     assert final_payload["run"]["controlledActionState"] == "verified"
     assert final_payload["approval"]["state"] == "verified"
-    assert final_payload["summary"]["externalWriteCount"] == 1
+    assert final_payload["summary"]["externalWriteCount"] == 0
+    assert final_payload["summary"]["simulatedWriteCount"] == 1
     assert final_payload["provisioning"]["onesourceExecutionEnabled"] is False
 
 

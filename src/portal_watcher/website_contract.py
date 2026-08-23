@@ -33,7 +33,7 @@ _NEXT_STEP_STAGE = {
 }
 
 CORE_NAVIGATION = (
-    ("josh", "Josh"),
+    ("client_onboarding", "Client onboarding"),
     ("my_work", "My Work"),
     ("tools", "Tools"),
     ("skills", "Skills"),
@@ -177,7 +177,7 @@ def authenticated_shell(
             "label": label,
             "state": (
                 _implemented_available()
-                if item_id == "josh"
+                if item_id == "client_onboarding"
                 else _declared_unavailable(blocker="visual_surface_not_implemented")
             ),
         }

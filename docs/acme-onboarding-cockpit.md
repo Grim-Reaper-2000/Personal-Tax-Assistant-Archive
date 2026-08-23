@@ -2,8 +2,10 @@
 
 ## Real-client intake
 
-The normal Josh cockpit begins with a company number, not a hard-coded demo
-company. `POST /api/onboarding/company/lookup` accepts only `companyNumber` and
+The normal product experience has a dedicated **Client onboarding** workspace
+at `/app/client-onboarding`. It begins with no selected client and no readiness
+claim. It does not load the Acme fixture. `POST /api/onboarding/company/lookup`
+accepts only `companyNumber` and
 an optional `clientName` comparison value. The server retrieves the public
 Companies House company profile, then searches the Client Acceptance Register
 for the exact company number.
@@ -30,9 +32,9 @@ uses the official name; it never silently substitutes the browser value.
 
 ## Integrated rehearsal entry
 
-The loopback-only rehearsal begins at `/`, not at a cockpit deep link. Its
+The loopback-only rehearsal is isolated at `/app/rehearsal/acme`. Its
 product path is landing -> completed setup review -> Settings & connections ->
-Josh cockpit -> Acme onboarding. The setup and settings screens use the same
+explicit rehearsal cockpit. The setup and settings screens use the same
 website, settings transport and Administration contracts as the normal host.
 Their rehearsal adapters are process-local and make no external calls.
 
@@ -43,9 +45,10 @@ ONESOURCE EMEA environment, two explicit product routes and one simulated HighQ
 Site 248 connection. These are labelled rehearsal facts and are not evidence of
 production connectivity.
 
-The authenticated `/app/josh` surface also retains the pinned
-`client.onboarding@1.0.0` Acme rehearsal. Its initial load is side-effect free
-and, in rehearsal mode, shows an explicit **Use Acme rehearsal instead** boundary. The browser cannot
+The authenticated `/app/rehearsal/acme` surface retains the pinned
+`client.onboarding@1.0.0` Acme rehearsal. It is not linked as the live client
+workspace and cannot be served by a production cockpit composition. Its initial
+load is side-effect free. The browser cannot
 choose the event, tenant, instance, organisation environment, or policy scope.
 
 `POST /api/onboarding/start` accepts an empty object only. The authoritative host
@@ -124,7 +127,7 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.demo_host
 ```
 
-Then open `http://127.0.0.1:8765/app/josh` and follow the on-screen three-step
+Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen three-step
 guide:
 
 1. Start `client.onboarding@1.0.0` and explain that context, permissions and

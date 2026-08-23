@@ -45,7 +45,9 @@ LEGACY_CONTRACT_ENVIRON_KEY = "HTTP_X_AGENT_JOSH_CONTRACT"
 SURFACE_ROUTES = {
     "marketing": "/",
     "onboarding": "/app/onboarding",
+    "client_onboarding": "/app/client-onboarding",
     "josh": "/app/josh",
+    "acme_rehearsal": "/app/rehearsal/acme",
     "my_work": "/app/my-work",
     "tools": "/app/tools",
     "skills": "/app/skills",
@@ -275,6 +277,8 @@ class WebsiteHost:
                     return self._error(start_response, "503 Service Unavailable", exc.code)
                 if exc.code == "company_not_found":
                     return self._error(start_response, "404 Not Found", exc.code)
+                if exc.code == "live_integrations_required":
+                    return self._error(start_response, "409 Conflict", exc.code)
                 return self._error(start_response, "400 Bad Request", exc.code)
             except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_request")
@@ -408,17 +412,27 @@ class WebsiteHost:
 
             if path == "/app/onboarding":
                 if setup_complete and not self.completed_setup_review:
-                    return self._redirect(start_response, "/app/josh")
+                    return self._redirect(start_response, "/app/client-onboarding")
                 return self._static(start_response, "onboarding.html", html=True)
             if path == "/app":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
                 if self.completed_setup_review:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._static(start_response, "josh.html", html=True)
+                return self._redirect(start_response, "/app/client-onboarding")
             if path == "/app/josh":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
+                return self._redirect(start_response, "/app/client-onboarding")
+            if path == "/app/client-onboarding":
+                if not setup_complete:
+                    return self._redirect(start_response, "/app/onboarding")
+                return self._static(start_response, "client-onboarding.html", html=True)
+            if path == "/app/rehearsal/acme":
+                if not setup_complete:
+                    return self._redirect(start_response, "/app/onboarding")
+                if not self._cockpit().rehearsal_enabled:
+                    return self._error(start_response, "404 Not Found", "not_found")
                 return self._static(start_response, "josh.html", html=True)
             if not setup_complete:
                 return self._redirect(start_response, "/app/onboarding")

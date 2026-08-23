@@ -42,29 +42,14 @@
 
             <section class="cockpit-hero" aria-labelledby="josh-heading">
               <div>
-                <p class="eyebrow" id="cockpit-eyebrow">Verified client intake</p>
-                <h1 id="josh-heading">Find the client and establish its legal identity.</h1>
-                <p class="lede" id="cockpit-lede">Josh checks the Client Acceptance Register, verifies the company with Companies House, then prepares the exact HighQ action for approval.</p>
+                <p class="eyebrow" id="cockpit-eyebrow">Isolated rehearsal</p>
+                <h1 id="josh-heading">Start the Acme Global rehearsal.</h1>
+                <p class="lede" id="cockpit-lede">This page uses committed scenario evidence and simulated HighQ writes. It is separate from live Client onboarding.</p>
               </div>
               <div class="cockpit-decision" id="cockpit-decision" role="status">
                 <span class="decision-mark" aria-hidden="true"></span>
                 <div><small>Decision</small><strong>Not started</strong></div>
               </div>
-            </section>
-
-            <section class="run-launch client-intake" id="client-intake" aria-labelledby="client-intake-heading">
-              <div>
-                <p class="eyebrow">Companies House &rarr; HighQ</p>
-                <h2 id="client-intake-heading">Find or add a real client</h2>
-                <p>The company number is authoritative. Josh first searches the Client Acceptance Register, then retrieves the public Companies House profile. A new record is created only after an exact-scope approval.</p>
-              </div>
-              <form class="client-intake-form" id="client-intake-form">
-                <label><span>Companies House number</span><input id="company-number" name="companyNumber" autocomplete="off" maxlength="10" placeholder="e.g. 01234567" required></label>
-                <label><span>Client name <small>(optional check)</small></span><input id="client-name" name="clientName" autocomplete="organization" maxlength="200" placeholder="Name supplied by the client"></label>
-                <button class="primary" id="lookup-company" type="submit">Check Companies House and HighQ</button>
-              </form>
-              <div class="notice" id="client-intake-notice" hidden aria-live="polite"></div>
-              <article class="intake-result" id="client-intake-result" hidden></article>
             </section>
 
             <section class="run-launch" id="run-launch" aria-labelledby="run-launch-heading">
@@ -73,7 +58,7 @@
                 <h2 id="run-launch-heading">Start <code>client.onboarding@1.0.0</code></h2>
                 <p>Josh will resolve the signed engagement, client and entity context, evaluate readiness, and build the governed action and evidence plan. Starting the run performs no external writes.</p>
               </div>
-              <button class="secondary" id="start-onboarding-run" type="button">Use Acme rehearsal instead</button>
+              <button class="primary" id="start-onboarding-run" type="button">Start Acme rehearsal</button>
               <div class="notice" id="run-start-notice" hidden aria-live="polite"></div>
             </section>
 
