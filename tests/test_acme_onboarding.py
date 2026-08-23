@@ -342,6 +342,56 @@ class HighQLiveItemTransportTests(unittest.TestCase):
         self.assertNotIn("synthetic-bearer-token", json.dumps(result))
         self.assertFalse(result["credentials_or_tokens_returned"])
 
+    def test_live_transport_lists_and_creates_with_progressive_readback_key(self) -> None:
+        captured = []
+        responses = [
+            FakeResponse(json.dumps({"data": {"item": [{
+                "itemID": "4101",
+                "column": [{"columnID": 5707, "title": "Companies House Number", "rawData": {"text": ["01234567"]}}],
+            }]}}).encode()),
+            FakeResponse(json.dumps({"progressiveKey": "progress-1"}).encode()),
+            FakeResponse(json.dumps({"progressivekeystatus": "DONE", "items": {"item": [{"itemid": "4102", "status": "SUCCESS"}]}}).encode()),
+        ]
+
+        def opener(request, *, timeout):
+            captured.append((request.method, request.full_url, request.data))
+            return responses.pop(0)
+
+        transport = HighQISheetHttpTransport(
+            HighQConfig.from_env(self.environment, require_bearer_token=True),
+            opener=opener,
+            poll_wait=lambda _seconds: None,
+        )
+        records = transport.list_items(321, limit=100, offset=0)
+        created = transport.create_item(321, [{
+            "column_id": 5703, "column_name": "Client Name", "after": "Example Limited",
+        }])
+
+        self.assertEqual(records[0]["item_id"], 4101)
+        self.assertIn("limit=100&offset=0", captured[0][1])
+        self.assertEqual([item[0] for item in captured], ["GET", "POST", "POST"])
+        self.assertTrue(captured[2][1].endswith("/api/14/progressivekeystatus/progress-1"))
+        self.assertEqual(created["item_id"], 4102)
+        self.assertNotIn("progress-1", json.dumps(created))
+
+    def test_live_transport_accepts_observed_highq_xml_shapes(self) -> None:
+        responses = [
+            FakeResponse(b'<isheet><data><item itemid="4101"><column attributecolumnid="5707"><rawdata><value>01234567</value></rawdata></column></item></data></isheet>'),
+            FakeResponse(b'<progressivekeyresponse><progressivekey>progress-xml</progressivekey><progressivekeystatus>INPROGRESS</progressivekeystatus></progressivekeyresponse>'),
+            FakeResponse(b'<progressivekeyresponse><progressivekeystatus>DONE</progressivekeystatus><items><item><itemid>4102</itemid><status>SUCCESS</status></item></items></progressivekeyresponse>'),
+        ]
+        transport = HighQISheetHttpTransport(
+            HighQConfig.from_env(self.environment, require_bearer_token=True),
+            opener=lambda _request, *, timeout: responses.pop(0),
+            poll_wait=lambda _seconds: None,
+        )
+        records = transport.list_items(321, limit=100, offset=0)
+        created = transport.create_item(321, [{
+            "column_id": 5703, "column_name": "Client Name", "after": "Example Limited",
+        }])
+        self.assertEqual(records, [{"item_id": 4101, 5707: "01234567"}])
+        self.assertEqual(created["item_id"], 4102)
+
     def test_live_route_is_bound_to_committed_public_contracts(self) -> None:
         registry = json.loads(
             (
@@ -355,7 +405,9 @@ class HighQLiveItemTransportTests(unittest.TestCase):
         observed = {
             item["operationId"]: (item["method"], item["path"])
             for item in registry["operations"]
-            if item.get("operationId") in {"getISheetItem", "editIsheetItem"}
+            if item.get("operationId") in {
+                "getISheetItem", "editIsheetItem", "getISheetItems", "insertISheetItems"
+            }
         }
         self.assertEqual(
             observed,
@@ -367,6 +419,14 @@ class HighQLiveItemTransportTests(unittest.TestCase):
                 "editIsheetItem": (
                     "PUT",
                     "/{version}/isheet/{isheetid}/items/{itemid}",
+                ),
+                "getISheetItems": (
+                    "GET",
+                    "/{version}/isheet/{isheetid}/items",
+                ),
+                "insertISheetItems": (
+                    "POST",
+                    "/{version}/isheet/{isheetid}/items",
                 ),
             },
         )

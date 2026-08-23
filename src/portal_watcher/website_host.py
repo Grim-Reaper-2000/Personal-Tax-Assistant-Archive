@@ -233,6 +233,53 @@ class WebsiteHost:
                 return self._error(start_response, "400 Bad Request", "invalid_request")
             return self._json(start_response, "200 OK", result)
 
+        if path == "/api/onboarding/company/lookup":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            permissions = self.authorizer.permission_snapshot(principal)
+            if (
+                permissions is None
+                or CLIENT_ONBOARDING_PLAN_PERMISSION not in permissions.human_permissions
+                or "highq:isheet:item:read"
+                not in permissions.machine_permissions.get("highq", frozenset())
+            ):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                payload = self._request_payload(environ)
+                if "companyNumber" not in payload or not set(payload).issubset(
+                    {"companyNumber", "clientName"}
+                ):
+                    raise OnboardingCockpitError("invalid_company_lookup")
+                result = self._cockpit().lookup_company(
+                    principal.subject,
+                    company_number=str(payload.get("companyNumber") or ""),
+                    client_name=str(payload.get("clientName") or ""),
+                    can_write_highq=self.authorizer.has_human_permission(
+                        principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                    ),
+                )
+            except OnboardingCockpitError as exc:
+                if exc.code in {
+                    "companies_house_not_configured",
+                    "companies_house_authentication_failed",
+                    "companies_house_unavailable",
+                    "client_register_discovery_unavailable",
+                }:
+                    return self._error(start_response, "503 Service Unavailable", exc.code)
+                if exc.code == "company_not_found":
+                    return self._error(start_response, "404 Not Found", exc.code)
+                return self._error(start_response, "400 Bad Request", exc.code)
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
+            return self._json(start_response, "200 OK", result)
+
         if path == "/api/onboarding/rehearsal/reset":
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")

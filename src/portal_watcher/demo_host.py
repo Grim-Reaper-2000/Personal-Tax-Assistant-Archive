@@ -273,8 +273,18 @@ class RehearsalHighQTransport:
             "Registered Address": None,
             "Companies House Number": None,
         }
+        self.rows: dict[int, dict[str, Any]] = {}
+
+    def list_items(self, sheet_id: int, *, limit: int, offset: int):
+        rows = [
+            {"item_id": item_id, **record}
+            for item_id, record in sorted(self.rows.items())
+        ]
+        return rows[offset : offset + limit]
 
     def read_item(self, sheet_id: int, item_id: int) -> Mapping[str, Any]:
+        if item_id in self.rows:
+            return dict(self.rows[item_id])
         return dict(self.record)
 
     def update_item(
@@ -293,6 +303,49 @@ class RehearsalHighQTransport:
             "credentials_or_tokens_returned": False,
         }
 
+    def create_item(
+        self,
+        sheet_id: int,
+        changes: Sequence[Mapping[str, Any]],
+    ) -> Mapping[str, Any]:
+        item_id = 64096
+        self.rows[item_id] = {
+            str(change["column_name"]): change["after"] for change in changes
+        }
+        return {
+            "operation_id": "simulateInsertISheetItems",
+            "http_method": "SIMULATED",
+            "http_status": 200,
+            "item_id": item_id,
+            "simulated": True,
+            "credentials_or_tokens_returned": False,
+        }
+
+
+class RehearsalCompaniesHouseClient:
+    """Clearly-labelled company profile seam for the zero-network rehearsal."""
+
+    @staticmethod
+    def company_profile(company_number: str) -> Mapping[str, Any]:
+        number = "".join(str(company_number).upper().split())
+        if not number or len(number) < 6:
+            from .companies_house import CompaniesHouseError
+
+            raise CompaniesHouseError("invalid_company_number")
+        return {
+            "company_number": number,
+            "company_name": "Rehearsal Company Limited",
+            "company_status": "active",
+            "company_type": "ltd",
+            "jurisdiction": "england-wales",
+            "date_of_creation": "2020-01-01",
+            "registered_office_address": "1 Rehearsal Square, London, SW1A 1AA",
+            "sic_codes": ["69201"],
+            "accounting_reference_date": "12-31",
+            "evidence_reference": f"companies-house:company/{number}",
+            "observed_at": "2026-08-23T00:00:00Z",
+        }
+
 
 def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
     """Build the loopback-only app used by the command and its tests."""
@@ -305,6 +358,7 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
     transport = SettingsTransport(settings_service, authorizer, secret_sink=secret_sink)
     cockpit = AcmeOnboardingCockpit(
         transport_factory=RehearsalHighQTransport,
+        companies_house_factory=RehearsalCompaniesHouseClient,
         rehearsal_mode=True,
     )
     administration = AdministrationService(

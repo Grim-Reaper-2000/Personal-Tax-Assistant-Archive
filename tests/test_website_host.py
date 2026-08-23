@@ -112,6 +112,7 @@ class FakeJosh:
 class FakeCockpit:
     def __init__(self):
         self.started = []
+        self.lookups = []
         self.prepared_for = []
         self.approvals = []
 
@@ -128,6 +129,20 @@ class FakeCockpit:
             "principal": principal_subject,
             "approval": {"highqWritePermitted": can_write_highq},
             "safety": {"onesourceWritesEnabled": False},
+        }
+
+    def lookup_company(
+        self, principal_subject, *, company_number, client_name, can_write_highq
+    ):
+        self.lookups.append(
+            (principal_subject, company_number, client_name, can_write_highq)
+        )
+        return {
+            "contract": "agent_josh_onboarding_cockpit_v1",
+            "intake": {
+                "mutationKind": "create_new_prospect",
+                "company": {"companyNumber": company_number},
+            },
         }
 
     def prepare_highq(self, principal_subject):
@@ -545,6 +560,35 @@ def test_start_onboarding_passes_server_permission_evidence_and_rejects_browser_
         "highq:isheet:item:read",
         "highq:isheet:item:write",
     }
+
+
+def test_company_lookup_accepts_only_identity_input_and_requires_highq_read_grant():
+    cockpit = FakeCockpit()
+    app = _secured_app(
+        setup_complete=True,
+        permissions={SETTINGS_READ_PERMISSION, CLIENT_ONBOARDING_PLAN_PERMISSION},
+        machine_permissions={"highq": frozenset({"highq:isheet:item:read"})},
+        onboarding_cockpit=cockpit,
+    )
+    rejected = _request(
+        app,
+        "/api/onboarding/company/lookup",
+        method="POST",
+        payload={"companyNumber": "01234567", "itemId": 99},
+    )
+    assert rejected["status"] == "400 Bad Request"
+    assert cockpit.lookups == []
+
+    looked_up = _request(
+        app,
+        "/api/onboarding/company/lookup",
+        method="POST",
+        payload={"companyNumber": "01234567", "clientName": "Example Limited"},
+    )
+    assert looked_up["status"] == "200 OK"
+    assert cockpit.lookups == [
+        ("user-1", "01234567", "Example Limited", False)
+    ]
 
 
 def test_rehearsal_reset_rejects_browser_scope_and_is_disabled_in_production():

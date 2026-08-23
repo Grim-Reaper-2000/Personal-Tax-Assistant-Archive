@@ -1,4 +1,32 @@
-# Acme onboarding cockpit and controlled HighQ write-back
+# Client onboarding cockpit and controlled HighQ write-back
+
+## Real-client intake
+
+The normal Josh cockpit begins with a company number, not a hard-coded demo
+company. `POST /api/onboarding/company/lookup` accepts only `companyNumber` and
+an optional `clientName` comparison value. The server retrieves the public
+Companies House company profile, then searches the Client Acceptance Register
+for the exact company number.
+
+Set `COMPANIES_HOUSE_API_KEY` in the server process. The key is used as the
+username for Companies House HTTP Basic authentication with an empty password;
+it is never returned to the browser or persisted in evidence.
+
+- If HighQ already contains the company number, Josh selects that item and can
+  fill only empty Registered Address and Companies House Number fields. A
+  conflicting populated value stops the action for review.
+- If no item contains the company number, Josh prepares a new Client Acceptance
+  row with Client Name, Client Legal Name, Registered Address, Companies House
+  Number, and Onboarding Stage `New Prospect`.
+- A create action repeats the bounded duplicate scan after approval and before
+  insertion. Any changed register fingerprint or newly appearing match stops
+  the write.
+- Both update and create require an exact-scope, single-use human approval and
+  positive HighQ readback before evidence claims success.
+
+The company number is authoritative. When the optional supplied name differs
+from the Companies House legal name, the cockpit displays the discrepancy and
+uses the official name; it never silently substitutes the browser value.
 
 ## Integrated rehearsal entry
 
@@ -15,9 +43,9 @@ ONESOURCE EMEA environment, two explicit product routes and one simulated HighQ
 Site 248 connection. These are labelled rehearsal facts and are not evidence of
 production connectivity.
 
-The authenticated `/app/josh` surface is the demo experience for the pinned
-`client.onboarding@1.0.0` production skill. Its initial load is side-effect free
-and shows an explicit **Start Acme onboarding** boundary. The browser cannot
+The authenticated `/app/josh` surface also retains the pinned
+`client.onboarding@1.0.0` Acme rehearsal. Its initial load is side-effect free
+and, in rehearsal mode, shows an explicit **Use Acme rehearsal instead** boundary. The browser cannot
 choose the event, tenant, instance, organisation environment, or policy scope.
 
 `POST /api/onboarding/start` accepts an empty object only. The authoritative host
@@ -46,16 +74,18 @@ Once started, the cockpit shows:
 
 ## Controlled HighQ sequence
 
-The only external mutation exposed by the cockpit is the allowlisted enrichment
-of one Client Acceptance Register item. The browser cannot choose the sheet,
-item, columns, or values.
+The only external mutations exposed by the cockpit are an allowlisted
+enrichment of one Client Acceptance Register item or creation of one
+`New Prospect` row. The browser cannot choose the sheet, item, columns, stage,
+or saved values.
 
 1. `POST /api/onboarding/highq/prepare` accepts an empty object only and is
-   rejected unless the principal has a started run at `awaiting_approval`.
+   rejected unless the principal has a verified intake or a started rehearsal
+   run at `awaiting_approval`.
 2. The server reads the current item and derives the exact update from bounded
    Companies House evidence.
-3. The user reviews the two allowed fields: Registered Address and Companies
-   House Number.
+3. The user reviews either the empty enrichment fields or all five new-prospect
+   fields.
 4. `POST /api/onboarding/highq/approve` accepts only the server-issued action ID,
    scope fingerprint, and the exact `approved` decision.
 5. The server checks the optimistic precondition, consumes a single-use approval,

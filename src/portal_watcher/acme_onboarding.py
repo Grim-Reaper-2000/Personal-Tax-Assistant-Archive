@@ -16,10 +16,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 from typing import Any, Callable, Mapping, Protocol, Sequence
 from urllib.error import HTTPError, URLError
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 from urllib.request import Request, urlopen
+from xml.etree import ElementTree
 
 from .highq_live import DEFAULT_API_VERSION, HighQConfig
 from .highq_mapping import map_highq_records
@@ -46,6 +48,10 @@ class HighQActionError(RuntimeError):
 
 
 class HighQISheetTransport(Protocol):
+    def list_items(
+        self, sheet_id: int, *, limit: int, offset: int
+    ) -> Sequence[Mapping[str | int, Any]]: ...
+
     def read_item(self, sheet_id: int, item_id: int) -> Mapping[str | int, Any]: ...
 
     def update_item(
@@ -53,6 +59,10 @@ class HighQISheetTransport(Protocol):
         sheet_id: int,
         item_id: int,
         changes: Sequence[Mapping[str, Any]],
+    ) -> Mapping[str, Any]: ...
+
+    def create_item(
+        self, sheet_id: int, changes: Sequence[Mapping[str, Any]]
     ) -> Mapping[str, Any]: ...
 
 
@@ -684,7 +694,7 @@ class ControlledHighQClientAcceptanceEnricher:
 
 
 class HighQISheetHttpTransport:
-    """Live REST transport restricted to one GET/PUT iSheet item route."""
+    """Live REST transport restricted to the Client Acceptance iSheet."""
 
     def __init__(
         self,
@@ -693,6 +703,7 @@ class HighQISheetHttpTransport:
         api_version: str = DEFAULT_API_VERSION,
         timeout: float = 20.0,
         opener: Callable[..., Any] = urlopen,
+        poll_wait: Callable[[float], None] = time.sleep,
     ) -> None:
         if not config.bearer_token:
             raise HighQActionError("a runtime HighQ bearer token is required")
@@ -702,6 +713,37 @@ class HighQISheetHttpTransport:
         self.api_version = api_version
         self.timeout = timeout
         self.opener = opener
+        self.poll_wait = poll_wait
+
+    def list_items(
+        self, sheet_id: int, *, limit: int = 100, offset: int = 0
+    ) -> Sequence[Mapping[str | int, Any]]:
+        if sheet_id != CLIENT_ACCEPTANCE_SHEET_ID:
+            raise HighQActionError("live reads are restricted to Client Acceptance Register")
+        if not 1 <= limit <= 100 or offset < 0:
+            raise HighQActionError("invalid HighQ list pagination")
+        path = f"api/{self.api_version}/isheet/{sheet_id}/items"
+        payload, status = self._path_request(
+            "GET", f"{path}?{urlencode({'limit': limit, 'offset': offset})}"
+        )
+        if status != 200 or not isinstance(payload, Mapping):
+            raise HighQActionError(f"HighQ item list failed with HTTP {status}")
+        data: Any = payload.get("isheet", payload)
+        data = data.get("data", data) if isinstance(data, Mapping) else data
+        raw_items: Any = data.get("item") if isinstance(data, Mapping) else None
+        if raw_items is None and isinstance(data, Mapping):
+            raw_items = data.get("items")
+        if isinstance(raw_items, Mapping):
+            raw_items = [raw_items]
+        if raw_items in (None, ""):
+            return []
+        if not isinstance(raw_items, list):
+            raise HighQActionError("HighQ item list response did not contain items")
+        return [
+            _normalise_live_item(item)
+            for item in raw_items
+            if isinstance(item, Mapping)
+        ]
 
     def read_item(self, sheet_id: int, item_id: int) -> Mapping[str | int, Any]:
         payload, status = self._request("GET", sheet_id, item_id)
@@ -746,6 +788,94 @@ class HighQISheetHttpTransport:
             "credentials_or_tokens_returned": False,
         }
 
+    def create_item(
+        self,
+        sheet_id: int,
+        changes: Sequence[Mapping[str, Any]],
+    ) -> Mapping[str, Any]:
+        from .client_intake import CLIENT_ACCEPTANCE_CREATE_FIELDS
+
+        if sheet_id != CLIENT_ACCEPTANCE_SHEET_ID:
+            raise HighQActionError("live create is restricted to Client Acceptance Register")
+        allowed_ids = set(CLIENT_ACCEPTANCE_CREATE_FIELDS.values())
+        if not changes or any(item.get("column_id") not in allowed_ids for item in changes):
+            raise HighQActionError("live create contains a non-allowlisted column")
+        body = {
+            "data": {
+                "item": [
+                    {
+                        "column": [
+                            {
+                                "columnID": int(item["column_id"]),
+                                "rawData": {"text": [str(item["after"])]},
+                            }
+                            for item in changes
+                        ]
+                    }
+                ]
+            }
+        }
+        path = f"api/{self.api_version}/isheet/{sheet_id}/items"
+        payload, status = self._path_request("POST", path, body=body)
+        if status not in {200, 201} or not isinstance(payload, Mapping):
+            raise HighQActionError(f"HighQ item create failed with HTTP {status}")
+        progressive_key = _deep_value(payload, "progressivekey", "progressiveKey", "progressive-key")
+        if not progressive_key:
+            item_id = _positive_int(_deep_value(payload, "itemid", "itemID", "item_id"))
+            if item_id is None:
+                raise HighQActionError("HighQ create did not return a progressive key")
+        else:
+            item_id = None
+            progress_path = f"api/{self.api_version}/progressivekeystatus/{progressive_key}"
+            for attempt in range(6):
+                progress, progress_status = self._path_request("POST", progress_path)
+                if progress_status != 200 or not isinstance(progress, Mapping):
+                    raise HighQActionError("HighQ create status request failed")
+                state = str(_deep_value(progress, "progressivekeystatus", "status") or "").upper()
+                item_id = _positive_int(_deep_value(progress, "itemid", "itemID", "item_id"))
+                if state in {"FAIL", "FAILED", "ERROR"}:
+                    raise HighQActionError("HighQ create reported failure")
+                if item_id is not None and state in {"DONE", "SUCCESS", "COMPLETED", ""}:
+                    break
+                if attempt < 5:
+                    self.poll_wait(0.25)
+            if item_id is None:
+                raise HighQActionError("HighQ create status did not return an item id")
+        return {
+            "operation_id": "insertISheetItems",
+            "http_method": "POST",
+            "http_status": status,
+            "item_id": item_id,
+            "progressive_key_used": bool(progressive_key),
+            "credentials_or_tokens_returned": False,
+        }
+
+    def _path_request(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: Mapping[str, Any] | None = None,
+    ) -> tuple[Any, int]:
+        if method not in {"GET", "POST"}:
+            raise HighQActionError("HighQ collection transport permits only GET and POST")
+        if not path.startswith(f"api/{self.api_version}/") or ".." in path:
+            raise HighQActionError("HighQ collection target is outside the controlled boundary")
+        url = urljoin(self.config.base_url.rstrip("/") + "/", path)
+        encoded = _canonical(body).encode("utf-8") if body is not None else None
+        request = Request(
+            url,
+            data=encoded,
+            method=method,
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {self.config.bearer_token}",
+                "Content-Type": "application/json",
+                "User-Agent": "Agent-Josh highq-client-acceptance/0.1",
+            },
+        )
+        return self._send(request)
+
     def _request(
         self,
         method: str,
@@ -772,6 +902,9 @@ class HighQISheetHttpTransport:
                 "User-Agent": "Agent-Josh highq-client-acceptance/0.1",
             },
         )
+        return self._send(request)
+
+    def _send(self, request: Request) -> tuple[Any, int]:
         try:
             with self.opener(request, timeout=self.timeout) as response:
                 status = int(getattr(response, "status", response.getcode()))
@@ -787,11 +920,67 @@ class HighQISheetHttpTransport:
         try:
             return json.loads(raw.decode("utf-8-sig")), status
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise HighQActionError("HighQ item response was not valid JSON") from None
+            try:
+                root = ElementTree.fromstring(raw.decode("utf-8-sig"))
+            except (UnicodeDecodeError, ElementTree.ParseError):
+                raise HighQActionError("HighQ item response was not valid JSON or XML") from None
+            return {_xml_tag(root.tag): _xml_value(root)}, status
+
+
+def _xml_tag(value: str) -> str:
+    return value.rsplit("}", 1)[-1]
+
+
+def _xml_value(element: ElementTree.Element) -> Any:
+    children = list(element)
+    values: dict[str, Any] = {str(key): value for key, value in element.attrib.items()}
+    if not children:
+        text = str(element.text or "").strip()
+        if values:
+            if text:
+                values["value"] = text
+            return values
+        return text
+    for child in children:
+        key = _xml_tag(child.tag)
+        value = _xml_value(child)
+        if key in values:
+            existing = values[key]
+            values[key] = existing + [value] if isinstance(existing, list) else [existing, value]
+        else:
+            values[key] = value
+    return values
+
+
+def _deep_value(payload: Any, *keys: str) -> Any:
+    wanted = {key.lower() for key in keys}
+    if isinstance(payload, Mapping):
+        for key, value in payload.items():
+            if str(key).lower() in wanted and value not in (None, ""):
+                return value
+        for value in payload.values():
+            found = _deep_value(value, *keys)
+            if found not in (None, ""):
+                return found
+    elif isinstance(payload, list):
+        for value in payload:
+            found = _deep_value(value, *keys)
+            if found not in (None, ""):
+                return found
+    return None
+
+
+def _positive_int(value: Any) -> int | None:
+    try:
+        result = int(value)
+    except (TypeError, ValueError):
+        return None
+    return result if result > 0 else None
 
 
 def _normalise_live_item(payload: Mapping[str, Any]) -> dict[str | int, Any]:
-    data: Any = payload.get("data", payload)
+    data: Any = payload.get("isheet", payload)
+    data = data.get("data", data) if isinstance(data, Mapping) else data
     items: Any = data.get("item") if isinstance(data, Mapping) else None
     if isinstance(items, list):
         item = items[0] if items else {}
@@ -800,14 +989,28 @@ def _normalise_live_item(payload: Mapping[str, Any]) -> dict[str | int, Any]:
     else:
         item = data
     columns = item.get("column") if isinstance(item, Mapping) else None
+    if isinstance(columns, Mapping):
+        columns = [columns]
     if not isinstance(columns, list):
         raise HighQActionError("HighQ item response did not contain columns")
     record: dict[str | int, Any] = {}
+    item_id = _positive_int(
+        item.get("itemID", item.get("itemid", item.get("item_id")))
+        if isinstance(item, Mapping)
+        else None
+    )
+    if item_id is not None:
+        record["item_id"] = item_id
     for column in columns:
         if not isinstance(column, Mapping):
             continue
         try:
-            column_id = int(column.get("columnID", column.get("columnid")))
+            column_id = int(
+                column.get(
+                    "columnID",
+                    column.get("columnid", column.get("attributecolumnid")),
+                )
+            )
         except (TypeError, ValueError):
             continue
         raw = column.get("rawData", column.get("rawdata"))

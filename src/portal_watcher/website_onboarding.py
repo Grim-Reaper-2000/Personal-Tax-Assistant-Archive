@@ -26,6 +26,12 @@ from .acme_onboarding import (
 )
 from .highq_credentials import HighQCredentialError, HighQCredentialStore
 from .highq_live import HighQConfig, HighQConfigError
+from .client_intake import (
+    build_intake_view,
+    prepare_verified_intake,
+    scan_client_acceptance,
+)
+from .companies_house import CompaniesHouseClient, CompaniesHouseError
 from .client_onboarding_runtime import (
     ClientOnboardingCoordinator,
     ClientOnboardingRuntimeError,
@@ -62,6 +68,7 @@ class AcmeOnboardingCockpit:
         *,
         transport_factory: Callable[[], HighQISheetTransport] | None = None,
         coordinator_factory: Callable[[], ClientOnboardingCoordinator] | None = None,
+        companies_house_factory: Callable[[], CompaniesHouseClient] | None = None,
         clock: Callable[[], datetime] | None = None,
         rehearsal_mode: bool = False,
     ) -> None:
@@ -76,11 +83,13 @@ class AcmeOnboardingCockpit:
         self._scenario = dict(scenario)
         self._transport_factory = transport_factory or self._live_transport
         self._coordinator_factory = coordinator_factory or ClientOnboardingCoordinator
+        self._companies_house_factory = companies_house_factory or CompaniesHouseClient
         self._clock = clock or (lambda: datetime.now(UTC))
         self._rehearsal_mode = rehearsal_mode is True
         self._runs: dict[str, dict[str, Any]] = {}
         self._prepared: dict[str, dict[str, Any]] = {}
         self._execution_evidence: dict[str, dict[str, Any]] = {}
+        self._intakes: dict[str, dict[str, Any]] = {}
 
     def start(
         self,
@@ -112,6 +121,7 @@ class AcmeOnboardingCockpit:
         except ClientOnboardingRuntimeError as exc:
             raise OnboardingCockpitError("onboarding_runtime_unavailable") from exc
         self._runs[principal_subject] = result
+        self._intakes.pop(principal_subject, None)
         self._prepared.pop(principal_subject, None)
         self._execution_evidence.pop(principal_subject, None)
         return self.snapshot(
@@ -122,7 +132,10 @@ class AcmeOnboardingCockpit:
     def snapshot(self, principal_subject: str, *, can_write_highq: bool) -> dict[str, Any]:
         runtime = self._runs.get(principal_subject)
         if runtime is None:
-            return self._not_started_snapshot(can_write_highq=can_write_highq)
+            return self._not_started_snapshot(
+                principal_subject=principal_subject,
+                can_write_highq=can_write_highq,
+            )
         state = self._prepared.get(principal_subject)
         projection = runtime["experience_projection"]
         context = projection["context"]
@@ -276,16 +289,33 @@ class AcmeOnboardingCockpit:
             },
         }
 
-    def _not_started_snapshot(self, *, can_write_highq: bool) -> dict[str, Any]:
+    def _not_started_snapshot(
+        self, *, principal_subject: str, can_write_highq: bool
+    ) -> dict[str, Any]:
         acceptance = self._scenario.get("highq_records", {}).get(
             CLIENT_ACCEPTANCE_SHEET_NAME, {}
         )
+        intake = self._intakes.get(principal_subject)
+        state = self._prepared.get(principal_subject)
+        execution = self._execution_evidence.get(principal_subject)
+        official = (intake or {}).get("view", {}).get("company", {})
+        highq_state = (
+            "verified"
+            if execution
+            else "prepared_live"
+            if state
+            else "awaiting_preparation"
+            if intake
+            else "not_started"
+        )
+        action = deepcopy(state["action"]) if state else {}
         return {
             "contract": COCKPIT_CONTRACT,
             "scenarioId": self._scenario.get("scenario_id"),
             "observedAt": self._scenario.get("observed_at"),
-            "mode": "not_started",
+            "mode": "verified_client_intake" if intake else "not_started",
             "rehearsal": self._rehearsal_projection(),
+            "intake": deepcopy((intake or {}).get("view")),
             "run": {
                 "started": False,
                 "skillId": SKILL_ID,
@@ -298,25 +328,23 @@ class AcmeOnboardingCockpit:
                 "runtimeArtifactCount": 0,
                 "emittedArtifactKinds": [],
                 "pendingArtifactKinds": [],
-                "controlledActionState": "not_started",
+                "controlledActionState": highq_state,
                 "completionEligible": False,
             },
             "client": {
-                "legalName": acceptance.get("Client Legal Name") or "Acme Global Ltd",
+                "legalName": official.get("companyName") or acceptance.get("Client Legal Name") or "Acme Global Ltd",
                 "clientCode": acceptance.get("Client Code"),
+                "companyNumber": official.get("companyNumber"),
+                "registeredAddress": official.get("registeredOfficeAddress"),
+                "stage": "New Prospect" if intake and not (intake["view"]["highq"]["matched"]) else None,
             },
             "approval": {
                 "highqWritePermitted": can_write_highq,
-                "state": "not_started",
-                "action": {
-                    "id": None,
-                    "status": "not_started",
-                    "target": {},
-                    "changes": [],
-                    "approvalRequired": False,
-                    "approvalKind": None,
-                    "scopeFingerprint": None,
-                    "sequence": [],
+                "state": highq_state,
+                "action": self._public_action(action) if action else {
+                    "id": None, "status": "not_started", "target": {}, "changes": [],
+                    "approvalRequired": False, "approvalKind": None,
+                    "scopeFingerprint": None, "sequence": [],
                 },
                 "onesource": "disabled",
                 "writeBoundary": "Client Acceptance Register only",
@@ -327,15 +355,49 @@ class AcmeOnboardingCockpit:
                 "browserSuppliedValuesAccepted": False,
                 "credentialsReturned": False,
             },
+            "evidence": deepcopy(execution),
         }
+
+    def lookup_company(
+        self,
+        principal_subject: str,
+        *,
+        company_number: str,
+        client_name: str = "",
+        can_write_highq: bool,
+    ) -> dict[str, Any]:
+        """Verify one company and discover its Client Acceptance record."""
+
+        if len(client_name) > 200:
+            raise OnboardingCockpitError("invalid_client_name")
+        try:
+            profile = self._companies_house_factory().company_profile(company_number)
+            transport = self._transport_factory()
+            match, register_fingerprint = scan_client_acceptance(
+                transport, str(profile["company_number"])
+            )
+            view = build_intake_view(profile, client_name.strip(), match, register_fingerprint)
+        except CompaniesHouseError as exc:
+            raise OnboardingCockpitError(exc.code) from exc
+        except (HighQActionError, HighQConfigError, HighQCredentialError, OSError) as exc:
+            raise OnboardingCockpitError("client_register_discovery_unavailable") from exc
+        self._intakes[principal_subject] = {
+            "profile": deepcopy(profile),
+            "view": deepcopy(view),
+        }
+        self._runs.pop(principal_subject, None)
+        self._prepared.pop(principal_subject, None)
+        self._execution_evidence.pop(principal_subject, None)
+        return self.snapshot(principal_subject, can_write_highq=can_write_highq)
 
     def prepare_highq(self, principal_subject: str) -> dict[str, Any]:
         """Perform the pre-write HighQ read and store its exact action server-side."""
 
         runtime = self._runs.get(principal_subject)
-        if runtime is None:
+        intake = self._intakes.get(principal_subject)
+        if runtime is None and intake is None:
             raise OnboardingCockpitError("onboarding_run_not_started")
-        if runtime["run_envelope"]["state"] != "awaiting_approval":
+        if runtime is not None and runtime["run_envelope"]["state"] != "awaiting_approval":
             raise OnboardingCockpitError("highq_runtime_policy_blocked")
         existing = self._prepared.get(principal_subject)
         if existing is not None:
@@ -343,23 +405,42 @@ class AcmeOnboardingCockpit:
 
         try:
             transport = self._transport_factory()
-            executor = ControlledHighQClientAcceptanceEnricher(transport)
-            client_fact = runtime["experience_projection"]["entity_intelligence"]["client"]
-            action = executor.prepare(
-                item_id=int(self._scenario["client_acceptance_item_id"]),
-                enrichment={
-                    "Companies House Number": client_fact["company_number"],
-                    "Registered Address": client_fact["registered_office_address"],
-                },
-                evidence_references=[client_fact["evidence_reference"]],
-            )
+            if intake is not None and runtime is None:
+                action, executor = prepare_verified_intake(transport, intake["profile"])
+            else:
+                executor = ControlledHighQClientAcceptanceEnricher(transport)
+                client_fact = runtime["experience_projection"]["entity_intelligence"]["client"]
+                action = executor.prepare(
+                    item_id=int(self._scenario["client_acceptance_item_id"]),
+                    enrichment={
+                        "Companies House Number": client_fact["company_number"],
+                        "Registered Address": client_fact["registered_office_address"],
+                    },
+                    evidence_references=[client_fact["evidence_reference"]],
+                )
         except (HighQActionError, HighQConfigError, HighQCredentialError, OSError) as exc:
             raise OnboardingCockpitError("highq_live_preparation_unavailable") from exc
         self._prepared[principal_subject] = {
             "action": deepcopy(action),
             "executor": executor,
+            "intake": intake is not None and runtime is None,
         }
         self._execution_evidence.pop(principal_subject, None)
+        if not action.get("changes"):
+            result = executor.execute(
+                action,
+                HighQApprovalGrant(
+                    approval_id=f"highq-no-change-{uuid4().hex}",
+                    action_id=str(action["id"]),
+                    principal_subject=principal_subject,
+                    scope=deepcopy(action["approval"]["scope"]),
+                ),
+            )
+            self._execution_evidence[principal_subject] = (
+                self._intake_execution_packet(action, result)
+                if runtime is None
+                else self._execution_packet(runtime, action, result)
+            )
         return self._public_action(action)
 
     def reset_rehearsal(
@@ -372,7 +453,11 @@ class AcmeOnboardingCockpit:
         self._runs.pop(principal_subject, None)
         self._prepared.pop(principal_subject, None)
         self._execution_evidence.pop(principal_subject, None)
-        return self._not_started_snapshot(can_write_highq=can_write_highq)
+        self._intakes.pop(principal_subject, None)
+        return self._not_started_snapshot(
+            principal_subject=principal_subject,
+            can_write_highq=can_write_highq,
+        )
 
     def approve_and_execute(
         self,
@@ -385,7 +470,8 @@ class AcmeOnboardingCockpit:
         """Consume one exact approval, update HighQ, read back, and emit evidence."""
 
         runtime = self._runs.get(principal_subject)
-        if runtime is None:
+        intake = self._intakes.get(principal_subject)
+        if runtime is None and intake is None:
             raise OnboardingCockpitError("onboarding_run_not_started")
         state = self._prepared.get(principal_subject)
         if state is None:
@@ -408,22 +494,33 @@ class AcmeOnboardingCockpit:
             result = state["executor"].execute(action, approval)
         except HighQActionError as exc:
             raise OnboardingCockpitError("highq_update_or_readback_failed") from exc
-        evidence = self._execution_packet(runtime, action, result)
+        evidence = (
+            self._execution_packet(runtime, action, result)
+            if runtime is not None
+            else self._intake_execution_packet(action, result)
+        )
         self._execution_evidence[principal_subject] = evidence
         return deepcopy(evidence)
 
     def evidence(self, principal_subject: str) -> dict[str, Any]:
         runtime = self._runs.get(principal_subject)
-        if runtime is None:
+        if runtime is None and principal_subject not in self._intakes:
             raise OnboardingCockpitError("onboarding_run_not_started")
         return deepcopy(
             self._execution_evidence.get(principal_subject)
-            or runtime["planning_evidence"]
+            or (runtime or {}).get("planning_evidence")
+            or {"kind": "verified_company_intake", "status": "awaiting_highq_approval"}
         )
 
     @staticmethod
     def _public_action(action: Mapping[str, Any]) -> dict[str, Any]:
         approval = action.get("approval") or {}
+        operation = action.get("operation") or {}
+        write_step = (
+            "approved_create"
+            if operation.get("write") == "insertISheetItems"
+            else "approved_update"
+        )
         return {
             "id": action.get("id"),
             "status": action.get("status"),
@@ -432,7 +529,7 @@ class AcmeOnboardingCockpit:
             "approvalRequired": approval.get("required") is True,
             "approvalKind": approval.get("kind"),
             "scopeFingerprint": _fingerprint(approval.get("scope") or {}),
-            "sequence": ["read", "approved_update", "readback", "evidence"],
+            "sequence": ["read", write_step, "readback", "evidence"],
         }
 
     def _execution_packet(
@@ -507,6 +604,62 @@ class AcmeOnboardingCockpit:
                     if self._rehearsal_mode and execution["writePerformed"]
                     else 0
                 ),
+                "onesource": 0,
+            },
+        }
+
+    def _intake_execution_packet(
+        self,
+        action: Mapping[str, Any],
+        result: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        observed = self._clock().astimezone(UTC).isoformat().replace("+00:00", "Z")
+        execution = {
+            "actionId": result.get("action_id"),
+            "approvalId": result.get("approval_id"),
+            "approvedBy": result.get("principal_subject"),
+            "outcome": result.get("outcome"),
+            "writePerformed": result.get("write_performed") is True,
+            "readbackVerified": result.get("readback_verified") is True,
+            "transport": deepcopy(result.get("transport") or {}),
+            "verification": deepcopy(result.get("evidence") or {}),
+            "simulated": self._rehearsal_mode,
+        }
+        identity = {
+            "actionId": action.get("id"),
+            "approvalId": execution["approvalId"],
+            "observedAt": observed,
+            "verification": execution["verification"],
+        }
+        write_count = 1 if execution["writePerformed"] else 0
+        return {
+            "evidenceId": f"client-intake-evidence-{_fingerprint(identity)[:16]}",
+            "kind": (
+                "verified_highq_rehearsal_evidence"
+                if self._rehearsal_mode
+                else "verified_client_acceptance_intake_evidence"
+            ),
+            "observedAt": observed,
+            "target": deepcopy(action.get("target") or {}),
+            "changes": deepcopy(action.get("changes") or []),
+            "execution": execution,
+            "controls": {
+                "companiesHouseProfileVerified": True,
+                "duplicateScanRepeatedBeforeCreate": (
+                    (action.get("operation") or {}).get("write") == "insertISheetItems"
+                ),
+                "exactScopeApproval": bool(action.get("changes")),
+                "singleUseApproval": bool(action.get("changes")),
+                "allowlistedColumnsOnly": True,
+                "positiveReadbackRequired": True,
+                "credentialsPersistedInEvidence": False,
+            },
+            "externalWrites": {
+                "highq": 0 if self._rehearsal_mode else write_count,
+                "onesource": 0,
+            },
+            "simulatedWrites": {
+                "highq": write_count if self._rehearsal_mode else 0,
                 "onesource": 0,
             },
         }

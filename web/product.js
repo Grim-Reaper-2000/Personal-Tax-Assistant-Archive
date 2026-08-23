@@ -572,19 +572,106 @@
       </li>`).join("");
   }
 
+  function renderClientIntake() {
+    const intake = cockpit?.intake;
+    const result = document.querySelector("#client-intake-result");
+    document.body.classList.toggle("intake-selected", Boolean(intake));
+    if (!intake) {
+      result.hidden = true;
+      return;
+    }
+    const company = intake.company;
+    const existing = intake.highq.matched === true;
+    const nameWarning = intake.nameCheck.matchesOfficial === false
+      ? `<div class="notice is-error">The supplied name does not match the Companies House legal name. Josh will use the official name and will not silently substitute it.</div>`
+      : "";
+    result.hidden = false;
+    result.innerHTML = `
+      <header>
+        <div><p class="eyebrow">Companies House verified</p><h3>${escapeHtml(company.companyName)}</h3><p>${escapeHtml(company.companyNumber)} · ${escapeHtml(titleCase(company.companyStatus))}</p></div>
+        ${chip(true, existing ? "Found in HighQ" : "New to HighQ", "")}
+      </header>
+      ${nameWarning}
+      <div class="intake-facts">
+        <div><small>Registered office</small><strong>${escapeHtml(company.registeredOfficeAddress)}</strong></div>
+        <div><small>HighQ result</small><strong>${escapeHtml(existing ? `Existing item ${intake.highq.itemId}` : "No matching company number")}</strong></div>
+        <div><small>Next controlled action</small><strong>${escapeHtml(intake.nextAction)}</strong></div>
+      </div>`;
+    document.querySelector("#cockpit-eyebrow").textContent = "Verified client intake";
+    document.querySelector("#josh-heading").textContent = `${company.companyName} is verified.`;
+    document.querySelector("#cockpit-lede").textContent = existing
+      ? "Josh found the Client Acceptance record. Only empty Companies House fields can be enriched."
+      : "Josh found no matching company number in the Client Acceptance Register. A New Prospect draft can now be prepared for approval.";
+    const decision = document.querySelector("#cockpit-decision");
+    decision.classList.add("is-ready");
+    decision.querySelector("strong").textContent = cockpit.approval.state === "verified"
+      ? "HighQ verified"
+      : existing ? "Existing client found" : "New prospect identified";
+    document.querySelector("#working-context").textContent = `${company.companyName} · ${company.companyNumber}`;
+    renderIntakeApproval();
+  }
+
+  function renderIntakeApproval() {
+    const approval = cockpit.approval;
+    const action = approval.action || { changes: [], sequence: [] };
+    const verified = approval.state === "verified";
+    const isCreate = cockpit.intake?.mutationKind === "create_new_prospect";
+    document.querySelector("#approval-heading").textContent = isCreate
+      ? "Create a New Prospect draft"
+      : "Confirm the existing client record";
+    document.querySelector("#highq-change-list").innerHTML = action.changes.length
+      ? action.changes.map((item) => `<div class="change-item"><strong>${escapeHtml(item.column_name)}</strong><span>${escapeHtml(item.before || "Empty")} → ${escapeHtml(item.after)}</span></div>`).join("")
+      : `<div class="notice ${verified ? "is-success" : ""}">${verified ? "The existing HighQ record already matches the verified profile." : "Prepare the action to see the exact HighQ fields."}</div>`;
+    document.querySelector("#approval-sequence").innerHTML = (action.sequence || []).map((item) => `<li>${escapeHtml(titleCase(item))}</li>`).join("");
+    const approvalReady = approval.state === "prepared_live" && action.approvalRequired;
+    const prepareButton = document.querySelector("#prepare-highq-action");
+    const approveButton = document.querySelector("#approve-highq-action");
+    const scopeConfirm = document.querySelector("#approval-scope-confirm");
+    const confirmation = document.querySelector("#approval-confirm");
+    prepareButton.textContent = cockpit.rehearsal?.enabled
+      ? `Prepare simulated HighQ ${isCreate ? "draft" : "update"}`
+      : `Prepare HighQ ${isCreate ? "draft" : "update"}`;
+    approveButton.textContent = isCreate ? "Approve exact new prospect" : "Approve exact update";
+    prepareButton.disabled = !approval.highqWritePermitted || verified || approval.state !== "awaiting_preparation";
+    confirmation.hidden = !approvalReady;
+    if (!approvalReady) scopeConfirm.checked = false;
+    approveButton.disabled = !approvalReady || !approval.highqWritePermitted || !scopeConfirm.checked;
+    approveButton.dataset.actionId = action.id || "";
+    approveButton.dataset.scopeFingerprint = action.scopeFingerprint || "";
+    cockpitStatus(document.querySelector("#approval-status"), verified, "Verified", approvalReady ? "Approval ready" : "Awaiting preparation");
+    const evidence = cockpit.evidence;
+    document.querySelector("#evidence-sources").innerHTML = [
+      ["Companies House", "Public company profile"],
+      ["HighQ", cockpit.intake.highq.matched ? "Existing record matched" : "Duplicate scan complete"],
+      ["Approval", verified ? "Exact scope consumed" : "Required before write"],
+      ["ONESOURCE", "No writes enabled"],
+    ].map(([label, value]) => `<div><span aria-hidden="true"></span><p><strong>${escapeHtml(label)}</strong><small>${escapeHtml(value)}</small></p></div>`).join("");
+    document.querySelector("#evidence-summary").innerHTML = evidence ? [
+      ["Evidence package", evidence.evidenceId || evidence.kind],
+      ["Outcome", titleCase(evidence.execution?.outcome || evidence.status)],
+      ["Readback", evidence.execution?.readbackVerified ? "Verified" : "Pending"],
+      ["ONESOURCE updates", "0 · review only"],
+    ].map(([label, value]) => `<div class="evidence-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("") : "";
+  }
+
   function renderCockpit() {
     if (!cockpit) return;
     const run = cockpit.run || { started: false, state: "not_started" };
     document.body.classList.toggle("run-not-started", !run.started);
     renderRehearsalProgress(run);
+    renderClientIntake();
     const launch = document.querySelector("#run-launch");
-    launch.hidden = run.started;
+    launch.hidden = run.started || cockpit.rehearsal?.enabled !== true;
     if (!run.started) {
-      document.querySelector("#josh-heading").textContent = `Start ${cockpit.client.legalName} onboarding.`;
-      document.querySelector("#cockpit-lede").textContent = "Run the pinned production skill to resolve context, check readiness, prepare governed actions and create planning evidence.";
+      if (!cockpit.intake) {
+        document.querySelector("#josh-heading").textContent = "Find the client and establish its legal identity.";
+        document.querySelector("#cockpit-lede").textContent = "Josh checks the Client Acceptance Register, verifies the company with Companies House, then prepares the exact HighQ action for approval.";
+      }
       const decision = document.querySelector("#cockpit-decision");
-      decision.classList.remove("is-ready");
-      decision.querySelector("strong").textContent = "Not started";
+      if (!cockpit.intake) {
+        decision.classList.remove("is-ready");
+        decision.querySelector("strong").textContent = "Awaiting company";
+      }
       const startButton = document.querySelector("#start-onboarding-run");
       startButton.disabled = session?.canStartClientOnboarding !== true;
       if (startButton.disabled) {
@@ -801,6 +888,30 @@
   }
 
   function bindCockpitEvents() {
+    document.querySelector("#client-intake-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.querySelector("#lookup-company");
+      const notice = document.querySelector("#client-intake-notice");
+      const companyNumber = document.querySelector("#company-number").value.trim();
+      const clientName = document.querySelector("#client-name").value.trim();
+      button.disabled = true;
+      notice.hidden = false;
+      notice.className = "notice";
+      notice.textContent = "Checking Companies House and searching the Client Acceptance Register. No write will be attempted.";
+      try {
+        cockpit = await cockpitMutation("/api/onboarding/company/lookup", { companyNumber, clientName });
+        renderCockpit();
+        notice.className = "notice is-success";
+        notice.textContent = cockpit.intake.highq.matched
+          ? "Company verified and an existing HighQ client record was found."
+          : "Company verified. No HighQ record has this company number; review the proposed New Prospect draft.";
+      } catch (error) {
+        notice.className = "notice is-error";
+        notice.textContent = `The client could not be verified (${error.code || "request_failed"}). No write was attempted.`;
+      } finally {
+        button.disabled = false;
+      }
+    });
     document.querySelector("#restart-rehearsal").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;

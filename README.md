@@ -179,8 +179,12 @@ grant. No ONESOURCE execution adapter is invoked by the demo.
 The production skill wiring and its still-disabled execution boundaries are
 documented in [the client onboarding runtime guide](docs/client-onboarding-runtime.md).
 
-The authenticated Josh surface now presents the same result as an onboarding
-cockpit at `/app/josh`. It shows readiness, Companies House identity, KYC, AML,
+The authenticated Josh surface now begins real-client intake from a Companies
+House number at `/app/josh`. Configure `COMPANIES_HOUSE_API_KEY` on the server.
+Josh searches the HighQ Client Acceptance Register by company number, retrieves
+the public Companies House profile, and prepares either a missing-field update
+or a duplicate-safe `New Prospect` row for exact approval and readback. It also
+shows readiness, Companies House identity, KYC, AML,
 scope, the eight-action provisioning plan, the HighQ approval gate, and the
 current evidence packet. The first write flow is restricted to the Client
 Acceptance Register and requires the host-provided
