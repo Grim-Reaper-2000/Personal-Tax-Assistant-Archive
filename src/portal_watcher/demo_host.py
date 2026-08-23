@@ -12,15 +12,23 @@ import hmac
 from typing import Any, Mapping, Sequence
 from wsgiref.simple_server import make_server
 
+from .administration import AdministrationDependencies, AdministrationService
+from .configuration import AppConfig, SecretReference
+from .settings_service import SettingsService
 from .settings_transport import SettingsTransport
 from .website_host import WebsiteHost
 from .website_onboarding import AcmeOnboardingCockpit
 from .website_security import (
+    ADMINISTRATION_PERMISSION,
     CLIENT_ONBOARDING_PLAN_PERMISSION,
     HIGHQ_CLIENT_ACCEPTANCE_MACHINE_PERMISSIONS,
     HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
     SETTINGS_READ_PERMISSION,
+    SETTINGS_SECRET_PERMISSION,
+    SETTINGS_TEST_PERMISSION,
+    SETTINGS_WRITE_PERMISSION,
     AuthenticatedPrincipal,
+    CredentialStoreAdapter,
     HostAuthorizer,
     PermissionSnapshot,
     SessionRecord,
@@ -40,6 +48,10 @@ class _DemoPermissions:
             human_permissions=frozenset(
                 {
                     SETTINGS_READ_PERMISSION,
+                    SETTINGS_WRITE_PERMISSION,
+                    SETTINGS_SECRET_PERMISSION,
+                    SETTINGS_TEST_PERMISSION,
+                    ADMINISTRATION_PERMISSION,
                     CLIENT_ONBOARDING_PLAN_PERMISSION,
                     HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
                 }
@@ -50,48 +62,170 @@ class _DemoPermissions:
         )
 
 
-class _DemoSettingsService:
-    @staticmethod
-    def schema() -> dict[str, Any]:
-        return {
-            "client_contract": "shared_backend_settings_v1",
-            "provider_types": ["approved_rehearsal_provider"],
-        }
+class _InMemoryConfigStore:
+    def __init__(self, config: AppConfig) -> None:
+        self.config = config
+
+    def load(self) -> AppConfig:
+        return self.config
+
+    def save(self, config: AppConfig) -> None:
+        self.config = config
+
+
+class _RehearsalSecretVault:
+    """Process-local secret seam used only to exercise write-only settings flows."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
 
     @staticmethod
-    def summary() -> dict[str, Any]:
+    def available() -> bool:
+        return True
+
+    def put(self, name: str, secret: str) -> None:
+        self.values[name] = secret
+
+    def resolve(self, reference: SecretReference) -> str | None:
+        if reference.kind != "credential_store":
+            return None
+        return self.values.get(reference.name)
+
+
+class _RehearsalConnectionTester:
+    @staticmethod
+    def test(config: Any, credential: str | None = None) -> Mapping[str, Any]:
         return {
+            "status": "connected",
+            "connected": True,
+            "mode": "local_rehearsal",
+            "external_call_performed": False,
+        }
+
+
+class _RehearsalOrganizationProvider:
+    @staticmethod
+    def snapshot(principal: AuthenticatedPrincipal) -> Mapping[str, Any]:
+        return {
+            "items": [
+                {
+                    "id": "rehearsal-firm",
+                    "label": "Agent Josh rehearsal firm",
+                    "source": "local_rehearsal_directory",
+                }
+            ]
+        }
+
+
+class _RehearsalActivitySink:
+    def __init__(self) -> None:
+        self.events: list[Mapping[str, Any]] = []
+
+    def append(self, event: Mapping[str, Any]) -> None:
+        self.events.append(dict(event))
+
+
+def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
+    observed_at = "2026-08-23T00:00:00Z"
+    vault = _RehearsalSecretVault()
+    secret_sink = CredentialStoreAdapter(vault, namespace="agent-josh-rehearsal")
+    references = {
+        "provider": "agent-josh-rehearsal/ai_provider/rehearsal-intelligence",
+        "tenant": "agent-josh-rehearsal/onesource_tenant/rehearsal-tenant",
+        "highq": "agent-josh-rehearsal/highq/rehearsal-highq",
+    }
+    for name in references.values():
+        vault.put(name, "local-rehearsal-value")
+    config = AppConfig.from_dict(
+        {
+            "schema_version": 1,
             "profile": {
                 "commander_name": "Demo",
-                "enabled_products": ["corporate_tax", "statutory_accounts"],
-            }
+                "enabled_products": ["corporate_tax", "statutory_reporting"],
+            },
+            "tenants": [
+                {
+                    "id": "rehearsal-tenant",
+                    "label": "GXJ EMEA rehearsal",
+                    "code": "GXJ",
+                    "region": "EMEA",
+                    "client_id": "agent-josh-rehearsal",
+                    "client_secret_ref": {
+                        "kind": "credential_store",
+                        "name": references["tenant"],
+                    },
+                    "is_default": True,
+                    "client_manager_enabled": True,
+                }
+            ],
+            "product_routes": [
+                {
+                    "product": "corporate_tax",
+                    "tenant_id": "rehearsal-tenant",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
+                },
+                {
+                    "product": "statutory_reporting",
+                    "tenant_id": "rehearsal-tenant",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+            ],
+            "highq_connections": [
+                {
+                    "id": "rehearsal-highq",
+                    "label": "HighQ Site 248 rehearsal",
+                    "base_url": "https://highq.rehearsal.example.test",
+                    "site_id": "248",
+                    "auth_ref": {
+                        "kind": "credential_store",
+                        "name": references["highq"],
+                    },
+                    "rest_available": True,
+                    "mcp_available": True,
+                    "is_default": True,
+                }
+            ],
+            "ai_providers": [
+                {
+                    "id": "rehearsal-intelligence",
+                    "label": "Approved rehearsal intelligence",
+                    "provider_type": "openarena",
+                    "model": "agent-josh-rehearsal",
+                    "secret_ref": {
+                        "kind": "credential_store",
+                        "name": references["provider"],
+                    },
+                    "enabled": True,
+                    "is_default": True,
+                }
+            ],
+            "connection_tests": [
+                {
+                    "target_type": target_type,
+                    "target_id": target_id,
+                    "tested_at": observed_at,
+                    "status": "connected",
+                    "connected": True,
+                }
+                for target_type, target_id in (
+                    ("ai_provider", "rehearsal-intelligence"),
+                    ("onesource_tenant", "rehearsal-tenant"),
+                    ("highq", "rehearsal-highq"),
+                )
+            ],
         }
-
-    @staticmethod
-    def onboarding_readiness() -> dict[str, Any]:
-        return {
-            "setup_complete": True,
-            "next_required_step": "complete",
-            "profile": {"configured": True},
-            "ai_provider": {
-                "ready": True,
-                "configured_count": 1,
-                "default_provider_id": "rehearsal-intelligence",
-                "test_result": "connected",
-            },
-            "onesource": {
-                "ready": True,
-                "tenant_count": 1,
-                "default_tenant_id": "rehearsal-tenant",
-            },
-            "product_routes": {
-                "required_count": 2,
-                "configured_count": 2,
-                "complete": True,
-                "unresolved_routes": [],
-            },
-            "highq": {"optional": True, "ready": True},
-        }
+    )
+    tester = _RehearsalConnectionTester()
+    service = SettingsService(
+        _InMemoryConfigStore(config),
+        vault,
+        provider_testers={config.ai_providers["rehearsal-intelligence"].provider_type: tester},
+        highq_tester=tester,
+        onesource_tester=tester,
+    )
+    return service, secret_sink
 
 
 class LocalRehearsalAuthenticator:
@@ -167,16 +301,27 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         raise ValueError("demo port must be between 1024 and 65535")
     origin = f"http://127.0.0.1:{port}"
     authorizer = HostAuthorizer(_DemoPermissions())
-    transport = SettingsTransport(_DemoSettingsService(), authorizer)
+    settings_service, secret_sink = _rehearsal_settings()
+    transport = SettingsTransport(settings_service, authorizer, secret_sink=secret_sink)
     cockpit = AcmeOnboardingCockpit(
         transport_factory=RehearsalHighQTransport,
         rehearsal_mode=True,
+    )
+    administration = AdministrationService(
+        transport,
+        authorizer,
+        dependencies=AdministrationDependencies(
+            organization_provider=_RehearsalOrganizationProvider(),
+            activity_sink=_RehearsalActivitySink(),
+        ),
     )
     return WebsiteHost(
         transport,
         LocalRehearsalAuthenticator(origin),
         authorizer,
         onboarding_cockpit=cockpit,
+        administration=administration,
+        completed_setup_review=True,
     )
 
 
@@ -187,9 +332,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
     app = build_demo_app(port=args.port)
-    url = f"http://127.0.0.1:{args.port}/app/josh"
+    url = f"http://127.0.0.1:{args.port}/"
     print("Agent Josh Acme onboarding rehearsal")
-    print(f"Open {url}")
+    print(f"Open {url} and follow landing -> setup -> settings -> Josh.")
     print("HighQ is simulated; ONESOURCE execution is disabled; real external writes: 0.")
     print("Press Ctrl+C to stop.")
     try:

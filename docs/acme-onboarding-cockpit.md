@@ -1,5 +1,20 @@
 # Acme onboarding cockpit and controlled HighQ write-back
 
+## Integrated rehearsal entry
+
+The loopback-only rehearsal begins at `/`, not at a cockpit deep link. Its
+product path is landing -> completed setup review -> Settings & connections ->
+Josh cockpit -> Acme onboarding. The setup and settings screens use the same
+website, settings transport and Administration contracts as the normal host.
+Their rehearsal adapters are process-local and make no external calls.
+
+Settings & connections remains available in the authenticated cockpit
+navigation, so configuration and connection evidence can be revisited after
+entry. The rehearsal starts with one connected intelligence provider, one
+ONESOURCE EMEA environment, two explicit product routes and one simulated HighQ
+Site 248 connection. These are labelled rehearsal facts and are not evidence of
+production connectivity.
+
 The authenticated `/app/josh` surface is the demo experience for the pinned
 `client.onboarding@1.0.0` production skill. Its initial load is side-effect free
 and shows an explicit **Start Acme onboarding** boundary. The browser cannot

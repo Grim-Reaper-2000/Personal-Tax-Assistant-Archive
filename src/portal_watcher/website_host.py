@@ -72,6 +72,7 @@ class WebsiteHost:
         josh_planner: PlanOnlyJosh | None = None,
         onboarding_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
+        completed_setup_review: bool = False,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -84,6 +85,7 @@ class WebsiteHost:
         self.authorizer = authorizer
         self.josh_planner = josh_planner
         self.onboarding_cockpit = onboarding_cockpit
+        self.completed_setup_review = completed_setup_review
         self.administration = administration or AdministrationService(
             transport,
             authorizer,
@@ -358,10 +360,16 @@ class WebsiteHost:
             setup_complete = bool(readiness.get("setup_complete"))
 
             if path == "/app/onboarding":
-                if setup_complete:
+                if setup_complete and not self.completed_setup_review:
                     return self._redirect(start_response, "/app/josh")
                 return self._static(start_response, "onboarding.html", html=True)
-            if path in {"/app", "/app/josh"}:
+            if path == "/app":
+                if not setup_complete:
+                    return self._redirect(start_response, "/app/onboarding")
+                if self.completed_setup_review:
+                    return self._redirect(start_response, "/app/onboarding")
+                return self._static(start_response, "josh.html", html=True)
+            if path == "/app/josh":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
                 return self._static(start_response, "josh.html", html=True)

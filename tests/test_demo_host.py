@@ -79,6 +79,51 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
     assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is False
 
 
+def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
+    app = build_demo_app(port=PORT)
+    landing = _request(app, "/")
+    assert landing["status"] == "200 OK"
+    assert 'id="enter-experience"' in landing["body"].decode()
+
+    session = _json(_request(app, "/api/session/bootstrap"))
+    assert session["canAdminister"] is True
+    assert session["settingsWritable"] is True
+    assert session["secretsWritable"] is True
+
+    saved = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Josh", "enabled_products": ["corporate_tax", "statutory_reporting"]},
+    )
+    assert saved["status"] == "200 OK"
+
+    entry = _request(app, "/app")
+    assert entry["status"] == "303 See Other"
+    assert entry["headers"]["Location"] == "/app/onboarding"
+    setup = _request(app, "/app/onboarding")
+    assert setup["status"] == "200 OK"
+    assert 'data-surface="onboarding"' in setup["body"].decode()
+
+    administration = _request(app, "/api/administration")
+    projection = _json(administration)
+    assert administration["status"] == "200 OK"
+    assert projection["overview"]["configuredCounts"] == {
+        "organizations": 1,
+        "onesourceTenants": 1,
+        "intelligenceProviders": 1,
+        "highqConnections": 1,
+        "productRoutes": 2,
+    }
+    assert projection["connections"]["onesource"][0]["connectionReady"] is True
+    assert projection["connections"]["intelligence"][0]["connectionReady"] is True
+    assert projection["connections"]["highq"][0]["connectionReady"] is True
+
+    cockpit = _request(app, "/app/josh")
+    assert cockpit["status"] == "200 OK"
+    assert 'id="start-onboarding-run"' in cockpit["body"].decode()
+
+
 def test_local_rehearsal_rejects_non_loopback_requests():
     app = build_demo_app(port=PORT)
     response = _request(

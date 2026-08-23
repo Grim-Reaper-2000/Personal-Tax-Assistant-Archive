@@ -365,7 +365,22 @@
 
   function renderReady() {
     const body = document.querySelector("#stage-body");
-    body.innerHTML = `<div class="form-grid"><div class="notice is-success"><strong>Core setup is complete.</strong><br>Intelligence, ONESOURCE credentials and required product routes satisfy the backend readiness contract.</div><div class="notice"><strong>Optional connections</strong><br>HighQ remains optional and does not block entry. It will be configured through the governed Administration surface rather than a second first-run state.</div><div class="actions"><a class="primary ready-link" href="/app/josh">Enter Josh</a></div></div>`;
+    const onboarding = website.onboarding;
+    const connections = [
+      ["Intelligence", onboarding.intelligence.ready, onboarding.intelligence.ready ? "Connected and tested" : "Needs attention"],
+      ["ONESOURCE", onboarding.onesource.ready, `${onboarding.onesource.tenantCount} environment${onboarding.onesource.tenantCount === 1 ? "" : "s"}`],
+      ["Product routes", onboarding.products.complete, `${onboarding.products.configuredCount} of ${onboarding.products.requiredCount} ready`],
+      ["HighQ", onboarding.optionalConnections.highqReady, onboarding.optionalConnections.highqReady ? "Connected" : "Optional connection needs attention"],
+    ];
+    const settingsLink = session?.canAdminister
+      ? `<a class="secondary ready-link" href="/app/administration">Review settings &amp; connections</a>`
+      : "";
+    body.innerHTML = `<div class="form-grid">
+      <div class="notice is-success"><strong>Core setup is complete.</strong><br>The connected environment satisfies the server-owned readiness contract.</div>
+      <div class="setup-summary-grid">${connections.map(([label, ready, detail]) => `<article class="setup-summary-item ${ready ? "is-ready" : "is-attention"}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></div></article>`).join("")}</div>
+      <div class="notice"><strong>Configuration remains accessible.</strong><br>Review connection evidence, product-specific routing and permissions in Settings &amp; connections at any time.</div>
+      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/josh">Continue to Josh</a></div>
+    </div>`;
   }
 
   async function runMutation(action) {

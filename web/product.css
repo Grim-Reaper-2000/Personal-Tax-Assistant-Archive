@@ -286,6 +286,37 @@ a { -webkit-tap-highlight-color: transparent; }
 
 .onboarding-panel { width: min(49rem, 100%); }
 
+.setup-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.setup-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.setup-summary-item > span {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #9a3412;
+}
+
+.setup-summary-item.is-ready > span { background: var(--green); }
+.setup-summary-item strong,
+.setup-summary-item small { display: block; }
+.setup-summary-item small { margin-top: 0.2rem; color: var(--muted); }
+.setup-ready-actions { flex-wrap: wrap; }
+
 .onboarding-panel h2,
 .josh-welcome h1 {
   margin: 0.1rem 0 1rem;
@@ -1183,6 +1214,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 }
 
 .administration-hero .lede { max-width: 62rem; }
+.administration-journey-actions { margin-top: 1.4rem; flex-wrap: wrap; }
 
 .governance-stamp {
   flex: 0 0 auto;
@@ -1330,6 +1362,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .stage-list li::after { content: attr(data-short); color: inherit; font-size: 0.47rem; }
   .stage-index { width: 1.35rem; height: 1.35rem; }
   .onboarding-main { padding: 2.4rem 1rem 5rem; }
+  .setup-summary-grid { grid-template-columns: 1fr; }
   .onboarding-panel h2,
   .josh-welcome h1 { font-size: clamp(2.8rem, 14vw, 4.8rem); }
   .check-grid { grid-template-columns: 1fr; }

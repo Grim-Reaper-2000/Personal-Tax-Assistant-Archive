@@ -196,7 +196,9 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.demo_host
 ```
 
-Open `http://127.0.0.1:8765/app/josh`. This mode runs the real pinned skill,
+Open `http://127.0.0.1:8765/`. The rehearsal now begins at the product landing,
+continues through the completed setup review and governed Settings & connections
+surface, and then opens the Josh cockpit for Acme onboarding. This mode runs the real pinned skill,
 approval, readback and evidence flow against an in-memory HighQ record. It is
 clearly labelled in the cockpit, records zero real external writes, keeps every
 ONESOURCE action plan-only, and provides **Restart scenario** for the next

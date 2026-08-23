@@ -187,7 +187,7 @@ def authenticated_shell(
         navigation.append(
             {
                 "id": "administration",
-                "label": "Administration",
+                "label": "Settings & connections",
                 "state": _implemented_available(),
             }
         )
