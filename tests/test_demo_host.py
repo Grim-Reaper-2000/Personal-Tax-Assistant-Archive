@@ -110,14 +110,49 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert administration["status"] == "200 OK"
     assert projection["overview"]["configuredCounts"] == {
         "organizations": 1,
-        "onesourceTenants": 1,
+        "onesourceTenants": 3,
         "intelligenceProviders": 1,
         "highqConnections": 1,
-        "productRoutes": 2,
+        "productRoutes": 4,
     }
-    assert projection["connections"]["onesource"][0]["connectionReady"] is True
+    assert {item["id"] for item in projection["connections"]["onesource"]} == {
+        "gxj",
+        "gcn",
+        "6y9",
+    }
+    assert all(item["connectionReady"] for item in projection["connections"]["onesource"])
+    assert all(
+        item["tester"] == {
+            "installed": True,
+            "mode": "local_rehearsal",
+            "externalCallPossible": False,
+            "readOnly": True,
+        }
+        for item in projection["connections"]["onesource"]
+    )
     assert projection["connections"]["intelligence"][0]["connectionReady"] is True
     assert projection["connections"]["highq"][0]["connectionReady"] is True
+    assert {
+        item["product"]: item["tenant"]["id"]
+        for item in projection["routing"]["items"]
+    } == {
+        "corporate_tax": "gxj",
+        "statutory_reporting": "gcn",
+        "dataflow": "gxj",
+        "income_tax": "6y9",
+    }
+
+    workspace_index = _json(_request(app, "/api/workspaces"))
+    assert len(workspace_index["workspaces"]) == 2
+    corporate = next(
+        item
+        for item in workspace_index["workspaces"]
+        if item["workspaceKind"] == "corporate_tax_function"
+    )
+    assert corporate["context"]["client"] is None
+    assert corporate["workspaceSetup"]["implemented"] is True
+    assert corporate["workspaceSetup"]["externalWritesEnabled"] is False
+    assert corporate["skills"] == []
 
     workspaces = _request(app, "/app/workspaces")
     assert workspaces["status"] == "200 OK"

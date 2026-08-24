@@ -26,7 +26,7 @@ WORKSPACE_REGISTRY_SCHEMA_VERSION = 1
 WORKSPACE_CONTRACT = "agent_josh_workspaces_v1"
 WORKSPACE_KINDS = frozenset({"firm_engagement", "corporate_tax_function"})
 _PLATFORM_OPERATIONS = frozenset(
-    {"schema", "onboarding.readiness", "onboarding.resume", "profile.update"}
+    {"schema", "onboarding.readiness", "onboarding.resume"}
 )
 
 
@@ -268,9 +268,12 @@ class WorkspaceService:
         display_name: str,
         owning_organisation: str,
         configuration: AppConfig,
+        workspace_kind: str = "firm_engagement",
         context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Idempotently install an explicitly composed firm rehearsal workspace."""
+        """Idempotently install an explicitly composed rehearsal workspace."""
+        if workspace_kind not in WORKSPACE_KINDS:
+            raise WorkspaceError("invalid_workspace_kind")
         with self._lock:
             registry = self._load()
             existing = registry["workspaces"].get(workspace_id)
@@ -279,13 +282,13 @@ class WorkspaceService:
                 token = workspace_id.split(":", 1)[-1]
                 existing = {
                     "workspace_id": workspace_id,
-                    "workspace_kind": "firm_engagement",
+                    "workspace_kind": workspace_kind,
                     "display_name": _text(display_name, "workspace_name"),
                     "owning_organisation": _text(owning_organisation, "owning_organisation"),
                     "configuration_id": f"workspace-config:{token}",
                     "configuration_version": 1,
                     "primary_context_id": f"workspace-context:{token}",
-                    "status": "configured",
+                    "status": self._configuration_status(configuration),
                     "created_at": now,
                     "created_by": subject,
                     "member_subjects": [subject],
@@ -382,7 +385,9 @@ class WorkspaceService:
 
     @staticmethod
     def _configuration_status(config: AppConfig) -> str:
-        if config.ai_providers and config.tenants and config.product_routes:
+        enabled = set(config.profile.enabled_products)
+        routes_complete = bool(enabled) and enabled.issubset(config.product_routes)
+        if config.ai_providers and config.tenants and routes_complete:
             return "configured"
         if config.ai_providers or config.tenants or config.product_routes or config.highq_connections:
             return "configuration_in_progress"
@@ -395,6 +400,46 @@ class WorkspaceService:
         kind = str(record["workspace_kind"])
         client_skill = kind == "firm_engagement"
         routes = [item.to_dict() for item in config.product_routes.values()]
+        enabled = list(config.profile.enabled_products)
+        unresolved = [item.value for item in enabled if item not in config.product_routes]
+        connected_test_keys = {
+            item.key for item in config.connection_tests.values() if item.connected
+        }
+        selected_providers = [
+            item for item in config.ai_providers.values() if item.enabled and item.is_default
+        ] or [item for item in config.ai_providers.values() if item.enabled]
+        routed_tenant_ids = {
+            config.product_routes[product].tenant_id
+            for product in enabled
+            if product in config.product_routes
+        }
+        required_test_keys = {
+            *(f"ai_provider:{item.id}" for item in selected_providers),
+            *(f"onesource_tenant:{item}" for item in routed_tenant_ids),
+        }
+        setup_stages = {
+            "organisationContext": bool(context.get("organisation")),
+            "taxFunctionContext": (
+                bool(context.get("taxFunction"))
+                if kind == "corporate_tax_function"
+                else True
+            ),
+            "productScope": bool(enabled),
+            "intelligenceConfigured": bool(config.ai_providers),
+            "onesourceTenantsConfigured": bool(config.tenants),
+            "productRoutesComplete": bool(enabled) and not unresolved,
+            "connectionEvidencePresent": bool(required_test_keys)
+            and required_test_keys.issubset(connected_test_keys),
+        }
+        setup_complete = all(setup_stages.values())
+        next_setup_step = next(
+            (
+                key
+                for key, complete in setup_stages.items()
+                if not complete
+            ),
+            "review_configuration",
+        )
         return {
             "workspaceId": record["workspace_id"],
             "workspaceKind": kind,
@@ -414,7 +459,24 @@ class WorkspaceService:
                 "productRouteCount": len(config.product_routes),
                 "enabledProducts": [item.value for item in config.profile.enabled_products],
                 "productRoutes": routes,
+                "unresolvedProducts": unresolved,
                 "clientManagerDetectionIsPerRoute": True,
+            },
+            "workspaceSetup": {
+                "id": "workspace.setup@0.1.0",
+                "implemented": True,
+                "setupOnly": True,
+                "state": "complete" if setup_complete else "in_progress",
+                "nextStep": next_setup_step,
+                "stages": setup_stages,
+                "clientContextRequired": kind == "firm_engagement",
+                "externalWritesEnabled": False,
+                "businessSkillImplemented": client_skill,
+                "message": (
+                    "Corporate setup establishes organisation, tax-function, systems and product routes. Entity, process and data discovery remain future business-skill work."
+                    if kind == "corporate_tax_function"
+                    else "Firm setup establishes the engagement connections and explicit product routes used by client onboarding."
+                ),
             },
             "skills": [
                 {
@@ -486,28 +548,49 @@ class WorkspaceScopedSettingsTransport:
         payload: Mapping[str, Any] | None = None,
     ) -> Any:
         if operation in _PLATFORM_OPERATIONS:
-            result = self.platform.dispatch(operation, principal=principal, payload=payload)
-            if operation == "profile.update" and "enabled_products" in dict(payload or {}):
-                active = self.workspaces.active_id(principal.subject)
-                if active is not None:
-                    self._delegate(active).service.update_profile(
-                        {
-                            "commander_name": result.get("commander_name"),
-                            "enabled_products": list(result.get("enabled_products") or []),
-                        }
-                    )
-            return result
+            return self.platform.dispatch(operation, principal=principal, payload=payload)
+        active = self.workspaces.active_id(principal.subject)
+        if operation == "profile.update":
+            body = dict(payload or {})
+            if active is None:
+                return self.platform.dispatch(operation, principal=principal, payload=body)
+            if "commander_name" in body:
+                platform_result = self.platform.dispatch(
+                    operation,
+                    principal=principal,
+                    payload={"commander_name": body["commander_name"]},
+                )
+            else:
+                platform_result = self.platform.dispatch(
+                    "summary", principal=principal, payload={}
+                ).get("profile", {})
+            if "enabled_products" in body:
+                workspace_result = self._delegate(active).dispatch(
+                    operation,
+                    principal=principal,
+                    payload={"enabled_products": body["enabled_products"]},
+                )
+            else:
+                workspace_result = self._delegate(active).dispatch(
+                    "summary", principal=principal, payload={}
+                ).get("profile", {})
+            return {
+                **workspace_result,
+                "commander_name": platform_result.get("commander_name"),
+            }
         if operation == "summary":
-            active = self.workspaces.active_id(principal.subject)
             if active is None:
                 return self.platform.dispatch(operation, principal=principal, payload=payload)
             summary = dict(self._delegate(active).dispatch(operation, principal=principal, payload=payload))
             platform_summary = self.platform.dispatch("summary", principal=principal, payload={})
-            summary["profile"] = dict(platform_summary.get("profile") or {})
+            workspace_profile = dict(summary.get("profile") or {})
+            workspace_profile["commander_name"] = (
+                platform_summary.get("profile") or {}
+            ).get("commander_name")
+            summary["profile"] = workspace_profile
             summary["workspace_id"] = active
             summary["workspace_configuration_version"] = self.workspaces.configuration_version(active)
             return summary
-        active = self.workspaces.active_id(principal.subject)
         if active is None:
             raise WorkspaceError("active_workspace_required")
         return self._delegate(active).dispatch(operation, principal=principal, payload=payload)

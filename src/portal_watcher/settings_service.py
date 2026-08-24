@@ -367,15 +367,22 @@ class SettingsService:
         }
 
     def set_product_route(self, payload: Mapping[str, Any]) -> dict[str, Any]:
-        route = ProductRoute.from_dict(payload)
+        family = ProductFamily(str(payload.get("product", "")))
 
         def change(config: AppConfig) -> AppConfig:
+            existing = config.product_routes.get(family)
+            merged = {
+                **(existing.to_dict() if existing else {}),
+                **dict(payload),
+                "product": family.value,
+            }
+            route = ProductRoute.from_dict(merged)
             routes = dict(config.product_routes)
             routes[route.product] = route
             return replace(config, product_routes=routes)
 
         self._change(change)
-        return self.resolve_product(route.product)
+        return self.resolve_product(family)
 
     def delete_product_route(self, product: ProductFamily | str) -> None:
         family = ProductFamily(product)

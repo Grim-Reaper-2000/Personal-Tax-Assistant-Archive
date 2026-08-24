@@ -35,6 +35,11 @@ def test_administration_surface_is_server_projected_and_permission_gated():
         assert operation in script
     assert "item.testOperation" in script
     assert 'data-admin-action="test"' in script
+    assert 'data-admin-action="edit-route"' in script
+    assert "boundedTestAvailable" in script
+    assert "configuredRoute" in script
+    assert "Run bounded live test" in script
+    assert "Run rehearsal check" in script
 
 
 def test_administration_keeps_secrets_write_only_and_browser_ephemeral():

@@ -1091,6 +1091,9 @@
       const config = item.configuration || {};
       const corporate = item.workspaceKind === "corporate_tax_function";
       const skill = (item.skills || [])[0];
+      const setup = item.workspaceSetup || {};
+      const setupStages = Object.values(setup.stages || {});
+      const completedStages = setupStages.filter(Boolean).length;
       const cockpitPath = item.workspaceId.includes("rehearsal") ? "/app/rehearsal/acme" : "/app/client-onboarding";
       return `<article class="workspace-record ${item.active ? "is-active" : ""}">
         <header><div><p class="eyebrow">${escapeHtml(workspaceKindLabel(item.workspaceKind))}</p><h2>${escapeHtml(item.displayName)}</h2><p>${escapeHtml(item.owningOrganisation)}</p></div>${item.active ? chip(true, "Active", "") : chip(false, "", "Available")}</header>
@@ -1101,9 +1104,10 @@
           <span><strong>${escapeHtml(config.productRouteCount)}</strong><small>Routes</small></span>
           <span><strong>v${escapeHtml(item.configurationVersion)}</strong><small>Configuration</small></span>
         </div>
+        <div class="workspace-setup-state ${setup.state === "complete" ? "is-complete" : "is-in-progress"}"><strong>${escapeHtml(setup.state === "complete" ? "Workspace setup complete" : `Workspace setup · ${completedStages}/${setupStages.length} stages`)}</strong><span>${escapeHtml(setup.message || "")}</span><small>External business-system writes: disabled</small></div>
         <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Firm skill available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
         <footer>
-          ${item.active ? `<a class="secondary" href="/app/administration">Workspace Settings</a>` : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
+          ${item.active ? `<a class="secondary" href="/app/administration">${setup.state === "complete" ? "Workspace Settings" : "Continue workspace setup"}</a>` : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
           ${item.active && skill?.available ? `<a class="primary" href="${cockpitPath}">Open client onboarding</a>` : ""}
         </footer>
       </article>`;
@@ -1229,16 +1233,19 @@
     const deleteOperation = kind === "tenant" ? "tenants.delete" : kind === "provider" ? "providers.delete" : "highq.delete";
     const defaultOperation = kind === "tenant" ? "tenants.set_default" : kind === "provider" ? "providers.set_default" : "highq.set_default";
     const resourceType = kind === "tenant" ? "onesource_tenant" : kind === "provider" ? "ai_provider" : "highq";
+    const tester = item.tester || {};
+    const testLabel = !tester.installed ? "Test adapter unavailable" : tester.externalCallPossible ? "Run bounded live test" : "Run rehearsal check";
     return `<article class="record-card ${item.connectionReady ? "is-ready" : "is-blocked"}">
       <header><div><h3>${escapeHtml(label)}</h3><p>${escapeHtml(item.provider_type || item.region || item.base_url || kind)}</p></div>${chip(item.connectionReady, "Connected", item.blocker || "Not ready")}</header>
       <dl>
         <div><dt>Credential</dt><dd>${item.configured ? "Stored via reference" : "Not configured"}</dd></div>
         <div><dt>Last test</dt><dd>${escapeHtml(tested.status || "not_tested")}</dd></div>
+        <div><dt>Test capability</dt><dd>${escapeHtml(tester.installed ? titleCase(tester.mode) : "Not installed")}</dd></div>
         <div><dt>Role</dt><dd>${escapeHtml(defaultLabel)}</dd></div>
       </dl>
       <p>${escapeHtml(item.nextSafeStep || "The latest bounded connection test succeeded.")}</p>
       <div class="card-actions">
-        <button type="button" data-admin-action="test" data-operation="${escapeHtml(testOperation)}" data-field="${idField}" data-id="${escapeHtml(id)}" ${operationAvailable(testOperation) ? "" : "disabled"}>Test connection</button>
+        <button type="button" data-admin-action="test" data-operation="${escapeHtml(testOperation)}" data-field="${idField}" data-id="${escapeHtml(id)}" ${item.boundedTestAvailable ? "" : "disabled"}>${escapeHtml(testLabel)}</button>
         ${item.is_default ? "" : `<button type="button" data-admin-action="default" data-operation="${defaultOperation}" data-field="${idField}" data-id="${escapeHtml(id)}" ${operationAvailable(defaultOperation) ? "" : "disabled"}>Set default</button>`}
         <button class="danger" type="button" data-admin-action="delete" data-operation="${deleteOperation}" data-field="${idField}" data-resource="${resourceType}" data-id="${escapeHtml(id)}" ${operationAvailable(deleteOperation) ? "" : "disabled"}>Review removal</button>
       </div>
@@ -1287,7 +1294,12 @@
       : `<article class="admin-card"><h3>HighQ is not configured</h3><p>This optional connection does not block core setup.</p></article>`;
 
     document.querySelector("#route-list").innerHTML = administration.routing.items.length
-      ? administration.routing.items.map((item) => `<article class="record-card ${item.routeReady ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.source || "configured route")}</p></div>${chip(item.routeReady, "Route ready", item.blocker || "Blocked")}</header><dl><div><dt>Tenant</dt><dd>${escapeHtml(item.tenant?.label || "Unavailable")}</dd></div><div><dt>Client Manager support</dt><dd>${escapeHtml(item.client_manager?.product_support || "unknown")}</dd></div><div><dt>Effective discovery</dt><dd>${escapeHtml(item.client_manager?.effective_discovery_mode || "unresolved")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "Product route is resolved using product-specific Client Manager semantics.")}</p><div class="card-actions"><button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button></div></article>`).join("")
+      ? administration.routing.items.map((item) => {
+        const route = item.configuredRoute || {};
+        const tenant = item.tenant || {};
+        const clientManager = item.client_manager || {};
+        return `<article class="record-card ${item.routeReady ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</p></div>${chip(item.routeReady, "Route ready", item.blocker || "Blocked")}</header><dl><div><dt>Tenant</dt><dd>${escapeHtml(tenant.label || "Not selected")}</dd></div><div><dt>API region</dt><dd>${escapeHtml(tenant.api_base_url || "Resolved by tenant region")}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${clientManager.product_support || "unknown"} · ${clientManager.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "This explicit workspace/product route resolves independently of every other product.")}</p><div class="card-actions"><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Edit route" : "Set route"}</button>${item.configured ? `<button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button>` : ""}</div></article>`;
+      }).join("")
       : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Josh will not infer them from tenant defaults.</p></article>`;
 
     const toolSummary = administration.platform.summary;
@@ -1352,9 +1364,13 @@
     document.querySelector("#admin-highq-form").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function routeForm() {
+  function routeForm(product = null) {
     const tenants = administration.connections.onesource;
-    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>Set product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${optionList(schema.product_families, schema.product_labels)}</select></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${optionList(schema.client_manager_support)}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${optionList(schema.discovery_modes)}</select></div><div class="form-row"><label>Product instance ID</label><input name="instance_id"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition"><input name="mode" placeholder="Mode"></div></div><div class="actions"><button class="primary" type="submit">Save route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
+    const current = administration.routing.items.find((item) => item.product === product);
+    const route = current?.configuredRoute || {};
+    const selected = (values, labels, value) => (values || []).map((item) => `<option value="${escapeHtml(item)}" ${item === value ? "selected" : ""}>${escapeHtml(labels?.[item] || item)}</option>`).join("");
+    const selectedProduct = product || schema.product_families[0];
+    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>Every product resolves independently inside this workspace.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
     document.querySelector("#admin-route-form").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -1392,6 +1408,7 @@
       const button = event.target.closest("[data-admin-action]");
       if (!button || button.disabled) return;
       if (button.dataset.adminAction === "delete") return reviewDeletion(button);
+      if (button.dataset.adminAction === "edit-route") return routeForm(button.dataset.id);
       await adminMutation(button.dataset.operation, { [button.dataset.field]: button.dataset.id }, button.dataset.adminAction === "test" ? "Connection test completed; readiness reflects the safe result." : "Default selection updated.");
     });
     document.querySelector("#administration-content").addEventListener("submit", async (event) => {
@@ -1415,7 +1432,7 @@
       }
       if (form.id === "admin-route-form") {
         const payload = { product: data.get("product"), tenant_id: data.get("tenant_id"), client_manager_support: data.get("client_manager_support"), discovery_mode: data.get("discovery_mode") };
-        for (const field of ["instance_id", "edition", "mode"]) if (data.get(field)?.trim()) payload[field] = data.get(field).trim();
+        for (const field of ["instance_id", "edition", "mode"]) payload[field] = data.get(field)?.trim() || null;
         return adminMutation("product_routes.set", payload, "Product-specific route saved and re-resolved by the backend.");
       }
       if (form.id === "preferences-form") {

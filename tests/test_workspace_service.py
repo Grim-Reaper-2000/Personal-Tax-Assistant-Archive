@@ -146,3 +146,61 @@ def test_workspace_projection_keeps_selection_and_authority_separate():
     assert projection["permissionScope"]["selectionGrantsAuthority"] is False
     assert projection["switching"]["reusesPriorRoutes"] is False
     assert projection["activeWorkspace"]["skills"][0]["compatible"] is True
+
+
+def test_workspace_product_preferences_remain_isolated_when_switching():
+    ids = iter(("firm", "corporate"))
+    workspaces = WorkspaceService(MemoryWorkspaceStore(), id_factory=lambda: next(ids))
+    principal = Principal("user-1")
+    firm = workspaces.create(
+        principal.subject,
+        {
+            "workspace_kind": "firm_engagement",
+            "display_name": "Firm work",
+            "owning_organisation": "Example Tax LLP",
+            "enabled_products": ["corporate_tax", "statutory_reporting"],
+        },
+    )
+    corporate = workspaces.create(
+        principal.subject,
+        {
+            "workspace_kind": "corporate_tax_function",
+            "display_name": "Corporate work",
+            "owning_organisation": "Example Group",
+            "tax_function": "Group tax",
+            "enabled_products": ["tax_provision"],
+        },
+    )
+    transport = _transport(workspaces)
+    firm_version = workspaces.configuration_version(firm["workspaceId"])
+    corporate_version = workspaces.configuration_version(corporate["workspaceId"])
+    transport.dispatch(
+        "profile.update",
+        principal=principal,
+        payload={"commander_name": "Alex", "enabled_products": ["tax_provision", "data_hub"]},
+    )
+    assert workspaces.configuration_version(firm["workspaceId"]) == firm_version
+    assert workspaces.configuration_version(corporate["workspaceId"]) == corporate_version + 1
+    assert transport.dispatch("summary", principal=principal, payload={})["profile"] == {
+        "commander_name": "Alex",
+        "enabled_products": ["data_hub", "tax_provision"],
+    }
+
+    workspaces.select(principal.subject, firm["workspaceId"])
+    firm_version = workspaces.configuration_version(firm["workspaceId"])
+    corporate_version = workspaces.configuration_version(corporate["workspaceId"])
+    transport.dispatch(
+        "profile.update",
+        principal=principal,
+        payload={"commander_name": "Jordan"},
+    )
+    assert workspaces.configuration_version(firm["workspaceId"]) == firm_version
+    assert workspaces.configuration_version(corporate["workspaceId"]) == corporate_version
+    firm_summary = transport.dispatch("summary", principal=principal, payload={})
+    assert firm_summary["profile"] == {
+        "commander_name": "Jordan",
+        "enabled_products": ["corporate_tax", "statutory_reporting"],
+    }
+    assert workspaces.active(principal.subject)["workspaceId"] == firm["workspaceId"]
+    assert corporate["workspaceSetup"]["clientContextRequired"] is False
+    assert corporate["workspaceSetup"]["externalWritesEnabled"] is False

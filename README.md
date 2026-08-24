@@ -190,6 +190,15 @@ routing, per-route Client Manager detection, permissions and compatible skills.
 Corporate workspace creation and configuration are implemented without claiming
 that a corporate business skill exists yet.
 
+The operational configuration slice now shows every enabled product in an
+editable explicit route matrix, including unresolved routes, and distinguishes
+installed bounded connector tests from unavailable adapters and zero-network
+rehearsal checks. The local product rehearsal includes the established firm
+GXJ/GCN/6Y9 routing plus HighQ Site 248 and a separate corporate GFN/6Y9 setup
+workspace. These are isolated workspace configurations; the rehearsal evidence
+does not claim a current live connection and enables no ONESOURCE writes. See
+[operational workspace configuration](docs/operational-workspace-configuration.md).
+
 The firm-engagement **Client onboarding** child flow begins empty at
 `/app/client-onboarding`. It does not load the committed Acme fixture or return
 client readiness before a lookup. Configure `COMPANIES_HOUSE_API_KEY` on the server.

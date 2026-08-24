@@ -159,6 +159,21 @@ class SettingsServiceTests(unittest.TestCase):
         self.assertEqual("skipped_by_tenant_configuration", classify_surface(route, "odata"))
         self.assertEqual("eligible", classify_surface(route, "rest"))
 
+        self.service.set_product_route(
+            {
+                "product": "tax_provision_classic",
+                "tenant_id": "gxj",
+                "instance_id": "otp-synthetic-02",
+                "client_manager_support": "unsupported",
+                "discovery_mode": "native",
+            }
+        )
+        edited = self.store.load().product_routes[ProductFamily.TAX_PROVISION_CLASSIC]
+        self.assertEqual("otp-synthetic-02", edited.instance_id)
+        self.assertEqual("classic", edited.edition)
+        self.assertEqual("native_instance", edited.mode)
+        self.assertEqual(SurfaceAvailability.DISABLED, edited.surfaces["odata"])
+
     def test_highq_registry_default_and_fallback_order(self) -> None:
         self.service.create_highq(
             {

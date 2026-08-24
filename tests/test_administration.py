@@ -183,6 +183,44 @@ def test_administration_projection_keeps_readiness_stages_and_provider_gaps_dist
     encoded = json.dumps(administration)
     assert "synthetic-tenant-secret" not in encoded
     assert "agent-josh/onesource_tenant/gxj" not in encoded
+    connection = administration["connections"]["onesource"][0]
+    assert connection["boundedTestAvailable"] is True
+    assert connection["tester"] == {
+        "installed": True,
+        "mode": "deployment_adapter",
+        "externalCallPossible": True,
+        "readOnly": True,
+    }
+
+
+def test_administration_lists_enabled_unrouted_products_without_default_fallback():
+    _, _, authorizer, _, transport, principal = _configured()
+    transport.dispatch(
+        "profile.update",
+        principal=principal,
+        payload={
+            "commander_name": "Alex",
+            "enabled_products": ["corporate_tax", "data_hub"],
+        },
+    )
+    administration = AdministrationService(
+        transport,
+        authorizer,
+        dependencies=AdministrationDependencies(tool_catalogue=ToolProvider()),
+    ).snapshot(principal)
+    routes = {item["product"]: item for item in administration["routing"]["items"]}
+    assert routes["corporate_tax"]["configured"] is True
+    assert routes["data_hub"] == {
+        "product": "data_hub",
+        "configured": False,
+        "configuredRoute": None,
+        "routeReady": False,
+        "clientManagerReady": False,
+        "blocker": "explicit_product_route_required",
+        "nextSafeStep": "Select this product's tenant and discovery semantics. No workspace-global tenant fallback will be used.",
+    }
+    assert administration["routing"]["unresolvedProducts"] == ["data_hub"]
+    assert administration["routing"]["workspaceGlobalFallbackAllowed"] is False
 
 
 def test_onesource_connection_test_is_bounded_redacted_and_separate_from_onboarding():

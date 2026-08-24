@@ -286,8 +286,26 @@ class AdministrationService:
 
     def _routes(self, principal: AuthenticatedPrincipal, summary: Mapping[str, Any]) -> dict[str, Any]:
         items = []
-        for route in summary.get("product_routes", []):
-            product = route.get("product")
+        configured = {
+            str(route.get("product")): dict(route)
+            for route in summary.get("product_routes", [])
+            if route.get("product")
+        }
+        enabled = list((summary.get("profile") or {}).get("enabled_products") or [])
+        products = list(dict.fromkeys((*enabled, *configured)))
+        for product in products:
+            route = configured.get(product)
+            if route is None:
+                items.append({
+                    "product": product,
+                    "configured": False,
+                    "configuredRoute": None,
+                    "routeReady": False,
+                    "clientManagerReady": False,
+                    "blocker": "explicit_product_route_required",
+                    "nextSafeStep": "Select this product's tenant and discovery semantics. No workspace-global tenant fallback will be used.",
+                })
+                continue
             try:
                 resolved = self._dispatch("product_routes.resolve", principal, {"product": product})
                 client_manager = resolved.get("client_manager", {})
@@ -314,6 +332,8 @@ class AdministrationService:
                 blocker = None if route_ready else "tenant_or_credential_not_ready"
                 items.append({
                     **resolved,
+                    "configured": True,
+                    "configuredRoute": route,
                     "routeReady": route_ready,
                     "clientManagerReady": self._client_manager_ready(client_manager),
                     "blocker": blocker,
@@ -322,27 +342,57 @@ class AdministrationService:
             except Exception:
                 items.append({
                     "product": product,
+                    "configured": True,
+                    "configuredRoute": route,
                     "routeReady": False,
                     "clientManagerReady": False,
                     "blocker": "route_resolution_failed",
                     "nextSafeStep": "Correct the product-specific route using the existing settings contract.",
                 })
-        return {"items": items, "productSpecificClientManagerSemantics": True}
+        return {
+            "items": items,
+            "enabledProductCount": len(enabled),
+            "configuredRouteCount": len(configured),
+            "unresolvedProducts": [
+                product for product in enabled if product not in configured
+            ],
+            "explicitRoutesRequired": True,
+            "workspaceGlobalFallbackAllowed": False,
+            "productSpecificClientManagerSemantics": True,
+        }
 
     def _connections(self, summary: Mapping[str, Any], operation_states: list[dict[str, Any]]) -> dict[str, Any]:
         operation_by_name = {item["name"]: item["state"] for item in operation_states}
         return {
             "onesource": [
-                self._connection_item(item, "tenants.test", "client_secret_configured", operation_by_name)
+                self._connection_item(
+                    item,
+                    "tenants.test",
+                    "client_secret_configured",
+                    operation_by_name,
+                    self._tester_descriptor("onesource", item),
+                )
                 for item in summary.get("tenants", [])
             ],
             "intelligence": [
-                self._connection_item(item, "providers.test", "secret_configured", operation_by_name)
+                self._connection_item(
+                    item,
+                    "providers.test",
+                    "secret_configured",
+                    operation_by_name,
+                    self._tester_descriptor("provider", item),
+                )
                 for item in summary.get("ai_providers", [])
             ],
             "highq": [
                 {
-                    **self._connection_item(item, "highq.test", "auth_configured", operation_by_name),
+                    **self._connection_item(
+                        item,
+                        "highq.test",
+                        "auth_configured",
+                        operation_by_name,
+                        self._tester_descriptor("highq", item),
+                    ),
                     "optional": True,
                 }
                 for item in summary.get("highq_connections", [])
@@ -356,6 +406,7 @@ class AdministrationService:
         test_operation: str,
         secret_key: str,
         operation_states: Mapping[str, Mapping[str, Any]],
+        tester: Mapping[str, Any],
     ) -> dict[str, Any]:
         test = dict(item.get("connection_test") or {})
         configured = bool(item.get(secret_key))
@@ -377,8 +428,49 @@ class AdministrationService:
             "nextSafeStep": next_step,
             "testOperation": test_operation,
             "testAuthorised": bool(operation_states.get(test_operation, {}).get("available")),
+            "tester": dict(tester),
+            "boundedTestAvailable": bool(
+                tester.get("installed")
+                and operation_states.get(test_operation, {}).get("available")
+            ),
         })
         return safe_item
+
+    def _tester_descriptor(
+        self, kind: str, item: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        service = self.transport.service
+        if kind == "onesource":
+            tester = getattr(service, "onesource_tester", None)
+        elif kind == "highq":
+            tester = getattr(service, "highq_tester", None)
+        else:
+            provider_type = item.get("provider_type")
+            tester = getattr(service, "provider_testers", {}).get(provider_type)
+            if tester is None:
+                tester = next(
+                    (
+                        value
+                        for key, value in getattr(service, "provider_testers", {}).items()
+                        if getattr(key, "value", key) == provider_type
+                    ),
+                    None,
+                )
+        if tester is None:
+            return {
+                "installed": False,
+                "mode": "unavailable",
+                "externalCallPossible": False,
+                "readOnly": True,
+            }
+        return {
+            "installed": True,
+            "mode": str(getattr(tester, "mode", "deployment_adapter")),
+            "externalCallPossible": bool(
+                getattr(tester, "external_calls_possible", True)
+            ),
+            "readOnly": bool(getattr(tester, "read_only", True)),
+        }
 
     def _platform(self, catalogue: Mapping[str, Any], principal: AuthenticatedPrincipal) -> dict[str, Any]:
         summary = catalogue.get("summary") or {}

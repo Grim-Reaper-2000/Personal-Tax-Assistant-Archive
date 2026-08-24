@@ -98,10 +98,14 @@ class _RehearsalSecretVault:
 
 
 class _RehearsalConnectionTester:
+    mode = "local_rehearsal"
+    external_calls_possible = False
+    read_only = True
+
     @staticmethod
     def test(config: Any, credential: str | None = None) -> Mapping[str, Any]:
         return {
-            "status": "connected",
+            "status": "rehearsal_connected",
             "connected": True,
             "mode": "local_rehearsal",
             "external_call_performed": False,
@@ -109,14 +113,23 @@ class _RehearsalConnectionTester:
 
 
 class _RehearsalOrganizationProvider:
-    @staticmethod
-    def snapshot(principal: AuthenticatedPrincipal) -> Mapping[str, Any]:
+    def __init__(self, workspaces: WorkspaceService) -> None:
+        self.workspaces = workspaces
+
+    def snapshot(self, principal: AuthenticatedPrincipal) -> Mapping[str, Any]:
+        workspace = self.workspaces.active(principal.subject) or {}
+        context = workspace.get("context") or {}
         return {
             "items": [
                 {
-                    "id": "rehearsal-firm",
-                    "label": "Agent Josh rehearsal firm",
-                    "source": "local_rehearsal_directory",
+                    "id": workspace.get("primaryContextId"),
+                    "label": context.get("organisation"),
+                    "role": (
+                        "owning_organisation"
+                        if workspace.get("workspaceKind") == "corporate_tax_function"
+                        else "service_provider"
+                    ),
+                    "source": "workspace_context",
                 }
             ]
         }
@@ -136,8 +149,11 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
     secret_sink = CredentialStoreAdapter(vault, namespace="agent-josh-rehearsal")
     references = {
         "provider": "agent-josh-rehearsal/ai_provider/rehearsal-intelligence",
-        "tenant": "agent-josh-rehearsal/onesource_tenant/rehearsal-tenant",
-        "highq": "agent-josh-rehearsal/highq/rehearsal-highq",
+        "gxj": "agent-josh-rehearsal/onesource_tenant/gxj",
+        "gcn": "agent-josh-rehearsal/onesource_tenant/gcn",
+        "six9": "agent-josh-rehearsal/onesource_tenant/6y9",
+        "gfn": "agent-josh-rehearsal/onesource_tenant/gfn",
+        "highq": "agent-josh-rehearsal/highq/firm-highq-site-248",
     }
     for name in references.values():
         vault.put(name, "local-rehearsal-value")
@@ -146,42 +162,83 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
             "schema_version": 1,
             "profile": {
                 "commander_name": "Demo",
-                "enabled_products": ["corporate_tax", "statutory_reporting"],
+                "enabled_products": [
+                    "corporate_tax",
+                    "statutory_reporting",
+                    "dataflow",
+                    "income_tax"
+                ],
             },
             "tenants": [
                 {
-                    "id": "rehearsal-tenant",
-                    "label": "GXJ EMEA rehearsal",
+                    "id": "gxj",
+                    "label": "GXJ · Firm EMEA",
                     "code": "GXJ",
                     "region": "EMEA",
-                    "client_id": "agent-josh-rehearsal",
+                    "client_id": "rehearsal-gxj-machine-app",
                     "client_secret_ref": {
                         "kind": "credential_store",
-                        "name": references["tenant"],
+                        "name": references["gxj"],
                     },
                     "is_default": True,
                     "client_manager_enabled": True,
+                },
+                {
+                    "id": "gcn",
+                    "label": "GCN · Statutory Reporting EMEA",
+                    "code": "GCN",
+                    "region": "EMEA",
+                    "client_id": "rehearsal-gcn-machine-app",
+                    "client_secret_ref": {
+                        "kind": "credential_store",
+                        "name": references["gcn"],
+                    },
+                    "client_manager_enabled": False,
+                },
+                {
+                    "id": "6y9",
+                    "label": "6Y9 · AMER",
+                    "code": "6Y9",
+                    "region": "AMER",
+                    "client_id": "rehearsal-6y9-machine-app",
+                    "client_secret_ref": {
+                        "kind": "credential_store",
+                        "name": references["six9"],
+                    },
+                    "client_manager_enabled": False,
                 }
             ],
             "product_routes": [
                 {
                     "product": "corporate_tax",
-                    "tenant_id": "rehearsal-tenant",
-                    "client_manager_support": "runtime_detect",
-                    "discovery_mode": "runtime_detect",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "supported",
+                    "discovery_mode": "client_manager",
                 },
                 {
                     "product": "statutory_reporting",
-                    "tenant_id": "rehearsal-tenant",
+                    "tenant_id": "gcn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "dataflow",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "supported",
+                    "discovery_mode": "client_manager",
+                },
+                {
+                    "product": "income_tax",
+                    "tenant_id": "6y9",
                     "client_manager_support": "unsupported",
                     "discovery_mode": "native",
                 },
             ],
             "highq_connections": [
                 {
-                    "id": "rehearsal-highq",
-                    "label": "HighQ Site 248 rehearsal",
-                    "base_url": "https://highq.rehearsal.example.test",
+                    "id": "firm-highq-site-248",
+                    "label": "Firm HighQ · Site 248",
+                    "base_url": "https://globalfirm.highq.com/globalfirm",
                     "site_id": "248",
                     "auth_ref": {
                         "kind": "credential_store",
@@ -211,13 +268,15 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                     "target_type": target_type,
                     "target_id": target_id,
                     "tested_at": observed_at,
-                    "status": "connected",
+                    "status": "rehearsal_connected",
                     "connected": True,
                 }
                 for target_type, target_id in (
                     ("ai_provider", "rehearsal-intelligence"),
-                    ("onesource_tenant", "rehearsal-tenant"),
-                    ("highq", "rehearsal-highq"),
+                    ("onesource_tenant", "gxj"),
+                    ("onesource_tenant", "gcn"),
+                    ("onesource_tenant", "6y9"),
+                    ("highq", "firm-highq-site-248"),
                 )
             ],
         }
@@ -231,6 +290,97 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
         onesource_tester=tester,
     )
     return service, secret_sink
+
+
+def _corporate_rehearsal_config() -> AppConfig:
+    """Return a setup-only corporate model with no client or HighQ dependency."""
+
+    observed_at = "2026-08-23T00:00:00Z"
+    return AppConfig.from_dict(
+        {
+            "schema_version": 1,
+            "profile": {
+                "commander_name": "Demo",
+                "enabled_products": ["corporate_tax", "tax_provision", "data_hub"],
+            },
+            "tenants": [
+                {
+                    "id": "gfn",
+                    "label": "GFN · Corporate EMEA",
+                    "code": "GFN",
+                    "region": "EMEA",
+                    "client_id": "rehearsal-gfn-machine-app",
+                    "client_secret_ref": {
+                        "kind": "credential_store",
+                        "name": "agent-josh-rehearsal/onesource_tenant/gfn",
+                    },
+                    "is_default": True,
+                    "client_manager_enabled": False,
+                },
+                {
+                    "id": "6y9",
+                    "label": "6Y9 · AMER",
+                    "code": "6Y9",
+                    "region": "AMER",
+                    "client_id": "rehearsal-6y9-machine-app",
+                    "client_secret_ref": {
+                        "kind": "credential_store",
+                        "name": "agent-josh-rehearsal/onesource_tenant/6y9",
+                    },
+                    "client_manager_enabled": False,
+                },
+            ],
+            "product_routes": [
+                {
+                    "product": "corporate_tax",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "tax_provision",
+                    "tenant_id": "6y9",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "data_hub",
+                    "tenant_id": "6y9",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+            ],
+            "highq_connections": [],
+            "ai_providers": [
+                {
+                    "id": "rehearsal-intelligence",
+                    "label": "Approved rehearsal intelligence",
+                    "provider_type": "openarena",
+                    "model": "agent-josh-rehearsal",
+                    "secret_ref": {
+                        "kind": "credential_store",
+                        "name": "agent-josh-rehearsal/ai_provider/rehearsal-intelligence",
+                    },
+                    "enabled": True,
+                    "is_default": True,
+                }
+            ],
+            "connection_tests": [
+                {
+                    "target_type": target_type,
+                    "target_id": target_id,
+                    "tested_at": observed_at,
+                    "status": "rehearsal_connected",
+                    "connected": True,
+                }
+                for target_type, target_id in (
+                    ("ai_provider", "rehearsal-intelligence"),
+                    ("onesource_tenant", "gfn"),
+                    ("onesource_tenant", "6y9"),
+                )
+            ],
+        }
+    )
 
 
 class LocalRehearsalAuthenticator:
@@ -376,6 +526,21 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
             "taxFunction": None,
         },
     )
+    workspaces.seed(
+        "local-rehearsal-user",
+        workspace_id="workspace:acme-internal-tax-function-rehearsal",
+        workspace_kind="corporate_tax_function",
+        display_name="Acme internal tax function rehearsal",
+        owning_organisation="Acme Group",
+        configuration=_corporate_rehearsal_config(),
+        context={
+            "organisation": "Acme Group",
+            "serviceProvider": None,
+            "client": None,
+            "engagement": None,
+            "taxFunction": "Group tax function",
+        },
+    )
     cockpit = AcmeOnboardingCockpit(
         transport_factory=RehearsalHighQTransport,
         companies_house_factory=RehearsalCompaniesHouseClient,
@@ -385,7 +550,7 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         WorkspaceScopedSettingsTransport(transport, workspaces),
         authorizer,
         dependencies=AdministrationDependencies(
-            organization_provider=_RehearsalOrganizationProvider(),
+            organization_provider=_RehearsalOrganizationProvider(workspaces),
             activity_sink=_RehearsalActivitySink(),
         ),
     )

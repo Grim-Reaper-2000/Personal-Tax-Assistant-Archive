@@ -976,6 +976,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .workspace-config-metrics strong, .workspace-config-metrics small { display: block; }
 .workspace-config-metrics strong { color: var(--tr-green); font-size: 1rem; }
 .workspace-config-metrics small { margin-top: 0.2rem; color: var(--tr-muted); font-size: 0.58rem; }
+.workspace-setup-state { display: grid; gap: 0.22rem; margin-top: 1rem; padding: 0.8rem; border: 1px solid var(--tr-line); background: var(--tr-surface); }
+.workspace-setup-state.is-complete { border-left: 3px solid var(--tr-success); background: var(--tr-soft-green); }
+.workspace-setup-state.is-in-progress { border-left: 3px solid var(--tr-orange); background: #fff7f2; }
+.workspace-setup-state strong { color: var(--tr-green); font-size: 0.7rem; }
+.workspace-setup-state span, .workspace-setup-state small { color: var(--tr-muted); font-size: 0.61rem; line-height: 1.45; }
 .workspace-skill-state { display: grid; gap: 0.2rem; margin: 1rem 0; padding: 0.8rem; border-left: 3px solid var(--tr-success); background: var(--tr-soft-green); }
 .workspace-skill-state.is-honest-gap { border-left-color: var(--tr-warn); background: #fff9e9; }
 .workspace-skill-state strong { color: var(--tr-green); font-size: 0.7rem; }

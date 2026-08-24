@@ -129,6 +129,9 @@ def test_workspaces_are_primary_and_cover_firm_and_corporate_modes():
     assert 'workspaceMutation("/api/workspaces"' in script
     assert '"/app/client-onboarding"' in script
     assert "corporate skills not implemented" in script
+    assert "workspaceSetup" in script
+    assert "External business-system writes: disabled" in script
+    assert "Continue workspace setup" in script
     assert 'if (surface === "workspaces") startWorkspaces();' in script
 
 
