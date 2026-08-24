@@ -89,8 +89,10 @@ class AcmeOnboardingCockpit:
         self._runs: dict[str, dict[str, Any]] = {}
         self._prepared: dict[str, dict[str, Any]] = {}
         self._execution_evidence: dict[str, dict[str, Any]] = {}
+        self._onesource_plans: dict[str, dict[str, Any]] = {}
+        self._onesource_evidence: dict[str, dict[str, Any]] = {}
         self._intakes: dict[str, dict[str, Any]] = {}
-        self._workspace_bindings: dict[str, dict[str, str]] = {}
+        self._workspace_bindings: dict[str, dict[str, Any]] = {}
 
     @property
     def rehearsal_enabled(self) -> bool:
@@ -103,6 +105,7 @@ class AcmeOnboardingCockpit:
         workspace_id: str,
         workspace_kind: str,
         workspace_configuration_version: str,
+        onesource_execution_enabled: bool = False,
     ) -> None:
         """Bind the next run to server-resolved workspace facts, never browser scope."""
         if workspace_kind != "firm_engagement":
@@ -120,6 +123,7 @@ class AcmeOnboardingCockpit:
             "workspace_id": workspace_id,
             "workspace_kind": workspace_kind,
             "workspace_configuration_version": workspace_configuration_version,
+            "onesource_execution_enabled": onesource_execution_enabled is True,
         }
 
     def start(
@@ -146,6 +150,7 @@ class AcmeOnboardingCockpit:
                 "workspace_id": "workspace:acme-global-firm-engagement-rehearsal",
                 "workspace_kind": "firm_engagement",
                 "workspace_configuration_version": "acme-rehearsal-config-v1",
+                "onesource_execution_enabled": False,
             },
         )
         try:
@@ -171,6 +176,8 @@ class AcmeOnboardingCockpit:
         self._intakes.pop(principal_subject, None)
         self._prepared.pop(principal_subject, None)
         self._execution_evidence.pop(principal_subject, None)
+        self._onesource_plans.pop(principal_subject, None)
+        self._onesource_evidence.pop(principal_subject, None)
         return self.snapshot(
             principal_subject,
             can_write_highq="highq:client_acceptance:write" in human_permissions,
@@ -208,6 +215,7 @@ class AcmeOnboardingCockpit:
             else deepcopy(runtime["prepared_controlled_action"])
         )
         execution = deepcopy(self._execution_evidence.get(principal_subject))
+        onesource = self._onesource_projection(principal_subject)
         highq_state = "verified" if execution else (
             "prepared_live"
             if state
@@ -278,6 +286,18 @@ class AcmeOnboardingCockpit:
                 "sanctions": aml.get("sanctions_check"),
                 "pep": aml.get("pep_check"),
                 "readyForProvisioning": projection["readiness"].get("ready_for_provisioning"),
+                "platformReady": (
+                    (onesource.get("readinessGates") or {}).get("platformReady")
+                    is True
+                ),
+                "applicationsReady": (
+                    (onesource.get("readinessGates") or {}).get("applicationsReady")
+                    is True
+                ),
+                "overallProductReady": (
+                    (onesource.get("readinessGates") or {}).get("overallReady")
+                    is True
+                ),
                 "blockers": list(projection["readiness"].get("blockers") or []),
             },
             "scope": {
@@ -308,10 +328,14 @@ class AcmeOnboardingCockpit:
                     if execution
                     else 0
                 ),
+                "onesourceExternalWriteCount": int(
+                    (onesource.get("evidence") or {}).get("externalWritesAttempted") or 0
+                ),
             },
             "provisioning": {
                 "status": plan.get("status"),
-                "onesourceExecutionEnabled": False,
+                "onesourceExecutionEnabled": onesource["enabled"],
+                "onesource": onesource,
                 "productReadiness": {
                     "platform": deepcopy(product_readiness_current.get("platform") or {}),
                     "evidenceId": product_readiness_model.get("evidence_id"),
@@ -319,6 +343,14 @@ class AcmeOnboardingCockpit:
                     "crossProductInferenceAllowed": product_readiness_current.get(
                         "cross_product_inference_allowed"
                     )
+                    is True,
+                    "platformReady": product_readiness_current.get("platform_ready")
+                    is True,
+                    "applicationsReady": product_readiness_current.get(
+                        "applications_ready"
+                    )
+                    is True,
+                    "overallReady": product_readiness_current.get("overall_ready")
                     is True,
                     "products": [
                         {
@@ -367,12 +399,16 @@ class AcmeOnboardingCockpit:
                 "highqWritePermitted": can_write_highq,
                 "state": highq_state,
                 "action": self._public_action(prepared_action),
-                "onesource": "disabled",
-                "writeBoundary": "Client Acceptance Register only",
+                "onesource": onesource["state"],
+                "writeBoundary": (
+                    "Exact HighQ action and separately approved ONESOURCE scope"
+                    if onesource["enabled"]
+                    else "Client Acceptance Register only"
+                ),
             },
             "evidence": execution or deepcopy(evidence),
             "safety": {
-                "onesourceWritesEnabled": False,
+                "onesourceWritesEnabled": onesource["enabled"],
                 "browserSuppliedTargetAccepted": False,
                 "browserSuppliedValuesAccepted": False,
                 "credentialsReturned": False,
@@ -385,6 +421,7 @@ class AcmeOnboardingCockpit:
         intake = self._intakes.get(principal_subject)
         state = self._prepared.get(principal_subject)
         execution = self._execution_evidence.get(principal_subject)
+        onesource = self._onesource_projection(principal_subject)
         official = (intake or {}).get("view", {}).get("company", {})
         highq_state = (
             "verified"
@@ -436,11 +473,21 @@ class AcmeOnboardingCockpit:
                     "approvalRequired": False, "approvalKind": None,
                     "scopeFingerprint": None, "sequence": [],
                 },
-                "onesource": "disabled",
-                "writeBoundary": "Client Acceptance Register only",
+                "onesource": onesource["state"],
+                "writeBoundary": (
+                    "Exact HighQ action and separately approved ONESOURCE scope"
+                    if onesource["enabled"]
+                    else "Client Acceptance Register only"
+                ),
+            },
+            "provisioning": {
+                "status": "not_started",
+                "onesourceExecutionEnabled": onesource["enabled"],
+                "onesource": onesource,
+                "actions": [],
             },
             "safety": {
-                "onesourceWritesEnabled": False,
+                "onesourceWritesEnabled": onesource["enabled"],
                 "browserSuppliedTargetAccepted": False,
                 "browserSuppliedValuesAccepted": False,
                 "credentialsReturned": False,
@@ -480,6 +527,8 @@ class AcmeOnboardingCockpit:
         self._runs.pop(principal_subject, None)
         self._prepared.pop(principal_subject, None)
         self._execution_evidence.pop(principal_subject, None)
+        self._onesource_plans.pop(principal_subject, None)
+        self._onesource_evidence.pop(principal_subject, None)
         return self.snapshot(principal_subject, can_write_highq=can_write_highq)
 
     def prepare_highq(self, principal_subject: str) -> dict[str, Any]:
@@ -518,6 +567,8 @@ class AcmeOnboardingCockpit:
             "intake": intake is not None and runtime is None,
         }
         self._execution_evidence.pop(principal_subject, None)
+        self._onesource_plans.pop(principal_subject, None)
+        self._onesource_evidence.pop(principal_subject, None)
         if not action.get("changes"):
             result = executor.execute(
                 action,
@@ -545,6 +596,8 @@ class AcmeOnboardingCockpit:
         self._runs.pop(principal_subject, None)
         self._prepared.pop(principal_subject, None)
         self._execution_evidence.pop(principal_subject, None)
+        self._onesource_plans.pop(principal_subject, None)
+        self._onesource_evidence.pop(principal_subject, None)
         self._intakes.pop(principal_subject, None)
         return self._not_started_snapshot(
             principal_subject=principal_subject,
@@ -598,11 +651,153 @@ class AcmeOnboardingCockpit:
         runtime = self._runs.get(principal_subject)
         if runtime is None and principal_subject not in self._intakes:
             raise OnboardingCockpitError("onboarding_run_not_started")
-        return deepcopy(
+        highq = (
             self._execution_evidence.get(principal_subject)
             or (runtime or {}).get("planning_evidence")
             or {"kind": "verified_company_intake", "status": "awaiting_highq_approval"}
         )
+        onesource = self._onesource_evidence.get(principal_subject)
+        if onesource is None:
+            return deepcopy(highq)
+        return {
+            "kind": "client_onboarding_combined_evidence",
+            "skillId": SKILL_ID,
+            "skillVersion": SKILL_VERSION,
+            "highq": deepcopy(highq),
+            "onesource": deepcopy(onesource),
+            "credentialsOrTokensReturned": False,
+        }
+
+    def onesource_specs(self, principal_subject: str) -> dict[str, dict[str, Any]]:
+        """Return the server-owned demo/test scope for the active skill run."""
+
+        runtime = self._runs.get(principal_subject)
+        binding = self._workspace_bindings.get(principal_subject) or {}
+        if runtime is None:
+            raise OnboardingCockpitError("onboarding_run_not_started")
+        if binding.get("onesource_execution_enabled") is not True:
+            raise OnboardingCockpitError("onesource_execution_not_enabled_for_workspace")
+        source = self._scenario.get("governed_onesource")
+        if (
+            not isinstance(source, Mapping)
+            or set(source) != {"client_spec", "entity_spec", "oct_spec"}
+            or any(not isinstance(source[key], Mapping) for key in source)
+        ):
+            raise OnboardingCockpitError("onesource_server_scope_unavailable")
+        return {
+            "client_spec": deepcopy(dict(source["client_spec"])),
+            "entity_spec": deepcopy(dict(source["entity_spec"])),
+            "oct_spec": deepcopy(dict(source["oct_spec"])),
+        }
+
+    def record_onesource_plan(
+        self, principal_subject: str, plan: Mapping[str, Any]
+    ) -> None:
+        if plan.get("actionId") != "onesource.firm.client_entity.provision":
+            raise OnboardingCockpitError("onesource_plan_contract_mismatch")
+        self._onesource_plans[principal_subject] = deepcopy(dict(plan))
+        self._onesource_evidence.pop(principal_subject, None)
+
+    def record_onesource_outcome(
+        self, principal_subject: str, outcome: Mapping[str, Any]
+    ) -> None:
+        if (
+            outcome.get("actionId") != "onesource.firm.client_entity.provision"
+            or outcome.get("credentialsOrTokensReturned") is not False
+        ):
+            raise OnboardingCockpitError("onesource_evidence_contract_mismatch")
+        self._onesource_evidence[principal_subject] = deepcopy(dict(outcome))
+
+    def _onesource_projection(self, principal_subject: str) -> dict[str, Any]:
+        binding = self._workspace_bindings.get(principal_subject) or {}
+        enabled = binding.get("onesource_execution_enabled") is True
+        plan = self._onesource_plans.get(principal_subject)
+        evidence = self._onesource_evidence.get(principal_subject)
+        stage_by_action = {
+            str(item.get("actionId")): item
+            for item in ((evidence or {}).get("stages") or [])
+            if isinstance(item, Mapping)
+        }
+        if evidence is not None:
+            state = "verified" if evidence.get("success") is True else str(evidence.get("state") or "failed")
+        elif plan is not None:
+            state = str(plan.get("state") or "planned")
+        else:
+            state = "available" if enabled else "disabled"
+        stages = []
+        for action_id, label, readiness_gate in (
+            ("platform.client.create", "ONESOURCE client", None),
+            (
+                "platform.entity.create_associate",
+                "Platform entity and product association",
+                "platform",
+            ),
+            (
+                "oct.entity.readiness.initial",
+                "OCT Entity Manager readiness",
+                "application",
+            ),
+            (
+                "oct.edit_entities.hydrate",
+                "OCT mandatory-field hydration",
+                "application",
+            ),
+        ):
+            stage = stage_by_action.get(action_id) or {}
+            if (
+                action_id == "oct.edit_entities.hydrate"
+                and evidence is not None
+                and not stage
+            ):
+                continue
+            stages.append(
+                {
+                    "actionId": action_id,
+                    "label": label,
+                    "state": stage.get("state") or ("awaiting_approval" if plan else "not_started"),
+                    "readbackPassed": stage.get("readbackPassed") is True,
+                    "objectId": stage.get("objectId"),
+                    "readbackCapabilityId": stage.get("readbackCapabilityId"),
+                    "writeCapabilityId": stage.get("writeCapabilityId"),
+                    "readinessGate": stage.get("readinessGate") or readiness_gate,
+                    "platformReady": stage.get("platformReady") is True,
+                    "applicationReady": stage.get("applicationReady") is True,
+                    "missingRequiredFields": list(
+                        stage.get("missingRequiredFields") or []
+                    ),
+                    "fieldMappings": deepcopy(stage.get("fieldMappings") or []),
+                    "unresolvedFields": list(stage.get("unresolvedFields") or []),
+                }
+            )
+        readiness_gates = deepcopy(
+            (evidence or {}).get("readinessGates")
+            or (plan or {}).get("readinessGates")
+            or {}
+        )
+        return {
+            "enabled": enabled,
+            "state": state,
+            "planId": (plan or {}).get("planId"),
+            "scopeDigest": ((plan or {}).get("scope") or {}).get("digest"),
+            "readyToApprove": ((plan or {}).get("gates") or {}).get("readyToApprove") is True,
+            "blockers": list(((plan or {}).get("gates") or {}).get("blockers") or []),
+            "stages": stages,
+            "readinessGates": readiness_gates,
+            "evidence": deepcopy(evidence),
+            "nextAction": (
+                "Create OCT dataset"
+                if (
+                    ((readiness_gates.get("applications") or {}).get("oct") or {}).get(
+                        "ready"
+                    )
+                    is True
+                )
+                else "Complete remaining product readiness gates"
+                if (evidence or {}).get("success") is True
+                else None
+            ),
+            "browserSuppliedScopeAccepted": False,
+        }
 
     @staticmethod
     def _public_action(action: Mapping[str, Any]) -> dict[str, Any]:

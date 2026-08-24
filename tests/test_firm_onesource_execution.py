@@ -102,6 +102,7 @@ class PlatformCapability:
         self.calls = []
         self.readback_name = readback_name
         self.ready = ready
+        self.entity_spec = {}
 
     def readiness(self, **kwargs):
         return {"ready": self.ready, "blocker": None if self.ready else "platform_capability_disabled", "capability_id": "platform.client-entity"}
@@ -117,30 +118,67 @@ class PlatformCapability:
     def create_entity(self, **kwargs):
         assert kwargs["platform_client"]["id"] == "client-1"
         self.calls.append("create_entity")
+        self.entity_spec = dict(kwargs["entity_spec"])
         return {"id": "entity-1"}
 
     def read_entity(self, **kwargs):
         self.calls.append("read_entity")
-        return {"id": "entity-1", "name": self.readback_name, "code": "UK001", "capability_id": "platform.entities.get", "credentials_or_tokens_returned": False}
+        return {
+            "id": "entity-1",
+            "unit_guid": "entity-1",
+            "name": self.readback_name,
+            "code": "UK001",
+            "short_name": self.entity_spec.get("short_name", "UK001"),
+            "related_apps": list(self.entity_spec.get("related_apps") or ["OCT"]),
+            "capability_id": "platform.entities.get",
+            "credentials_or_tokens_returned": False,
+        }
 
 
 class OctCapability:
-    def __init__(self, *, complete=True, ready=True):
+    def __init__(self, *, complete=True, ready=True, initially_ready=False):
         self.calls = []
         self.complete = complete
         self.ready = ready
+        self.initially_ready = initially_ready
 
     def readiness(self, **kwargs):
         return {"ready": self.ready, "blocker": None if self.ready else "oct_edit_entities_disabled", "capability_id": "oct.edit_entities"}
 
-    def complete_entity(self, **kwargs):
+    def read_entity_readiness(self, **kwargs):
         assert kwargs["platform_entity"]["id"] == "entity-1"
-        self.calls.append("complete_entity")
-        return {"platform_entity_id": "entity-1"}
+        self.calls.append("read_entity_readiness")
+        return {
+            "platform_entity_id": "entity-1",
+            "oct_entity_id": "entity-1",
+            "application_ready": self.initially_ready,
+            "complete": self.initially_ready,
+            "missing_required_fields": (
+                [] if self.initially_ready else ["jurisdictionId", "legalEntityType"]
+            ),
+            "capability_id": "oct.master_data.entities.get",
+            "credentials_or_tokens_returned": False,
+        }
+
+    def hydrate_entity(self, **kwargs):
+        assert kwargs["readiness"]["oct_entity_id"] == "entity-1"
+        self.calls.append("hydrate_entity")
+        return {
+            "platform_entity_id": "entity-1",
+            "oct_entity_id": "entity-1",
+            "capability_id": "oct.master_data.entities.update",
+        }
 
     def read_entity_completion(self, **kwargs):
         self.calls.append("read_entity_completion")
-        return {"platform_entity_id": "entity-1", "complete": self.complete, "capability_id": "oct.edit_entities.readback", "credentials_or_tokens_returned": False}
+        return {
+            "platform_entity_id": "entity-1",
+            "oct_entity_id": "entity-1",
+            "application_ready": self.complete,
+            "complete": self.complete,
+            "capability_id": "oct.master_data.entities.get",
+            "credentials_or_tokens_returned": False,
+        }
 
 
 class Activity:
@@ -171,8 +209,13 @@ def _plan(service, *, workspace_kind="firm_engagement"):
         workspace_id=WORKSPACE,
         workspace_kind=workspace_kind,
         client_spec={"name": "Northstar", "number": "NORTHSTAR"},
-        entity_spec={"name": "Northstar", "code": "UK001"},
-        oct_spec={"tax_type": "corporation_tax"},
+        entity_spec={
+            "name": "Northstar",
+            "code": "UK001",
+            "short_name": "UK001",
+            "related_apps": ["OCT"],
+        },
+        oct_spec={"jurisdiction_id": "gb", "legal_entity_type": "Company"},
     )
 
 
@@ -203,12 +246,20 @@ def test_full_platform_client_entity_then_oct_path_requires_approval_and_positiv
     assert outcome["allReadbacksPassed"] is True
     assert [item["actionId"] for item in outcome["stages"]] == [
         "platform.client.create",
-        "platform.entity.create",
-        "oct.edit_entities.complete",
+        "platform.entity.create_associate",
+        "oct.entity.readiness.initial",
+        "oct.edit_entities.hydrate",
     ]
     assert platform.calls == ["create_client", "read_client", "create_entity", "read_entity"]
-    assert oct_capability.calls == ["complete_entity", "read_entity_completion"]
+    assert oct_capability.calls == [
+        "read_entity_readiness",
+        "hydrate_entity",
+        "read_entity_completion",
+    ]
     assert outcome["credentialsOrTokensReturned"] is False
+    assert outcome["readinessGates"]["platformReady"] is True
+    assert outcome["readinessGates"]["applications"]["oct"]["ready"] is True
+    assert outcome["readinessGates"]["overallReady"] is True
     assert activity.events[0]["containsResultValues"] is False
     assert activity.events[0]["containsCredentials"] is False
 
@@ -282,6 +333,85 @@ def test_platform_entity_readback_failure_stops_before_oct_completion_and_ticket
         assert "unknown or consumed" in str(error)
     else:
         raise AssertionError("single-use ticket must not execute twice")
+
+
+def test_oct_entity_already_ready_is_read_only_and_skips_hydration():
+    oct_capability = OctCapability(initially_ready=True)
+    service, _ = _service(oct_capability=oct_capability)
+    plan = _plan(service)
+    ticket = service.authorize(
+        AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan)
+    )
+
+    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+
+    assert outcome["success"] is True
+    assert outcome["externalWritesAttempted"] == 2
+    assert oct_capability.calls == ["read_entity_readiness"]
+    assert [item["actionId"] for item in outcome["stages"]] == [
+        "platform.client.create",
+        "platform.entity.create_associate",
+        "oct.entity.readiness.initial",
+    ]
+    assert outcome["readinessGates"]["applications"]["oct"]["ready"] is True
+
+
+def test_unresolved_oct_required_context_blocks_before_approval():
+    service, _ = _service()
+    plan = service.plan(
+        AuthenticatedPrincipal(SUBJECT),
+        workspace_id=WORKSPACE,
+        workspace_kind="firm_engagement",
+        client_spec={"name": "Northstar", "number": "NORTHSTAR"},
+        entity_spec={
+            "name": "Northstar",
+            "code": "UK001",
+            "short_name": "UK001",
+            "related_apps": ["OCT"],
+        },
+        oct_spec={},
+    )
+
+    assert plan["state"] == "blocked"
+    assert plan["planId"] is None
+    assert plan["readinessGates"]["applications"]["oct"][
+        "unresolvedRequiredFields"
+    ] == ["jurisdictionId", "legalEntityType"]
+    assert "oct_product_context_unresolved:jurisdictionId" in plan["gates"][
+        "blockers"
+    ]
+
+
+def test_osr_readiness_remains_separate_after_verified_oct_hydration():
+    service, _ = _service()
+    plan = service.plan(
+        AuthenticatedPrincipal(SUBJECT),
+        workspace_id=WORKSPACE,
+        workspace_kind="firm_engagement",
+        client_spec={"name": "Northstar", "number": "NORTHSTAR"},
+        entity_spec={
+            "name": "Northstar",
+            "code": "UK001",
+            "short_name": "UK001",
+            "related_apps": ["OCT", "OSR"],
+        },
+        oct_spec={"jurisdiction_id": "gb", "legal_entity_type": "Company"},
+    )
+    ticket = service.authorize(
+        AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan)
+    )
+
+    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+
+    assert outcome["success"] is True
+    assert outcome["readinessGates"]["platformReady"] is True
+    assert outcome["readinessGates"]["applications"]["oct"]["ready"] is True
+    assert outcome["readinessGates"]["applications"]["osr"] == {
+        "ready": False,
+        "state": "readback_required",
+        "completionMode": "association_may_satisfy_readiness",
+    }
+    assert outcome["readinessGates"]["overallReady"] is False
 
 
 def test_sensitive_spec_keys_are_rejected_before_plan_or_adapter_call():

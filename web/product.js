@@ -587,7 +587,7 @@
     "entity.create": "Create entity",
     "relationship.create": "Link client and entity",
     "financial_period.create": "Create financial period",
-    "oct.entity.configure": "Complete Corporate Tax entity",
+    "oct.master_data.entities.update": "Hydrate Corporate Tax entity",
     "oct.dataset.create": "Create Corporate Tax dataset",
     "oct.configure": "Configure Corporate Tax",
     "osr.organisation.create": "Add Statutory Reporting entity",
@@ -870,6 +870,55 @@
     }).join("");
     cockpitStatus(document.querySelector("#provisioning-status"), planReady, "Plan ready", "Blocked");
 
+    const onesource = cockpit.provisioning?.onesource || { enabled: false, state: "disabled", stages: [] };
+    const onesourceVerified = onesource.state === "verified";
+    const onesourcePanel = document.querySelector("#onesource-provisioning-panel");
+    if (onesourcePanel) {
+      onesourcePanel.hidden = !onesource.enabled;
+      const osPlanReady = onesource.readyToApprove === true && onesource.state === "awaiting_exact_scope_approval";
+      document.querySelector("#onesource-stage-list").innerHTML = onesource.stages.map((item, index) => {
+        const complete = item.state === "verified" && item.readbackPassed === true;
+        const missing = item.missingRequiredFields || [];
+        const detail = missing.length
+          ? `Read back; missing ${missing.join(", ")}`
+          : complete && item.readinessGate === "platform"
+            ? "Common entity and requested product associations read back"
+            : complete && item.actionId === "oct.entity.readiness.initial"
+              ? "OCT Entity Manager was already application-ready"
+              : complete && item.actionId === "oct.edit_entities.hydrate"
+                ? "Documented OCT edit applied and readiness read back"
+                : complete
+          ? `Created and read back${item.objectId ? ` · ${item.objectId}` : ""}`
+          : item.state === "awaiting_approval" ? "Ready after exact-scope approval" : titleCase(item.state);
+        return `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(detail)}</small></div>${chip(complete, "Verified", osPlanReady ? "Approval" : "Pending")}</article>`;
+      }).join("");
+      cockpitStatus(
+        document.querySelector("#onesource-provisioning-status"),
+        onesourceVerified,
+        "Execution verified",
+        osPlanReady ? "Approval ready" : onesource.state === "available" ? "Available" : "Blocked",
+      );
+      const confirm = document.querySelector("#onesource-approval-confirm");
+      const checkbox = document.querySelector("#onesource-scope-confirm");
+      const planButton = document.querySelector("#plan-onesource-action");
+      const approveButton = document.querySelector("#approve-onesource-action");
+      confirm.hidden = !osPlanReady;
+      if (!osPlanReady) checkbox.checked = false;
+      planButton.disabled = onesourceVerified || onesource.state === "awaiting_exact_scope_approval";
+      approveButton.disabled = !osPlanReady || !checkbox.checked;
+      approveButton.dataset.planId = onesource.planId || "";
+      approveButton.dataset.scopeDigest = onesource.scopeDigest || "";
+      if (onesourceVerified && onesource.nextAction) {
+        const gates = onesource.readinessGates || {};
+        const readiness = gates.overallReady === true
+          ? "Platform and application readiness gates passed."
+          : "The governed write sequence passed, but at least one product readiness gate remains open.";
+        setOneSourceNotice(`${readiness} Next action: ${onesource.nextAction}.`, gates.overallReady === true ? "success" : "");
+      } else if (onesource.blockers?.length) {
+        setOneSourceNotice(`Execution is blocked by ${onesource.blockers.length} readiness or authority gate${onesource.blockers.length === 1 ? "" : "s"}.`, "error");
+      }
+    }
+
     const approval = cockpit.approval;
     const action = approval.action;
     document.querySelector("#highq-change-list").innerHTML = action.changes.length
@@ -919,6 +968,15 @@
       ["ONESOURCE updates", "0 · review only"],
     ].map(([label, value]) => `<div class="evidence-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 
+    const onesourceEvidenceRow = [...document.querySelectorAll("#evidence-summary .evidence-row")]
+      .find((row) => row.querySelector("span")?.textContent === "ONESOURCE updates");
+    if (onesourceEvidenceRow) {
+      onesourceEvidenceRow.querySelector("span").textContent = "ONESOURCE operations";
+      onesourceEvidenceRow.querySelector("strong").textContent = onesourceVerified
+        ? `${cockpit.summary.onesourceExternalWriteCount} · all readbacks verified`
+        : onesource.enabled ? "Pending separate approval" : "Disabled";
+    }
+
     document.querySelector("#cockpit-context-list").innerHTML = [
       ["Company number", cockpit.client.companyNumber],
       ["Entity", identity.entityName],
@@ -933,6 +991,14 @@
 
   function setApprovalNotice(message, kind = "") {
     const notice = document.querySelector("#approval-notice");
+    if (!notice) return;
+    notice.hidden = !message;
+    notice.className = `notice${kind ? ` is-${kind}` : ""}`;
+    notice.textContent = message || "";
+  }
+
+  function setOneSourceNotice(message, kind = "") {
+    const notice = document.querySelector("#onesource-notice");
     if (!notice) return;
     notice.hidden = !message;
     notice.className = `notice${kind ? ` is-${kind}` : ""}`;
@@ -1005,6 +1071,11 @@
       const approvalReady = cockpit?.approval?.state === "prepared_live";
       document.querySelector("#approve-highq-action").disabled = !approvalReady || !event.currentTarget.checked;
     });
+    const onesourceConfirm = document.querySelector("#onesource-scope-confirm");
+    if (onesourceConfirm) onesourceConfirm.addEventListener("change", (event) => {
+      const os = cockpit?.provisioning?.onesource;
+      document.querySelector("#approve-onesource-action").disabled = !os?.readyToApprove || !event.currentTarget.checked;
+    });
     const startRunButton = document.querySelector("#start-onboarding-run");
     if (startRunButton) startRunButton.addEventListener("click", async (event) => {
       const button = event.currentTarget;
@@ -1055,6 +1126,47 @@
         setApprovalNotice(`The update did not reach a verified outcome (${error.code || "request_failed"}). No success state was recorded.`, "error");
       } finally {
         button.disabled = cockpit?.approval?.state !== "prepared_live" || !scopeConfirm.checked;
+      }
+    });
+    const planOneSource = document.querySelector("#plan-onesource-action");
+    if (planOneSource) planOneSource.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      setOneSourceNotice("Rechecking route, entitlement, scopes, feature readiness, permissions and the fixed deployment allowlist. Planning performs no write.");
+      try {
+        cockpit = await cockpitMutation("/api/onboarding/onesource/plan", {});
+        renderCockpit();
+        setOneSourceNotice("All gates passed. Review and approve the exact single-use ONESOURCE scope.", "success");
+      } catch (error) {
+        setOneSourceNotice(`The ONESOURCE plan is not eligible (${error.code || "request_failed"}). No write was attempted.`, "error");
+      } finally {
+        button.disabled = cockpit?.provisioning?.onesource?.state === "awaiting_exact_scope_approval";
+      }
+    });
+    const approveOneSource = document.querySelector("#approve-onesource-action");
+    if (approveOneSource) approveOneSource.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const checkbox = document.querySelector("#onesource-scope-confirm");
+      const os = cockpit?.provisioning?.onesource;
+      if (!checkbox.checked || !os?.readyToApprove) return;
+      button.disabled = true;
+      setOneSourceNotice("Approval accepted. Creating and associating the Platform entity, reading OCT Entity Manager readiness, hydrating only supported missing fields, and verifying readback.");
+      try {
+        cockpit = await cockpitMutation("/api/onboarding/onesource/approve", {
+          planId: button.dataset.planId,
+          scopeDigest: button.dataset.scopeDigest,
+          decision: "approve",
+        });
+        renderCockpit();
+        const gates = cockpit?.provisioning?.onesource?.readinessGates || {};
+        setOneSourceNotice(
+          gates.overallReady === true
+            ? "Platform and application readiness were verified. Evidence is ready."
+            : "The Platform/OCT sequence was verified. Evidence records the remaining separate product readiness gate.",
+          "success",
+        );
+      } catch (error) {
+        setOneSourceNotice(`ONESOURCE did not reach a verified outcome (${error.code || "request_failed"}). No success state was recorded.`, "error");
       }
     });
   }

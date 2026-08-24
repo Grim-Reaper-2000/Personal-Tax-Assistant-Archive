@@ -271,13 +271,29 @@ def assess_product_application_readiness(
                 ),
                 "ready": oct_ready,
                 "product_specific_completion_required": platform_ready and not oct_ready,
-                "next_action": "oct.dataset.create" if oct_ready else "oct.entity.configure",
+                "next_action": (
+                    "oct.dataset.create"
+                    if oct_ready
+                    else "oct.master_data.entities.update"
+                ),
+                "readiness_capability": "oct.master_data.entities.get",
+                "completion_capability": "oct.master_data.entities.update",
+                "required_fields": [
+                    "name",
+                    "shortName",
+                    "jurisdictionId",
+                    "legalEntityType",
+                ],
+                "field_mapping_policy": "canonical_supported_mappings_only",
                 "readiness_basis": [
                     "platform_common_entity_association_verified",
                     "oct_product_specific_completion_verified",
                 ],
             },
         },
+        "platform_ready": platform_ready,
+        "applications_ready": osr_ready and oct_ready,
+        "overall_ready": platform_ready and osr_ready and oct_ready,
         "cross_product_inference_allowed": False,
     }
 
@@ -352,6 +368,7 @@ def build_provisioning_plan(
     event: Mapping[str, Any],
     *,
     created_at: str,
+    product_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create the deterministic plan-only Acme onboarding projection."""
 
@@ -388,6 +405,16 @@ def build_provisioning_plan(
         for item in context.get("entities") or []
         if isinstance(item, Mapping)
     }
+    governed_entity = (
+        (product_context or {}).get("entity_spec")
+        if isinstance((product_context or {}).get("entity_spec"), Mapping)
+        else {}
+    )
+    governed_oct = (
+        (product_context or {}).get("oct_spec")
+        if isinstance((product_context or {}).get("oct_spec"), Mapping)
+        else {}
+    )
     for intelligent_entity in intelligence.get("entities") or []:
         entity_name = intelligent_entity["legal_name"]
         entity_key = intelligent_entity["entity_key"]
@@ -404,14 +431,26 @@ def build_provisioning_plan(
                 capability="entity.create",
                 subject_type="entity",
                 subject_key=entity_key,
-                reason="The approved HighQ KYC entity requires an ONESOURCE entity.",
+                reason=(
+                    "The approved HighQ KYC entity requires a Platform common entity "
+                    "and explicit product associations; this establishes only the "
+                    "Platform readiness gate."
+                ),
                 inputs={
                     "legal_name": entity_name,
                     "registration_number": intelligent_entity["company_number"],
                     "jurisdiction": intelligent_entity["jurisdiction"],
                     "client_erp_unit_code": unit_code,
+                    "product_associations": list(
+                        governed_entity.get("related_apps") or []
+                    ),
                 },
                 dependencies=[client_action_id],
+                readiness_effect={
+                    "product": "Platform",
+                    "verified_transition": "common_entity_association_verified",
+                    "requires_positive_readback": True,
+                },
             )
         )
         product_associations: list[str] = []
@@ -422,7 +461,7 @@ def build_provisioning_plan(
                 _plan_action(
                     plan_id=plan_id,
                     action_id=oct_entity_action_id,
-                    capability="oct.entity.configure",
+                    capability="oct.master_data.entities.update",
                     subject_type="product_configuration",
                     subject_key=entity_key,
                     reason=(
@@ -431,8 +470,45 @@ def build_provisioning_plan(
                     ),
                     inputs={
                         "entity_name": entity_name,
-                        "entity_short_name": unit_code,
-                        "unit_code": unit_code,
+                        "entity_short_name": governed_entity.get("short_name")
+                        or unit_code,
+                        "jurisdiction_id": governed_oct.get("jurisdiction_id"),
+                        "legal_entity_type": governed_oct.get("legal_entity_type"),
+                        "business_segment": governed_oct.get("business_segment"),
+                        "read_capability": "oct.master_data.entities.get",
+                        "field_mappings": [
+                            {"target": "name", "source": "platform_entity.name"},
+                            {
+                                "target": "shortName",
+                                "source": "platform_entity.short_name",
+                            },
+                            {
+                                "target": "jurisdictionId",
+                                "source": "verified_oct_context.jurisdiction_id",
+                            },
+                            {
+                                "target": "legalEntityType",
+                                "source": "verified_oct_context.legal_entity_type",
+                            },
+                        ],
+                        "unresolved_field_mappings": [
+                            {
+                                "target": "identifier",
+                                "candidate_source": "platform_entity.code",
+                                "required": False,
+                            },
+                            *(
+                                []
+                                if governed_oct.get("business_segment")
+                                else [
+                                    {
+                                        "target": "businessSegment",
+                                        "candidate_source": "platform_entity.business_activity",
+                                        "required": False,
+                                    }
+                                ]
+                            ),
+                        ],
                     },
                     dependencies=[entity_action_id],
                     readiness_effect={
@@ -1148,6 +1224,11 @@ def run_acme_onboarding_demo(scenario: Mapping[str, Any]) -> dict[str, Any]:
         readiness,
         event,
         created_at=str(scenario.get("observed_at") or ""),
+        product_context=(
+            scenario.get("governed_onesource")
+            if isinstance(scenario.get("governed_onesource"), Mapping)
+            else None
+        ),
     )
     client_fact = intelligence["client"]
     enrichment = {

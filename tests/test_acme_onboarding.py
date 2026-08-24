@@ -120,7 +120,7 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             ["configure-oct-entity-uk001"],
         )
         self.assertEqual(
-            actions["oct.entity.configure"]["readiness_effect"][
+            actions["oct.master_data.entities.update"]["readiness_effect"][
                 "verified_transition"
             ],
             "ready_for_dataset_setup",

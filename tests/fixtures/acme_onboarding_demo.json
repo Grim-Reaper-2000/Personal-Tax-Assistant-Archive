@@ -157,6 +157,25 @@
       "Risk Rating": "Standard"
     }
   },
+  "governed_onesource": {
+    "client_spec": {
+      "name": "Acme Global Ltd",
+      "number": "ACME-GLOBAL",
+      "active": true
+    },
+    "entity_spec": {
+      "name": "Acme UK Limited",
+      "code": "UK001",
+      "short_name": "UK001",
+      "country": "GB",
+      "status": "ACTIVE",
+      "related_apps": ["OCT", "OSR"]
+    },
+    "oct_spec": {
+      "jurisdiction_id": "gb",
+      "legal_entity_type": "Company"
+    }
+  },
   "companies_house": [
     {
       "company_number": "87654321",

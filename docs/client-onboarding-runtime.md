@@ -65,8 +65,10 @@ evidence shows client selection followed by direct addition of a reporting entit
 from the Platform common entity. Positive addition/readback moves OSR to
 `ready_for_financial_period_setup`; no equivalent OSR hydration step was observed.
 OCT does not inherit that result: Platform association can move OCT only to
-`needs_product_specific_completion`, and `oct.entity.configure` plus positive
-readback must precede `oct.dataset.create` when OCT fields remain incomplete.
+`needs_product_specific_completion`, and the documented
+`oct.master_data.entities.get` readiness read, fixed
+`oct.master_data.entities.update` capability and positive readback must precede
+`oct.dataset.create` when OCT fields remain incomplete.
 
 These are product-specific transitions, not a shared ONESOURCE shortcut. The
 observation is retained as bounded user-supplied flow evidence and does not prove a

@@ -335,6 +335,9 @@ class WebsiteHost:
                         workspace_configuration_version=str(
                             active_workspace["configurationVersion"]
                         ),
+                        onesource_execution_enabled=(
+                            self.firm_onesource_provisioning is not None
+                        ),
                     )
                 machine_permissions = sorted(
                     permissions.machine_permissions.get("highq", frozenset())
@@ -519,6 +522,74 @@ class WebsiteHost:
             return self._json(start_response, "200 OK", result)
 
         if path in {
+            "/api/onboarding/onesource/plan",
+            "/api/onboarding/onesource/approve",
+        }:
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            coordinator = self.firm_onesource_provisioning
+            if coordinator is None:
+                return self._error(
+                    start_response,
+                    "503 Service Unavailable",
+                    "firm_onesource_provisioning_not_configured",
+                )
+            active = self.workspaces.active(principal.subject)
+            if active is None:
+                return self._error(start_response, "409 Conflict", "active_workspace_required")
+            if active.get("workspaceKind") != "firm_engagement":
+                return self._error(start_response, "409 Conflict", "firm_workspace_required")
+            cockpit = self._cockpit()
+            try:
+                payload = self._request_payload(environ)
+                if path.endswith("/plan"):
+                    if payload:
+                        raise OnboardingCockpitError("browser_supplied_onesource_scope_rejected")
+                    specs = cockpit.onesource_specs(principal.subject)
+                    result = coordinator.plan(
+                        principal,
+                        workspace_id=str(active.get("workspaceId") or ""),
+                        workspace_kind=str(active.get("workspaceKind") or ""),
+                        client_spec=specs["client_spec"],
+                        entity_spec=specs["entity_spec"],
+                        oct_spec=specs["oct_spec"],
+                    )
+                    cockpit.record_onesource_plan(principal.subject, result)
+                else:
+                    if set(payload) != {"planId", "scopeDigest", "decision"}:
+                        raise FirmProvisioningError("invalid firm provisioning approval")
+                    if payload.get("decision") != "approve":
+                        raise FirmProvisioningError("firm provisioning approval declined")
+                    approval = FirmProvisioningApproval(
+                        grant_id="firm-provisioning:" + secrets.token_urlsafe(18),
+                        scope_digest=str(payload.get("scopeDigest") or ""),
+                        principal_subject=principal.subject,
+                        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+                    )
+                    ticket = coordinator.authorize(
+                        principal,
+                        str(payload.get("planId") or ""),
+                        approval,
+                    )
+                    result = coordinator.execute(principal, str(ticket["ticketId"]))
+                    cockpit.record_onesource_outcome(principal.subject, result)
+                snapshot = cockpit.snapshot(
+                    principal.subject,
+                    can_write_highq=self.authorizer.has_human_permission(
+                        principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
+                    ),
+                )
+            except (FirmProvisioningError, OnboardingCockpitError):
+                return self._error(start_response, "409 Conflict", "firm_provisioning_gate_failed")
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
+            return self._json(start_response, "200 OK", snapshot)
+
+        if path in {
             "/api/onesource/firm-provisioning/plan",
             "/api/onesource/firm-provisioning/approve",
         }:
@@ -549,6 +620,9 @@ class WebsiteHost:
                         entity_spec=dict(payload.get("entitySpec") or {}),
                         oct_spec=dict(payload.get("octSpec") or {}),
                     )
+                    record_plan = getattr(self._cockpit(), "record_onesource_plan", None)
+                    if callable(record_plan):
+                        record_plan(principal.subject, result)
                 else:
                     if set(payload) != {"planId", "scopeDigest", "decision"}:
                         raise FirmProvisioningError("invalid firm provisioning approval")
@@ -566,6 +640,9 @@ class WebsiteHost:
                         approval,
                     )
                     result = coordinator.execute(principal, str(ticket["ticketId"]))
+                    record_outcome = getattr(self._cockpit(), "record_onesource_outcome", None)
+                    if callable(record_outcome):
+                        record_outcome(principal.subject, result)
             except FirmProvisioningError:
                 return self._error(start_response, "409 Conflict", "firm_provisioning_gate_failed")
             except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):

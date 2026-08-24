@@ -50,11 +50,14 @@ capability_checks:
     - entity_exists
     - client_relationship_confirmed
     - client_erp_unit_code_matches
+    - requested_product_associations_confirmed
 
-  oct.entity.configure:
+  oct.master_data.entities.update:
+    - initial_oct_entity_readback_confirmed
     - platform_entity_association_confirmed
     - required_oct_fields_complete
     - product_readiness_confirmed
+    - unresolved_field_mappings_absent
 
   oct.dataset.create:
     - dataset_exists

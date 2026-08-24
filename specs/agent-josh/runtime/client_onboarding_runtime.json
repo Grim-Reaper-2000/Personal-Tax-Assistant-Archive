@@ -19,6 +19,7 @@
     "verification": "../provisioning/verification_contract.yaml",
     "evidence": "../evidence/evidence_model.yaml",
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
+    "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
   "coordinator": {
@@ -44,6 +45,26 @@
       "positive_readback_required": true
     }
   },
+  "controlled_execution_handoffs": {
+    "onesource.firm.client_entity.provision": {
+      "binding_id": "agent-josh.onesource.firm-client-entity.provision.v1",
+      "implementation": "portal_watcher.firm_onesource_execution.GovernedFirmOneSourceProvisioning",
+      "global_default_enabled": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_scope_single_use_approval_required": true,
+      "separate_readiness_gates": ["platform", "application"],
+      "operations": [
+        "platform.clients.create",
+        "platform.clients.list",
+        "platform.clients.get",
+        "platform.entities.create",
+        "platform.entities.get",
+        "oct.master_data.entities.get",
+        "oct.master_data.entities.update",
+        "oct.master_data.entities.get"
+      ]
+    }
+  },
   "plan_only_capability_prefixes": [
     "client.",
     "entity.",
@@ -66,7 +87,7 @@
     "HighQ mapping and entity intelligence are read-only.",
     "The coordinator performs no external write and mints no execution authority.",
     "Only the registered HighQ controlled runner may consume a separately validated approval.",
-    "All ONESOURCE and operational provisioning actions remain plan-only.",
+    "The generic skill planner never executes ONESOURCE; it may hand off only to the separately installed, workspace-allowlisted governed coordinator.",
     "A plan, policy decision, approval, or adapter receipt cannot complete the run.",
     "Credentials, tokens, raw HighQ responses, and hidden reasoning are excluded from artifacts."
   ]

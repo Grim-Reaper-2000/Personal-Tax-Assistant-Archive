@@ -114,6 +114,17 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     }
     assert binding["approval"] == "exact_scope_single_use"
     assert binding["positive_readback_required"] is True
+    handoff = wiring["controlled_execution_handoffs"][
+        "onesource.firm.client_entity.provision"
+    ]
+    assert handoff["global_default_enabled"] is False
+    assert handoff["workspace_designation_allowlist"] == ["demo", "test"]
+    assert handoff["separate_readiness_gates"] == ["platform", "application"]
+    assert handoff["operations"][-3:] == [
+        "oct.master_data.entities.get",
+        "oct.master_data.entities.update",
+        "oct.master_data.entities.get",
+    ]
 
 
 def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
@@ -140,6 +151,11 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "external_write_count": 0,
         "execution_authority_issued": False,
         "controlled_binding_id": "agent-josh.highq.client-acceptance.enrich.v1",
+        "controlled_onesource_handoff_id": (
+            "agent-josh.onesource.firm-client-entity.provision.v1"
+        ),
+        "onesource_handoff_requires_workspace_allowlist": True,
+        "separate_product_readiness_gates": True,
         "approval_disposition_id": first["execution_boundary"][
             "approval_disposition_id"
         ],
@@ -160,8 +176,11 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     ] == "not_observed"
     assert product_readiness["model"]["products"]["oct"][
         "completion_capability"
-    ] == "oct.entity.configure"
+    ] == "oct.master_data.entities.update"
     assert product_readiness["current"]["cross_product_inference_allowed"] is False
+    assert product_readiness["current"]["platform_ready"] is False
+    assert product_readiness["current"]["applications_ready"] is False
+    assert product_readiness["current"]["overall_ready"] is False
     assert first["planning_evidence"]["sources"]["onesource_product_readiness"][
         "kind"
     ] == "user_observed_product_flow"
@@ -206,6 +225,11 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
     planned = {
         action["capability"] for action in result["provisioning_plan"]["actions"]
     }
+    planned.update(
+        action["inputs"]["read_capability"]
+        for action in result["provisioning_plan"]["actions"]
+        if action.get("inputs", {}).get("read_capability")
+    )
     planned.add(result["prepared_controlled_action"]["capability"])
 
     assert planned == declared
@@ -219,6 +243,10 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
         if resolution["business_capability_id"] == "highq.client_acceptance.enrich":
             assert resolution["resolution_status"] == "resolved_controlled_runner"
             assert resolution["binding_id"]
+        elif resolution["business_capability_id"] == "oct.master_data.entities.get":
+            assert resolution["resolution_status"] == (
+                "documented_plan_only_readiness"
+            )
         else:
             assert resolution["resolution_status"] == "blocked_plan_only"
             assert resolution["binding_id"] is None

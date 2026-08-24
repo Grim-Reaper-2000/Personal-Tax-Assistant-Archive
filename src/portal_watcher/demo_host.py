@@ -14,6 +14,19 @@ from wsgiref.simple_server import make_server
 
 from .administration import AdministrationDependencies, AdministrationService
 from .configuration import AppConfig, SecretReference
+from .firm_onesource_adapters import (
+    FIRM_PROVISIONING_CAPABILITIES,
+    FirmOneSourceHttpResponse,
+    FirmProvisioningDeploymentPolicy,
+    OneSourceFirmPlatformCapability,
+    OneSourceOctEditEntitiesCapability,
+)
+from .firm_onesource_execution import (
+    OCT_EDIT_ENTITIES_PERMISSION,
+    PLATFORM_CLIENT_PERMISSION,
+    PLATFORM_ENTITY_PERMISSION,
+    GovernedFirmOneSourceProvisioning,
+)
 from .settings_service import SettingsService
 from .settings_transport import SettingsTransport
 from .website_host import WebsiteHost
@@ -59,10 +72,20 @@ class _DemoPermissions:
                     ADMINISTRATION_PERMISSION,
                     CLIENT_ONBOARDING_PLAN_PERMISSION,
                     HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION,
+                    PLATFORM_CLIENT_PERMISSION,
+                    PLATFORM_ENTITY_PERMISSION,
+                    OCT_EDIT_ENTITIES_PERMISSION,
                 }
             ),
             machine_permissions={
                 "highq": HIGHQ_CLIENT_ACCEPTANCE_MACHINE_PERMISSIONS,
+                "onesource": frozenset(
+                    {
+                        PLATFORM_CLIENT_PERMISSION,
+                        PLATFORM_ENTITY_PERMISSION,
+                        OCT_EDIT_ENTITIES_PERMISSION,
+                    }
+                ),
             },
         )
 
@@ -141,6 +164,99 @@ class _RehearsalActivitySink:
 
     def append(self, event: Mapping[str, Any]) -> None:
         self.events.append(dict(event))
+
+
+class _RehearsalScopedTokenProvider:
+    """No-network token seam used only by the explicitly designated demo workspace."""
+
+    @staticmethod
+    def configured(*, tenant: Any) -> bool:
+        return tenant.id == "gxj"
+
+    @staticmethod
+    def access_token(*, tenant: Any, scopes: Sequence[str]) -> str:
+        if tenant.id != "gxj" or not scopes:
+            raise RuntimeError("rehearsal_token_scope_rejected")
+        return "rehearsal-server-held-token"
+
+
+class _RehearsalFirmOneSourceTransport:
+    """Stateful fixed-operation simulation behind the production adapters."""
+
+    def __init__(self) -> None:
+        self.client = {
+            "id": "rehearsal-client-4101",
+            "name": "Acme Global Ltd",
+            "number": "ACME-GLOBAL",
+            "isSysClient": False,
+        }
+        self.platform_entity = {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "unit_guid": "11111111-2222-3333-4444-555555555555",
+            "name": "Acme UK Limited",
+            "code": "UK001",
+            "short_name": "UK001",
+            "related_apps": ["OCT", "OSR"],
+        }
+        self.oct_entity = {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "name": "Acme UK Limited",
+            # Intentionally incomplete so the rehearsal exercises the exact
+            # documented Edit Entities update before the verified readback.
+            "shortName": "",
+            "identifier": "UK001",
+            "jurisdiction": {"id": "gb"},
+            "legalEntityType": "Company",
+        }
+
+    def create_client(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(201, "", None)
+
+    def list_clients(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(200, "application/json", {"items": [dict(self.client)]})
+
+    def get_client(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(200, "application/json", dict(self.client))
+
+    def create_platform_entities(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(
+            201,
+            "application/json",
+            {"items": [dict(self.platform_entity)]},
+        )
+
+    def get_platform_entity(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(
+            200,
+            "application/json",
+            {"items": [dict(self.platform_entity)]},
+        )
+
+    def get_oct_entity(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        return FirmOneSourceHttpResponse(200, "application/json", dict(self.oct_entity))
+
+    def update_oct_entity(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        self.oct_entity.update(dict(kwargs["body"]))
+        return FirmOneSourceHttpResponse(204, "", None)
+
+
+class _RehearsalOneSourceReadiness:
+    @staticmethod
+    def snapshot(**kwargs: Any) -> Mapping[str, Any]:
+        product = kwargs["product"]
+        return {
+            "status": "succeeded",
+            "live": True,
+            "tenant_id": kwargs["tenant_id"],
+            "product": product.value,
+            "entitlement": "confirmed_available",
+            "confirmed_scopes": list(kwargs["required_scopes"]),
+            "feature_readiness": "confirmed_ready",
+            "observed_at": "2026-08-24T12:00:00Z",
+            "evidence_id": f"rehearsal-live-readiness:{product.value}:gxj",
+            "capability_id": f"rehearsal-probe:{product.value}",
+            "credentials_or_tokens_returned": False,
+        }
 
 
 def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
@@ -788,12 +904,43 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
             activity_sink=_RehearsalActivitySink(),
         ),
     )
+    governed_workspace_id = "workspace:acme-global-firm-engagement-rehearsal"
+    policy = FirmProvisioningDeploymentPolicy(
+        writes_enabled=True,
+        designation="demo",
+        workspace_id=governed_workspace_id,
+        tenant_id="gxj",
+        capability_ids=FIRM_PROVISIONING_CAPABILITIES,
+    )
+    token_provider = _RehearsalScopedTokenProvider()
+    firm_transport = _RehearsalFirmOneSourceTransport()
+    platform_capability = OneSourceFirmPlatformCapability(
+        config_for_workspace=workspaces.configuration,
+        token_provider=token_provider,
+        policy=policy,
+        transport=firm_transport,
+    )
+    oct_capability = OneSourceOctEditEntitiesCapability(
+        config_for_workspace=workspaces.configuration,
+        token_provider=token_provider,
+        policy=policy,
+        transport=firm_transport,
+    )
+    firm_provisioning = GovernedFirmOneSourceProvisioning(
+        config_for_workspace=workspaces.configuration,
+        authorizer=authorizer,
+        readiness=_RehearsalOneSourceReadiness(),
+        platform=platform_capability,
+        oct_edit_entities=oct_capability,
+        activity_sink=_RehearsalActivitySink(),
+    )
     return WebsiteHost(
         transport,
         LocalRehearsalAuthenticator(origin),
         authorizer,
         onboarding_cockpit=cockpit,
         administration=administration,
+        firm_onesource_provisioning=firm_provisioning,
         completed_setup_review=True,
         workspaces=workspaces,
     )
@@ -809,7 +956,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     url = f"http://127.0.0.1:{args.port}/app/rehearsal/acme"
     print("Agent Josh Acme onboarding rehearsal")
     print(f"Open {url}. This is the isolated rehearsal route, not live client onboarding.")
-    print("HighQ is simulated; ONESOURCE execution is disabled; real external writes: 0.")
+    print("HighQ and governed ONESOURCE operations are simulated; real external writes: 0.")
     print("Press Ctrl+C to stop.")
     try:
         with make_server("127.0.0.1", args.port, app) as server:

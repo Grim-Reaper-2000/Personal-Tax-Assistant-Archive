@@ -24,13 +24,15 @@
       "authenticated_principal",
       "workspace_context_snapshot",
       "workspace_configuration_snapshot",
-      "organisation_environment_scope"
+      "organisation_environment_scope",
+      "product_readiness_evidence"
     ],
     "outputs": [
       "provisioning_plan",
       "prepared_highq_enrichment",
       "runtime_artifacts",
-      "planning_evidence"
+      "planning_evidence",
+      "platform_and_application_readiness_gates"
     ],
     "required_context": [
       "WorkspaceContext",
@@ -46,7 +48,8 @@
       "highq.client_acceptance.enrich",
       "client.create",
       "entity.create",
-      "oct.entity.configure",
+      "oct.master_data.entities.get",
+      "oct.master_data.entities.update",
       "oct.dataset.create",
       "osr.organisation.create",
       "tax_provision_classic.entity.configure",
@@ -85,7 +88,9 @@
     },
     "verification_assertions": [
       "client_exists",
-      "entities_linked",
+      "platform_entities_and_product_associations_read_back",
+      "application_readiness_verified_independently_per_product",
+      "unresolved_product_field_mappings_block_hydration",
       "required_products_configured",
       "operational_controls_exist",
       "highq_enrichment_matches_readback",

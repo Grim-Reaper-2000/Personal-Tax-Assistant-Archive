@@ -41,7 +41,19 @@
       "association_only_state": "needs_product_specific_completion",
       "ready_state": "ready_for_dataset_setup",
       "product_specific_completion": "governed_when_required",
-      "completion_capability": "oct.entity.configure",
+      "readiness_capability": "oct.master_data.entities.get",
+      "completion_capability": "oct.master_data.entities.update",
+      "required_fields": ["name", "shortName", "jurisdictionId", "legalEntityType"],
+      "field_mapping_policy": "canonical_supported_mappings_only",
+      "supported_field_mappings": [
+        {"target": "name", "source": "platform_entity.name"},
+        {"target": "shortName", "source": "platform_entity.short_name"}
+      ],
+      "verified_product_context_fields": ["jurisdictionId", "legalEntityType", "businessSegment"],
+      "unresolved_mapping_examples": [
+        {"target": "identifier", "candidate_source": "platform_entity.code"},
+        {"target": "businessSegment", "candidate_source": "platform_entity.business_activity"}
+      ],
       "next_action": "oct.dataset.create"
     }
   },

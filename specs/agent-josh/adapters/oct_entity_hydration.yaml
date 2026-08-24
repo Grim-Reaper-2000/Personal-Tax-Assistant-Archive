@@ -1,0 +1,85 @@
+# OCT entity hydration from a verified Platform Common Entity
+
+contract:
+  id: agent-josh.oct-entity-hydration
+  version: 1
+  mode: documented_fixed_capabilities_only
+
+canonical_sources:
+  platform_entity:
+    specification: ONESOURCE-Common-Entities-Service.json
+    read_operation: GET /administration/v1/entities/{entityId}
+    association_operation: PATCH /administration/v1/entities
+  oct_entity:
+    specification: OCT-Master-Data-API.json
+    readiness_operation: GET /corporate-tax/v1/master-data/entities/{id}
+    edit_operation: PUT /corporate-tax/v1/master-data/entities/{id}
+    verification_operation: GET /corporate-tax/v1/master-data/entities/{id}
+    required_fields:
+      - name
+      - shortName
+      - jurisdictionId
+      - legalEntityType
+
+readiness_gates:
+  platform:
+    - common_entity_readback_verified
+    - requested_product_associations_read_back
+  application:
+    - product_entity_readback_succeeded
+    - product_required_fields_present
+    - post_edit_readback_matches
+
+supported_field_mappings:
+  - target: name
+    source_precedence:
+      - oct_readback.name
+      - platform_entity.name
+    basis: preserve the existing OCT value or use the exact Platform field semantics
+  - target: shortName
+    source_precedence:
+      - oct_readback.shortName
+      - platform_entity.short_name
+    basis: preserve the existing OCT value or use the exact Platform field semantics
+
+product_context_fields:
+  - target: jurisdictionId
+    source: verified_oct_context.jurisdiction_id
+    validation: must be a canonical OCT jurisdiction identifier
+  - target: legalEntityType
+    source: verified_oct_context.legal_entity_type
+    validation: must be explicitly supplied and approved for OCT
+  - target: businessSegment
+    source: verified_oct_context.business_segment
+    validation: optional OCT-specific value; never inferred from Platform business_activity
+
+unresolved_mappings:
+  - target: identifier
+    candidates:
+      - platform_entity.code
+    reason: The canonical contracts do not explicitly define Platform code as OCT identifier.
+  - target: jurisdictionId
+    candidates:
+      - platform_entity.country
+      - platform_entity.country_of_incorporation
+    reason: Platform country values are not documented as OCT jurisdiction IDs; reference resolution is required.
+  - target: legalEntityType
+    candidates:
+      - platform_entity.entity_type
+    reason: Platform entity type is not documented as the OCT legal-entity-type vocabulary.
+  - target: businessSegment
+    candidates:
+      - platform_entity.business_activity
+      - platform_entity.industry
+    reason: Neither Platform field is documented as an OCT business-segment mapping.
+
+osr_policy:
+  completion_mode: association_then_product_readback
+  rule: Platform association may satisfy OSR entity readiness, but only an OSR readback can mark the application gate ready.
+  oct_hydration_reuse_prohibited: true
+
+safety:
+  - Never create a second OCT entity to repair a Platform-associated entity.
+  - Never guess a field mapping from similar labels.
+  - Missing required product context blocks the edit and is emitted as unresolved evidence.
+  - Global ONESOURCE writes remain disabled; a fixed demo/test workspace allowlist and exact approval are required.

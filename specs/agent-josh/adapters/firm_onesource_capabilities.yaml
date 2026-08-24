@@ -1,0 +1,78 @@
+# Exact canonical bindings for the governed GXJ firm-provisioning slice.
+
+contract:
+  id: agent-josh.firm-onesource-capabilities
+  version: 1
+  caller_selectable_transport: false
+
+canonical_sources:
+  repository_commit: 2aa32bf5c66a3a8486ee996d3c85901cf3ddc833
+  clients:
+    file: api-specs/platform/ONESOURCE-Administration-Users-Groups-Clients-API.json
+    sha256: DDC4536E96C48FDE9D6B804090A4274E1F30E5564AB973F170E5E259ADF7CF1F
+  common_entities:
+    file: api-specs/platform/ONESOURCE-Common-Entities-Service.json
+    sha256: 0188F746AD732A463B8AC040F681A6A51C0254364D0233AEF3BB9AAD113E58C6
+  oct_master_data:
+    file: api-specs/oct/OCT-Master-Data-API.json
+    sha256: 3766893D8EDCB2DA6F9ABAD7D3AC3898C294E9C2CF0CF0896B9D3F12BF8D013D
+
+bindings:
+  - capability_id: platform.clients.create
+    method: POST
+    path: /administration/organizations/clients
+    success_status: 201
+    response_body: none
+  - capability_id: platform.clients.list
+    method: GET
+    path: /administration/organizations/clients
+    fixed_query: number,offset=0,limit=2
+    purpose: resolve the new client identifier because POST returns no body
+  - capability_id: platform.clients.get
+    method: GET
+    path: /administration/organizations/clients/{id}
+    purpose: independent exact-identifier readback
+  - capability_id: platform.entities.create
+    registry_capability_id: tr-public:c6ccf1443ffc4db58bb898cc2daddad9a554e1f1eda632c2b8930ebdb891caf7
+    method: POST
+    path: /administration/v1/entities
+  - capability_id: platform.entities.get
+    registry_capability_id: tr-public:fa495b3b8f247ab38fb32a34fc521ca4064922dd6220a8848823abcf940c7e8a
+    method: GET
+    path: /administration/v1/entities/{entityId}
+  - capability_id: oct.master_data.entities.get
+    operation_id: Entities_GetEntities
+    method: GET
+    path: /corporate-tax/v1/master-data/entities/{id}
+    purpose: pre-edit readiness and post-edit verification
+  - capability_id: oct.master_data.entities.update
+    operation_id: Entities_UpdateEntity
+    method: PUT
+    path: /corporate-tax/v1/master-data/entities/{id}
+    success_status: 204
+    required_fields: [name, shortName, jurisdictionId, legalEntityType]
+
+deployment_policy:
+  global_default: disabled
+  enabled_designations: [demo, test]
+  exact_allowlist_required:
+    - workspace_id
+    - tenant_id
+    - all_seven_capability_ids
+  gxj_rehearsal:
+    designation: demo
+    workspace_id: workspace:acme-global-firm-engagement-rehearsal
+    tenant_id: gxj
+    transport: in_memory_no_network
+
+invariants:
+  - The browser cannot provide a method, path, tenant, client, entity, or payload.
+  - Client creation is verified by exact-number lookup followed by identifier GET.
+  - Platform entity creation and every requested related_apps association are verified by identifier GET in the same client context.
+  - OCT uses the Platform unit_guid to read and update the existing entity.
+  - Platform readiness and OCT application readiness are recorded as separate gates.
+  - Name and shortName are the only direct Platform-to-OCT field mappings currently supported.
+  - jurisdictionId, legalEntityType and businessSegment require verified OCT-specific context; similar Platform fields are never guessed.
+  - OSR readiness requires its own product readback and never inherits OCT hydration evidence.
+  - OCT POST is prohibited in this sequence; a duplicate OCT entity is never created.
+  - Every deployment-policy gate is rechecked immediately before each invocation.

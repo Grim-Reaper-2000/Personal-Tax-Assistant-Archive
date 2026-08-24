@@ -117,6 +117,21 @@
                 <div class="provisioning-list" id="provisioning-list"></div>
               </section>
 
+              <section class="cockpit-panel provisioning-panel" id="onesource-provisioning-panel" aria-labelledby="onesource-provisioning-heading" hidden>
+                <header><div><p class="eyebrow">Governed execution</p><h2 id="onesource-provisioning-heading">Platform and application readiness</h2></div><span class="status-chip" id="onesource-provisioning-status">Available</span></header>
+                <p class="panel-copy">Josh verifies the Platform common-entity association separately from each product. OCT Entity Manager is read first; documented Edit Entities hydration runs only for unresolved mandatory fields, followed by readback.</p>
+                <div class="provisioning-list" id="onesource-stage-list"></div>
+                <label class="approval-confirm" id="onesource-approval-confirm" hidden>
+                  <input id="onesource-scope-confirm" type="checkbox">
+                  <span>I approve the exact ONESOURCE scope shown by this plan for this demo workspace only.</span>
+                </label>
+                <div class="approval-actions">
+                  <button class="secondary" id="plan-onesource-action" type="button">Check gates and prepare scope</button>
+                  <button class="primary" id="approve-onesource-action" type="button" disabled>Approve and verify</button>
+                </div>
+                <div class="notice" id="onesource-notice" hidden aria-live="polite"></div>
+              </section>
+
               <section class="cockpit-panel approval-panel" aria-labelledby="approval-heading">
                 <header><div><p class="eyebrow">Approval required</p><h2 id="approval-heading">Confirm the HighQ client record</h2></div><span class="status-chip" id="approval-status">Loading</span></header>
                 <p class="panel-copy">Josh will show the exact update before anything changes. Approval is single-use and the result is read back for verification.</p>
@@ -124,7 +139,7 @@
                 <ol class="approval-sequence" id="approval-sequence"></ol>
                 <label class="approval-confirm" id="approval-confirm" hidden>
                   <input id="approval-scope-confirm" type="checkbox">
-                  <span>I approve only the exact fields shown above. ONESOURCE will not be changed.</span>
+                  <span>I approve only the exact HighQ fields shown above. ONESOURCE requires its own approval below.</span>
                 </label>
                 <div class="approval-actions">
                   <button class="secondary" id="prepare-highq-action" type="button">Prepare live HighQ update</button>
@@ -137,7 +152,7 @@
                 <header><div><p class="eyebrow">Evidence</p><h2 id="evidence-heading">Why Josh believes this</h2></div><a class="evidence-link" id="evidence-download" href="/api/onboarding/evidence" download="agent-josh-acme-evidence.json">Download audit evidence</a></header>
                 <div class="evidence-sources" id="evidence-sources"></div>
                 <div class="evidence-summary" id="evidence-summary"></div>
-                <div class="boundary-callout"><span aria-hidden="true"></span><p><strong>Actions remain controlled.</strong><br>The ONESOURCE plan is review-only. This demo can update only the approved Client Acceptance record.</p></div>
+                <div class="boundary-callout"><span aria-hidden="true"></span><p><strong>Actions remain controlled.</strong><br>HighQ and ONESOURCE use separate exact-scope approvals. ONESOURCE execution is restricted to the designated demo workspace and fixed canonical capabilities.</p></div>
               </section>
             </div>
 

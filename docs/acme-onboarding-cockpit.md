@@ -77,7 +77,8 @@ Once started, the cockpit shows:
 - nine proposed provisioning actions, including OCT entity completion and the
   blocked Tax Provision Classic action;
 - approval and evidence state; and
-- an explicit zero-write ONESOURCE boundary.
+- a governed ONESOURCE sequence showing separate client, Platform entity, and OCT
+  configuration create/readback states.
 
 ## Controlled HighQ sequence
 
@@ -117,9 +118,12 @@ Verified HighQ evidence is correlated back to the skill run ID, pinned skill,
 planning evidence, approval disposition, controlled binding, and runtime
 artifact IDs. It does not claim the overall skill is complete.
 
-ONESOURCE execution is not implemented by this surface. The eight actions remain
-`plan_only`, the unresolved Tax Provision Classic action remains blocked, and every
-cockpit and evidence response reports ONESOURCE writes as disabled or zero.
+The pinned rehearsal now exposes a separate ONESOURCE plan and approval boundary.
+The server derives the exact client, entity, OCT context, workspace and tenant from
+the pinned run; browser-supplied scope is rejected. After single-use approval, the
+cockpit shows positive readback for the ONESOURCE client, Platform entity association,
+and OCT Edit Entities completion, then identifies OCT dataset creation as the next
+action. The unresolved Tax Provision Classic action remains blocked and frozen.
 
 ## Repeatable rehearsal mode
 
@@ -131,19 +135,22 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.demo_host
 ```
 
-Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen three-step
+Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen four-step
 guide:
 
 1. Start `client.onboarding@1.0.0` and explain that context, permissions and
    runtime artifacts are server-owned.
 2. Prepare the simulated HighQ update and review the two exact allowlisted
    values derived from Companies House evidence.
-3. Confirm the inline scope, approve once, and show positive readback plus the
-   evidence package.
+3. Confirm the inline HighQ scope, approve once, and show its positive readback.
+4. Plan the server-owned ONESOURCE scope, give its separate single-use approval, and
+   show the verified client, Platform association, OCT readiness, and OCT hydration
+   stages plus the combined evidence package.
 
 Use **Restart scenario** to return to the opening state. Each rehearsal receives
 a fresh in-memory HighQ record, so the two-field change is always available.
-The evidence distinguishes `simulatedWrites.highq: 1` from
-`externalWrites.highq: 0`; ONESOURCE remains disabled with zero writes. The
-rehearsal host binds only to `127.0.0.1`, accepts only loopback requests and is
+The evidence distinguishes simulated activity from external writes. Both rehearsal
+transports remain process-local, so external HighQ and ONESOURCE writes remain zero
+even though the governed ONESOURCE coordinator exercises all production adapter
+contracts. The rehearsal host binds only to `127.0.0.1`, accepts only loopback requests and is
 not a production identity or deployment path.

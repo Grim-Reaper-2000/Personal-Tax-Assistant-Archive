@@ -250,6 +250,24 @@ class ClientOnboardingCoordinator:
             "allowed_column_ids": [5706, 5707],
         }:
             raise ClientOnboardingRuntimeError("controlled HighQ binding scope drifted")
+        handoffs = self.wiring.get("controlled_execution_handoffs") or {}
+        if set(handoffs) != {"onesource.firm.client_entity.provision"}:
+            raise ClientOnboardingRuntimeError(
+                "runtime wiring contains an unapproved controlled handoff"
+            )
+        onesource_handoff = handoffs["onesource.firm.client_entity.provision"]
+        if (
+            onesource_handoff.get("global_default_enabled") is not False
+            or onesource_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or onesource_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or onesource_handoff.get("separate_readiness_gates")
+            != ["platform", "application"]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled ONESOURCE handoff safety scope drifted"
+            )
         missing_inputs = [
             reference
             for reference in (self.wiring.get("inputs") or {}).values()
@@ -482,19 +500,41 @@ class ClientOnboardingCoordinator:
         planned_capabilities = {
             action["capability"] for action in provision_actions
         } | {highq_action["capability"]}
+        planned_capabilities.update(
+            str(action["inputs"]["read_capability"])
+            for action in provision_actions
+            if isinstance(action.get("inputs"), Mapping)
+            and action["inputs"].get("read_capability")
+        )
         if planned_capabilities != set(skill["capability_refs"]):
             raise ClientOnboardingRuntimeError(
                 "planned capabilities do not exactly match the pinned skill definition"
             )
-        ordered_actions = [
-            {
-                "action_id": action["id"],
-                "business_capability_id": action["capability"],
-                "dependencies": list(action["dependencies"]),
-                "execution_mode": "plan_only",
-            }
-            for action in provision_actions
-        ]
+        ordered_actions: list[dict[str, Any]] = []
+        for action in provision_actions:
+            read_capability = (action.get("inputs") or {}).get("read_capability")
+            read_action_id = None
+            if read_capability:
+                read_action_id = f"{action['id']}:readiness"
+                ordered_actions.append(
+                    {
+                        "action_id": read_action_id,
+                        "business_capability_id": str(read_capability),
+                        "dependencies": list(action["dependencies"]),
+                        "execution_mode": "plan_only_readiness",
+                    }
+                )
+            ordered_actions.append(
+                {
+                    "action_id": action["id"],
+                    "business_capability_id": action["capability"],
+                    "dependencies": [
+                        *list(action["dependencies"]),
+                        *([read_action_id] if read_action_id else []),
+                    ],
+                    "execution_mode": "plan_only",
+                }
+            )
         ordered_actions.append(
             {
                 "action_id": highq_action["id"],
@@ -521,6 +561,9 @@ class ClientOnboardingCoordinator:
         )
 
         highq_binding = self.wiring["bindings"]["highq.client_acceptance.enrich"]
+        onesource_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.client_entity.provision"
+        ]
         binding_digest = _digest(highq_binding)
         workspace_product_route_id = _stable_id(
             "workspace-product-route",
@@ -555,6 +598,23 @@ class ClientOnboardingCoordinator:
         route = emit("route_decision", "capability_resolver", route_body)
 
         for action in provision_actions:
+            read_capability = (action.get("inputs") or {}).get("read_capability")
+            if read_capability:
+                emit(
+                    "capability_resolution",
+                    "capability_resolver",
+                    {
+                        "action_id": f"{action['id']}:readiness",
+                        "business_capability_id": str(read_capability),
+                        "resolution_status": "documented_plan_only_readiness",
+                        "binding_id": None,
+                        "binding_digest": None,
+                        "route_decision_id": None,
+                        "route_digest": None,
+                        "source_evidence_ids": source_evidence_ids,
+                        "resolved_at": created_at,
+                    },
+                )
             emit(
                 "capability_resolution",
                 "capability_resolver",
@@ -782,6 +842,9 @@ class ClientOnboardingCoordinator:
                 "external_write_count": 0,
                 "execution_authority_issued": False,
                 "controlled_binding_id": highq_binding["binding_id"],
+                "controlled_onesource_handoff_id": onesource_handoff["binding_id"],
+                "onesource_handoff_requires_workspace_allowlist": True,
+                "separate_product_readiness_gates": True,
                 "approval_disposition_id": approval.value["artifact_id"],
             },
             "completion_eligible": False,

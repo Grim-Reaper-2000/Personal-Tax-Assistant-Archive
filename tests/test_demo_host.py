@@ -76,7 +76,72 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
     assert _json(reset)["run"]["started"] is False
     restarted = _request(app, "/api/onboarding/start", method="POST", payload={})
     assert _json(restarted)["summary"]["externalWriteCount"] == 0
-    assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is False
+    assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is True
+
+
+def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_evidence_path():
+    app = build_demo_app(port=PORT)
+    _request(app, "/api/onboarding/start", method="POST", payload={})
+
+    rejected = _request(
+        app,
+        "/api/onboarding/onesource/plan",
+        method="POST",
+        payload={"clientSpec": {"name": "Browser supplied"}},
+    )
+    assert rejected["status"] == "409 Conflict"
+
+    planned = _json(
+        _request(app, "/api/onboarding/onesource/plan", method="POST", payload={})
+    )
+    onesource = planned["provisioning"]["onesource"]
+    assert onesource["enabled"] is True
+    assert onesource["state"] == "awaiting_exact_scope_approval"
+    assert onesource["readyToApprove"] is True
+    assert onesource["browserSuppliedScopeAccepted"] is False
+    assert all(item["state"] == "awaiting_approval" for item in onesource["stages"])
+
+    approved = _json(
+        _request(
+            app,
+            "/api/onboarding/onesource/approve",
+            method="POST",
+            payload={
+                "planId": onesource["planId"],
+                "scopeDigest": onesource["scopeDigest"],
+                "decision": "approve",
+            },
+        )
+    )
+    result = approved["provisioning"]["onesource"]
+    assert result["state"] == "verified"
+    assert result["nextAction"] == "Create OCT dataset"
+    assert [item["actionId"] for item in result["stages"]] == [
+        "platform.client.create",
+        "platform.entity.create_associate",
+        "oct.entity.readiness.initial",
+        "oct.edit_entities.hydrate",
+    ]
+    assert result["stages"][2]["state"] == "needs_hydration"
+    assert result["stages"][3]["state"] == "verified"
+    assert all(item["readbackPassed"] is True for item in result["stages"])
+    assert result["readinessGates"]["platformReady"] is True
+    assert result["readinessGates"]["applications"]["oct"]["ready"] is True
+    assert result["readinessGates"]["applications"]["osr"]["state"] == (
+        "readback_required"
+    )
+    assert result["readinessGates"]["overallReady"] is False
+    assert approved["summary"]["onesourceExternalWriteCount"] == 3
+    assert approved["safety"]["onesourceWritesEnabled"] is True
+    assert approved["safety"]["browserSuppliedValuesAccepted"] is False
+
+    evidence = _json(_request(app, "/api/onboarding/evidence"))
+    assert evidence["kind"] == "client_onboarding_combined_evidence"
+    assert evidence["skillId"] == "client.onboarding"
+    assert evidence["skillVersion"] == "1.0.0"
+    assert evidence["onesource"]["success"] is True
+    assert evidence["onesource"]["allReadbacksPassed"] is True
+    assert evidence["credentialsOrTokensReturned"] is False
 
 
 def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():

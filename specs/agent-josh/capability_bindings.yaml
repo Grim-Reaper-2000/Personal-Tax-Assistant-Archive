@@ -6,20 +6,41 @@
 
 bindings:
 
-  - id: agent-josh.oct.entity.configure
+  - id: agent-josh.oct.master-data.entities.get
+    business_capability: Read Corporate Tax Entity Manager readiness
+    product: OCT
+    canonical_capability_source: OCT-Master-Data-API.json
+    resolution:
+      status: documented_fixed_capability
+      capability_id: oct.master_data.entities.get
+      method: GET
+      path: /corporate-tax/v1/master-data/entities/{id}
+    requires:
+      - ClientContext
+      - VerifiedPlatformEntityAssociation
+      - PlatformEntityUnitGuid
+    verification:
+      - Confirm the OCT entity shares the Platform unit_guid
+      - Report missing mandatory fields without treating Platform readiness as application readiness
+
+  - id: agent-josh.oct.master-data.entities.update
     business_capability: Complete Corporate Tax entity configuration
     product: OCT
-    canonical_capability_source: deployment-owned-existing-capability
+    canonical_capability_source: OCT-Master-Data-API.json
     resolution:
-      status: pending
-      capability_id: null
+      status: documented_fixed_capability
+      capability_id: oct.master_data.entities.update
+      method: PUT
+      path: /corporate-tax/v1/master-data/entities/{id}
     requires:
       - ClientContext
       - EntityContext
       - VerifiedPlatformEntityAssociation
+      - VerifiedOctEntityReadiness
     verification:
       - Confirm required OCT fields are complete
       - Confirm OCT application readiness by readback
+      - Reject unresolved or undocumented field mappings
 
   - id: agent-josh.oct.dataset.create
     business_capability: Create tax dataset

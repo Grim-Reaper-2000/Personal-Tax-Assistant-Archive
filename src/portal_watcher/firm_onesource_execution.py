@@ -73,7 +73,16 @@ class OctEditEntitiesCapability(Protocol):
 
     def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]: ...
 
-    def complete_entity(
+    def read_entity_readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        platform_client: Mapping[str, Any],
+        platform_entity: Mapping[str, Any],
+    ) -> Mapping[str, Any]: ...
+
+    def hydrate_entity(
         self,
         *,
         workspace_id: str,
@@ -81,6 +90,7 @@ class OctEditEntitiesCapability(Protocol):
         platform_client: Mapping[str, Any],
         platform_entity: Mapping[str, Any],
         oct_spec: Mapping[str, Any],
+        readiness: Mapping[str, Any],
     ) -> Mapping[str, Any]: ...
 
     def read_entity_completion(
@@ -218,13 +228,34 @@ class GovernedFirmOneSourceProvisioning:
         )
         client, entity, oct_values = specs
         gates = self._gates(principal, workspace_id, workspace_kind)
+        product_readiness = self._product_readiness_plan(entity, oct_values)
         digest = firm_provisioning_scope_digest(
             workspace_id=workspace_id,
             client_spec=client,
             entity_spec=entity,
             oct_spec=oct_values,
         )
-        blockers = list(gates["blockers"])
+        blockers = [
+            *gates["blockers"],
+            *(
+                ["oct_platform_association_not_planned"]
+                if not product_readiness["applications"]["oct"][
+                    "associationPresentInPlan"
+                ]
+                else []
+            ),
+            *(
+                f"oct_product_context_unresolved:{field}"
+                for field in product_readiness["applications"]["oct"][
+                    "unresolvedRequiredFields"
+                ]
+            ),
+        ]
+        gates = {
+            **gates,
+            "blockers": list(dict.fromkeys(blockers)),
+            "readyToApprove": not blockers,
+        }
         state = "blocked" if blockers else "awaiting_exact_scope_approval"
         plan_id = secrets.token_urlsafe(24)
         if not blockers:
@@ -255,6 +286,7 @@ class GovernedFirmOneSourceProvisioning:
                 "valuesEchoed": False,
             },
             "gates": gates,
+            "readinessGates": product_readiness,
             "approval": {
                 "required": True,
                 "kind": "exact_scope_single_use",
@@ -365,25 +397,73 @@ class GovernedFirmOneSourceProvisioning:
                 create_result=created_entity,
             )
             self._verify_object("entity", plan.entity_spec, created_entity, entity)
-            stages.append(self._stage("platform.entity.create", entity))
+            stages.append(
+                self._stage(
+                    "platform.entity.create_associate",
+                    entity,
+                    readiness_gate="platform",
+                    platform_ready=True,
+                    application_ready=False,
+                )
+            )
 
-            completed = self.oct_edit_entities.complete_entity(
+            oct_initial = self.oct_edit_entities.read_entity_readiness(
                 workspace_id=plan.workspace_id,
                 tenant_id=oct_tenant,
                 platform_client=client,
                 platform_entity=entity,
-                oct_spec=plan.oct_spec,
             )
-            writes += 1
-            oct_readback = self.oct_edit_entities.read_entity_completion(
-                workspace_id=plan.workspace_id,
-                tenant_id=oct_tenant,
-                platform_client=client,
-                platform_entity=entity,
-                completion_result=completed,
+            self._verify_oct(entity, oct_initial, require_ready=False)
+            initial_application_ready = oct_initial.get("application_ready") is True
+            stages.append(
+                self._stage(
+                    "oct.entity.readiness.initial",
+                    oct_initial,
+                    readiness_gate="application",
+                    platform_ready=True,
+                    application_ready=initial_application_ready,
+                    state=(
+                        "verified"
+                        if initial_application_ready
+                        else "needs_hydration"
+                    ),
+                    pre_edit_readback_passed=True,
+                )
             )
-            self._verify_oct(entity, completed, oct_readback)
-            stages.append(self._stage("oct.edit_entities.complete", oct_readback))
+            oct_readback = oct_initial
+            oct_write_capability = None
+            if not initial_application_ready:
+                completed = self.oct_edit_entities.hydrate_entity(
+                    workspace_id=plan.workspace_id,
+                    tenant_id=oct_tenant,
+                    platform_client=client,
+                    platform_entity=entity,
+                    oct_spec=plan.oct_spec,
+                    readiness=oct_initial,
+                )
+                writes += 1
+                oct_write_capability = completed.get("capability_id")
+                oct_readback = self.oct_edit_entities.read_entity_completion(
+                    workspace_id=plan.workspace_id,
+                    tenant_id=oct_tenant,
+                    platform_client=client,
+                    platform_entity=entity,
+                    completion_result=completed,
+                )
+                self._verify_oct(entity, oct_readback, require_ready=True)
+                stages.append(
+                    self._stage(
+                        "oct.edit_entities.hydrate",
+                        oct_readback,
+                        readiness_gate="application",
+                        platform_ready=True,
+                        application_ready=True,
+                        write_capability_id=oct_write_capability,
+                        pre_edit_readback_passed=True,
+                        field_mappings=completed.get("field_mappings"),
+                        unresolved_fields=completed.get("unresolved_fields"),
+                    )
+                )
         except Exception:
             return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
         return self._outcome(ticket, "succeeded", True, current_gates, stages, writes)
@@ -479,6 +559,86 @@ class GovernedFirmOneSourceProvisioning:
         }
 
     @staticmethod
+    def _product_readiness_plan(
+        entity_spec: Mapping[str, Any], oct_spec: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        related_apps = {
+            str(item).strip().upper()
+            for item in entity_spec.get("related_apps") or []
+            if str(item).strip()
+        }
+        field_sources = {
+            "name": "platform_entity.name" if entity_spec.get("name") else None,
+            "shortName": (
+                "platform_entity.short_name" if entity_spec.get("short_name") else None
+            ),
+            "jurisdictionId": (
+                "verified_oct_context.jurisdiction_id"
+                if oct_spec.get("jurisdiction_id")
+                else None
+            ),
+            "legalEntityType": (
+                "verified_oct_context.legal_entity_type"
+                if oct_spec.get("legal_entity_type")
+                else None
+            ),
+        }
+        unresolved_required = [
+            target for target, source in field_sources.items() if source is None
+        ]
+        unresolved_mappings = [
+            {
+                "target": "identifier",
+                "candidateSource": "platform_entity.code",
+                "reason": "canonical_contract_does_not_define_code_as_oct_identifier",
+                "required": False,
+            },
+            {
+                "target": "businessSegment",
+                "candidateSource": "platform_entity.business_activity",
+                "reason": "canonical_contract_does_not_define_business_activity_as_oct_business_segment",
+                "required": False,
+            },
+        ]
+        if oct_spec.get("business_segment"):
+            unresolved_mappings = [
+                item for item in unresolved_mappings if item["target"] != "businessSegment"
+            ]
+        return {
+            "platform": {
+                "state": "awaiting_verified_association",
+                "ready": False,
+                "requiredAssociations": sorted(related_apps),
+                "gate": "common_entity_create_associate_readback",
+            },
+            "applications": {
+                "oct": {
+                    "state": "awaiting_post_association_readback",
+                    "ready": False,
+                    "associationPresentInPlan": "OCT" in related_apps,
+                    "requiredFields": list(field_sources),
+                    "supportedFieldSources": field_sources,
+                    "unresolvedRequiredFields": unresolved_required,
+                    "unresolvedMappings": unresolved_mappings,
+                    "completionMode": "read_then_documented_edit_entities_then_readback",
+                    "readCapability": "oct.master_data.entities.get",
+                    "writeCapability": "oct.master_data.entities.update",
+                },
+                "osr": {
+                    "state": "awaiting_post_association_readback",
+                    "ready": False,
+                    "associationPresentInPlan": "OSR" in related_apps,
+                    "completionMode": "association_may_satisfy_readiness",
+                    "writeCapability": None,
+                    "rule": "Only an OSR product readback can mark this gate ready; OCT hydration is never reused.",
+                },
+            },
+            "platformReady": False,
+            "applicationsReady": False,
+            "overallReady": False,
+        }
+
+    @staticmethod
     def _permissions(snapshot: PermissionSnapshot) -> dict[str, Any]:
         required = (PLATFORM_CLIENT_PERMISSION, PLATFORM_ENTITY_PERMISSION, OCT_EDIT_ENTITIES_PERMISSION)
         machine = {
@@ -538,37 +698,69 @@ class GovernedFirmOneSourceProvisioning:
         object_id = str(readback.get("id") or "")
         if not _ID.fullmatch(object_id) or created.get("id") != object_id:
             raise FirmProvisioningError(f"{kind} readback identity mismatch")
-        for key in ("name", "number", "code"):
+        for key in ("name", "number", "code", "short_name"):
             if key in expected and readback.get(key) != expected[key]:
                 raise FirmProvisioningError(f"{kind} readback value mismatch")
+        if "related_apps" in expected:
+            requested_apps = {str(item) for item in expected.get("related_apps") or []}
+            actual_apps = {str(item) for item in readback.get("related_apps") or []}
+            if not requested_apps or not requested_apps.issubset(actual_apps):
+                raise FirmProvisioningError(
+                    f"{kind} product association readback mismatch"
+                )
         if readback.get("credentials_or_tokens_returned") is not False:
             raise FirmProvisioningError(f"{kind} readback crossed the secret boundary")
 
     @staticmethod
     def _verify_oct(
         entity: Mapping[str, Any],
-        completed: Mapping[str, Any],
         readback: Mapping[str, Any],
+        *,
+        require_ready: bool,
     ) -> None:
         entity_id = entity.get("id")
         if (
-            not isinstance(completed, Mapping)
-            or not isinstance(readback, Mapping)
-            or completed.get("platform_entity_id") != entity_id
+            not isinstance(readback, Mapping)
             or readback.get("platform_entity_id") != entity_id
-            or readback.get("complete") is not True
             or readback.get("credentials_or_tokens_returned") is not False
+            or (require_ready and readback.get("application_ready") is not True)
         ):
             raise FirmProvisioningError("OCT Edit Entities readback did not confirm completion")
 
     @staticmethod
-    def _stage(action_id: str, readback: Mapping[str, Any]) -> dict[str, Any]:
+    def _stage(
+        action_id: str,
+        readback: Mapping[str, Any],
+        *,
+        readiness_gate: str | None = None,
+        platform_ready: bool | None = None,
+        application_ready: bool | None = None,
+        state: str = "verified",
+        write_capability_id: str | None = None,
+        pre_edit_readback_passed: bool | None = None,
+        field_mappings: Any = None,
+        unresolved_fields: Any = None,
+    ) -> dict[str, Any]:
         return {
             "actionId": action_id,
-            "state": "verified",
+            "state": state,
             "objectId": readback.get("id") or readback.get("platform_entity_id"),
             "readbackPassed": True,
-            "capabilityId": readback.get("capability_id"),
+            "readbackCapabilityId": readback.get("capability_id"),
+            "writeCapabilityId": write_capability_id,
+            "preEditReadbackPassed": pre_edit_readback_passed,
+            "readinessGate": readiness_gate,
+            "platformReady": platform_ready,
+            "applicationReady": application_ready,
+            "missingRequiredFields": list(
+                readback.get("missing_required_fields") or []
+            ),
+            "fieldMappings": [
+                dict(item)
+                for item in (field_mappings or [])
+                if isinstance(item, Mapping)
+            ],
+            "unresolvedFields": [str(item) for item in (unresolved_fields or [])],
             "credentialsOrTokensReturned": False,
         }
 
@@ -590,6 +782,19 @@ class GovernedFirmOneSourceProvisioning:
         stages: Sequence[Mapping[str, Any]],
         writes: int,
     ) -> dict[str, Any]:
+        stage_records = [dict(item) for item in stages]
+        platform_ready = any(item.get("platformReady") is True for item in stage_records)
+        oct_application_ready = any(
+            item.get("readinessGate") == "application"
+            and item.get("applicationReady") is True
+            for item in stage_records
+        )
+        plan = self._plans[ticket.plan_id]
+        osr_requested = "OSR" in {
+            str(item).strip().upper()
+            for item in plan.entity_spec.get("related_apps") or []
+        }
+        osr_ready = not osr_requested
         outcome = {
             "schemaVersion": FIRM_PROVISIONING_SCHEMA_VERSION,
             "actionId": FIRM_PROVISIONING_ACTION_ID,
@@ -603,9 +808,37 @@ class GovernedFirmOneSourceProvisioning:
                 product: item.get("liveEvidenceId")
                 for product, item in gates.get("products", {}).items()
             },
-            "stages": [dict(item) for item in stages],
+            "stages": stage_records,
             "externalWritesAttempted": writes,
-            "allReadbacksPassed": success and len(stages) == 3,
+            "allReadbacksPassed": success
+            and bool(stage_records)
+            and all(item.get("readbackPassed") is True for item in stage_records),
+            "readinessGates": {
+                "platform": {
+                    "ready": platform_ready,
+                    "state": "verified" if platform_ready else "not_verified",
+                },
+                "applications": {
+                    "oct": {
+                        "ready": oct_application_ready,
+                        "state": "verified" if oct_application_ready else "not_verified",
+                    },
+                    "osr": {
+                        "ready": osr_ready,
+                        "state": (
+                            "readback_required"
+                            if osr_requested
+                            else "not_in_scope"
+                        ),
+                        "completionMode": "association_may_satisfy_readiness",
+                    },
+                },
+                "platformReady": platform_ready,
+                "applicationsReady": oct_application_ready and osr_ready,
+                "overallReady": (
+                    success and platform_ready and oct_application_ready and osr_ready
+                ),
+            },
             "credentialsOrTokensReturned": False,
             "personaOrCommanderAuthorityUsed": False,
         }

@@ -26,11 +26,13 @@ adapters:
     capabilities:
       - oct.client.setup
       - oct.dataset.create
-      - oct.entity.configure
+      - oct.master_data.entities.get
+      - oct.master_data.entities.update
       - oct.status.check
     verification:
       - dataset_exists
       - entity_association_confirmed
+      - mandatory_field_readiness_reported
       - status_readback
 
   osr:

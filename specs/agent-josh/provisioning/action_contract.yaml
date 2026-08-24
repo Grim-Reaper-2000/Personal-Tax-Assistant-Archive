@@ -26,7 +26,7 @@ fields:
     examples:
       - client.create
       - entity.create
-      - oct.entity.configure
+      - oct.master_data.entities.update
       - oct.dataset.create
       - osr.organisation.create
       - dataflow.request.create
