@@ -230,20 +230,23 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "human_client_visibility",
-        "label": "Human user/group client visibility",
+        "label": "Administrator group client access",
         "product": "Platform Access Control",
         "capability": "onesource.human_client_visibility.ensure",
         "handoff": "onesource.firm.client_visibility.provision",
         "readiness_requirements": [
             "verified_platform_client",
-            "explicit_required_user_or_group_selection",
+            "exact_unique_Administrator_group_resolved",
             "administration_and_access_control_route_ready",
             "tenant_entitlement_scope_and_feature_ready",
             "separate_human_and_machine_permissions_ready",
+            "complete_purchased_product_and_permission_catalogue_available",
         ],
         "verification_assertions": [
-            "every_selected_human_user_or_group_has_client_visibility",
-            "assigned_clients_readback_matches_approved_desired_state",
+            "Administrator_group_has_new_client_assignment",
+            "all_purchased_products_are_assigned_to_Administrator_group",
+            "all_returned_product_permissions_are_enabled_for_new_client",
+            "existing_group_user_assignments_are_unchanged",
             "api_application_permissions_unchanged",
         ],
         "evidence_requirements": [
@@ -251,8 +254,8 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
             "approval_disposition_if_change_required",
             "adapter_receipt_if_executed",
             "assigned_clients_readback",
+            "assigned_products_and_permissions_readback",
         ],
-        "requires_nonempty_input": "required_principals",
     },
     {
         "id": "platform_entity",
@@ -414,13 +417,6 @@ def _onboarding_chain_projection(
             }
         )
         presentation_blockers = list(definition.get("presentation_blockers") or [])
-        required_input = definition.get("requires_nonempty_input")
-        if required_input and not any(
-            (item.get("inputs") or {}).get(required_input) for item in matching
-        ):
-            presentation_blockers.append(
-                "explicit_required_user_or_group_selection_required"
-            )
         if any(item.get("status") == "blocked" for item in matching):
             presentation_blockers.append("plan_action_blocked")
         handoff = handoffs[definition["handoff"]]
@@ -641,14 +637,15 @@ class ClientOnboardingCoordinator:
             is not True
             or visibility_handoff.get("operations")
             != [
-                "onesource.administration.users.search",
                 "onesource.administration.groups.search",
-                "onesource.access_control.client.assigned_users.list",
-                "onesource.access_control.client.assigned_groups.list",
-                "onesource.access_control.user.assigned_clients.list",
-                "onesource.access_control.user.clients.change",
                 "onesource.access_control.group.assigned_clients.list",
                 "onesource.access_control.group.clients.change",
+                "onesource.access_control.group.assigned_users.list",
+                "onesource.access_control.products.list",
+                "onesource.access_control.group.assigned_products.list",
+                "onesource.access_control.group.products.change",
+                "onesource.access_control.group.permissions.list",
+                "onesource.access_control.group.permissions.change",
             ]
         ):
             raise ClientOnboardingRuntimeError(

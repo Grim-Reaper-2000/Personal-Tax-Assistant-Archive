@@ -88,8 +88,8 @@
       ]
     },
     "onesource.firm.client_visibility.provision": {
-      "binding_id": "agent-josh.onesource.firm-client-visibility.provision.v1",
-      "implementation": "portal_watcher.client_visibility.GovernedClientVisibilityAdministration",
+      "binding_id": "agent-josh.onesource.firm-client-visibility.provision.v2",
+      "implementation": "portal_watcher.administrator_group_access.GovernedAdministratorGroupAccess",
       "global_default_enabled": false,
       "live_adapter_installed": false,
       "workspace_designation_allowlist": ["demo", "test"],
@@ -99,14 +99,15 @@
       "separate_from_api_application_permissions": true,
       "precondition_and_positive_readback_required": true,
       "operations": [
-        "onesource.administration.users.search",
         "onesource.administration.groups.search",
-        "onesource.access_control.client.assigned_users.list",
-        "onesource.access_control.client.assigned_groups.list",
-        "onesource.access_control.user.assigned_clients.list",
-        "onesource.access_control.user.clients.change",
         "onesource.access_control.group.assigned_clients.list",
-        "onesource.access_control.group.clients.change"
+        "onesource.access_control.group.clients.change",
+        "onesource.access_control.group.assigned_users.list",
+        "onesource.access_control.products.list",
+        "onesource.access_control.group.assigned_products.list",
+        "onesource.access_control.group.products.change",
+        "onesource.access_control.group.permissions.list",
+        "onesource.access_control.group.permissions.change"
       ]
     },
     "onesource.firm.product_setup.provision": {

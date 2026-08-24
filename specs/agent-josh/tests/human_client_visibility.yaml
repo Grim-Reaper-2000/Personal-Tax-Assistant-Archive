@@ -11,12 +11,21 @@ cases:
       - human visibility verification precedes Platform entity creation
       - API-application permissions are not changed
 
-  - id: explicit_subject_selection_required
-    given: no selected user or group
+  - id: Administrator_group_is_the_onboarding_default
+    given: a newly created non-firm Platform client
     expect:
-      - state is awaiting approved input
-      - no user or group is inferred
-      - no write is attempted
+      - exactly one existing group named Administrator is resolved
+      - the client and all purchased products are assigned
+      - every returned product/client permission is enabled and read back
+      - existing user assignments are preserved
+      - no copy-to-all-clients operation is assumed
+
+  - id: incomplete_product_permission_catalogue_fails_closed
+    given: a purchased product has no complete permission catalogue
+    expect:
+      - onboarding is blocked at an explicit deployment seam
+      - full access is not claimed
+      - no permission identifier or path is invented
 
   - id: duplicate_grant_is_idempotent
     given: assigned-client readback already contains the selected client

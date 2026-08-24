@@ -117,7 +117,10 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         self.assertEqual(len(plan["actions"]), 11)
         visibility = actions["onesource.human_client_visibility.ensure"]
         self.assertEqual(visibility["dependencies"], ["create-client"])
-        self.assertEqual(visibility["inputs"]["required_principals"], [])
+        self.assertEqual(visibility["inputs"]["group_name"], "Administrator")
+        self.assertEqual(visibility["inputs"]["group_resolution"], "exact_unique_name")
+        self.assertEqual(visibility["inputs"]["product_scope"], "all_purchased_products")
+        self.assertFalse(visibility["inputs"]["copy_permissions_to_all_clients"])
         self.assertFalse(
             visibility["inputs"]["api_application_permissions_in_scope"]
         )

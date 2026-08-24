@@ -94,7 +94,9 @@
     },
     "verification_assertions": [
       "client_exists",
-      "required_human_users_and_groups_can_view_client",
+      "Administrator_group_can_view_new_client",
+      "Administrator_group_has_all_purchased_products_and_client_permissions",
+      "Administrator_group_user_assignments_are_preserved",
       "human_visibility_verified_separately_from_api_application_permissions",
       "platform_entities_and_product_associations_read_back",
       "application_readiness_verified_independently_per_product",

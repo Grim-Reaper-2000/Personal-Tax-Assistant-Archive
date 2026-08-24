@@ -400,18 +400,6 @@ def build_provisioning_plan(
         )
     ]
     visibility_action_id = "ensure-human-client-visibility"
-    required_visibility = [
-        {
-            "kind": str(item.get("kind") or "").casefold(),
-            "id": str(item.get("id") or "").strip(),
-        }
-        for item in (
-            ((context.get("provisioning") or {}).get("required_client_visibility") or [])
-        )
-        if isinstance(item, Mapping)
-        and str(item.get("kind") or "").casefold() in {"user", "group"}
-        and str(item.get("id") or "").strip()
-    ]
     actions.append(
         _plan_action(
             plan_id=plan_id,
@@ -420,12 +408,18 @@ def build_provisioning_plan(
             subject_type="human_client_visibility",
             subject_key=client_key,
             reason=(
-                "After Platform client creation, explicitly grant and verify the "
-                "required human users/groups independently of API-application permissions."
+                "After Platform client creation, assign it to the existing Administrator "
+                "group and verify all purchased-product permissions for that client."
             ),
             inputs={
-                "required_principals": required_visibility,
-                "selection_source": "explicit_onboarding_or_admin_selection",
+                "group_name": "Administrator",
+                "group_resolution": "exact_unique_name",
+                "create_or_rename_group": False,
+                "assign_new_client": True,
+                "product_scope": "all_purchased_products",
+                "permission_scope": "all_permissions_returned_for_product_and_client",
+                "preserve_existing_user_assignments": True,
+                "copy_permissions_to_all_clients": False,
                 "api_application_permissions_in_scope": False,
                 "precondition_readback_required": True,
                 "post_change_readback_required": True,
@@ -433,7 +427,7 @@ def build_provisioning_plan(
             dependencies=[client_action_id],
             readiness_effect={
                 "product": "Platform Access Control",
-                "verified_transition": "required_humans_can_view_client",
+                "verified_transition": "Administrator_group_has_full_new_client_access",
                 "requires_positive_readback": True,
             },
         )

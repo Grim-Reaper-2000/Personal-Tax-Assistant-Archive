@@ -159,10 +159,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         visibility_stage = next(
             item for item in chain["stages"] if item["id"] == "human_client_visibility"
         )
-        self.assertEqual(
-            visibility_stage["readiness"]["blockers"],
-            ["explicit_required_user_or_group_selection_required"],
-        )
+        self.assertEqual(visibility_stage["readiness"]["blockers"], [])
         self.assertTrue(all(item["approval"]["required"] for item in chain["stages"]))
         self.assertTrue(
             all(item["verification"]["status"] == "not_started" for item in chain["stages"])

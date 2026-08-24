@@ -46,10 +46,11 @@ supported fixed-capability probe remains `not_supported` / unknown.
    OCT Edit Entities operation; and
 5. read it back and verify product-specific completion.
 
-Between steps 1 and 2, the broader onboarding chain now has a distinct governed human
-client-visibility gate. Required users/groups are explicitly selected, granted through
-Access Control only when needed, and positively read back. It is implemented by the
-separate disabled-by-default client-visibility coordinator documented in
+Between steps 1 and 2, the broader onboarding chain has a distinct governed human
+client-visibility gate. It resolves the existing `Administrator` group, assigns the
+new client, ensures all purchased products and returned client-scoped product
+permissions, and positively reads each layer back. Existing group users are preserved.
+It is implemented by the separate disabled-by-default coordinator documented in
 `docs/onesource-human-client-visibility.md`; it does not broaden this client/entity
 runner or mix human visibility with API-application permissions.
 

@@ -2,7 +2,7 @@
 
 contract:
   id: agent-josh.onesource-human-client-visibility-capabilities
-  version: 1
+  version: 2
   caller_selectable_transport: false
   api_application_permissions_in_scope: false
 
@@ -71,12 +71,73 @@ bindings:
     allowed_operations: [add, remove]
     success_status: 204
     partial_success_status: 207
+  - capability_id: onesource.access_control.group.assigned_users.list
+    method: GET
+    path: /groups/{id}/assigned-users
+    operation_id: null
+    onboarding_use: evidence_only_existing_membership_is_preserved
+  - capability_id: onesource.access_control.products.list
+    method: GET
+    path: /products
+    operation_id: null
+    response_schema: Product[]
+    pagination_must_be_exhausted: true
+  - capability_id: onesource.access_control.group.assigned_products.list
+    method: GET
+    path: /groups/{id}/assigned-products
+    operation_id: null
+    response_schema: under_specified_in_canonical_openapi
+    deployment_seam: adapter_must_normalise_and_reverify_product_ids
+  - capability_id: onesource.access_control.group.products.change
+    method: PATCH
+    path: /groups/{id}/assigned-products/bulk
+    operation_id: null
+    request_schema: MapProductOperation[]
+    request_fields: [op, productId]
+    allowed_operations: [add, remove]
+    success_status: 204
+    partial_success_status: 207
+  - capability_id: onesource.access_control.group.permissions.list
+    method: GET
+    path: /groups/{id}/permissions
+    operation_id: null
+    required_query_fields: [productId]
+    optional_query_fields: [clientId, offset, limit]
+    response_schema: GroupPermissionCollectionResponse
+    pagination_must_be_exhausted: true
+  - capability_id: onesource.access_control.group.permissions.change
+    method: PATCH
+    path: /groups/{id}/permissions
+    operation_id: null
+    request_schema: PatchPermissionOperation[]
+    request_fields: [op, path]
+    allowed_operations: [add, remove]
+    success_status: 204
+    partial_success_status: 207
+    maximum_operations_per_request: 100
+    permission_path_format: /{productSsoId}/{containerIdentifier}/{permissionIdentifier}/{clientId}
+
+supplementary_live_evidence:
+  authority: lower_than_canonical_openapi_and_used_only_for_unspecified_runtime_details
+  source_repository: agent-josh
+  source_commit: e24ac7855359324b5006df672c83488b3f7473f2
+  files:
+    - backend/reference_docs/Platform-Admin-Product-Reference.md
+    - backend/tools/onesource_platform.py
+  verified_environment: GFN
+  verified_dates: [2026-08-06, 2026-08-07]
+  confirmed_details:
+    - permission_patch_uses_op_and_path
+    - permission_path_format_is_product_container_permission_client
+    - permission_pagination_must_be_exhausted
+    - permission_patch_chunks_are_bounded_to_100
+  authority_rule: canonical_openapi_controls_methods_paths_and_request_schema
 
 deployment_policy:
   live_adapter_installed: false
   global_write_default: disabled
   enabled_designations: [demo, test]
-  exact_allowlist_required: [workspace_id, tenant_id, all_eight_capability_ids]
+  exact_allowlist_required: [workspace_id, tenant_id, all_fourteen_capability_ids]
   operation_id_absence_is_not_filled_by_invention: true
   reference_spec_must_be_reverified_before_adapter_installation: true
 
@@ -101,3 +162,9 @@ invariants:
   - HTTP 207 is never accepted as success without item-level handling and positive readback.
   - Automatic retries and rollback are disabled; an unknown outcome requires review.
   - OTP Classic Access Management is never used for Platform client visibility.
+  - Client onboarding resolves exactly one existing group named Administrator and never creates or renames it.
+  - The new client, every purchased product and every returned product/client permission are independently read back.
+  - Existing group user assignments are evidence-only and are never changed by client onboarding.
+  - No uniform canonical copy-permissions-to-all-clients operation is assumed; updates are scoped per product and client.
+  - A product with no complete permission catalogue blocks full-access verification unless an exact deployment policy explicitly classifies it as having no client-level permissions.
+  - Client 0 and SYS_FIRM are never targets of this onboarding action.

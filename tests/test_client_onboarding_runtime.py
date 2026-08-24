@@ -148,9 +148,9 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     assert visibility["separate_from_api_application_permissions"] is True
     assert visibility["precondition_and_positive_readback_required"] is True
     assert visibility["operations"][-3:] == [
-        "onesource.access_control.user.clients.change",
-        "onesource.access_control.group.assigned_clients.list",
-        "onesource.access_control.group.clients.change",
+        "onesource.access_control.group.products.change",
+        "onesource.access_control.group.permissions.list",
+        "onesource.access_control.group.permissions.change",
     ]
     product_setup = wiring["controlled_execution_handoffs"][
         "onesource.firm.product_setup.provision"
@@ -222,7 +222,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
                 "agent-josh.onesource.firm-client-entity.provision.v1"
             ),
             "controlled_client_visibility_handoff_id": (
-                "agent-josh.onesource.firm-client-visibility.provision.v1"
+                "agent-josh.onesource.firm-client-visibility.provision.v2"
             ),
             "client_visibility_live_adapter_installed": False,
             "human_visibility_separate_from_api_application_permissions": True,
@@ -286,9 +286,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         item for item in chain["stages"] if item["id"] == "human_client_visibility"
     )
     assert visibility_stage["dependencies"] == ["create-client"]
-    assert visibility_stage["readiness"]["blockers"] == [
-        "explicit_required_user_or_group_selection_required"
-    ]
+    assert visibility_stage["readiness"]["blockers"] == []
     assert visibility_stage["controlled_handoff"]["global_default_enabled"] is False
     assert all(
         item["controlled_handoff"]["global_default_enabled"] is False
