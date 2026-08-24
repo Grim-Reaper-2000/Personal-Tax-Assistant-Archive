@@ -1,7 +1,7 @@
 schema_version: 1
-contract_version: 1.0.0
+contract_version: 1.1.0
 id: onesource.api_application.client_access
-status: blocked_pending_canonical_operation_binding
+status: blocked_canonical_reference_does_not_document_required_operations
 purpose: >-
   Model the machine-access steps required after creation of a Client Manager client:
   associate the configured ONESOURCE API application with the client, grant the
@@ -18,6 +18,66 @@ trust_and_authority:
   canonical_openapi_and_registered_adapter:
     authority: executable_semantics
     required_for_write: true
+
+canonical_spec_reconciliation:
+  retrieved_at_utc: 2026-08-24T21:43:50.044Z
+  reference_id: b47ce9de-326e-4dbe-a8e5-40bd8caf51f0
+  title: ONESOURCE API Administration
+  openapi_version: 3.0.1
+  api_version: "1"
+  specification_source_url: https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0
+  recovered_openapi: ../../tr-public-portal/recovered-2026-08-24/onesource-api-administration__1__b47ce9de.json
+  extracted_evidence: ../../tr-public-portal/recovered-2026-08-24/onesource-api-administration__1__b47ce9de.evidence.yaml
+  canonical_pretty_sha256: e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0
+  matches_2026_08_18_manifest: true
+  binding_scope: evidence_and_reconciliation_only
+  executable_bindings_created: []
+  operation_id_policy: vendor_operation_ids_are_absent_and_must_not_be_invented
+  security:
+    scheme: Bearer
+    type: apiKey
+    location: header
+    header_name: Authorization
+    documented_scopes: []
+  documented_operations:
+    - method: GET
+      path: /applications
+      operation_id: null
+      mapped_capability: api_application_discovery
+      execution_class: read
+    - method: GET
+      path: /applications/{applicationName}
+      operation_id: null
+      mapped_capability: api_application_detail_read
+      execution_class: read_sensitive_response
+      redaction_required:
+        - credentials.consumerSecret
+    - method: PATCH
+      path: /applications/{applicationName}
+      operation_id: null
+      mapped_capability: api_application_credential_renewal_only
+      execution_class: credential_rotation_write
+      excluded_from_this_adapter_execution: true
+  required_capabilities:
+    client_assignment_read:
+      status: not_documented_in_recovered_reference
+      canonical_operations: []
+    client_assignment_write:
+      status: not_documented_in_recovered_reference
+      canonical_operations: []
+    product_or_module_permission_catalogue:
+      status: not_documented_in_recovered_reference
+      canonical_operations: []
+    application_client_permission_update:
+      status: not_documented_in_recovered_reference
+      canonical_operations: []
+    application_client_permission_readback:
+      status: not_documented_in_recovered_reference
+      canonical_operations: []
+  conclusion: >-
+    This reference authorizes application discovery, detail read and credential
+    renewal only. It does not authorize client assignment or product/module
+    permission catalogue, update or readback semantics.
 
 workspace_policy:
   configurable: true
@@ -44,16 +104,16 @@ preconditions:
 steps:
   - id: api_application_client_assignment
     description: Associate the configured API application with the newly created client.
-    canonical_operation: unresolved
-    execution: blocked_until_bound
+    canonical_operation: not_documented_in_reference_b47ce9de
+    execution: blocked_absent_canonical_operation
     idempotency: pre_read_required
     verification: positive_readback_required
   - id: api_application_product_permissions
     description: >-
       Grant every canonical permission required by the workspace policy for each
       routed and entitled product for this client.
-    canonical_operation: unresolved
-    execution: blocked_until_bound
+    canonical_operation: not_documented_in_reference_b47ce9de
+    execution: blocked_absent_canonical_operation
     idempotency: pre_read_required
     conflict_policy: fail_closed
     verification: positive_readback_required
@@ -76,6 +136,14 @@ unresolved_seams:
   - exact_operation_for_reading_current_api_application_client_assignments
   - exact_product_or_module_permission_catalogue_for_api_application
   - exact_operation_for_setting_and_reading_back_api_application_client_permissions
+
+unresolved_seam_evidence:
+  status: confirmed_absent_from_reference_b47ce9de
+  action: require_another_canonical_TR_OpenAPI_reference_or_manual_administration
+  do_not:
+    - infer_routes_from_the_UI_or_Help_content
+    - reinterpret_credential_renewal_as_client_or_permission_management
+    - treat_application_detail_as_assignment_or_permission_readback
 
 failure_policy:
   undocumented_or_ambiguous_operation: fail_closed

@@ -31,6 +31,24 @@ Agent Josh must track at least three independent access conditions:
 
 A green state in one layer must never imply readiness in another.
 
+## Canonical API Administration reconciliation
+
+Reference `b47ce9de-326e-4dbe-a8e5-40bd8caf51f0` was re-fetched on 24 August
+2026. Its canonical SHA-256 matches the earlier public-portal manifest. It
+documents only:
+
+- `GET /applications` — list applications;
+- `GET /applications/{applicationName}` — read application details;
+- `PATCH /applications/{applicationName}` — renew credentials.
+
+The vendor supplies no `operationId` for any operation. Security is an
+`Authorization`-header `apiKey` scheme named `Bearer` with no documented OAuth
+scopes. The detail response can contain `consumerSecret` and must be sanitized.
+
+The specification has no client-assignment operation or fields, no
+product/module permission catalogue, and no permission update or readback
+operation. Credential renewal is not permission management.
+
 ## Current deployment seam
 
 The following operations must be resolved from the canonical API Administration / Access Control specifications before live execution is enabled:
@@ -42,7 +60,11 @@ The following operations must be resolved from the canonical API Administration 
 - set the approved permission set;
 - positively read back and verify the assignments.
 
-Until those operations are canonically bound, the capability is `blocked_pending_canonical_operation_binding` and downstream live product execution must fail closed when machine access is unverified.
+The recovered reference does not document those operations. The capability is
+therefore `blocked_canonical_reference_does_not_document_required_operations`,
+and downstream live product execution must fail closed when machine access is
+unverified. Another canonical Thomson Reuters OpenAPI reference is required to
+bind the missing capabilities; no path may be inferred from the UI or Help.
 
 ## Governance
 

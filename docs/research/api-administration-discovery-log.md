@@ -28,10 +28,33 @@ Source checkpoints:
 - `specs/tr-public-portal/extraction-2026-08-18/manifest.json`
 - `specs/tr-public-portal/extraction-2026-08-18/manifest.csv`
 
-## Important repository/archive finding
-The extraction manifest says the API Administration OpenAPI was successfully retrieved, but the manifest-declared raw specification file is not currently present in the GitHub branch at either the manifest path or an extraction-prefixed variant. Therefore remote GitHub inspection cannot yet enumerate its `paths`, operation ids, schemas, or security declarations from the checked-in archive alone.
+## Re-fetch completed: 24 August 2026
 
-This is a repository-materialization gap, not evidence that the API lacks the required operations.
+The exact public specification document was re-fetched from the manifest-declared
+Thomson Reuters content URL and persisted at:
+
+- `specs/tr-public-portal/recovered-2026-08-24/onesource-api-administration__1__b47ce9de.json`
+- `specs/tr-public-portal/recovered-2026-08-24/onesource-api-administration__1__b47ce9de.evidence.yaml`
+
+Its canonical pretty-JSON SHA-256 is
+`e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0`,
+which exactly matches the 18 August extraction manifest. The materialization gap
+is therefore closed without a semantic change to the recorded reference.
+
+The recovered OpenAPI contains exactly these operations:
+
+| Method | Path | operationId | Documented purpose |
+|---|---|---|---|
+| `GET` | `/applications` | absent | List API applications |
+| `GET` | `/applications/{applicationName}` | absent | Read API application details |
+| `PATCH` | `/applications/{applicationName}` | absent | Renew application credentials |
+
+All three operations declare `Bearer: []`. `Bearer` is an `apiKey` security
+scheme in the `Authorization` header; no OAuth scopes are documented.
+
+No recovered path or schema represents client assignments, a product/module
+permission catalogue, permission updates, or permission readback. The PATCH
+request contains only `credentials.status=Renew` and must not be repurposed.
 
 ## Related public Help evidence
 Public ONESOURCE help/configuration material confirms the API Administration product has an Applications area where an existing application can be viewed/edited, and documents product-permission configuration in Administration/API Administration workflows. It also shows API Administration as a separately managed product surface. This supports the observed workflow and prerequisite model, but it is not executable API authority.
@@ -49,19 +72,23 @@ It explicitly separates:
 and fails closed until exact canonical operations are bound.
 
 ## Current conclusion
-The exact API Administration catalogue/spec identity is now resolved. The remaining blocker is obtaining the raw OpenAPI document content (preferably from the local developer-portal archive / Codex-accessible worktree, or by re-running the public portal retrieval) so we can inspect exact operations. No machine-access endpoint is bound yet.
 
-## Next lookup steps
-1. Use the Codex/local worktree to locate or re-materialize `onesource-api-administration__1__b47ce9de.json` from reference id `b47ce9de-326e-4dbe-a8e5-40bd8caf51f0`.
-2. Inspect its `paths`, HTTP methods, operation ids, request/response schemas, and security declarations.
-3. Specifically test whether the spec contains canonical operations for:
-   - application discovery/read
-   - application-to-client assignment/readback
-   - product/module permission catalogue discovery
-   - application client/product permission write/readback
-4. Map only exact operations that support those capabilities.
-5. If any capability is absent or ambiguous, record the unresolved seam rather than inventing a route.
-6. Update the Agent Josh adapter contract and tests only after canonical operation mapping is proven.
+The exact API Administration reference is recovered and reconciled. It supports
+application discovery/detail reads and credential renewal only. It does not
+document any of the operations required for application-to-client assignment or
+client product/module permission management.
+
+`specs/agent-josh/adapters/api_application_client_access.yaml` therefore remains
+fail-closed, now with the stronger status
+`blocked_canonical_reference_does_not_document_required_operations`. No
+machine-access write or readback endpoint is bound.
+
+## Required next evidence
+
+To unblock live client assignment or permission execution, obtain another
+canonical Thomson Reuters OpenAPI reference that explicitly documents those
+operations. Until then, use manual Administration workflow handling and retain
+the runtime gate.
 
 ## Progress discipline
 This file is updated incrementally as each material finding is confirmed, specifically so a session timeout does not require repeating the investigation from the beginning.

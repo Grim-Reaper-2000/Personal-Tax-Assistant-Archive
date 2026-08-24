@@ -1,0 +1,298 @@
+schema_version: 1
+retrieved_at_utc: 2026-08-24T21:43:50.044Z
+retrieval:
+  reference_id: b47ce9de-326e-4dbe-a8e5-40bd8caf51f0
+  source_record_id: 658efc88eb8d24358f1577f6
+  catalogue_title: ONESOURCE API Administration
+  reference_page_url: https://developers.thomsonreuters.com/pages/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0
+  specification_source_url: https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0
+  http_status: 200
+  source_response_bytes: 5871
+  source_response_sha256: d3e83aabe8649ee625160181fa7d30bde30cb774dcac6170dd65c0bbd1a76ab5
+  embedded_openapi_text_bytes: 5101
+  embedded_openapi_text_sha256: e1ac8cee6d6f70cd2a863c00219dad1afad367ca1e003384c57821321e357433
+  canonical_pretty_openapi_bytes: 9208
+  canonical_pretty_openapi_sha256: e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0
+  prior_manifest_sha256: e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0
+  prior_manifest_match: true
+  persisted_openapi: onesource-api-administration__1__b47ce9de.json
+
+openapi_identity:
+  format: 3.0.1
+  title: ONESOURCE API Administration
+  version: "1"
+  description: "ONESOURCE API Administration allows to manage Applications's credentials renew process."
+  servers:
+    - region: AMER
+      url: https://api.onesourcetax.com/api-administration/v1
+    - region: EMEA
+      url: https://api-emea.onesourcetax.com/api-administration/v1
+    - region: APAC
+      url: https://api-apac.onesourcetax.com/api-administration/v1
+
+security:
+  scheme_name: Bearer
+  scheme:
+    type: apiKey
+    in: header
+    name: Authorization
+    description: JWT Authorization header using the Bearer scheme and ONESOURCE Opaque Token.
+  operation_security:
+    - GET /applications: "Bearer: []"
+    - GET /applications/{applicationName}: "Bearer: []"
+    - PATCH /applications/{applicationName}: "Bearer: []"
+  scopes:
+    documented: false
+    values: []
+    reason: >-
+      The security scheme is OpenAPI type apiKey, not oauth2, and every operation
+      declares an empty Bearer requirement array. No OAuth scope strings occur in
+      the recovered document.
+
+operations:
+  - method: GET
+    path: /applications
+    operation_id:
+      present: false
+      value: null
+    summary: Gets applications.
+    request:
+      parameters: []
+      body: null
+    responses:
+      "200":
+        description: Success
+        content:
+          application/json: "#/components/schemas/ExternalApiApplicationResponseList"
+    security:
+      Bearer: []
+    capability_classification:
+      api_application_operation: true
+      application_discovery: true
+      application_detail_read: false
+      credential_renewal: false
+      client_assignment: false
+      permission_catalogue: false
+      permission_update: false
+      permission_readback: false
+
+  - method: GET
+    path: /applications/{applicationName}
+    operation_id:
+      present: false
+      value: null
+    summary: Get application details.
+    request:
+      parameters:
+        - name: applicationName
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 0
+            maxLength: 100
+      body: null
+    responses:
+      "200":
+        description: Success
+        content:
+          application/json: "#/components/schemas/ExternalApiApplicationDetails"
+      "400":
+        description: Bad Request
+        content:
+          application/json: "#/components/schemas/HttpError"
+      "404":
+        description: Not Found
+        content:
+          application/json: "#/components/schemas/HttpError"
+    security:
+      Bearer: []
+    sensitive_response_fields:
+      - credentials.consumerKey
+      - credentials.consumerSecret
+    capability_classification:
+      api_application_operation: true
+      application_discovery: false
+      application_detail_read: true
+      credential_renewal: false
+      client_assignment: false
+      permission_catalogue: false
+      permission_update: false
+      permission_readback: false
+
+  - method: PATCH
+    path: /applications/{applicationName}
+    operation_id:
+      present: false
+      value: null
+    summary: "Patch application: generate new consumer key and secret with supplied name and tenant id."
+    request:
+      parameters:
+        - name: applicationName
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 0
+            maxLength: 100
+      body:
+        required: false
+        schema: "#/components/schemas/PatchApplicationRequest"
+        content_types:
+          - application/json-patch+json
+          - application/json
+          - text/json
+          - application/*+json
+    responses:
+      "204":
+        description: No Content
+        content: null
+      "400":
+        description: Bad Request
+        content:
+          application/json: "#/components/schemas/ProblemDetails"
+      "404":
+        description: Not Found
+        content:
+          application/json: "#/components/schemas/ProblemDetails"
+    security:
+      Bearer: []
+    capability_classification:
+      api_application_operation: true
+      application_discovery: false
+      application_detail_read: false
+      credential_renewal: true
+      client_assignment: false
+      permission_catalogue: false
+      permission_update: false
+      permission_readback: false
+    contract_note: >-
+      The summary mentions a tenant id, but the operation declares no tenant-id
+      parameter and PatchApplicationRequest contains only credentials.status=Renew.
+      No tenant-id input is inferred.
+
+schema_inventory:
+  ApiApplicationCredentials:
+    type: object
+    required: []
+    properties:
+      consumerKey: {type: string, nullable: true}
+      consumerSecret: {type: string, nullable: true}
+    additionalProperties: false
+  ApplicationAuthenticationTypes:
+    type: string
+    enum: [ClientSecret, ClientAssertion]
+  ApplicationTypes:
+    type: string
+    enum: [User, Machine]
+  ExternalApiApplication:
+    type: object
+    required: []
+    properties:
+      applicationName: {type: string, nullable: true}
+      applicationType: {$ref: "#/components/schemas/ApplicationTypes"}
+      authenticationType: {$ref: "#/components/schemas/ApplicationAuthenticationTypes"}
+      flowTypes:
+        type: array
+        items: {$ref: "#/components/schemas/FlowType"}
+        nullable: true
+    additionalProperties: false
+  ExternalApiApplicationDetails:
+    type: object
+    required: []
+    properties:
+      credentials: {$ref: "#/components/schemas/ApiApplicationCredentials"}
+      applicationName: {type: string, nullable: true}
+      applicationType: {$ref: "#/components/schemas/ApplicationTypes"}
+      authenticationType: {$ref: "#/components/schemas/ApplicationAuthenticationTypes"}
+      flowTypes:
+        type: array
+        items: {$ref: "#/components/schemas/FlowType"}
+        nullable: true
+    additionalProperties: false
+  ExternalApiApplicationResponseList:
+    type: object
+    required: []
+    properties:
+      items:
+        type: array
+        items: {$ref: "#/components/schemas/ExternalApiApplication"}
+        nullable: true
+    additionalProperties: false
+  FlowType:
+    type: string
+    enum: [Client Credentials, Authorization Code, Implicit]
+  HttpError:
+    type: object
+    required: [status]
+    properties:
+      status: {type: integer, format: int32}
+      message: {type: string, nullable: true}
+    additionalProperties: false
+  PatchApplicationCredentials:
+    type: object
+    required: []
+    properties:
+      status: {$ref: "#/components/schemas/PatchApplicationCredentialsStatus"}
+    additionalProperties: false
+  PatchApplicationCredentialsStatus:
+    type: string
+    enum: [Renew]
+  PatchApplicationRequest:
+    type: object
+    required: []
+    properties:
+      credentials: {$ref: "#/components/schemas/PatchApplicationCredentials"}
+    additionalProperties: false
+  ProblemDetails:
+    type: object
+    required: []
+    properties:
+      type: {type: string, nullable: true}
+      title: {type: string, nullable: true}
+      status: {type: integer, format: int32, nullable: true}
+      detail: {type: string, nullable: true}
+      instance: {type: string, nullable: true}
+    additionalProperties: {}
+
+requested_capability_reconciliation:
+  api_applications:
+    status: documented
+    operations:
+      - GET /applications
+      - GET /applications/{applicationName}
+      - PATCH /applications/{applicationName}
+    constraints:
+      - PATCH is documented only for credential renewal.
+      - No operationId is present for any operation.
+  client_assignments:
+    status: not_documented
+    operations: []
+    evidence: >-
+      No path, parameter, request field, response field, or component schema in
+      this reference represents clients or application-to-client assignments.
+  product_or_module_permission_catalogue:
+    status: not_documented
+    operations: []
+    evidence: >-
+      No path or schema represents products, modules, permissions, or a
+      permission catalogue.
+  permission_updates:
+    status: not_documented
+    operations: []
+    evidence: >-
+      The sole PATCH operation accepts only the credential-renewal model and is
+      not mapped to permission changes.
+  permission_readback:
+    status: not_documented
+    operations: []
+    evidence: >-
+      Neither application response schema contains client assignments or
+      product/module permissions.
+
+mapping_policy:
+  undocumented_endpoints_inferred: false
+  absent_operation_ids_invented: false
+  credential_renewal_repurposed_for_permissions: false
+  executable_client_assignment_binding_created: false
+  executable_permission_binding_created: false
