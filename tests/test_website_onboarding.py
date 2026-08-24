@@ -126,9 +126,18 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["controls"]["sanctions"], "Clear")
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
-        self.assertEqual(snapshot["summary"]["plannedActionCount"], 8)
+        self.assertEqual(snapshot["summary"]["plannedActionCount"], 9)
         self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
+        product_readiness = snapshot["provisioning"]["productReadiness"]
+        self.assertFalse(product_readiness["crossProductInferenceAllowed"])
+        products = {item["product"]: item for item in product_readiness["products"]}
+        self.assertEqual(
+            products["osr"]["productSpecificCompletion"], "not_observed"
+        )
+        self.assertEqual(
+            products["oct"]["productSpecificCompletion"], "governed_when_required"
+        )
         self.assertFalse(snapshot["safety"]["onesourceWritesEnabled"])
         self.assertEqual(snapshot["summary"]["externalWriteCount"], 0)
         self.assertEqual(self.transport.reads, 0)

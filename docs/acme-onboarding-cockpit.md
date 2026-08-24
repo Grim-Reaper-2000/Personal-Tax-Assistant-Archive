@@ -72,7 +72,10 @@ Once started, the cockpit shows:
 - Companies House identity status for the client and entity;
 - client acceptance, KYC, AML, fee, engagement, and scope readiness;
 - selected services and reporting context;
-- eight proposed provisioning actions, including the blocked Tax Provision Classic action;
+- separate Platform, OSR and OCT entity-readiness states, including OSR's verified
+  addition-to-financial-period path and OCT's governed completion gate;
+- nine proposed provisioning actions, including OCT entity completion and the
+  blocked Tax Provision Classic action;
 - approval and evidence state; and
 - an explicit zero-write ONESOURCE boundary.
 

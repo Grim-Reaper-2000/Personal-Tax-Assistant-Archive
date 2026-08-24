@@ -6,6 +6,21 @@
 
 bindings:
 
+  - id: agent-josh.oct.entity.configure
+    business_capability: Complete Corporate Tax entity configuration
+    product: OCT
+    canonical_capability_source: deployment-owned-existing-capability
+    resolution:
+      status: pending
+      capability_id: null
+    requires:
+      - ClientContext
+      - EntityContext
+      - VerifiedPlatformEntityAssociation
+    verification:
+      - Confirm required OCT fields are complete
+      - Confirm OCT application readiness by readback
+
   - id: agent-josh.oct.dataset.create
     business_capability: Create tax dataset
     product: OCT
@@ -31,10 +46,11 @@ bindings:
     requires:
       - ClientContext
       - EntityContext
-      - AccountingFramework
+      - VerifiedPlatformEntityAssociation
     verification:
-      - Confirm organisation exists
-      - Confirm reporting configuration
+      - Confirm reporting entity exists
+      - Confirm Platform entity association
+      - Confirm ready for financial period setup
 
   - id: agent-josh.dataflow.request.create
     business_capability: Create information request

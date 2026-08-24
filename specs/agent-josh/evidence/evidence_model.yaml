@@ -19,6 +19,7 @@ record_types:
       - prior computation
       - tax authority guidance
       - user input
+      - bounded user-observed product flow with explicit limitations
 
   reasoning_evidence:
     description: Explanation of why a recommendation was generated.

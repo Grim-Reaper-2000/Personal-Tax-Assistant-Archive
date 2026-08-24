@@ -16,6 +16,7 @@ from portal_watcher.acme_onboarding import (
     HighQApprovalGrant,
     HighQISheetHttpTransport,
     build_client_acceptance_enrichment_action,
+    assess_product_application_readiness,
     main,
     render_acme_onboarding_demo,
     run_acme_onboarding_demo,
@@ -113,7 +114,26 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "end_date": "2026-03-31",
         })
         actions = {item["capability"]: item for item in plan["actions"]}
-        self.assertEqual(len(plan["actions"]), 8)
+        self.assertEqual(len(plan["actions"]), 9)
+        self.assertEqual(
+            actions["oct.dataset.create"]["dependencies"],
+            ["configure-oct-entity-uk001"],
+        )
+        self.assertEqual(
+            actions["oct.entity.configure"]["readiness_effect"][
+                "verified_transition"
+            ],
+            "ready_for_dataset_setup",
+        )
+        self.assertNotIn(
+            "accounting_framework", actions["osr.organisation.create"]["inputs"]
+        )
+        self.assertEqual(
+            actions["osr.organisation.create"]["readiness_effect"][
+                "verified_transition"
+            ],
+            "ready_for_financial_period_setup",
+        )
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["status"], "blocked")
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["resolution"]["status"], "pending")
         self.assertTrue(all(item["evidence_required"] for item in plan["actions"]))
@@ -128,6 +148,33 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         rendered = json.dumps(first)
         self.assertNotIn("synthetic-value-that-must-be-ignored", rendered)
         self.assertNotIn("HIGHQ_BEARER_TOKEN", rendered)
+
+    def test_product_readiness_transitions_are_independent(self) -> None:
+        associated = assess_product_application_readiness(
+            platform_common_entity_association_verified=True,
+            osr_reporting_entity_addition_verified=True,
+            oct_product_specific_completion_verified=False,
+        )
+        self.assertTrue(associated["platform"]["ready"])
+        self.assertEqual(
+            associated["applications"]["osr"]["status"],
+            "ready_for_financial_period_setup",
+        )
+        self.assertTrue(associated["applications"]["osr"]["ready"])
+        self.assertEqual(
+            associated["applications"]["oct"]["status"],
+            "needs_product_specific_completion",
+        )
+        self.assertFalse(associated["applications"]["oct"]["ready"])
+
+        completed = assess_product_application_readiness(
+            platform_common_entity_association_verified=True,
+            osr_reporting_entity_addition_verified=False,
+            oct_product_specific_completion_verified=True,
+        )
+        self.assertFalse(completed["applications"]["osr"]["ready"])
+        self.assertTrue(completed["applications"]["oct"]["ready"])
+        self.assertFalse(completed["cross_product_inference_allowed"])
 
     def test_registry_identity_mismatch_blocks_provisioning(self) -> None:
         scenario = _scenario()

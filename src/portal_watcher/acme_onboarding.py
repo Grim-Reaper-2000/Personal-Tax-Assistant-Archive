@@ -224,6 +224,64 @@ def assess_demo_readiness(
     return {**checks, "ready_for_provisioning": not blockers, "blockers": blockers}
 
 
+def assess_product_application_readiness(
+    *,
+    platform_common_entity_association_verified: bool,
+    osr_reporting_entity_addition_verified: bool,
+    oct_product_specific_completion_verified: bool,
+) -> dict[str, Any]:
+    """Keep Platform, OSR and OCT readiness as independent verified states."""
+
+    platform_ready = platform_common_entity_association_verified is True
+    osr_ready = platform_ready and osr_reporting_entity_addition_verified is True
+    oct_ready = platform_ready and oct_product_specific_completion_verified is True
+    return {
+        "platform": {
+            "status": (
+                "common_entity_association_verified"
+                if platform_ready
+                else "awaiting_verified_common_entity_association"
+            ),
+            "ready": platform_ready,
+        },
+        "applications": {
+            "osr": {
+                "status": (
+                    "ready_for_financial_period_setup"
+                    if osr_ready
+                    else "awaiting_verified_reporting_entity_addition"
+                    if platform_ready
+                    else "awaiting_platform_association"
+                ),
+                "ready": osr_ready,
+                "product_specific_completion_required": False,
+                "next_action": "osr.period.configure" if osr_ready else "osr.organisation.create",
+                "readiness_basis": [
+                    "platform_common_entity_association_verified",
+                    "osr_reporting_entity_addition_verified",
+                ],
+            },
+            "oct": {
+                "status": (
+                    "ready_for_dataset_setup"
+                    if oct_ready
+                    else "needs_product_specific_completion"
+                    if platform_ready
+                    else "awaiting_platform_association"
+                ),
+                "ready": oct_ready,
+                "product_specific_completion_required": platform_ready and not oct_ready,
+                "next_action": "oct.dataset.create" if oct_ready else "oct.entity.configure",
+                "readiness_basis": [
+                    "platform_common_entity_association_verified",
+                    "oct_product_specific_completion_verified",
+                ],
+            },
+        },
+        "cross_product_inference_allowed": False,
+    }
+
+
 def _financial_period(entity: Mapping[str, Any]) -> dict[str, str] | None:
     year_end = str(entity.get("tax_year_end") or "").strip()
     match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", year_end)
@@ -261,9 +319,10 @@ def _plan_action(
     inputs: Mapping[str, Any],
     dependencies: Sequence[str],
     resolved: bool = True,
+    readiness_effect: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     status = "pending" if resolved else "blocked"
-    return {
+    action = {
         "id": action_id,
         "capability": capability,
         "subject": {"type": subject_type, "key": subject_key},
@@ -281,6 +340,9 @@ def _plan_action(
         "evidence_required": True,
         "status": status,
     }
+    if readiness_effect is not None:
+        action["readiness_effect"] = deepcopy(dict(readiness_effect))
+    return action
 
 
 def build_provisioning_plan(
@@ -355,6 +417,31 @@ def build_provisioning_plan(
         product_associations: list[str] = []
         if _truthy(scope.get("corporation_tax_return")):
             product_associations.append("OCT")
+            oct_entity_action_id = f"configure-oct-entity-{suffix}"
+            actions.append(
+                _plan_action(
+                    plan_id=plan_id,
+                    action_id=oct_entity_action_id,
+                    capability="oct.entity.configure",
+                    subject_type="product_configuration",
+                    subject_key=entity_key,
+                    reason=(
+                        "Platform association does not prove OCT application readiness; "
+                        "complete and read back the OCT-specific entity fields when required."
+                    ),
+                    inputs={
+                        "entity_name": entity_name,
+                        "entity_short_name": unit_code,
+                        "unit_code": unit_code,
+                    },
+                    dependencies=[entity_action_id],
+                    readiness_effect={
+                        "product": "OCT",
+                        "verified_transition": "ready_for_dataset_setup",
+                        "requires_positive_readback": True,
+                    },
+                )
+            )
             actions.append(
                 _plan_action(
                     plan_id=plan_id,
@@ -362,7 +449,10 @@ def build_provisioning_plan(
                     capability="oct.dataset.create",
                     subject_type="product_configuration",
                     subject_key=entity_key,
-                    reason="Corporation Tax Return is approved in the HighQ scoping form.",
+                    reason=(
+                        "Corporation Tax Return is approved and OCT entity readiness must "
+                        "be verified before dataset setup."
+                    ),
                     inputs={
                         "dataset_name": f"{entity_name} - Corporation Tax Return - {period['end_date'][:4] if period else 'current'}",
                         "template": mapped_entity.get("corporation_tax_return_template")
@@ -370,7 +460,7 @@ def build_provisioning_plan(
                         "financial_period": period,
                         "client_erp_unit_code": unit_code,
                     },
-                    dependencies=[entity_action_id],
+                    dependencies=[oct_entity_action_id],
                 )
             )
         if _truthy(scope.get("statutory_accounts")):
@@ -382,12 +472,19 @@ def build_provisioning_plan(
                     capability="osr.organisation.create",
                     subject_type="product_configuration",
                     subject_key=entity_key,
-                    reason="Statutory Accounts is approved in the HighQ scoping form.",
+                    reason=(
+                        "After client selection, add the reporting entity directly from the "
+                        "verified Platform common entity; no equivalent hydration step was observed."
+                    ),
                     inputs={
-                        "accounting_framework": mapped_entity.get("accounting_standard"),
                         "client_erp_unit_code": unit_code,
                     },
                     dependencies=[entity_action_id],
+                    readiness_effect={
+                        "product": "OSR",
+                        "verified_transition": "ready_for_financial_period_setup",
+                        "requires_positive_readback": True,
+                    },
                 )
             )
         if _truthy(scope.get("tax_provision")):

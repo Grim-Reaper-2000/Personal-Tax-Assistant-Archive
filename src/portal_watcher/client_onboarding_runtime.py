@@ -16,7 +16,10 @@ from pathlib import Path
 import re
 from typing import Any, Mapping, Sequence
 
-from .acme_onboarding import run_acme_onboarding_demo
+from .acme_onboarding import (
+    assess_product_application_readiness,
+    run_acme_onboarding_demo,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -300,6 +303,33 @@ class ClientOnboardingCoordinator:
             raise ClientOnboardingRuntimeError("an observed_at timestamp is required")
 
         demo = run_acme_onboarding_demo(scenario)
+        product_flow_path = (
+            WIRING_PATH.parent
+            / self.wiring["inputs"]["product_readiness_evidence"]
+        ).resolve()
+        product_flow_evidence = _load_json(product_flow_path)
+        if (
+            product_flow_evidence.get("kind") != "user_observed_product_flow"
+            or set((product_flow_evidence.get("products") or {})) != {"osr", "oct"}
+        ):
+            raise ClientOnboardingRuntimeError(
+                "ONESOURCE product-readiness evidence contract is invalid"
+            )
+        product_readiness = assess_product_application_readiness(
+            platform_common_entity_association_verified=False,
+            osr_reporting_entity_addition_verified=False,
+            oct_product_specific_completion_verified=False,
+        )
+        demo["evidence"]["sources"]["onesource_product_readiness"] = {
+            "evidence_id": product_flow_evidence["evidence_id"],
+            "kind": product_flow_evidence["kind"],
+            "observed_at": product_flow_evidence["observed_at"],
+            "evidence_digest": _digest(product_flow_evidence),
+            "limitations": deepcopy(product_flow_evidence.get("limitations") or []),
+        }
+        demo["evidence"]["decisions"]["product_application_readiness"] = deepcopy(
+            product_readiness
+        )
         skill = self.skill_document["skill"]
         if workspace_kind not in set(skill["supported_workspace_kinds"]):
             raise ClientOnboardingRuntimeError(
@@ -327,6 +357,7 @@ class ClientOnboardingCoordinator:
         node_ids, source_evidence_ids = _context_node_ids(
             demo, workspace_id=workspace_id
         )
+        source_evidence_ids.append(str(product_flow_evidence["evidence_id"]))
 
         artifacts: list[RuntimeArtifact] = []
 
@@ -729,6 +760,16 @@ class ClientOnboardingCoordinator:
                 "context": deepcopy(demo["context"]),
                 "entity_intelligence": deepcopy(demo["entity_intelligence"]),
                 "readiness": deepcopy(demo["readiness"]),
+                "product_readiness": {
+                    "current": deepcopy(product_readiness),
+                    "model": {
+                        "evidence_id": product_flow_evidence["evidence_id"],
+                        "kind": product_flow_evidence["kind"],
+                        "platform": deepcopy(product_flow_evidence["platform"]),
+                        "products": deepcopy(product_flow_evidence["products"]),
+                        "limitations": deepcopy(product_flow_evidence["limitations"]),
+                    },
+                },
             },
             "runtime_artifacts": [
                 {"kind": artifact.kind, **artifact.as_dict()} for artifact in artifacts

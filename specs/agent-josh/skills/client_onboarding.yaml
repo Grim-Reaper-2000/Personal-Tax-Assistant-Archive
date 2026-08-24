@@ -46,6 +46,7 @@
       "highq.client_acceptance.enrich",
       "client.create",
       "entity.create",
+      "oct.entity.configure",
       "oct.dataset.create",
       "osr.organisation.create",
       "tax_provision_classic.entity.configure",

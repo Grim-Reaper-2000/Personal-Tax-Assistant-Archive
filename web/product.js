@@ -587,7 +587,10 @@
     "entity.create": "Create entity",
     "relationship.create": "Link client and entity",
     "financial_period.create": "Create financial period",
+    "oct.entity.configure": "Complete Corporate Tax entity",
+    "oct.dataset.create": "Create Corporate Tax dataset",
     "oct.configure": "Configure Corporate Tax",
+    "osr.organisation.create": "Add Statutory Reporting entity",
     "osr.configure": "Configure Statutory Accounts",
     "tax_provision_classic.entity.configure": "Configure Tax Provision Classic",
     "workflow.create": "Create delivery workflow",
@@ -820,6 +823,21 @@
       <div class="identity-address"><small>Registered office</small><strong>${escapeHtml(cockpit.client.registeredAddress)}</strong></div>`;
     cockpitStatus(document.querySelector("#identity-status"), identity.clientVerified, "Verified", "Review");
 
+    const productReadiness = cockpit.provisioning?.productReadiness || { products: [] };
+    const productReadinessCards = productReadiness.products.map((item) => {
+      const osrDirect = item.product === "osr" && item.productSpecificCompletion === "not_observed";
+      const detail = osrDirect
+        ? "Verified addition makes the reporting entity ready for financial period setup; no equivalent hydration step was observed."
+        : "Platform association alone may leave Corporate Tax fields incomplete; governed completion and readback come first.";
+      return `<article class="entity-card">
+        <div class="entity-card-heading">
+          <span class="identity-initial" aria-hidden="true">${escapeHtml(item.product.toUpperCase())}</span>
+          <div><strong>${escapeHtml(item.label || item.product.toUpperCase())}</strong><small>${escapeHtml(titleCase(item.status || "unknown"))}</small></div>
+          ${chip(item.ready, "App ready", "Separate state")}
+        </div>
+        <p class="panel-copy">${escapeHtml(detail)}</p>
+      </article>`;
+    }).join("");
     document.querySelector("#entity-list").innerHTML = `
       <article class="entity-card">
         <div class="entity-card-heading">
@@ -832,7 +850,7 @@
           <div><dt>Type</dt><dd>${escapeHtml(identity.classification)}</dd></div>
           <div><dt>Professional review</dt><dd>${identity.professionalReviewRequired ? "Required" : "Not required"}</dd></div>
         </dl>
-      </article>`;
+      </article>${productReadinessCards}`;
     cockpitStatus(document.querySelector("#entities-status"), identity.entityVerified, "1 verified", "Review");
 
     const scope = cockpit.scope;

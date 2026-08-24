@@ -60,6 +60,18 @@ Provision Classic action remains visible in the plan. A production run cannot be
 `completed` until future governed execution, independent verification and
 durable evidence components emit the remaining runtime artifacts.
 
+Platform and application readiness are modelled separately. The supplied OSR flow
+evidence shows client selection followed by direct addition of a reporting entity
+from the Platform common entity. Positive addition/readback moves OSR to
+`ready_for_financial_period_setup`; no equivalent OSR hydration step was observed.
+OCT does not inherit that result: Platform association can move OCT only to
+`needs_product_specific_completion`, and `oct.entity.configure` plus positive
+readback must precede `oct.dataset.create` when OCT fields remain incomplete.
+
+These are product-specific transitions, not a shared ONESOURCE shortcut. The
+observation is retained as bounded user-supplied flow evidence and does not prove a
+tenant route, adapter, permission or live execution result.
+
 ## Context and evidence
 
 The coordinator reuses the committed HighQ field mapping, Companies House
@@ -68,6 +80,11 @@ assertions and evidence vocabulary. Runtime artifacts carry bounded node IDs,
 digests and opaque source references rather than raw source responses. The Acme
 planning evidence remains explicitly non-execution evidence and reports zero
 external writes.
+
+Planning evidence also records the OSR/OCT readiness-model evidence ID, digest and
+limitations. The cockpit projects the current Platform, OSR and OCT states from the
+same runtime result; it never derives application readiness from Platform readiness
+or from another product's behaviour.
 
 The committed Acme fixture is a deterministic contract example, not proof of a
 live tenant route or permission. Server-owned principal, organisation,

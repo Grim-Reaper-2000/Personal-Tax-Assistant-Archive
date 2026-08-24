@@ -18,6 +18,7 @@
     "provisioning_action": "../provisioning/action_contract.yaml",
     "verification": "../provisioning/verification_contract.yaml",
     "evidence": "../evidence/evidence_model.yaml",
+    "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
   "coordinator": {

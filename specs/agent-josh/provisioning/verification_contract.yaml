@@ -51,6 +51,11 @@ capability_checks:
     - client_relationship_confirmed
     - client_erp_unit_code_matches
 
+  oct.entity.configure:
+    - platform_entity_association_confirmed
+    - required_oct_fields_complete
+    - product_readiness_confirmed
+
   oct.dataset.create:
     - dataset_exists
     - entity_association_confirmed
@@ -58,9 +63,9 @@ capability_checks:
     - template_matches
 
   osr.organisation.create:
-    - organisation_exists
-    - entity_association_confirmed
-    - accounting_framework_matches
+    - reporting_entity_exists
+    - platform_entity_association_confirmed
+    - ready_for_financial_period_setup
 
   dataflow.request.create:
     - request_exists

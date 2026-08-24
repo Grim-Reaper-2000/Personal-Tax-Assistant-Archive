@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "evidence_id": "user-observed-onesource-product-readiness-2026-08-24",
+  "kind": "user_observed_product_flow",
+  "observed_at": "2026-08-24",
+  "scope": "ONESOURCE Platform common entity association and application readiness",
+  "platform": {
+    "ready_state": "common_entity_association_verified",
+    "assertion": "Platform readiness records that the common entity is associated to a product; it does not by itself prove that the product can begin its next operational task."
+  },
+  "products": {
+    "osr": {
+      "label": "Statutory Reporting",
+      "observed_flow": [
+        "select_client",
+        "add_reporting_entity_from_platform_common_entity",
+        "verify_reporting_entity_addition",
+        "ready_for_financial_period_setup"
+      ],
+      "ready_when": [
+        "platform_common_entity_association_verified",
+        "osr_reporting_entity_addition_verified"
+      ],
+      "ready_state": "ready_for_financial_period_setup",
+      "product_specific_completion": "not_observed",
+      "next_action": "osr.period.configure"
+    },
+    "oct": {
+      "label": "Corporate Tax",
+      "observed_flow": [
+        "select_client",
+        "associate_platform_common_entity",
+        "inspect_oct_entity_manager",
+        "complete_missing_oct_fields_when_required",
+        "verify_oct_entity_completion"
+      ],
+      "ready_when": [
+        "platform_common_entity_association_verified",
+        "oct_product_specific_completion_verified"
+      ],
+      "association_only_state": "needs_product_specific_completion",
+      "ready_state": "ready_for_dataset_setup",
+      "product_specific_completion": "governed_when_required",
+      "completion_capability": "oct.entity.configure",
+      "next_action": "oct.dataset.create"
+    }
+  },
+  "limitations": [
+    "The evidence describes the supplied user-observed flows and is not a universal claim about every ONESOURCE product, tenant, edition or future release.",
+    "No live execution, API availability, permission or tenant readiness is established by these observations.",
+    "Application readiness must be verified independently for each product after any required action and readback."
+  ]
+}

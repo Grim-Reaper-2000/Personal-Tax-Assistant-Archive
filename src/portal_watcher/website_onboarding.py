@@ -189,6 +189,9 @@ class AcmeOnboardingCockpit:
         intelligence = projection["entity_intelligence"]
         plan = runtime["provisioning_plan"]
         evidence = runtime["planning_evidence"]
+        product_readiness = projection.get("product_readiness") or {}
+        product_readiness_current = product_readiness.get("current") or {}
+        product_readiness_model = product_readiness.get("model") or {}
         client = context.get("client") or {}
         client_fact = intelligence.get("client") or {}
         entity = next(iter(intelligence.get("entities") or []), {})
@@ -309,6 +312,41 @@ class AcmeOnboardingCockpit:
             "provisioning": {
                 "status": plan.get("status"),
                 "onesourceExecutionEnabled": False,
+                "productReadiness": {
+                    "platform": deepcopy(product_readiness_current.get("platform") or {}),
+                    "evidenceId": product_readiness_model.get("evidence_id"),
+                    "evidenceKind": product_readiness_model.get("kind"),
+                    "crossProductInferenceAllowed": product_readiness_current.get(
+                        "cross_product_inference_allowed"
+                    )
+                    is True,
+                    "products": [
+                        {
+                            "product": product,
+                            "label": model.get("label"),
+                            "status": current.get("status"),
+                            "ready": current.get("ready") is True,
+                            "productSpecificCompletion": model.get(
+                                "product_specific_completion"
+                            ),
+                            "productSpecificCompletionRequired": current.get(
+                                "product_specific_completion_required"
+                            )
+                            is True,
+                            "nextAction": current.get("next_action"),
+                            "readyWhen": deepcopy(model.get("ready_when") or []),
+                        }
+                        for product, model in (
+                            product_readiness_model.get("products") or {}
+                        ).items()
+                        for current in [
+                            (
+                                product_readiness_current.get("applications") or {}
+                            ).get(product)
+                            or {}
+                        ]
+                    ],
+                },
                 "actions": [
                     {
                         "id": item.get("id"),

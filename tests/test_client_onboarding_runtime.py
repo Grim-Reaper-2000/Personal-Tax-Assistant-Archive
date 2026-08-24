@@ -151,6 +151,20 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     assert first["experience_projection"]["readiness"]["ready_for_provisioning"] is True
     assert first["planning_evidence"]["execution"]["external_write_count"] == 0
     assert first["planning_evidence"]["execution"]["onesource_write_performed"] is False
+    product_readiness = first["experience_projection"]["product_readiness"]
+    assert product_readiness["model"]["evidence_id"] == (
+        "user-observed-onesource-product-readiness-2026-08-24"
+    )
+    assert product_readiness["model"]["products"]["osr"][
+        "product_specific_completion"
+    ] == "not_observed"
+    assert product_readiness["model"]["products"]["oct"][
+        "completion_capability"
+    ] == "oct.entity.configure"
+    assert product_readiness["current"]["cross_product_inference_allowed"] is False
+    assert first["planning_evidence"]["sources"]["onesource_product_readiness"][
+        "kind"
+    ] == "user_observed_product_flow"
     assert "execution_authority" in first["pending_artifact_kinds"]
     assert "adapter_receipt" in first["pending_artifact_kinds"]
     assert "verification_record" in first["pending_artifact_kinds"]
