@@ -1,0 +1,78 @@
+{
+  "id": "onesource.client_manager.process_knowledge",
+  "version": "1.0.0",
+  "authority": {
+    "workflow_guidance": "thomson_reuters_help_support",
+    "executable_semantics": "canonical_openapi_and_registered_adapters",
+    "rule": "help_support_may_shape_prerequisites_and_sequence_but_never_grant_execution_authority"
+  },
+  "administration_sequence": [
+    "client_assignment",
+    "product_permission",
+    "user_assignment_when_group",
+    "product_assignment",
+    "product_specific_readiness"
+  ],
+  "access_layers": {
+    "human_user_or_group": {
+      "separate_from_api_application": true,
+      "requires_client_visibility": true,
+      "requires_product_assignment": true,
+      "requires_product_permissions_when_applicable": true
+    },
+    "api_application": {
+      "separate_from_human_access": true,
+      "requires_client_assignment": true,
+      "requires_product_or_module_permissions": true
+    }
+  },
+  "client_manager": {
+    "client_scoped_permissions_supported": true,
+    "product_behavior_is_not_uniform": true,
+    "platform_readiness_implies_application_readiness": false
+  },
+  "products": {
+    "oct": {
+      "permission_context": ["client", "modules", "entities", "datasets"],
+      "common_entity_behavior": "may_require_product_hydration_before_dataset_setup",
+      "help_support_role": "workflow_and_prerequisite_guidance_only"
+    },
+    "osr": {
+      "permission_context": ["product_assignment", "template_access", "template_entity_permissions"],
+      "common_entity_behavior": "verified_association_can_be_ready_for_financial_period_setup",
+      "help_support_role": "workflow_and_prerequisite_guidance_only"
+    },
+    "dataflow": {
+      "permission_context": ["product_permission", "product_assignment", "client_aware_request_context"],
+      "client_manager_behavior": "client_aware",
+      "help_support_role": "workflow_and_prerequisite_guidance_only"
+    },
+    "calendar": {
+      "permission_context": ["product_assignment", "permissions", "jurisdiction_reference_data", "domain_reference_data", "entity_association"],
+      "provisioning_rule": "obligation_creation_requires_exact_obligation_and_deadline_basis",
+      "help_support_role": "workflow_and_prerequisite_guidance_only"
+    }
+  },
+  "events": {
+    "documented": [
+      "user_created",
+      "user_updated",
+      "user_deleted",
+      "client_created",
+      "client_updated",
+      "client_deleted",
+      "user_product_assignment_changed"
+    ],
+    "use": "state_synchronization_only",
+    "execution_authority": false
+  },
+  "skill_rules": [
+    "keep_human_and_api_application_access_separate",
+    "preserve_client_scoped_permissions_when_required",
+    "verify_product_assignment_separately_from_client_visibility",
+    "verify_product_specific_readiness_separately_from_platform_readiness",
+    "reconcile_help_workflow_steps_to_canonical_api_operations",
+    "fail_closed_when_a_help_step_has_no_supported_api_operation",
+    "never_generalize_product_behavior_without_evidence"
+  ]
+}
