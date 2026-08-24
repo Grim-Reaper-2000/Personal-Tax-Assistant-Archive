@@ -80,9 +80,32 @@ as an independently observed value. The created period must then expose at least
 root category and a contract-valid currency collection before it is marked ready for
 reporting setup.
 
-Downstream OSR account/reporting writes remain outside this milestone. The category and
-currency operations are read-only readiness checks; no account, mapping, journal or
-report mutation is attempted.
+The financial-period action itself performs no account, mapping, journal or report
+mutation. A separate downstream handoff now governs the documented chart-of-accounts
+step after positive financial-period evidence.
+
+## Downstream OSR reporting-account setup
+
+`GovernedOneSourceReportingSetup` accepts only fresh, server-held evidence naming the
+verified OSR reporting entity and financial period. It repeats the reporting-entity,
+root-category, currency and existing-account reads before configuration. The approved
+scope contains the complete requested account codes, names and independent-rounding
+flags.
+
+For each approved code, an exact existing match is treated as verified and causes no
+write. An absent code is included in one canonical `POST .../bulk/accounts`; a code
+whose name or rounding flag differs fails closed because the code is immutable and an
+update was not approved. HTTP `207` is never treated as success. Completion requires a
+fresh `GET .../bulk/accounts` and identifier-plus-attribute readback for every approved
+account.
+
+This handoff has its own human and machine permission,
+`onesource.statutory_reporting.accounts.manage`, and its own expiring, human-bound,
+single-use approval and execution ticket. Its fixed capabilities share the same exact
+demo/test deployment allowlist; global writes remain disabled and no production
+workspace is enabled. Category assignments remain read-only in the canonical API, so
+no mapping write is inferred. Journals and reports remain later, separately governed
+business actions.
 
 OCT discovers and uniquely verifies the active purpose, family and year-matching
 template before POST. The returned dataset ID is then read directly. Success requires

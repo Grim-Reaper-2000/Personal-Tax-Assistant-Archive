@@ -139,6 +139,18 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "oct.datasets.create",
         "oct.datasets.get",
     ]
+    reporting_setup = wiring["controlled_execution_handoffs"][
+        "onesource.firm.osr.reporting_setup.provision"
+    ]
+    assert reporting_setup["global_default_enabled"] is False
+    assert reporting_setup["workspace_designation_allowlist"] == ["demo", "test"]
+    assert reporting_setup["positive_financial_period_evidence_required"] is True
+    assert reporting_setup["conflicting_account_updates_allowed"] is False
+    assert reporting_setup["operations"][-3:] == [
+        "osr.period.accounts.list",
+        "osr.period.accounts.create",
+        "osr.period.accounts.list",
+    ]
 
 
 def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
@@ -170,6 +182,9 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         ),
         "controlled_product_setup_handoff_id": (
             "agent-josh.onesource.firm-product-setup.provision.v1"
+        ),
+        "controlled_reporting_setup_handoff_id": (
+            "agent-josh.onesource.firm-osr-reporting-setup.provision.v1"
         ),
         "onesource_handoff_requires_workspace_allowlist": True,
         "separate_product_readiness_gates": True,

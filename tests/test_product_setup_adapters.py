@@ -15,6 +15,7 @@ from portal_watcher.product_setup_adapters import (
     PRODUCT_SETUP_CAPABILITIES,
     OneSourceOctDatasetCapability,
     OneSourceOsrFinancialPeriodCapability,
+    OneSourceOsrReportingSetupCapability,
     ProductSetupAdapterError,
     ProductSetupDeploymentPolicy,
     ProductSetupHttpResponse,
@@ -74,6 +75,14 @@ class Tokens:
 class Transport:
     def __init__(self):
         self.calls = []
+        self.accounts = [
+            {
+                "id": "77777777-7777-4777-8777-777777777777",
+                "code": "ROUNDING",
+                "name": "Rounding differences",
+                "roundIndependently": False,
+            }
+        ]
         self.osr_operation = {
             "id": OSR_OPERATION,
             "status": "Success",
@@ -137,6 +146,24 @@ class Transport:
             "application/json",
             [{"currencyId": OSR_PERIOD, "currencyName": "Pound sterling"}],
         )
+
+    def get_osr_period_accounts(self, **kwargs):
+        self.calls.append(("get_osr_period_accounts", kwargs))
+        return ProductSetupHttpResponse(200, "application/json", list(self.accounts))
+
+    def create_osr_period_accounts(self, **kwargs):
+        self.calls.append(("create_osr_period_accounts", kwargs))
+        created = []
+        for index, item in enumerate(kwargs["body"], start=8):
+            account = {
+                "id": f"{index}" * 8
+                + "-8888-4888-8888-"
+                + f"{index}" * 12,
+                **item,
+            }
+            self.accounts.append(account)
+            created.append(account)
+        return ProductSetupHttpResponse(201, "application/json", created)
 
     def get_oct_entity(self, **kwargs):
         self.calls.append(("get_oct_entity", kwargs))
@@ -341,6 +368,101 @@ def test_osr_adapter_requires_reporting_setup_readback_after_period_creation():
         )
 
 
+def test_osr_reporting_setup_verifies_period_creates_only_missing_and_reads_back():
+    tokens = Tokens()
+    transport = Transport()
+    adapter = OneSourceOsrReportingSetupCapability(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=tokens,
+        policy=_policy(),
+        transport=transport,
+    )
+    desired = [
+        {
+            "code": "ROUNDING",
+            "name": "Rounding differences",
+            "round_independently": False,
+        },
+        {"code": "4000", "name": "Revenue", "round_independently": True},
+    ]
+
+    readiness = adapter.read_period_readiness(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        reporting_entity_id=OSR_ENTITY,
+        financial_period_id=OSR_PERIOD,
+    )
+    result = adapter.ensure_accounts(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        reporting_entity_id=OSR_ENTITY,
+        financial_period_id=OSR_PERIOD,
+        accounts=desired,
+    )
+
+    assert readiness["period_ready"] is True
+    assert readiness["existing_account_count"] == 1
+    assert result["created_count"] == 1
+    assert result["requested_count"] == 2
+    assert result["write_performed"] is True
+    create = [item for item in transport.calls if item[0] == "create_osr_period_accounts"]
+    assert create[0][1]["body"] == [
+        {"code": "4000", "name": "Revenue", "roundIndependently": True}
+    ]
+    assert [item[0] for item in transport.calls][-3:] == [
+        "get_osr_period_accounts",
+        "create_osr_period_accounts",
+        "get_osr_period_accounts",
+    ]
+    assert all("server-held-access-token" not in str(value) for value in (readiness, result))
+
+
+def test_osr_reporting_setup_is_idempotent_and_fails_closed_on_code_conflict():
+    transport = Transport()
+    adapter = OneSourceOsrReportingSetupCapability(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=Tokens(),
+        policy=_policy(),
+        transport=transport,
+    )
+    exact = [
+        {
+            "code": "ROUNDING",
+            "name": "Rounding differences",
+            "round_independently": False,
+        }
+    ]
+    result = adapter.ensure_accounts(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        reporting_entity_id=OSR_ENTITY,
+        financial_period_id=OSR_PERIOD,
+        accounts=exact,
+    )
+    assert result["created_count"] == 0
+    assert result["write_performed"] is False
+    assert not any(item[0] == "create_osr_period_accounts" for item in transport.calls)
+
+    with pytest.raises(ProductSetupAdapterError, match="osr_account_code_conflict"):
+        adapter.ensure_accounts(
+            workspace_id=WORKSPACE,
+            tenant_id=TENANT,
+            client_id=CLIENT,
+            reporting_entity_id=OSR_ENTITY,
+            financial_period_id=OSR_PERIOD,
+            accounts=[
+                {
+                    "code": "ROUNDING",
+                    "name": "Different name",
+                    "round_independently": False,
+                }
+            ],
+        )
+
+
 def test_oct_adapter_rechecks_entity_discovers_inputs_creates_and_reads_back():
     tokens = Tokens()
     transport = Transport()
@@ -465,4 +587,12 @@ def test_http_transport_rejects_noncanonical_urls_before_network():
             url="https://api-emea.onesourcetax.com/unsafe/" + OSR_ENTITY,
             token="unused",
             body={},
+        )
+    with pytest.raises(ProductSetupAdapterError, match="unsupported_osr_period_accounts_url"):
+        transport.get_osr_period_accounts(
+            url=(
+                "https://api-emea.onesourcetax.com/statutory-reporting/v1/"
+                f"reporting-entities/{OSR_ENTITY}/financial-periods/{OSR_PERIOD}/accounts"
+            ),
+            token="unused",
         )

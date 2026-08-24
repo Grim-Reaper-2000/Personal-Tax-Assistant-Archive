@@ -30,6 +30,7 @@ fields:
       - oct.dataset.create
       - osr.organisation.create
       - osr.period.configure
+      - osr.reporting_setup.accounts.ensure
       - dataflow.request.create
       - calendar.obligation.create
       - workflow.create

@@ -74,6 +74,15 @@ capability_checks:
     - root_reporting_categories_available
     - reporting_currency_collection_contract_valid
 
+  osr.reporting_setup.accounts.ensure:
+    - positive_financial_period_evidence_confirmed
+    - reporting_entity_and_period_reverified
+    - root_reporting_categories_available
+    - reporting_currency_collection_contract_valid
+    - existing_account_codes_checked_before_write
+    - conflicting_account_codes_absent
+    - requested_accounts_exist_by_identifier_readback
+
   oct.dataset.create:
     - positive_oct_application_readiness_reverified
     - dataset_purpose_discovered_and_active

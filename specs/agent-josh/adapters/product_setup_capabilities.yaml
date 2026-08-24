@@ -1,4 +1,4 @@
-# Exact canonical bindings for governed OSR financial-period and OCT dataset setup.
+# Exact canonical bindings for governed OSR financial-period, reporting-account and OCT dataset setup.
 
 contract:
   id: agent-josh.onesource-product-setup-capabilities
@@ -17,7 +17,7 @@ canonical_sources:
   osr_period_setup:
     file: api-specs/osr/OSR-Period-Setup-API.json
     sha256: 0DA8B910B35C0F6B0E44F14D33BA123F40674C0A12433FEA95F4CEF17DDD2499
-    purpose: downstream reporting setup reference; no account write is included in this slice
+    purpose: financial-period readiness plus governed chart-of-accounts setup
   oct_master_data:
     file: api-specs/oct/OCT-Master-Data-API.json
     sha256: 3766893D8EDCB2DA6F9ABAD7D3AC3898C294E9C2CF0CF0896B9D3F12BF8D013D
@@ -55,6 +55,17 @@ bindings:
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/currencies
     purpose: verify the created period exposes its reporting currency collection
+  - capability_id: osr.period.accounts.list
+    operation_id: Get List of Accounts
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    purpose: verify existing accounts before and after any create
+  - capability_id: osr.period.accounts.create
+    operation_id: Create Accounts
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    success_status: 201
+    request_schema: AccountCreateRequest[]
   - capability_id: oct.master_data.entities.get
     operation_id: Entities_GetEntities
     method: GET
@@ -90,7 +101,7 @@ deployment_policy:
   exact_allowlist_required:
     - workspace_id
     - tenant_id
-    - all_eleven_capability_ids
+    - all_thirteen_capability_ids
   no_external_demo_enablement_added: true
 
 invariants:
@@ -99,6 +110,7 @@ invariants:
   - OAuth tokens include the product scope and the server-held client context scope; they are never returned.
   - OSR creation is accepted only as execution evidence; operation Success plus both generated identifiers are required for completion.
   - OSR reporting setup is ready only when the created period exposes at least one root category and a valid currency collection response.
+  - OSR account setup re-reads the period, creates only absent approved codes, rejects conflicts and requires full identifier readback.
   - The OSR OpenAPI OperationStatus schema omits financialPeriodId and reportingEntityId even though the documented Success example contains them; absence at runtime fails closed.
   - OCT purpose and template inputs are discovered from Master Data before the dataset POST.
   - OCT dataset completion requires identifier readback matching the approved entity, period, purpose and template.

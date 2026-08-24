@@ -254,6 +254,7 @@ class ClientOnboardingCoordinator:
         if set(handoffs) != {
             "onesource.firm.client_entity.provision",
             "onesource.firm.product_setup.provision",
+            "onesource.firm.osr.reporting_setup.provision",
         }:
             raise ClientOnboardingRuntimeError(
                 "runtime wiring contains an unapproved controlled handoff"
@@ -301,6 +302,33 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled product setup handoff safety scope drifted"
+            )
+        reporting_setup_handoff = handoffs[
+            "onesource.firm.osr.reporting_setup.provision"
+        ]
+        if (
+            reporting_setup_handoff.get("global_default_enabled") is not False
+            or reporting_setup_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or reporting_setup_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or reporting_setup_handoff.get("positive_financial_period_evidence_required")
+            is not True
+            or reporting_setup_handoff.get("fresh_period_readback_required") is not True
+            or reporting_setup_handoff.get("conflicting_account_updates_allowed")
+            is not False
+            or reporting_setup_handoff.get("operations")
+            != [
+                "osr.reporting_entities.get",
+                "osr.period.categories.list",
+                "osr.period.currencies.list",
+                "osr.period.accounts.list",
+                "osr.period.accounts.create",
+                "osr.period.accounts.list",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled reporting setup handoff safety scope drifted"
             )
         missing_inputs = [
             reference
@@ -601,6 +629,9 @@ class ClientOnboardingCoordinator:
         product_setup_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.product_setup.provision"
         ]
+        reporting_setup_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.osr.reporting_setup.provision"
+        ]
         binding_digest = _digest(highq_binding)
         workspace_product_route_id = _stable_id(
             "workspace-product-route",
@@ -881,6 +912,9 @@ class ClientOnboardingCoordinator:
                 "controlled_binding_id": highq_binding["binding_id"],
                 "controlled_onesource_handoff_id": onesource_handoff["binding_id"],
                 "controlled_product_setup_handoff_id": product_setup_handoff[
+                    "binding_id"
+                ],
+                "controlled_reporting_setup_handoff_id": reporting_setup_handoff[
                     "binding_id"
                 ],
                 "onesource_handoff_requires_workspace_allowlist": True,

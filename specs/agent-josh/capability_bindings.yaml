@@ -102,6 +102,26 @@ bindings:
       - Correlate the approved start date to the successful operation and confirm the latest end date by reporting-entity readback
       - Confirm the created period exposes root reporting categories and a contract-valid currency collection
 
+  - id: agent-josh.osr.reporting-setup.accounts.ensure
+    business_capability: Verify or create statutory reporting chart of accounts
+    product: OSR
+    canonical_capability_source: OSR-Period-Setup-API.json
+    resolution:
+      status: documented_fixed_capability
+      capability_id: osr.period.accounts.create
+      method: POST
+      path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    requires:
+      - ClientContext
+      - EntityContext
+      - VerifiedOsrFinancialPeriodReadiness
+      - ExactScopeSingleUseApproval
+    verification:
+      - Re-read reporting entity, root categories, currencies and existing accounts immediately before configuration
+      - Create only approved account codes that are absent
+      - Reject an existing code whose name or rounding behavior conflicts with the approved specification
+      - Re-read the account collection and confirm every requested account identifier and attribute
+
   - id: agent-josh.dataflow.request.create
     business_capability: Create information request
     product: DataFlow

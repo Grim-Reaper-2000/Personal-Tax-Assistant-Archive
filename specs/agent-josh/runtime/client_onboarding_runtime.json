@@ -86,6 +86,24 @@
         "oct.datasets.create",
         "oct.datasets.get"
       ]
+    },
+    "onesource.firm.osr.reporting_setup.provision": {
+      "binding_id": "agent-josh.onesource.firm-osr-reporting-setup.provision.v1",
+      "implementation": "portal_watcher.reporting_setup_execution.GovernedOneSourceReportingSetup",
+      "global_default_enabled": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_scope_single_use_approval_required": true,
+      "positive_financial_period_evidence_required": true,
+      "fresh_period_readback_required": true,
+      "conflicting_account_updates_allowed": false,
+      "operations": [
+        "osr.reporting_entities.get",
+        "osr.period.categories.list",
+        "osr.period.currencies.list",
+        "osr.period.accounts.list",
+        "osr.period.accounts.create",
+        "osr.period.accounts.list"
+      ]
     }
   },
   "plan_only_capability_prefixes": [

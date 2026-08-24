@@ -41,6 +41,7 @@ adapters:
       - osr.organisation.create
       - osr.template.apply
       - osr.period.configure
+      - osr.reporting_setup.accounts.ensure
       - osr.status.check
     verification:
       - organisation_exists
@@ -48,6 +49,7 @@ adapters:
       - financial_period_operation_succeeded
       - financial_period_identifier_confirmed
       - reporting_setup_readback_confirmed
+      - account_identifiers_and_attributes_confirmed
 
   dataflow:
     purpose: Information collection and requests

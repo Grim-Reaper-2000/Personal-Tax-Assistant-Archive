@@ -28,6 +28,8 @@ OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY = "osr.financial_periods.create"
 OSR_OPERATION_GET_CAPABILITY = "osr.operations.get"
 OSR_PERIOD_CATEGORIES_GET_CAPABILITY = "osr.period.categories.list"
 OSR_PERIOD_CURRENCIES_GET_CAPABILITY = "osr.period.currencies.list"
+OSR_PERIOD_ACCOUNTS_GET_CAPABILITY = "osr.period.accounts.list"
+OSR_PERIOD_ACCOUNTS_CREATE_CAPABILITY = "osr.period.accounts.create"
 OCT_ENTITY_READINESS_CAPABILITY = "oct.master_data.entities.get"
 OCT_DATASET_PURPOSES_CAPABILITY = "oct.master_data.dataset_purposes.list"
 OCT_TEMPLATE_FAMILIES_CAPABILITY = "oct.master_data.template_families.list"
@@ -42,6 +44,8 @@ PRODUCT_SETUP_CAPABILITIES = frozenset(
         OSR_OPERATION_GET_CAPABILITY,
         OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
         OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+        OSR_PERIOD_ACCOUNTS_GET_CAPABILITY,
+        OSR_PERIOD_ACCOUNTS_CREATE_CAPABILITY,
         OCT_ENTITY_READINESS_CAPABILITY,
         OCT_DATASET_PURPOSES_CAPABILITY,
         OCT_TEMPLATE_FAMILIES_CAPABILITY,
@@ -57,6 +61,15 @@ OSR_PRODUCT_SETUP_CAPABILITIES = frozenset(
         OSR_OPERATION_GET_CAPABILITY,
         OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
         OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+    }
+)
+OSR_REPORTING_SETUP_CAPABILITIES = frozenset(
+    {
+        OSR_REPORTING_ENTITY_GET_CAPABILITY,
+        OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
+        OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+        OSR_PERIOD_ACCOUNTS_GET_CAPABILITY,
+        OSR_PERIOD_ACCOUNTS_CREATE_CAPABILITY,
     }
 )
 OCT_PRODUCT_SETUP_CAPABILITIES = PRODUCT_SETUP_CAPABILITIES - OSR_PRODUCT_SETUP_CAPABILITIES
@@ -150,6 +163,14 @@ class ProductSetupHttpTransport(Protocol):
         self, *, url: str, token: str
     ) -> ProductSetupHttpResponse: ...
 
+    def get_osr_period_accounts(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def create_osr_period_accounts(
+        self, *, url: str, token: str, body: Sequence[Mapping[str, Any]]
+    ) -> ProductSetupHttpResponse: ...
+
     def get_oct_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse: ...
 
     def list_oct_dataset_purposes(
@@ -221,6 +242,18 @@ class UrllibProductSetupHttpTransport:
     ) -> ProductSetupHttpResponse:
         self._osr_period_child(url, "currencies")
         return self._request("GET", url, token)
+
+    def get_osr_period_accounts(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        self._osr_period_accounts(url)
+        return self._request("GET", url, token)
+
+    def create_osr_period_accounts(
+        self, *, url: str, token: str, body: Sequence[Mapping[str, Any]]
+    ) -> ProductSetupHttpResponse:
+        self._osr_period_accounts(url)
+        return self._request("POST", url, token, body=list(body))
 
     def get_oct_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse:
         self._uuid_item(url, OCT_MASTER_DATA_PATH + "/entities")
@@ -295,6 +328,25 @@ class UrllibProductSetupHttpTransport:
             or not _UUID.fullmatch(parts[2])
         ):
             raise ProductSetupAdapterError("unsupported_osr_period_readback_url")
+
+    @staticmethod
+    def _osr_period_accounts(url: str) -> None:
+        parsed = urlsplit(url)
+        prefix = OSR_REPORTING_ENTITIES_PATH + "/"
+        parts = parsed.path.removeprefix(prefix).split("/")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith(prefix)
+            or len(parts) != 5
+            or parts[1] != "financial-periods"
+            or parts[3:] != ["bulk", "accounts"]
+            or not _UUID.fullmatch(parts[0])
+            or not _UUID.fullmatch(parts[2])
+        ):
+            raise ProductSetupAdapterError("unsupported_osr_period_accounts_url")
 
     @staticmethod
     def _uuid_item(url: str, collection: str) -> None:
@@ -463,6 +515,20 @@ class _ProductSetupBase:
         if not isinstance(items, list) or any(not isinstance(item, Mapping) for item in items):
             raise ProductSetupAdapterError(f"{operation}_contract_mismatch")
         return list(items)
+
+    @staticmethod
+    def _json_list(
+        response: ProductSetupHttpResponse, statuses: set[int], operation: str
+    ) -> list[Mapping[str, Any]]:
+        if response.status not in statuses:
+            raise ProductSetupAdapterError(f"{operation}_http_{response.status}")
+        if (
+            "json" not in response.content_type.lower()
+            or not isinstance(response.body, list)
+            or any(not isinstance(item, Mapping) for item in response.body)
+        ):
+            raise ProductSetupAdapterError(f"{operation}_contract_mismatch")
+        return list(response.body)
 
 
 class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
@@ -687,6 +753,289 @@ class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
     @staticmethod
     def _base(tenant: OneSourceTenant) -> str:
         return tenant.api_base_url.rstrip("/") + OSR_REPORTING_ENTITIES_PATH
+
+
+class OneSourceOsrReportingSetupCapability(_ProductSetupBase):
+    """Verify a financial period and idempotently create only missing accounts."""
+
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        token_provider: ScopedTokenProvider,
+        policy: ProductSetupDeploymentPolicy | None = None,
+        transport: ProductSetupHttpTransport | None = None,
+    ) -> None:
+        super().__init__(
+            config_for_workspace=config_for_workspace,
+            token_provider=token_provider,
+            policy=policy,
+            transport=transport,
+        )
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]:
+        return self._readiness(
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+            product=ProductFamily.STATUTORY_REPORTING,
+            capabilities=OSR_REPORTING_SETUP_CAPABILITIES,
+            capability_id=OSR_PERIOD_ACCOUNTS_CREATE_CAPABILITY,
+        )
+
+    def read_period_readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        reporting_entity_id: str,
+        financial_period_id: str,
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.STATUTORY_REPORTING,
+            OSR_REPORTING_SETUP_CAPABILITIES,
+        )
+        entity_id = self._uuid(reporting_entity_id, "osr_reporting_entity_id_required")
+        period_id = self._uuid(financial_period_id, "osr_financial_period_id_required")
+        token = self._token(tenant, OSR_SCOPE, client_id)
+        entity = self._json(
+            self._transport.get_osr_reporting_entity(
+                url=self._base(tenant) + "/" + quote(entity_id, safe=""), token=token
+            ),
+            {200},
+            "osr_reporting_entity_get",
+        )
+        if (
+            self._uuid(entity.get("id"), "osr_reporting_entity_contract_mismatch")
+            != entity_id
+            or entity.get("isTemplateEntity") is True
+        ):
+            raise ProductSetupAdapterError("osr_reporting_entity_not_ready")
+        period_base = self._period_base(tenant, entity_id, period_id)
+        categories = self._items(
+            self._json(
+                self._transport.get_osr_period_categories(
+                    url=period_base + "/categories", token=token
+                ),
+                {200},
+                "osr_period_categories_get",
+            ),
+            "osr_period_categories_get",
+        )
+        if not categories:
+            raise ProductSetupAdapterError("osr_reporting_setup_categories_absent")
+        currencies = self._json_list(
+            self._transport.get_osr_period_currencies(
+                url=period_base + "/currencies", token=token
+            ),
+            {200},
+            "osr_period_currencies_get",
+        )
+        accounts = self._accounts(
+            self._json_list(
+                self._transport.get_osr_period_accounts(
+                    url=period_base + "/bulk/accounts", token=token
+                ),
+                {200},
+                "osr_period_accounts_get",
+            )
+        )
+        return {
+            "reporting_entity_id": entity_id,
+            "financial_period_id": period_id,
+            "period_ready": True,
+            "root_category_count": len(categories),
+            "currency_count": len(currencies),
+            "existing_account_count": len(accounts),
+            "capability_ids": [
+                OSR_REPORTING_ENTITY_GET_CAPABILITY,
+                OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
+                OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+                OSR_PERIOD_ACCOUNTS_GET_CAPABILITY,
+            ],
+            "credentials_or_tokens_returned": False,
+        }
+
+    def ensure_accounts(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        reporting_entity_id: str,
+        financial_period_id: str,
+        accounts: Sequence[Mapping[str, Any]],
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.STATUTORY_REPORTING,
+            OSR_REPORTING_SETUP_CAPABILITIES,
+        )
+        entity_id = self._uuid(reporting_entity_id, "osr_reporting_entity_id_required")
+        period_id = self._uuid(financial_period_id, "osr_financial_period_id_required")
+        desired = self._desired_accounts(accounts)
+        token = self._token(tenant, OSR_SCOPE, client_id)
+        url = self._period_base(tenant, entity_id, period_id) + "/bulk/accounts"
+        before = self._accounts(
+            self._json_list(
+                self._transport.get_osr_period_accounts(url=url, token=token),
+                {200},
+                "osr_period_accounts_get",
+            )
+        )
+        by_code = {item["code"]: item for item in before}
+        missing: list[Mapping[str, Any]] = []
+        for item in desired:
+            current = by_code.get(item["code"])
+            if current is None:
+                missing.append(item)
+            elif (
+                current["name"] != item["name"]
+                or current["round_independently"] != item["round_independently"]
+            ):
+                raise ProductSetupAdapterError("osr_account_code_conflict")
+        created: list[Mapping[str, Any]] = []
+        if missing:
+            created = self._accounts(
+                self._json_list(
+                    self._transport.create_osr_period_accounts(
+                        url=url,
+                        token=token,
+                        body=[
+                            {
+                                "code": item["code"],
+                                "name": item["name"],
+                                "roundIndependently": item["round_independently"],
+                            }
+                            for item in missing
+                        ],
+                    ),
+                    {201},
+                    "osr_period_accounts_create",
+                )
+            )
+            if {item["code"] for item in created} != {
+                item["code"] for item in missing
+            }:
+                raise ProductSetupAdapterError("osr_account_create_contract_mismatch")
+        after = self._accounts(
+            self._json_list(
+                self._transport.get_osr_period_accounts(url=url, token=token),
+                {200},
+                "osr_period_accounts_post_create_get",
+            )
+        )
+        final_by_code = {item["code"]: item for item in after}
+        verified: list[Mapping[str, Any]] = []
+        for expected in desired:
+            actual = final_by_code.get(expected["code"])
+            if (
+                actual is None
+                or actual["name"] != expected["name"]
+                or actual["round_independently"]
+                != expected["round_independently"]
+            ):
+                raise ProductSetupAdapterError("osr_account_readback_mismatch")
+            verified.append(actual)
+        return {
+            "reporting_entity_id": entity_id,
+            "financial_period_id": period_id,
+            "accounts": verified,
+            "requested_count": len(desired),
+            "created_count": len(created),
+            "write_performed": bool(missing),
+            "capability_id": OSR_PERIOD_ACCOUNTS_GET_CAPABILITY,
+            "write_capability_id": (
+                OSR_PERIOD_ACCOUNTS_CREATE_CAPABILITY if missing else None
+            ),
+            "credentials_or_tokens_returned": False,
+        }
+
+    def _accounts(
+        self, items: Sequence[Mapping[str, Any]]
+    ) -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in items:
+            account_id = self._uuid(item.get("id"), "osr_account_id_required")
+            code = str(item.get("code") or "").strip()
+            name = str(item.get("name") or "").strip()
+            rounding = item.get("roundIndependently")
+            if (
+                not code
+                or len(code) > 256
+                or not name
+                or len(name) > 256
+                or not isinstance(rounding, bool)
+                or code in seen
+            ):
+                raise ProductSetupAdapterError("osr_account_contract_mismatch")
+            seen.add(code)
+            result.append(
+                {
+                    "id": account_id,
+                    "code": code,
+                    "name": name,
+                    "round_independently": rounding,
+                }
+            )
+        return result
+
+    @staticmethod
+    def _desired_accounts(
+        accounts: Sequence[Mapping[str, Any]],
+    ) -> list[dict[str, Any]]:
+        if not isinstance(accounts, (list, tuple)) or not accounts:
+            raise ProductSetupAdapterError("osr_accounts_required")
+        result: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in accounts:
+            if not isinstance(item, Mapping) or set(item) != {
+                "code",
+                "name",
+                "round_independently",
+            }:
+                raise ProductSetupAdapterError("osr_account_request_invalid")
+            code = str(item.get("code") or "").strip()
+            name = str(item.get("name") or "").strip()
+            rounding = item.get("round_independently")
+            if (
+                not code
+                or len(code) > 256
+                or not name
+                or len(name) > 256
+                or not isinstance(rounding, bool)
+                or code in seen
+            ):
+                raise ProductSetupAdapterError("osr_account_request_invalid")
+            seen.add(code)
+            result.append(
+                {
+                    "code": code,
+                    "name": name,
+                    "round_independently": rounding,
+                }
+            )
+        return result
+
+    @staticmethod
+    def _base(tenant: OneSourceTenant) -> str:
+        return tenant.api_base_url.rstrip("/") + OSR_REPORTING_ENTITIES_PATH
+
+    @classmethod
+    def _period_base(
+        cls, tenant: OneSourceTenant, entity_id: str, period_id: str
+    ) -> str:
+        return (
+            cls._base(tenant)
+            + "/"
+            + quote(entity_id, safe="")
+            + "/financial-periods/"
+            + quote(period_id, safe="")
+        )
 
 
 class OneSourceOctDatasetCapability(_ProductSetupBase):

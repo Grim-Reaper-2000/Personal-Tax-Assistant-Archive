@@ -587,6 +587,7 @@
     "entity.create": "Create entity",
     "relationship.create": "Link client and entity",
     "financial_period.create": "Create financial period",
+    "osr.reporting_setup.accounts.ensure": "Set up reporting accounts",
     "oct.master_data.entities.update": "Hydrate Corporate Tax entity",
     "oct.dataset.create": "Create Corporate Tax dataset",
     "oct.configure": "Configure Corporate Tax",
