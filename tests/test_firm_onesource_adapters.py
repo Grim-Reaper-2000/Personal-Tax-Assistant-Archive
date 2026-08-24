@@ -277,12 +277,25 @@ def test_oct_edit_entities_updates_existing_platform_associated_entity_then_read
         "code": "UK001",
         "short_name": "UK001",
     }
-    created = adapter.complete_entity(
+    initial = adapter.read_entity_readiness(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        platform_client=client,
+        platform_entity=platform_entity,
+    )
+    assert initial["platform_ready"] is True
+    assert initial["application_ready"] is False
+    assert initial["missing_required_fields"] == [
+        "jurisdictionId",
+        "legalEntityType",
+    ]
+    created = adapter.hydrate_entity(
         workspace_id=WORKSPACE,
         tenant_id=TENANT,
         platform_client=client,
         platform_entity=platform_entity,
         oct_spec={"jurisdiction_id": "gb", "legal_entity_type": "Company"},
+        readiness=initial,
     )
     readback = adapter.read_entity_completion(
         workspace_id=WORKSPACE,
