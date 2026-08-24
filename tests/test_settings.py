@@ -11,6 +11,7 @@ from portal_watcher.configuration import (
     ClientManagerSupport,
     ConfigurationError,
     DiscoveryMode,
+    EntityCompletionMode,
     EnvironmentSecretStore,
     JsonConfigStore,
     OneSourceTenant,
@@ -137,6 +138,45 @@ class SettingsServiceTests(unittest.TestCase):
         tenant = self.store.load().tenants["gxj"]
         self.assertEqual("native", client_manager_route(tenant, route))
         self.assertEqual("client_manager", client_manager_route(tenant, route, runtime_detected=True))
+
+    def test_product_entity_metadata_is_explicit_and_preserved_when_route_is_edited(self) -> None:
+        self.add_tenant("gxj", "EMEA", default=True, client_manager=True)
+        self.add_tenant("alternate", "EMEA")
+        resolved = self.service.set_product_route(
+            {
+                "product": "corporate_tax",
+                "tenant_id": "gxj",
+                "client_manager_support": "supported",
+                "discovery_mode": "client_manager",
+                "platform_entities_enabled": True,
+                "entity_completion_mode": "edit_entities_from_platform_entity",
+            }
+        )
+        self.assertEqual(
+            {
+                "platform_entities_enabled": True,
+                "entity_completion_mode": "edit_entities_from_platform_entity",
+            },
+            resolved["features"],
+        )
+
+        self.service.set_product_route(
+            {"product": "corporate_tax", "tenant_id": "alternate"}
+        )
+        edited = self.store.load().product_routes[ProductFamily.CORPORATE_TAX]
+        self.assertTrue(edited.platform_entities_enabled)
+        self.assertEqual(
+            EntityCompletionMode.EDIT_ENTITIES_FROM_PLATFORM_ENTITY,
+            edited.entity_completion_mode,
+        )
+        with self.assertRaisesRegex(ConfigurationError, "requires Platform Entities"):
+            ProductRoute.from_dict(
+                {
+                    "product": "corporate_tax",
+                    "tenant_id": "gxj",
+                    "entity_completion_mode": "edit_entities_from_platform_entity",
+                }
+            )
 
     def test_otp_instance_is_required_and_odata_disabled_is_skipped(self) -> None:
         self.add_tenant("gxj", "EMEA", default=True, client_manager=True)
@@ -339,6 +379,10 @@ class SettingsServiceTests(unittest.TestCase):
             set(schema["provider_types"]),
         )
         self.assertEqual("shared_backend_settings_v1", schema["client_contract"])
+        self.assertEqual(
+            {"not_required", "edit_entities_from_platform_entity"},
+            set(schema["entity_completion_modes"]),
+        )
         self.assertIn("test_connection", schema["operations"]["ai_providers"])
         self.assertEqual([], self.service.list_providers())
 

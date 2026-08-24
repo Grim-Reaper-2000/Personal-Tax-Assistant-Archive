@@ -14,6 +14,7 @@ from .configuration import (
     ConnectionTestRecord,
     ConfigurationError,
     DiscoveryMode,
+    EntityCompletionMode,
     HighQConnection,
     OneSourceTenant,
     PlatformOAuthMode,
@@ -92,6 +93,7 @@ class SettingsService:
             "platform_oauth_modes": [item.value for item in PlatformOAuthMode],
             "client_manager_support": [item.value for item in ClientManagerSupport],
             "discovery_modes": [item.value for item in DiscoveryMode],
+            "entity_completion_modes": [item.value for item in EntityCompletionMode],
             "surface_availability": [item.value for item in SurfaceAvailability],
             "secret_reference_kinds": ["env", "keyring", "credential_store"],
             "operations": {
@@ -426,6 +428,10 @@ class SettingsService:
             "instance_id": route.instance_id,
             "edition": route.edition,
             "mode": route.mode,
+            "features": {
+                "platform_entities_enabled": route.platform_entities_enabled,
+                "entity_completion_mode": route.entity_completion_mode.value,
+            },
             "fallback_tenant_ids": list(route.fallback_tenant_ids),
             "tenant_candidates": [
                 {

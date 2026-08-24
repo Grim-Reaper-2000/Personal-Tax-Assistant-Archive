@@ -31,15 +31,16 @@ metadata unless those fields are explicitly changed.
 The local rehearsal encodes the previously established model as workspace-scoped
 configuration:
 
-| Workspace | Product | Tenant | Client Manager |
+| Workspace | Tenant | Product defaults | Capability metadata |
 | --- | --- | --- | --- |
-| Firm engagement | OCT / Corporate Tax | GXJ | supported; Client Manager discovery |
-| Firm engagement | DataFlow | GXJ | supported; Client Manager discovery |
-| Firm engagement | OSR / Statutory Reporting | GCN | unsupported; native discovery |
-| Firm engagement | Income Tax / OIT | 6Y9 | unsupported; native discovery |
-| Corporate tax function | OCT / Corporate Tax | GFN | unsupported; native discovery |
-| Corporate tax function | Tax Provision | 6Y9 | unsupported; native discovery |
-| Corporate tax function | Data Hub | 6Y9 | unsupported; native discovery |
+| Firm engagement | GXJ | OCT, OSR, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | OCT, OSR and Platform use Client Manager discovery. OCT and OSR have Platform Entities enabled. OCT requires product-specific entity completion through Edit Entities after Platform entity context is resolved. DataFlow retains its proven Client Manager route; unconfirmed product routes retain runtime detection. |
+| Firm engagement | 6Y9 | Income Tax / OIT and OTP / Tax Provision Classic | native discovery; OTP keeps an explicit, editable instance ID |
+| Corporate tax function | GFN | every configured ONESOURCE family except Income Tax / OIT: OCT, OSR, OTP, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | native discovery in the rehearsal; Platform Accounts, Entities and Reference Data surfaces are enabled |
+
+These values seed the two rehearsal workspaces only. They are not named-tenant
+rules in the platform: every product retains its own editable
+`(workspace_id, product_id)` route, and a route edit does not alter another
+product or workspace.
 
 The firm rehearsal also records HighQ Site 248 as its optional workspace
 connection. The corporate rehearsal has no HighQ dependency and no client

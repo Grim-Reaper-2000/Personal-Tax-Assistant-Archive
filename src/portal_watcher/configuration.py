@@ -88,6 +88,13 @@ class SurfaceAvailability(StrEnum):
     RUNTIME_DETECT = "runtime_detect"
 
 
+class EntityCompletionMode(StrEnum):
+    """How a product completes its entity after Platform context is resolved."""
+
+    NOT_REQUIRED = "not_required"
+    EDIT_ENTITIES_FROM_PLATFORM_ENTITY = "edit_entities_from_platform_entity"
+
+
 class ProviderType(StrEnum):
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
@@ -309,6 +316,8 @@ class ProductRoute:
     fallback_tenant_ids: tuple[str, ...] = ()
     client_manager_support: ClientManagerSupport = ClientManagerSupport.RUNTIME_DETECT
     discovery_mode: DiscoveryMode = DiscoveryMode.NATIVE
+    platform_entities_enabled: bool = False
+    entity_completion_mode: EntityCompletionMode = EntityCompletionMode.NOT_REQUIRED
     surfaces: Mapping[str, SurfaceAvailability] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -317,6 +326,11 @@ class ProductRoute:
             raise ConfigurationError("Tax Provision Classic routes require an instance_id")
         if self.discovery_mode is DiscoveryMode.CLIENT_MANAGER and self.client_manager_support is ClientManagerSupport.UNSUPPORTED:
             raise ConfigurationError("client-manager discovery conflicts with unsupported product metadata")
+        if (
+            self.entity_completion_mode is not EntityCompletionMode.NOT_REQUIRED
+            and not self.platform_entities_enabled
+        ):
+            raise ConfigurationError("product entity completion requires Platform Entities context")
         if len(set(self.fallback_tenant_ids)) != len(self.fallback_tenant_ids):
             raise ConfigurationError("route fallback tenants must be unique")
         if self.tenant_id in self.fallback_tenant_ids:
@@ -335,6 +349,8 @@ class ProductRoute:
             "fallback_tenant_ids": list(self.fallback_tenant_ids),
             "client_manager_support": self.client_manager_support.value,
             "discovery_mode": self.discovery_mode.value,
+            "platform_entities_enabled": self.platform_entities_enabled,
+            "entity_completion_mode": self.entity_completion_mode.value,
             "surfaces": {key: SurfaceAvailability(value).value for key, value in sorted(self.surfaces.items())},
         }
 
@@ -349,6 +365,10 @@ class ProductRoute:
             fallback_tenant_ids=tuple(str(item) for item in value.get("fallback_tenant_ids") or ()),
             client_manager_support=ClientManagerSupport(str(value.get("client_manager_support", "runtime_detect"))),
             discovery_mode=DiscoveryMode(str(value.get("discovery_mode", "native"))),
+            platform_entities_enabled=bool(value.get("platform_entities_enabled", False)),
+            entity_completion_mode=EntityCompletionMode(
+                str(value.get("entity_completion_mode", "not_required"))
+            ),
             surfaces={str(key): SurfaceAvailability(str(item)) for key, item in dict(value.get("surfaces") or {}).items()},
         )
 

@@ -110,14 +110,13 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert administration["status"] == "200 OK"
     assert projection["overview"]["configuredCounts"] == {
         "organizations": 1,
-        "onesourceTenants": 3,
+        "onesourceTenants": 2,
         "intelligenceProviders": 1,
         "highqConnections": 1,
-        "productRoutes": 4,
+        "productRoutes": 11,
     }
     assert {item["id"] for item in projection["connections"]["onesource"]} == {
         "gxj",
-        "gcn",
         "6y9",
     }
     assert all(item["connectionReady"] for item in projection["connections"]["onesource"])
@@ -137,9 +136,27 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
         for item in projection["routing"]["items"]
     } == {
         "corporate_tax": "gxj",
-        "statutory_reporting": "gcn",
+        "statutory_reporting": "gxj",
+        "tax_provision_classic": "6y9",
+        "tax_provision": "gxj",
         "dataflow": "gxj",
+        "data_hub": "gxj",
+        "calendar": "gxj",
+        "platform_administration": "gxj",
+        "general_ledger_manager": "gxj",
         "income_tax": "6y9",
+        "workflow": "gxj",
+    }
+    routes = {item["product"]: item for item in projection["routing"]["items"]}
+    assert routes["statutory_reporting"]["client_manager"]["effective_discovery_mode"] == "client_manager"
+    assert routes["statutory_reporting"]["features"] == {
+        "platform_entities_enabled": True,
+        "entity_completion_mode": "not_required",
+    }
+    assert routes["corporate_tax"]["client_manager"]["effective_discovery_mode"] == "client_manager"
+    assert routes["corporate_tax"]["features"] == {
+        "platform_entities_enabled": True,
+        "entity_completion_mode": "edit_entities_from_platform_entity",
     }
 
     workspace_index = _json(_request(app, "/api/workspaces"))
@@ -153,6 +170,19 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert corporate["workspaceSetup"]["implemented"] is True
     assert corporate["workspaceSetup"]["externalWritesEnabled"] is False
     assert corporate["skills"] == []
+    corporate_routes = corporate["configuration"]["productRoutes"]
+    assert len(corporate_routes) == 10
+    assert {route["tenant_id"] for route in corporate_routes} == {"gfn"}
+    assert "income_tax" not in corporate["configuration"]["enabledProducts"]
+    corporate_platform = next(
+        route for route in corporate_routes if route["product"] == "platform_administration"
+    )
+    assert corporate_platform["platform_entities_enabled"] is True
+    assert corporate_platform["surfaces"] == {
+        "accounts": "enabled",
+        "entities": "enabled",
+        "reference_data": "enabled",
+    }
 
     workspaces = _request(app, "/app/workspaces")
     assert workspaces["status"] == "200 OK"

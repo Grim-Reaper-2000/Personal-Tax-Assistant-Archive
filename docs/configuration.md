@@ -75,7 +75,12 @@ different complete route map. A legacy default tenant is only a single-workspace
 setup convenience and is not a valid runtime fallback across workspaces.
 
 A route may carry a product-specific instance ID, edition, mode, ordered tenant
-fallbacks, and per-surface availability. Tax Provision Classic requires an
+fallbacks, per-surface availability, and product/entity integration metadata.
+`platform_entities_enabled` records whether that product route consumes
+canonical Platform entity context. `entity_completion_mode` is either
+`not_required` or `edit_entities_from_platform_entity`; the latter makes the
+required product-specific completion step explicit without hardcoding it by
+tenant name. Tax Provision Classic requires an
 instance ID so its native instance model cannot be flattened into a generic
 tenant connection. Marking its `odata` surface `disabled` produces
 `skipped_by_tenant_configuration`, not a failed probe.

@@ -150,7 +150,6 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
     references = {
         "provider": "agent-josh-rehearsal/ai_provider/rehearsal-intelligence",
         "gxj": "agent-josh-rehearsal/onesource_tenant/gxj",
-        "gcn": "agent-josh-rehearsal/onesource_tenant/gcn",
         "six9": "agent-josh-rehearsal/onesource_tenant/6y9",
         "gfn": "agent-josh-rehearsal/onesource_tenant/gfn",
         "highq": "agent-josh-rehearsal/highq/firm-highq-site-248",
@@ -165,8 +164,15 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                 "enabled_products": [
                     "corporate_tax",
                     "statutory_reporting",
+                    "tax_provision_classic",
+                    "tax_provision",
                     "dataflow",
-                    "income_tax"
+                    "data_hub",
+                    "calendar",
+                    "platform_administration",
+                    "general_ledger_manager",
+                    "income_tax",
+                    "workflow",
                 ],
             },
             "tenants": [
@@ -182,18 +188,6 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                     },
                     "is_default": True,
                     "client_manager_enabled": True,
-                },
-                {
-                    "id": "gcn",
-                    "label": "GCN · Statutory Reporting EMEA",
-                    "code": "GCN",
-                    "region": "EMEA",
-                    "client_id": "rehearsal-gcn-machine-app",
-                    "client_secret_ref": {
-                        "kind": "credential_store",
-                        "name": references["gcn"],
-                    },
-                    "client_manager_enabled": False,
                 },
                 {
                     "id": "6y9",
@@ -214,12 +208,28 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                     "tenant_id": "gxj",
                     "client_manager_support": "supported",
                     "discovery_mode": "client_manager",
+                    "platform_entities_enabled": True,
+                    "entity_completion_mode": "edit_entities_from_platform_entity",
                 },
                 {
                     "product": "statutory_reporting",
-                    "tenant_id": "gcn",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "supported",
+                    "discovery_mode": "client_manager",
+                    "platform_entities_enabled": True,
+                },
+                {
+                    "product": "tax_provision_classic",
+                    "tenant_id": "6y9",
+                    "instance_id": "rehearsal-6y9-otp-instance",
                     "client_manager_support": "unsupported",
                     "discovery_mode": "native",
+                },
+                {
+                    "product": "tax_provision",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
                 },
                 {
                     "product": "dataflow",
@@ -228,10 +238,46 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                     "discovery_mode": "client_manager",
                 },
                 {
+                    "product": "data_hub",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
+                },
+                {
+                    "product": "calendar",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
+                },
+                {
+                    "product": "platform_administration",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "supported",
+                    "discovery_mode": "client_manager",
+                    "platform_entities_enabled": True,
+                    "surfaces": {
+                        "accounts": "enabled",
+                        "entities": "enabled",
+                        "reference_data": "enabled",
+                    },
+                },
+                {
+                    "product": "general_ledger_manager",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
+                },
+                {
                     "product": "income_tax",
                     "tenant_id": "6y9",
                     "client_manager_support": "unsupported",
                     "discovery_mode": "native",
+                },
+                {
+                    "product": "workflow",
+                    "tenant_id": "gxj",
+                    "client_manager_support": "runtime_detect",
+                    "discovery_mode": "runtime_detect",
                 },
             ],
             "highq_connections": [
@@ -274,7 +320,6 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
                 for target_type, target_id in (
                     ("ai_provider", "rehearsal-intelligence"),
                     ("onesource_tenant", "gxj"),
-                    ("onesource_tenant", "gcn"),
                     ("onesource_tenant", "6y9"),
                     ("highq", "firm-highq-site-248"),
                 )
@@ -301,7 +346,18 @@ def _corporate_rehearsal_config() -> AppConfig:
             "schema_version": 1,
             "profile": {
                 "commander_name": "Demo",
-                "enabled_products": ["corporate_tax", "tax_provision", "data_hub"],
+                "enabled_products": [
+                    "corporate_tax",
+                    "statutory_reporting",
+                    "tax_provision_classic",
+                    "tax_provision",
+                    "dataflow",
+                    "data_hub",
+                    "calendar",
+                    "platform_administration",
+                    "general_ledger_manager",
+                    "workflow",
+                ],
             },
             "tenants": [
                 {
@@ -317,18 +373,6 @@ def _corporate_rehearsal_config() -> AppConfig:
                     "is_default": True,
                     "client_manager_enabled": False,
                 },
-                {
-                    "id": "6y9",
-                    "label": "6Y9 · AMER",
-                    "code": "6Y9",
-                    "region": "AMER",
-                    "client_id": "rehearsal-6y9-machine-app",
-                    "client_secret_ref": {
-                        "kind": "credential_store",
-                        "name": "agent-josh-rehearsal/onesource_tenant/6y9",
-                    },
-                    "client_manager_enabled": False,
-                },
             ],
             "product_routes": [
                 {
@@ -338,14 +382,63 @@ def _corporate_rehearsal_config() -> AppConfig:
                     "discovery_mode": "native",
                 },
                 {
+                    "product": "statutory_reporting",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "tax_provision_classic",
+                    "tenant_id": "gfn",
+                    "instance_id": "rehearsal-gfn-otp-instance",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
                     "product": "tax_provision",
-                    "tenant_id": "6y9",
+                    "tenant_id": "gfn",
                     "client_manager_support": "unsupported",
                     "discovery_mode": "native",
                 },
                 {
                     "product": "data_hub",
-                    "tenant_id": "6y9",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "dataflow",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "calendar",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "platform_administration",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                    "platform_entities_enabled": True,
+                    "surfaces": {
+                        "accounts": "enabled",
+                        "entities": "enabled",
+                        "reference_data": "enabled",
+                    },
+                },
+                {
+                    "product": "general_ledger_manager",
+                    "tenant_id": "gfn",
+                    "client_manager_support": "unsupported",
+                    "discovery_mode": "native",
+                },
+                {
+                    "product": "workflow",
+                    "tenant_id": "gfn",
                     "client_manager_support": "unsupported",
                     "discovery_mode": "native",
                 },
@@ -376,7 +469,6 @@ def _corporate_rehearsal_config() -> AppConfig:
                 for target_type, target_id in (
                     ("ai_provider", "rehearsal-intelligence"),
                     ("onesource_tenant", "gfn"),
-                    ("onesource_tenant", "6y9"),
                 )
             ],
         }
