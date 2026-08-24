@@ -127,22 +127,41 @@ bindings:
     product: DataFlow
     canonical_capability_source: tr-public-capability-registry
     resolution:
-      status: pending
-      capability_id: null
+      status: documented_fixed_capability
+      capability_id: tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a
+      method: POST
+      path: /requests
+      discovery_capability_ids:
+        - tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb
+        - tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5
+        - tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178
+        - tr-public:f4e66e0f83350a9ecc161c85cf1905f658086dfe31981a52206c73f94f802c21
+        - tr-public:fe9c1802190f44af0bce212e1976f0aaefcc37f1d4e8eac7e0226edaff5cc6c9
+        - tr-public:f255585fee5a514bb33083e61233dee54c30c46fef1e943ea5f368487d9a5c49
+        - tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd
+        - tr-public:43c827e060939efa600b6346a353696d48b821385842c688515fcb8571532cd9
+      readback_capability_ids:
+        - tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8
+        - tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3
     requires:
       - ClientContext
       - EntityContext
       - DataRequirement
+      - ApprovedDataCollectionScope
+      - ExactScopeSingleUseApproval
     verification:
-      - Confirm request created
-      - Confirm request ownership
+      - Resolve client, entity, period, year, tax type, template and owner uniquely through canonical DataFlow discovery
+      - Re-read matching requests before create and treat one exact match as idempotent success
+      - Read the returned request identifier and verify every approved business attribute
+      - Read request history and confirm the creation record
+      - Confirm request ownership by assigned-user readback
 
   - id: agent-josh.calendar.create
     business_capability: Create compliance obligation
     product: Calendar
     canonical_capability_source: tr-public-capability-registry
     resolution:
-      status: pending
+      status: blocked_missing_exact_obligation_and_deadline_basis
       capability_id: null
     requires:
       - EntityContext
@@ -156,7 +175,7 @@ bindings:
     product: Workflow
     canonical_capability_source: tr-public-capability-registry
     resolution:
-      status: pending
+      status: blocked_no_canonical_create_operation
       capability_id: null
     requires:
       - ClientContext

@@ -185,7 +185,10 @@ expected_plan:
       dependencies:
         - create-entity-uk001
       inputs_include:
-        request_set: corporation_tax_and_statutory_accounts
+        data_requirement_source: provisioning.data_requirements
+        derivation_policy: exact_document_or_prior_year_evidence
+        requires_unambiguous_tax_type: true
+        controlled_handoff: onesource.firm.dataflow.request.provision
       expected_status: pending
 
     - id: create-calendar-obligations-uk001

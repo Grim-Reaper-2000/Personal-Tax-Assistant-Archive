@@ -96,6 +96,10 @@ capability_checks:
     - request_exists
     - entity_association_confirmed
     - ownership_confirmed
+    - exact_template_period_year_and_tax_type_confirmed
+    - idempotency_read_completed_before_write
+    - creation_history_confirmed
+    - source_document_or_prior_year_evidence_retained
 
   calendar.obligation.create:
     - obligation_exists

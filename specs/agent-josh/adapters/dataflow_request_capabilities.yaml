@@ -1,0 +1,47 @@
+# Exact public DataFlow app bindings for governed client-onboarding requests.
+
+contract:
+  id: agent-josh.dataflow-request-capabilities
+  version: 1
+  caller_selectable_transport: false
+
+canonical_source:
+  catalogue: ONESOURCE DATA FLOW API
+  title: DataFlow APIs
+  version: "1.0"
+  reference_id: 47c3282a-f442-4327-a5a1-b031f40ffae8
+  record_ordinal: 1
+  sha256: 396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833
+
+bindings:
+  - {capability_id: dataflow.clients.list, canonical_capability_id: tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb, operation_id: GetAppClients, method: GET, path: /clients}
+  - {capability_id: dataflow.entities.list, canonical_capability_id: tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5, operation_id: GetAppEntities, method: GET, path: /entities}
+  - {capability_id: dataflow.periods.list, canonical_capability_id: tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178, operation_id: GetAppPeriods, method: GET, path: /periods}
+  - {capability_id: dataflow.years.list, canonical_capability_id: tr-public:f4e66e0f83350a9ecc161c85cf1905f658086dfe31981a52206c73f94f802c21, operation_id: GetAppYears, method: GET, path: /years}
+  - {capability_id: dataflow.codes.list, canonical_capability_id: tr-public:fe9c1802190f44af0bce212e1976f0aaefcc37f1d4e8eac7e0226edaff5cc6c9, operation_id: GetAppCodes, method: GET, path: /codes}
+  - {capability_id: dataflow.dataproviders.list, canonical_capability_id: tr-public:f255585fee5a514bb33083e61233dee54c30c46fef1e943ea5f368487d9a5c49, operation_id: GetAppDataProviders, method: GET, path: /dataproviders}
+  - {capability_id: dataflow.templates.list, canonical_capability_id: tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd, operation_id: GetTemplates, method: GET, path: /templates}
+  - {capability_id: dataflow.requests.list, canonical_capability_id: tr-public:43c827e060939efa600b6346a353696d48b821385842c688515fcb8571532cd9, operation_id: GetRequests, method: GET, path: /requests}
+  - {capability_id: dataflow.requests.create, canonical_capability_id: tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a, operation_id: CreateRequest, method: POST, path: /requests}
+  - {capability_id: dataflow.requests.get, canonical_capability_id: tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8, operation_id: GetRequestDetails, method: GET, path: "/requests/{id}"}
+  - {capability_id: dataflow.requests.history.list, canonical_capability_id: tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3, operation_id: GetHistory, method: GET, path: "/requests/{id}/history"}
+
+request_contract:
+  schema: CreateDataFlowRequest
+  required_fields: [entityId, entityName, templateId, period, taxType, year]
+  ownership_field: assignedTo
+  returned_identifier: response.id
+
+deployment_policy:
+  global_default: disabled
+  enabled_designations: [demo, test]
+  exact_workspace_and_tenant_allowlist_required: true
+  all_eleven_capability_ids_required: true
+  no_external_demo_enablement_added: true
+
+invariants:
+  - Only approved data-collection scope plus explicit document or prior-year evidence may derive a request.
+  - Client, entity, period, year, tax type, owner and template must resolve uniquely.
+  - One exact pre-existing request is idempotent success; conflicts or ambiguity fail closed.
+  - Completion requires exact request-detail readback, ownership readback and a creation history record.
+  - The lower-level /platform/requests create operation is forbidden because its public contract says created objects are unavailable in DataFlow.

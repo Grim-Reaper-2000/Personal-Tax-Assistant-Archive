@@ -2,6 +2,7 @@ adapter:
   id: agent-josh.datahub
   product: DataHub
   purpose: Canonical data storage, exchange and validation layer
+  provisioning_status: blocked_query_apis_do_not_establish_canonical_create
 
 principles:
   - Agent Josh requests business data capabilities, not API operations
@@ -56,3 +57,5 @@ boundaries:
     - tax judgement
     - entity classification
     - workflow decisions
+  execution_blockers:
+    - Publicly registered DataHub capabilities are query/read semantics and do not authorize provisioning writes.

@@ -594,6 +594,8 @@
     "osr.organisation.create": "Add Statutory Reporting entity",
     "osr.configure": "Configure Statutory Accounts",
     "tax_provision_classic.entity.configure": "Configure Tax Provision Classic",
+    "dataflow.request.create": "Create DataFlow request",
+    "calendar.obligation.create": "Create calendar obligation",
     "workflow.create": "Create delivery workflow",
   };
 

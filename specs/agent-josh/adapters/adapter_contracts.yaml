@@ -53,6 +53,7 @@ adapters:
 
   dataflow:
     purpose: Information collection and requests
+    controlled_execution: governed_client_onboarding_handoff
     capabilities:
       - dataflow.request.create
       - dataflow.request.status
@@ -60,9 +61,14 @@ adapters:
     verification:
       - request_exists
       - ownership_confirmed
+      - exact_request_attributes_confirmed
+      - creation_history_confirmed
+      - idempotency_read_performed
+      - source_evidence_retained
 
   calendar:
     purpose: Compliance obligations
+    execution_status: blocked_until_exact_obligation_and_deadline_basis
     capabilities:
       - calendar.obligation.create
       - calendar.deadline.calculate
@@ -72,6 +78,7 @@ adapters:
 
   workflow:
     purpose: Human process management
+    execution_status: blocked_absent_canonical_create_operation
     capabilities:
       - workflow.create
       - workflow.assign

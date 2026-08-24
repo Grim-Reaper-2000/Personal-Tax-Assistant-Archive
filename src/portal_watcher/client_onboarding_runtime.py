@@ -255,6 +255,7 @@ class ClientOnboardingCoordinator:
             "onesource.firm.client_entity.provision",
             "onesource.firm.product_setup.provision",
             "onesource.firm.osr.reporting_setup.provision",
+            "onesource.firm.dataflow.request.provision",
         }:
             raise ClientOnboardingRuntimeError(
                 "runtime wiring contains an unapproved controlled handoff"
@@ -329,6 +330,42 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled reporting setup handoff safety scope drifted"
+            )
+        dataflow_handoff = handoffs[
+            "onesource.firm.dataflow.request.provision"
+        ]
+        if (
+            dataflow_handoff.get("global_default_enabled") is not False
+            or dataflow_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or dataflow_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or dataflow_handoff.get("server_owned_context_derivation_required")
+            is not True
+            or dataflow_handoff.get("execution_time_context_drift_check_required")
+            is not True
+            or dataflow_handoff.get("idempotency_read_required") is not True
+            or dataflow_handoff.get(
+                "positive_detail_and_history_readback_required"
+            )
+            is not True
+            or dataflow_handoff.get("operations")
+            != [
+                "dataflow.clients.list",
+                "dataflow.entities.list",
+                "dataflow.periods.list",
+                "dataflow.years.list",
+                "dataflow.codes.list",
+                "dataflow.dataproviders.list",
+                "dataflow.templates.list",
+                "dataflow.requests.list",
+                "dataflow.requests.create",
+                "dataflow.requests.get",
+                "dataflow.requests.history.list",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled DataFlow handoff safety scope drifted"
             )
         missing_inputs = [
             reference
@@ -632,6 +669,9 @@ class ClientOnboardingCoordinator:
         reporting_setup_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.osr.reporting_setup.provision"
         ]
+        dataflow_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.dataflow.request.provision"
+        ]
         binding_digest = _digest(highq_binding)
         workspace_product_route_id = _stable_id(
             "workspace-product-route",
@@ -917,6 +957,7 @@ class ClientOnboardingCoordinator:
                 "controlled_reporting_setup_handoff_id": reporting_setup_handoff[
                     "binding_id"
                 ],
+                "controlled_dataflow_handoff_id": dataflow_handoff["binding_id"],
                 "onesource_handoff_requires_workspace_allowlist": True,
                 "separate_product_readiness_gates": True,
                 "approval_disposition_id": approval.value["artifact_id"],

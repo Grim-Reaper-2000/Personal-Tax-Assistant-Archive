@@ -21,6 +21,7 @@
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
+    "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
   "coordinator": {
@@ -103,6 +104,30 @@
         "osr.period.accounts.list",
         "osr.period.accounts.create",
         "osr.period.accounts.list"
+      ]
+    },
+    "onesource.firm.dataflow.request.provision": {
+      "binding_id": "agent-josh.onesource.firm-dataflow-request.provision.v1",
+      "implementation": "portal_watcher.dataflow_execution.GovernedDataFlowRequestProvisioning",
+      "global_default_enabled": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_scope_single_use_approval_required": true,
+      "server_owned_context_derivation_required": true,
+      "execution_time_context_drift_check_required": true,
+      "idempotency_read_required": true,
+      "positive_detail_and_history_readback_required": true,
+      "operations": [
+        "dataflow.clients.list",
+        "dataflow.entities.list",
+        "dataflow.periods.list",
+        "dataflow.years.list",
+        "dataflow.codes.list",
+        "dataflow.dataproviders.list",
+        "dataflow.templates.list",
+        "dataflow.requests.list",
+        "dataflow.requests.create",
+        "dataflow.requests.get",
+        "dataflow.requests.history.list"
       ]
     }
   },

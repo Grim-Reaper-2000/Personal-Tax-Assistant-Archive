@@ -612,10 +612,19 @@ def build_provisioning_plan(
                     capability="dataflow.request.create",
                     subject_type="operational_control",
                     subject_key=entity_key,
-                    reason="Data Collection is approved in the HighQ scoping form.",
+                    reason=(
+                        "Data Collection is approved; the governed handoff may derive "
+                        "only exact document or prior-year requirements and must skip "
+                        "ambiguous tax-type mappings."
+                    ),
                     inputs={
-                        "request_set": "corporation_tax_and_statutory_accounts",
                         "client_erp_unit_code": unit_code,
+                        "data_requirement_source": "provisioning.data_requirements",
+                        "derivation_policy": "exact_document_or_prior_year_evidence",
+                        "requires_unambiguous_tax_type": True,
+                        "controlled_handoff": (
+                            "onesource.firm.dataflow.request.provision"
+                        ),
                     },
                     dependencies=[entity_action_id],
                 )

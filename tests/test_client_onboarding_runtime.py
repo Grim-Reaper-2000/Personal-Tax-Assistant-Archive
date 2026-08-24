@@ -151,6 +151,20 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "osr.period.accounts.create",
         "osr.period.accounts.list",
     ]
+    dataflow = wiring["controlled_execution_handoffs"][
+        "onesource.firm.dataflow.request.provision"
+    ]
+    assert dataflow["global_default_enabled"] is False
+    assert dataflow["workspace_designation_allowlist"] == ["demo", "test"]
+    assert dataflow["server_owned_context_derivation_required"] is True
+    assert dataflow["execution_time_context_drift_check_required"] is True
+    assert dataflow["idempotency_read_required"] is True
+    assert dataflow["operations"][-4:] == [
+        "dataflow.requests.list",
+        "dataflow.requests.create",
+        "dataflow.requests.get",
+        "dataflow.requests.history.list",
+    ]
 
 
 def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
@@ -185,6 +199,9 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         ),
         "controlled_reporting_setup_handoff_id": (
             "agent-josh.onesource.firm-osr-reporting-setup.provision.v1"
+        ),
+        "controlled_dataflow_handoff_id": (
+            "agent-josh.onesource.firm-dataflow-request.provision.v1"
         ),
         "onesource_handoff_requires_workspace_allowlist": True,
         "separate_product_readiness_gates": True,
