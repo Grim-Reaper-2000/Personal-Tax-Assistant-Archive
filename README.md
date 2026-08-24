@@ -183,6 +183,12 @@ The primary product model is now context-centric: authenticated users enter
 `/app/workspaces` and choose either a firm engagement or a corporate internal
 tax function. Organisation is neutral; client is a firm-mode role. The normative
 model is documented in [the workspace and context contract](docs/workspace-context-model.md).
+The authenticated shell persists the active workspace and each workspace's
+independent non-secret configuration. Workspace Settings covers intelligence,
+HighQ and other connections, the ONESOURCE tenant registry, product-by-product
+routing, per-route Client Manager detection, permissions and compatible skills.
+Corporate workspace creation and configuration are implemented without claiming
+that a corporate business skill exists yet.
 
 The firm-engagement **Client onboarding** child flow begins empty at
 `/app/client-onboarding`. It does not load the committed Acme fixture or return

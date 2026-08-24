@@ -134,6 +134,28 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(self.transport.reads, 0)
         self.assertEqual(self.transport.writes, [])
 
+    def test_server_bound_workspace_configuration_is_pinned_to_the_run(self):
+        self.cockpit.bind_workspace(
+            "user-1",
+            workspace_id="workspace:firm-123",
+            workspace_kind="firm_engagement",
+            workspace_configuration_version="7",
+        )
+        started = self.start()
+        self.assertEqual(started["run"]["workspaceId"], "workspace:firm-123")
+        self.assertEqual(started["run"]["workspaceKind"], "firm_engagement")
+        self.assertEqual(started["run"]["workspaceConfigurationVersion"], "7")
+
+        with self.assertRaisesRegex(
+            OnboardingCockpitError, "skill_incompatible_with_workspace"
+        ):
+            self.cockpit.bind_workspace(
+                "user-2",
+                workspace_id="workspace:corporate-1",
+                workspace_kind="corporate_tax_function",
+                workspace_configuration_version="1",
+            )
+
     def test_prepare_approval_update_readback_and_evidence_are_one_controlled_flow(self):
         self.start()
         action = self.cockpit.prepare_highq("user-1")

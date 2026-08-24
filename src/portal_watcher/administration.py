@@ -165,7 +165,11 @@ class AdministrationService:
         return {
             "schemaVersion": ADMINISTRATION_SCHEMA_VERSION,
             "contract": ADMINISTRATION_CONTRACT,
-            "configurationVersion": summary.get("schema_version"),
+            "configurationVersion": summary.get(
+                "workspace_configuration_version", summary.get("schema_version")
+            ),
+            "workspaceId": summary.get("workspace_id"),
+            "workspaceScoped": bool(summary.get("workspace_id")),
             "permissionGated": True,
             "authority": {
                 "principalSubject": principal.subject,

@@ -8,6 +8,7 @@
   let administration = null;
   let settingsContract = null;
   let cockpit = null;
+  let workspaceIndex = null;
   let commanderLabel = "Commander";
 
   const escapeHtml = (value) => String(value ?? "")
@@ -54,7 +55,21 @@
 
   async function loadWebsite() {
     website = await jsonFetch("/api/website");
+    workspaceIndex = await jsonFetch("/api/workspaces");
     return website;
+  }
+
+  async function workspaceMutation(path, payload) {
+    if (!session) await bootstrapSession();
+    return jsonFetch(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": session.csrfToken,
+        "X-Agent-Josh-Contract-Version": String(session.contractVersion),
+      },
+      body: JSON.stringify(payload),
+    });
   }
 
   async function loadCockpit() {
@@ -464,7 +479,22 @@
     const context = shell.workingContext || {};
     const contextIndicator = document.querySelector("#working-context");
     if (contextIndicator) {
-      contextIndicator.textContent = context.hasContext ? context.display : "No workspace selected";
+      const workspaces = workspaceIndex?.workspaces || [];
+      if (workspaces.length) {
+        contextIndicator.innerHTML = `<label class="sr-only" for="persistent-workspace-switcher">Active workspace</label><select id="persistent-workspace-switcher" class="persistent-workspace-switcher" aria-label="Switch active workspace">${workspaces.map((item) => `<option value="${escapeHtml(item.workspaceId)}" ${item.active ? "selected" : ""}>${escapeHtml(item.displayName)} · v${escapeHtml(item.configurationVersion)}</option>`).join("")}</select>`;
+        contextIndicator.querySelector("select").addEventListener("change", async (event) => {
+          event.currentTarget.disabled = true;
+          try {
+            await workspaceMutation("/api/workspaces/select", { workspaceId: event.currentTarget.value });
+            window.location.reload();
+          } catch (error) {
+            event.currentTarget.disabled = false;
+            window.alert(`Workspace switch was rejected (${error.code || "request_failed"}).`);
+          }
+        });
+      } else {
+        contextIndicator.textContent = context.hasContext ? context.display : "No workspace selected";
+      }
     }
     applyCommanderPresentation();
     document.querySelector("#identity-label").textContent = commanderLabel;
@@ -475,6 +505,18 @@
       const kind = row.querySelector("dt")?.textContent?.toLowerCase();
       row.querySelector("dd").textContent = values.get(kind) || "Not selected";
     });
+  }
+
+  function setWorkingContextDetail(value) {
+    const indicator = document.querySelector("#working-context");
+    if (!indicator) return;
+    const switcher = indicator.querySelector("#persistent-workspace-switcher");
+    if (switcher) {
+      indicator.title = value;
+      switcher.setAttribute("aria-description", `Current business context: ${value}`);
+      return;
+    }
+    indicator.textContent = value;
   }
 
   function addMessage(role, text, detail = null) {
@@ -612,7 +654,7 @@
     decision.querySelector("strong").textContent = cockpit.approval.state === "verified"
       ? "HighQ verified"
       : existing ? "Existing client found" : "New prospect identified";
-    document.querySelector("#working-context").textContent = `${company.companyName} · ${company.companyNumber}`;
+    setWorkingContextDetail(`${company.companyName} · ${company.companyNumber}`);
     renderIntakeApproval();
   }
 
@@ -868,7 +910,7 @@
       ["Classification", identity.classification],
     ].map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
     document.querySelector("#provenance-count").textContent = `${cockpit.summary.mappedValueCount} mapped values`;
-    document.querySelector("#working-context").textContent = `${cockpit.client.legalName} · ${identity.entityName}`;
+    setWorkingContextDetail(`${cockpit.client.legalName} · ${identity.entityName}`);
   }
 
   function setApprovalNotice(message, kind = "") {
@@ -1026,11 +1068,126 @@
     }
   }
 
+  function setWorkspaceNotice(message, kind = "") {
+    const notice = document.querySelector("#workspace-notice");
+    if (!notice) return;
+    notice.className = `admin-notice${kind ? ` is-${kind}` : ""}`;
+    notice.textContent = message || "";
+  }
+
+  function workspaceKindLabel(kind) {
+    return kind === "firm_engagement" ? "Firm engagement" : "Corporate tax function";
+  }
+
+  function renderWorkspaceIndex() {
+    const records = workspaceIndex?.workspaces || [];
+    const list = document.querySelector("#workspace-list");
+    document.querySelector("#workspace-count").textContent = `${records.length} workspace${records.length === 1 ? "" : "s"}`;
+    if (!records.length) {
+      list.innerHTML = `<article class="workspace-empty"><p class="eyebrow">No workspace yet</p><h2>Create the first operating boundary</h2><p>Start with a firm engagement or an internal tax function. Connections and routes are configured only after the workspace exists.</p></article>`;
+      return;
+    }
+    list.innerHTML = records.map((item) => {
+      const config = item.configuration || {};
+      const corporate = item.workspaceKind === "corporate_tax_function";
+      const skill = (item.skills || [])[0];
+      const cockpitPath = item.workspaceId.includes("rehearsal") ? "/app/rehearsal/acme" : "/app/client-onboarding";
+      return `<article class="workspace-record ${item.active ? "is-active" : ""}">
+        <header><div><p class="eyebrow">${escapeHtml(workspaceKindLabel(item.workspaceKind))}</p><h2>${escapeHtml(item.displayName)}</h2><p>${escapeHtml(item.owningOrganisation)}</p></div>${item.active ? chip(true, "Active", "") : chip(false, "", "Available")}</header>
+        <div class="workspace-context-line">${Object.entries(item.context || {}).filter(([, value]) => value).map(([key, value]) => `<span><small>${escapeHtml(titleCase(key))}</small><strong>${escapeHtml(value)}</strong></span>`).join("")}</div>
+        <div class="workspace-config-metrics">
+          <span><strong>${escapeHtml(config.intelligenceProviderCount)}</strong><small>Intelligence</small></span>
+          <span><strong>${escapeHtml(config.onesourceTenantCount)}</strong><small>Tenants</small></span>
+          <span><strong>${escapeHtml(config.productRouteCount)}</strong><small>Routes</small></span>
+          <span><strong>v${escapeHtml(item.configurationVersion)}</strong><small>Configuration</small></span>
+        </div>
+        <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Firm skill available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
+        <footer>
+          ${item.active ? `<a class="secondary" href="/app/administration">Workspace Settings</a>` : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
+          ${item.active && skill?.available ? `<a class="primary" href="${cockpitPath}">Open client onboarding</a>` : ""}
+        </footer>
+      </article>`;
+    }).join("");
+  }
+
+  function setWorkspaceKind(kind) {
+    const corporate = kind === "corporate_tax_function";
+    document.querySelector('#workspace-create-form input[name="workspace_kind"]').value = kind;
+    document.querySelectorAll("[data-workspace-kind]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.workspaceKind === kind)));
+    document.querySelectorAll(".firm-context").forEach((item) => { item.hidden = corporate; });
+    document.querySelectorAll(".corporate-context").forEach((item) => { item.hidden = !corporate; });
+    document.querySelector("#workspace-tax-function").required = corporate;
+    document.querySelector("#workspace-organisation-label").textContent = corporate ? "Owning organisation or group" : "Firm organisation";
+    document.querySelector("#workspace-truth").innerHTML = corporate
+      ? "<strong>Corporate configuration is real</strong><span>You can configure intelligence, connections, tenants, routes and permissions. No corporate business skill is claimed yet.</span>"
+      : "<strong>Firm workspace</strong><span>Client onboarding is the implemented firm-only skill. Configuration and authority are still checked separately.</span>";
+  }
+
+  function bindWorkspaceEvents() {
+    const creator = document.querySelector("#workspace-create");
+    document.querySelector("#open-workspace-create").disabled = session.settingsWritable !== true;
+    document.querySelector("#open-workspace-create").addEventListener("click", () => {
+      creator.hidden = false;
+      creator.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelector("#workspace-name").focus();
+    });
+    document.querySelector("#close-workspace-create").addEventListener("click", () => { creator.hidden = true; });
+    document.querySelectorAll("[data-workspace-kind]").forEach((button) => button.addEventListener("click", () => setWorkspaceKind(button.dataset.workspaceKind)));
+    document.querySelector("#workspace-list").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-select-workspace]");
+      if (!button) return;
+      button.disabled = true;
+      setWorkspaceNotice("Loading the selected workspace configuration and clearing the prior working context.");
+      try {
+        await workspaceMutation("/api/workspaces/select", { workspaceId: button.dataset.selectWorkspace });
+        await loadWebsite();
+        renderShell();
+        renderWorkspaceIndex();
+        setWorkspaceNotice("Workspace switched. Connections and product routes were resolved from its own persisted configuration.", "success");
+      } catch (error) {
+        button.disabled = false;
+        setWorkspaceNotice(`Workspace switch was rejected (${error.code || "request_failed"}).`, "error");
+      }
+    });
+    document.querySelector("#workspace-create-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const kind = data.get("workspace_kind");
+      const payload = {
+        workspace_kind: kind,
+        display_name: data.get("display_name").trim(),
+        owning_organisation: data.get("owning_organisation").trim(),
+        enabled_products: data.getAll("products"),
+      };
+      if (kind === "firm_engagement") {
+        if (data.get("client_organisation").trim()) payload.client_organisation = data.get("client_organisation").trim();
+        if (data.get("engagement").trim()) payload.engagement = data.get("engagement").trim();
+      } else {
+        payload.tax_function = data.get("tax_function").trim();
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      setWorkspaceNotice("Creating the workspace and its isolated configuration.");
+      try {
+        await workspaceMutation("/api/workspaces", payload);
+        window.location.assign("/app/administration");
+      } catch (error) {
+        submit.disabled = false;
+        setWorkspaceNotice(`Workspace creation was rejected (${error.code || "request_failed"}).`, "error");
+      }
+    });
+  }
+
   async function startWorkspaces() {
     try {
       await bootstrapSession();
       await loadWebsite();
+      schema = await settings("schema");
       renderShell();
+      document.querySelector("#workspace-products").innerHTML = productChecks([]);
+      renderWorkspaceIndex();
+      bindWorkspaceEvents();
       bindMobileNavigation();
     } catch (error) {
       showFatal(error);
@@ -1089,6 +1246,11 @@
   }
 
   function renderAdministration() {
+    const activeWorkspace = workspaceIndex?.activeWorkspace;
+    if (activeWorkspace) {
+      document.querySelector("#workspace-settings-scope").textContent = `${activeWorkspace.displayName} · ${workspaceKindLabel(activeWorkspace.workspaceKind)} · configuration v${activeWorkspace.configurationVersion}. Changes on this page stay inside this workspace.`;
+      document.querySelector("#working-context").setAttribute("title", `Configuration ${activeWorkspace.configurationId}`);
+    }
     const stages = administration.overview.stages;
     const stageLabels = {
       onboardingComplete: "Onboarding complete",
@@ -1136,6 +1298,12 @@
     const machine = administration.access.machineApiPermissions;
     const machineRows = Object.entries(machine.byProduct || {}).map(([product, grants]) => ({ code: `${product}: ${grants.join(", ") || "no grants"}` }));
     document.querySelector("#machine-permissions").innerHTML = `<p>Machine/API grants are evaluated separately and cannot be satisfied by a human grant.</p>${safeList(machineRows, "No machine/API grants configured.")}`;
+
+    const skills = activeWorkspace?.skills || [];
+    document.querySelector("#workspace-skill-list").innerHTML = skills.length
+      ? skills.map((item) => `<article class="record-card ${item.available ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)}</p></div>${chip(item.available, "Compatible", item.blocker || "Unavailable")}</header><dl><div><dt>Declared</dt><dd>${item.declared ? "Yes" : "No"}</dd></div><div><dt>Implemented</dt><dd>${item.implemented ? "Yes" : "No"}</dd></div></dl><p>Compatibility is checked from the active workspace kind before selection. Permissions remain a separate gate.</p></article>`).join("")
+      : `<article class="admin-card"><h3>No corporate business skills are implemented yet</h3><p>This workspace can be fully configured now, but Josh will not reinterpret its organisation as a client or offer firm-only onboarding.</p></article>`;
+    document.querySelector("#workspace-skill-maturity").innerHTML = `<p>${escapeHtml(activeWorkspace?.skillMaturity?.message || "Skill maturity is unavailable until a workspace is active.")}</p>`;
 
     const profile = administration.preferences.profile || {};
     document.querySelector("#admin-commander-name").value = profile.commander_name || "";

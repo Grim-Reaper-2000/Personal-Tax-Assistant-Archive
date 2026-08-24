@@ -90,10 +90,37 @@ class AcmeOnboardingCockpit:
         self._prepared: dict[str, dict[str, Any]] = {}
         self._execution_evidence: dict[str, dict[str, Any]] = {}
         self._intakes: dict[str, dict[str, Any]] = {}
+        self._workspace_bindings: dict[str, dict[str, str]] = {}
 
     @property
     def rehearsal_enabled(self) -> bool:
         return self._rehearsal_mode
+
+    def bind_workspace(
+        self,
+        principal_subject: str,
+        *,
+        workspace_id: str,
+        workspace_kind: str,
+        workspace_configuration_version: str,
+    ) -> None:
+        """Bind the next run to server-resolved workspace facts, never browser scope."""
+        if workspace_kind != "firm_engagement":
+            raise OnboardingCockpitError("skill_incompatible_with_workspace")
+        if not all(
+            isinstance(value, str) and value.strip()
+            for value in (
+                principal_subject,
+                workspace_id,
+                workspace_configuration_version,
+            )
+        ):
+            raise OnboardingCockpitError("workspace_context_unavailable")
+        self._workspace_bindings[principal_subject] = {
+            "workspace_id": workspace_id,
+            "workspace_kind": workspace_kind,
+            "workspace_configuration_version": workspace_configuration_version,
+        }
 
     def start(
         self,
@@ -113,14 +140,24 @@ class AcmeOnboardingCockpit:
                 principal_subject,
                 can_write_highq="highq:client_acceptance:write" in human_permissions,
             )
+        binding = self._workspace_bindings.get(
+            principal_subject,
+            {
+                "workspace_id": "workspace:acme-global-firm-engagement-rehearsal",
+                "workspace_kind": "firm_engagement",
+                "workspace_configuration_version": "acme-rehearsal-config-v1",
+            },
+        )
         try:
             result = self._coordinator_factory().plan(
                 self._scenario,
                 requesting_principal_id=f"user:{principal_subject}",
                 executing_principal_id="service:agent-josh-cockpit",
-                workspace_id="workspace:acme-global-firm-engagement-rehearsal",
-                workspace_kind="firm_engagement",
-                workspace_configuration_version="acme-rehearsal-config-v1",
+                workspace_id=binding["workspace_id"],
+                workspace_kind=binding["workspace_kind"],
+                workspace_configuration_version=binding[
+                    "workspace_configuration_version"
+                ],
                 organisation_environment_id="org-env:agent-josh-acme-demo",
                 tenant_id="highq-site:agent-josh-acme-demo",
                 instance_id="highq-instance:agent-josh-acme-demo",
@@ -193,6 +230,11 @@ class AcmeOnboardingCockpit:
                 "runId": envelope["run_id"],
                 "eventId": envelope["event_id"],
                 "state": envelope["state"],
+                "workspaceId": envelope["workspace_id"],
+                "workspaceKind": envelope["workspace_kind"],
+                "workspaceConfigurationVersion": envelope[
+                    "workspace_configuration_version"
+                ],
                 "contextSnapshotId": envelope["context_snapshot_id"],
                 "planId": envelope["plan_id"],
                 "runtimeArtifactCount": len(runtime["runtime_artifacts"]),
@@ -330,6 +372,9 @@ class AcmeOnboardingCockpit:
                 "runId": None,
                 "eventId": None,
                 "state": "not_started",
+                "workspaceId": None,
+                "workspaceKind": None,
+                "workspaceConfigurationVersion": None,
                 "contextSnapshotId": None,
                 "planId": None,
                 "runtimeArtifactCount": 0,

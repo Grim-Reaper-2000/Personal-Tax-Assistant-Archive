@@ -33,6 +33,11 @@ from .website_security import (
     PermissionSnapshot,
     SessionRecord,
 )
+from .workspace_service import (
+    MemoryWorkspaceStore,
+    WorkspaceScopedSettingsTransport,
+    WorkspaceService,
+)
 
 
 DEFAULT_PORT = 8765
@@ -356,13 +361,28 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
     authorizer = HostAuthorizer(_DemoPermissions())
     settings_service, secret_sink = _rehearsal_settings()
     transport = SettingsTransport(settings_service, authorizer, secret_sink=secret_sink)
+    workspaces = WorkspaceService(MemoryWorkspaceStore())
+    workspaces.seed(
+        "local-rehearsal-user",
+        workspace_id="workspace:acme-global-firm-engagement-rehearsal",
+        display_name="Acme Global engagement rehearsal",
+        owning_organisation="Agent Josh rehearsal firm",
+        configuration=settings_service.store.load(),
+        context={
+            "organisation": "Agent Josh rehearsal firm",
+            "serviceProvider": "Agent Josh rehearsal firm",
+            "client": "Acme Global",
+            "engagement": "Global tax onboarding rehearsal",
+            "taxFunction": None,
+        },
+    )
     cockpit = AcmeOnboardingCockpit(
         transport_factory=RehearsalHighQTransport,
         companies_house_factory=RehearsalCompaniesHouseClient,
         rehearsal_mode=True,
     )
     administration = AdministrationService(
-        transport,
+        WorkspaceScopedSettingsTransport(transport, workspaces),
         authorizer,
         dependencies=AdministrationDependencies(
             organization_provider=_RehearsalOrganizationProvider(),
@@ -376,6 +396,7 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         onboarding_cockpit=cockpit,
         administration=administration,
         completed_setup_review=True,
+        workspaces=workspaces,
     )
 
 

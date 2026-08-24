@@ -29,50 +29,50 @@
         </header>
 
         <div class="workspace-index" id="workspace-index" tabindex="-1">
-          <section class="cockpit-hero" aria-labelledby="workspaces-heading">
+          <section class="cockpit-hero workspace-hero" aria-labelledby="workspaces-heading">
             <div>
-              <p class="eyebrow">Business context first</p>
-              <h1 id="workspaces-heading">Choose what Josh is working with.</h1>
-              <p class="lede">A workspace holds one body of tax work and its business context. A client is required for a firm engagement, but never invented for an in-house tax function.</p>
+              <p class="eyebrow">Your operating boundary</p>
+              <h1 id="workspaces-heading">Choose the work. Keep its world contained.</h1>
+              <p class="lede">Every workspace persists its own intelligence, connections, ONESOURCE tenants, product routes and permission view. Switching reloads that scope without reconfiguration.</p>
             </div>
             <div class="cockpit-decision is-ready" role="status">
               <span class="decision-mark" aria-hidden="true"></span>
-              <div><small>Context model</small><strong>Two modes defined</strong></div>
+              <div><small>Workspace state</small><strong id="workspace-count">Loading</strong></div>
             </div>
           </section>
 
-          <section class="workspace-choice-grid" aria-label="Workspace types">
-            <article class="workspace-choice is-available">
-              <p class="eyebrow">Firm mode</p>
-              <h2>Firm client engagement</h2>
-              <p>For work performed by a firm for a client under an engagement.</p>
-              <ol>
-                <li>Firm organisation</li>
-                <li>Client organisation</li>
-                <li>Engagement, entities and services</li>
-              </ol>
-              <div class="workspace-choice-status"><span class="status-dot is-good"></span>Client onboarding implemented</div>
-              <a class="primary workspace-action" href="/app/client-onboarding">Start client onboarding</a>
-            </article>
+          <section class="workspace-toolbar" aria-label="Workspace actions">
+            <div><p class="eyebrow">Available workspaces</p><h2>Select a persisted context</h2></div>
+            <button class="primary" id="open-workspace-create" type="button">Create workspace</button>
+          </section>
+          <div class="admin-notice" id="workspace-notice" role="status" aria-live="polite"></div>
+          <section class="workspace-list" id="workspace-list" aria-live="polite"></section>
 
-            <article class="workspace-choice">
-              <p class="eyebrow">Corporate mode</p>
-              <h2>Internal tax function</h2>
-              <p>For an in-house team working for its own organisation or group. No client object is needed.</p>
-              <ol>
-                <li>Owning organisation and tax function</li>
-                <li>Legal entities and tax processes</li>
-                <li>Products, systems and data</li>
-              </ol>
-              <div class="workspace-choice-status"><span class="status-dot"></span>Context contract defined · creation UI next</div>
-              <button class="secondary workspace-action" type="button" disabled>Corporate onboarding not yet implemented</button>
-            </article>
+          <section class="workspace-create" id="workspace-create" hidden aria-labelledby="workspace-create-heading">
+            <div class="section-heading"><div><p class="eyebrow">New operating boundary</p><h2 id="workspace-create-heading">Create a workspace</h2></div><button class="ghost" id="close-workspace-create" type="button">Cancel</button></div>
+            <div class="workspace-template-tabs" role="tablist" aria-label="Workspace kind">
+              <button type="button" role="tab" aria-selected="true" data-workspace-kind="firm_engagement">Firm client engagement</button>
+              <button type="button" role="tab" aria-selected="false" data-workspace-kind="corporate_tax_function">Internal tax function</button>
+            </div>
+            <form class="admin-form workspace-create-form" id="workspace-create-form">
+              <input type="hidden" name="workspace_kind" value="firm_engagement">
+              <div class="form-columns">
+                <div class="form-row"><label for="workspace-name">Workspace name</label><input id="workspace-name" name="display_name" maxlength="120" required><small>A durable business label, not a tenant name.</small></div>
+                <div class="form-row"><label for="workspace-organisation" id="workspace-organisation-label">Firm organisation</label><input id="workspace-organisation" name="owning_organisation" maxlength="120" required></div>
+                <div class="form-row firm-context"><label for="workspace-client">Client organisation</label><input id="workspace-client" name="client_organisation" maxlength="120"><small>Optional until Companies House verifies the client.</small></div>
+                <div class="form-row firm-context"><label for="workspace-engagement">Engagement</label><input id="workspace-engagement" name="engagement" maxlength="120"></div>
+                <div class="form-row corporate-context" hidden><label for="workspace-tax-function">Tax function</label><input id="workspace-tax-function" name="tax_function" maxlength="120" value="Group tax function"><small>This is organisation context, never a client.</small></div>
+              </div>
+              <fieldset><legend>Initial product scope</legend><div class="check-grid" id="workspace-products"></div></fieldset>
+              <div class="workspace-truth" id="workspace-truth"><strong>Firm workspace</strong><span>Client onboarding is the implemented firm-only skill. No client object is needed in corporate mode. Configuration and authority are still checked separately.</span></div>
+              <div class="actions"><button class="primary" type="submit">Create and configure</button></div>
+            </form>
           </section>
 
           <section class="workspace-boundary" aria-labelledby="workspace-boundary-heading">
             <p class="eyebrow">Governed boundary</p>
             <h2 id="workspace-boundary-heading">A workspace scopes work. It does not grant authority.</h2>
-            <p>Each workspace keeps its own connections, permissions, ONESOURCE tenants and product-by-product routes. Switching loads that persisted scope without reconfiguration. Approvals and verification remain separate server-owned controls; missing business context is never fabricated.</p>
+            <p>Selection loads context; it never grants permission. Existing runs remain pinned to their original workspace and configuration version, and a route from another workspace is never reused.</p>
           </section>
         </div>
       </main>

@@ -13,14 +13,21 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from .administration import AdministrationService
+from .configuration import UserProfile
 from .settings_transport import (
     SettingsAuthorizationError,
     SettingsTransport,
     SettingsTransportError,
 )
-from .website_contract import website_contract
+from .website_contract import website_contract, working_context_view
 from .website_josh import PlanOnlyJosh, WebsiteJoshError
 from .website_onboarding import AcmeOnboardingCockpit, OnboardingCockpitError
+from .workspace_service import (
+    MemoryWorkspaceStore,
+    WorkspaceError,
+    WorkspaceScopedSettingsTransport,
+    WorkspaceService,
+)
 from .website_security import (
     ADMINISTRATION_PERMISSION,
     CLIENT_ONBOARDING_PLAN_PERMISSION,
@@ -76,6 +83,7 @@ class WebsiteHost:
         onboarding_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
         completed_setup_review: bool = False,
+        workspaces: WorkspaceService | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -83,14 +91,21 @@ class WebsiteHost:
             raise ValueError("max_request_bytes must be positive")
         if transport.authorizer is not authorizer:
             raise ValueError("website host and SettingsTransport must share one authorizer")
-        self.transport = transport
+        self.platform_transport = transport
+        self.workspaces = workspaces or WorkspaceService(MemoryWorkspaceStore())
+        self.workspace_scoped_settings = workspaces is not None
+        self.transport = (
+            WorkspaceScopedSettingsTransport(transport, self.workspaces)
+            if self.workspace_scoped_settings
+            else transport
+        )
         self.authenticator = authenticator
         self.authorizer = authorizer
         self.josh_planner = josh_planner
         self.onboarding_cockpit = onboarding_cockpit
         self.completed_setup_review = completed_setup_review
         self.administration = administration or AdministrationService(
-            transport,
+            self.transport,
             authorizer,
             repository_root=Path(__file__).resolve().parents[2],
         )
@@ -120,6 +135,7 @@ class WebsiteHost:
         if path == "/api/session/bootstrap":
             if method != "GET":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            active_workspace = self.workspaces.active(principal.subject)
             return self._json(
                 start_response,
                 "200 OK",
@@ -140,8 +156,69 @@ class WebsiteHost:
                     "settingsWritable": self.authorizer.has_human_permission(principal, SETTINGS_WRITE_PERMISSION),
                     "secretsWritable": self.authorizer.has_human_permission(principal, SETTINGS_SECRET_PERMISSION),
                     "permissionsAreSessionClaims": False,
+                    "activeWorkspaceId": (
+                        active_workspace.get("workspaceId") if active_workspace else None
+                    ),
+                    "workspaceSelectionGrantsAuthority": False,
                 },
             )
+
+        if path == "/api/workspaces":
+            if method == "GET":
+                permissions = self.authorizer.permission_snapshot(principal)
+                machine = {
+                    str(key): tuple(sorted(values))
+                    for key, values in ((permissions.machine_permissions if permissions else {}) or {}).items()
+                }
+                result = self.workspaces.list_for(
+                    principal.subject,
+                    human_permissions=tuple(sorted(permissions.human_permissions)) if permissions else (),
+                    machine_permissions=machine,
+                )
+                return self._json(start_response, "200 OK", result)
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            if not self.authorizer.has_human_permission(principal, SETTINGS_WRITE_PERMISSION):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            try:
+                payload = self._request_payload(environ)
+                summary = self.platform_transport.dispatch(
+                    "summary", principal=principal, payload={}
+                )
+                profile = summary.get("profile") if isinstance(summary, Mapping) else None
+                result = self.workspaces.create(
+                    principal.subject,
+                    payload,
+                    profile=UserProfile.from_dict(profile if isinstance(profile, Mapping) else None),
+                )
+            except WorkspaceError as exc:
+                return self._error(start_response, "400 Bad Request", exc.code)
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
+            return self._json(start_response, "201 Created", result)
+
+        if path == "/api/workspaces/select":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            try:
+                payload = self._request_payload(environ)
+                if set(payload) != {"workspaceId"}:
+                    raise WorkspaceError("invalid_workspace_selection")
+                result = self.workspaces.select(
+                    principal.subject, str(payload.get("workspaceId") or "")
+                )
+            except WorkspaceError as exc:
+                status = "404 Not Found" if exc.code == "workspace_not_found" else "400 Bad Request"
+                return self._error(start_response, status, exc.code)
+            return self._json(start_response, "200 OK", result)
 
         if path == "/api/website":
             if method != "GET":
@@ -151,6 +228,16 @@ class WebsiteHost:
             summary = self._summary(principal)
             if readiness is None or schema is None:
                 return self._error(start_response, "403 Forbidden", "website_projection_unavailable")
+            active_workspace = self.workspaces.active(principal.subject)
+            context = None
+            if active_workspace:
+                business = active_workspace.get("context") or {}
+                context = working_context_view(
+                    workspace=active_workspace.get("displayName"),
+                    workspace_kind=active_workspace.get("workspaceKind"),
+                    organisation=business.get("organisation"),
+                    client=business.get("client"),
+                )
             return self._json(
                 start_response,
                 "200 OK",
@@ -159,6 +246,7 @@ class WebsiteHost:
                     schema=schema,
                     can_administer=self.authorizer.authorize_surface(principal, "administration"),
                     commander_name=self._commander_name(summary),
+                    working_context=context,
                 ),
             )
 
@@ -182,6 +270,15 @@ class WebsiteHost:
             except Exception:
                 return self._error(start_response, "500 Internal Server Error", "josh_planner_unavailable")
             return self._json(start_response, "200 OK", result)
+
+        if path.startswith("/api/onboarding/"):
+            active_workspace = self.workspaces.active(principal.subject)
+            if active_workspace and active_workspace.get("workspaceKind") != "firm_engagement":
+                return self._error(
+                    start_response,
+                    "409 Conflict",
+                    "skill_incompatible_with_workspace",
+                )
 
         if path == "/api/onboarding/cockpit":
             if method != "GET":
@@ -220,6 +317,17 @@ class WebsiteHost:
                 payload = self._request_payload(environ)
                 if payload:
                     raise OnboardingCockpitError("browser_supplied_run_scope_rejected")
+                active_workspace = self.workspaces.active(principal.subject)
+                bind_workspace = getattr(self._cockpit(), "bind_workspace", None)
+                if active_workspace and callable(bind_workspace):
+                    bind_workspace(
+                        principal.subject,
+                        workspace_id=str(active_workspace["workspaceId"]),
+                        workspace_kind=str(active_workspace["workspaceKind"]),
+                        workspace_configuration_version=str(
+                            active_workspace["configurationVersion"]
+                        ),
+                    )
                 machine_permissions = sorted(
                     permissions.machine_permissions.get("highq", frozenset())
                 )
@@ -392,6 +500,8 @@ class WebsiteHost:
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
             if not self.authorizer.authorize_surface(principal, "administration"):
                 return self._error(start_response, "403 Forbidden", "authorization_required")
+            if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
+                return self._error(start_response, "409 Conflict", "active_workspace_required")
             try:
                 result = self.administration.snapshot(principal)
             except PermissionError:
@@ -432,6 +542,9 @@ class WebsiteHost:
             if path == "/app/client-onboarding":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
+                active_workspace = self.workspaces.active(principal.subject)
+                if active_workspace and active_workspace.get("workspaceKind") != "firm_engagement":
+                    return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "client-onboarding.html", html=True)
             if path == "/app/rehearsal/acme":
                 if not setup_complete:
@@ -442,6 +555,8 @@ class WebsiteHost:
             if not setup_complete:
                 return self._redirect(start_response, "/app/onboarding")
             if path == "/app/administration":
+                if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
+                    return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "administration.html", html=True)
             return self._json(
                 start_response,
@@ -491,6 +606,9 @@ class WebsiteHost:
                         pass
             except SettingsAuthorizationError:
                 return self._error(start_response, "403 Forbidden", "authorization_required")
+            except WorkspaceError as exc:
+                status = "409 Conflict" if exc.code == "active_workspace_required" else "400 Bad Request"
+                return self._error(start_response, status, exc.code)
             except (SettingsTransportError, ValueError, TypeError, json.JSONDecodeError, UnicodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_request")
             except Exception:

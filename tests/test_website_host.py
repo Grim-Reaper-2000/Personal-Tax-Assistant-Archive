@@ -826,3 +826,52 @@ def test_settings_contract_reports_explicit_operation_states():
     assert provider["state"]["available"] is False
     assert provider["state"]["blocked"] is True
     assert {item["code"] for item in provider["state"]["blockers"]} == {"secret_store_unavailable"}
+
+
+def test_workspace_creation_selection_and_corporate_skill_gate_are_server_owned():
+    app = _secured_app(setup_complete=True)
+    missing_csrf = _request(
+        app,
+        "/api/workspaces",
+        method="POST",
+        payload={"workspace_kind": "corporate_tax_function"},
+        csrf=False,
+    )
+    assert missing_csrf["status"] == "403 Forbidden"
+
+    created = _request(
+        app,
+        "/api/workspaces",
+        method="POST",
+        payload={
+            "workspace_kind": "corporate_tax_function",
+            "display_name": "Northstar group tax",
+            "owning_organisation": "Northstar Group",
+            "tax_function": "Internal tax function",
+            "enabled_products": ["corporate_tax"],
+        },
+    )
+    assert created["status"] == "201 Created"
+    workspace = json.loads(created["body"])
+    assert workspace["workspaceKind"] == "corporate_tax_function"
+    assert workspace["context"]["client"] is None
+    assert workspace["skills"] == []
+
+    index = _request(app, "/api/workspaces", csrf=False, origin=None, contract=False)
+    payload = json.loads(index["body"])
+    assert payload["activeWorkspaceId"] == workspace["workspaceId"]
+    assert payload["permissionScope"]["selectionGrantsAuthority"] is False
+
+    firm_only_surface = _request(
+        app, "/app/client-onboarding", csrf=False, origin=None, contract=False
+    )
+    assert firm_only_surface["status"] == "303 See Other"
+    assert firm_only_surface["headers"]["Location"] == "/app/workspaces"
+
+    firm_only_api = _request(
+        app, "/api/onboarding/cockpit", csrf=False, origin=None, contract=False
+    )
+    assert firm_only_api["status"] == "409 Conflict"
+    assert json.loads(firm_only_api["body"])["error"]["code"] == (
+        "skill_incompatible_with_workspace"
+    )

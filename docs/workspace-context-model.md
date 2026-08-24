@@ -151,6 +151,8 @@ organisation and then any applicable client, entity, tax process, period,
 product and work item. It never displays a missing client in corporate mode as a
 problem. Technical routing remains behind **Why this context?**
 
-The initial website slice may implement firm client onboarding before corporate
-workspace persistence exists, but it must show that as implementation maturity,
-not as a product-model limitation.
+The authenticated product shell now persists and switches both workspace kinds,
+and routes operational Settings to the active workspace's versioned
+configuration. Corporate workspace creation and configuration are implemented;
+the absence of a corporate business skill is shown explicitly as implementation
+maturity, not reinterpreted as a client or hidden behind a false readiness state.

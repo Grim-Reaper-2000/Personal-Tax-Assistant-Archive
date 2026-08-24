@@ -124,8 +124,11 @@ def test_workspaces_are_primary_and_cover_firm_and_corporate_modes():
     assert "Firm client engagement" in html
     assert "Internal tax function" in html
     assert "No client object is needed" in html
-    assert 'href="/app/client-onboarding"' in html
-    assert "Corporate onboarding not yet implemented" in html
+    assert 'id="workspace-create-form"' in html
+    assert 'data-workspace-kind="corporate_tax_function"' in html
+    assert 'workspaceMutation("/api/workspaces"' in script
+    assert '"/app/client-onboarding"' in script
+    assert "corporate skills not implemented" in script
     assert 'if (surface === "workspaces") startWorkspaces();' in script
 
 

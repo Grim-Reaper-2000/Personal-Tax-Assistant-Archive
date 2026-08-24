@@ -195,7 +195,7 @@ def authenticated_shell(
         navigation.append(
             {
                 "id": "administration",
-                "label": "Settings & connections",
+                "label": "Workspace Settings",
                 "state": _implemented_available(),
             }
         )

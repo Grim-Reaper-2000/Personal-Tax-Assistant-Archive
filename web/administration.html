@@ -32,8 +32,8 @@
           <section class="administration-hero">
             <div>
               <p class="eyebrow">Settings &amp; connections</p>
-              <h1>Your connected Agent Josh environment</h1>
-              <p class="lede">Review configuration, connection evidence, product-specific routing and the exact boundary between rehearsal, plan-only capability and live execution.</p>
+              <h1>Workspace Settings</h1>
+              <p class="lede" id="workspace-settings-scope">Loading the active workspace boundary.</p>
               <div class="actions administration-journey-actions"><a class="secondary ready-link" href="/app/onboarding">Setup overview</a><a class="primary ready-link" href="/app/workspaces">Continue to Workspaces</a></div>
             </div>
             <div class="governance-stamp"><span aria-hidden="true"></span><strong>Server governed</strong><small>Persona is never authority</small></div>
@@ -51,6 +51,7 @@
               <button type="button" data-admin-tab="connections">Connections</button>
               <button type="button" data-admin-tab="routing">Product routing</button>
               <button type="button" data-admin-tab="platform">Platform &amp; access</button>
+              <button type="button" data-admin-tab="skills">Skills</button>
               <button type="button" data-admin-tab="preferences">Preferences</button>
             </nav>
 
@@ -88,6 +89,13 @@
                 <div class="tool-summary" id="tool-summary"></div>
                 <div class="record-grid" id="platform-domains"></div>
                 <div class="split-grid"><article class="admin-card"><h3>Human permissions</h3><div id="human-permissions"></div></article><article class="admin-card"><h3>Machine / API permissions</h3><div id="machine-permissions"></div></article></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="skills" aria-labelledby="admin-skills-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Workspace compatibility</p><h2 id="admin-skills-heading">Skills available in this workspace</h2></div></div>
+                <p class="panel-intro">A skill appears here only when its declared workspace kind is compatible. Workspace selection never grants its required permissions.</p>
+                <div class="record-grid" id="workspace-skill-list"></div>
+                <article class="admin-card"><h3>Implementation maturity</h3><div id="workspace-skill-maturity"></div></article>
               </section>
 
               <section class="admin-panel" data-admin-panel="preferences" aria-labelledby="admin-preferences-heading" hidden>
