@@ -208,6 +208,244 @@ def _context_node_ids(
     return node_ids, evidence_ids
 
 
+_ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "platform_client",
+        "label": "Platform client",
+        "product": "Platform",
+        "capability": "client.create",
+        "handoff": "onesource.firm.client_entity.provision",
+        "readiness_requirements": [
+            "firm_workspace_route_ready",
+            "platform_entitlement_and_scope_ready",
+            "exact_client_context_resolved",
+        ],
+        "verification_assertions": ["client_exists", "client_readback_matches"],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+    {
+        "id": "platform_entity",
+        "label": "Platform entity and product association",
+        "product": "Platform",
+        "capability": "entity.create",
+        "handoff": "onesource.firm.client_entity.provision",
+        "readiness_requirements": [
+            "verified_platform_client",
+            "exact_entity_context_resolved",
+            "requested_product_associations_resolved",
+        ],
+        "verification_assertions": [
+            "entity_exists",
+            "client_entity_relationship_confirmed",
+            "product_associations_read_back",
+        ],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+    {
+        "id": "osr_readiness",
+        "label": "OSR reporting-entity readiness",
+        "product": "OSR",
+        "capability": "osr.organisation.create",
+        "handoff": "onesource.firm.product_setup.provision",
+        "readiness_requirements": [
+            "verified_platform_entity_association",
+            "fresh_osr_reporting_entity_readback",
+            "exact_reporting_entity_id_resolved",
+        ],
+        "verification_assertions": [
+            "reporting_entity_exists",
+            "reporting_entity_platform_association_confirmed",
+            "ready_for_financial_period_setup",
+        ],
+        "evidence_requirements": ["product_readiness_evidence", "verification_record"],
+    },
+    {
+        "id": "osr_period",
+        "label": "OSR financial period",
+        "product": "OSR",
+        "capability": "osr.period.configure",
+        "handoff": "onesource.firm.product_setup.provision",
+        "readiness_requirements": [
+            "verified_osr_application_readiness",
+            "exact_financial_period_resolved",
+            "fresh_reporting_entity_readback",
+        ],
+        "verification_assertions": [
+            "financial_period_operation_succeeded",
+            "financial_period_identifiers_confirmed",
+            "reporting_categories_and_currency_read_back",
+        ],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+    {
+        "id": "osr_accounts",
+        "label": "OSR reporting accounts",
+        "product": "OSR",
+        "capability": "osr.reporting_setup.accounts.ensure",
+        "handoff": "onesource.firm.osr.reporting_setup.provision",
+        "readiness_requirements": [
+            "positive_financial_period_evidence",
+            "approved_reporting_account_specification",
+            "fresh_period_categories_currencies_and_accounts_readback",
+        ],
+        "verification_assertions": [
+            "only_absent_approved_accounts_created",
+            "conflicting_existing_accounts_rejected",
+            "account_identifiers_and_attributes_read_back",
+        ],
+        "evidence_requirements": [
+            "financial_period_evidence",
+            "adapter_receipt",
+            "verification_record",
+        ],
+        "presentation_blockers": ["approved_reporting_account_specification_required"],
+    },
+    {
+        "id": "oct_hydration",
+        "label": "OCT readiness and supported hydration",
+        "product": "OCT",
+        "capability": "oct.master_data.entities.update",
+        "handoff": "onesource.firm.client_entity.provision",
+        "readiness_requirements": [
+            "verified_platform_entity_association",
+            "fresh_oct_entity_manager_readback",
+            "all_required_field_mappings_documented",
+        ],
+        "verification_assertions": [
+            "mandatory_oct_fields_complete",
+            "oct_application_readiness_read_back",
+            "unresolved_field_mappings_rejected",
+        ],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+    {
+        "id": "oct_dataset",
+        "label": "OCT dataset",
+        "product": "OCT",
+        "capability": "oct.dataset.create",
+        "handoff": "onesource.firm.product_setup.provision",
+        "readiness_requirements": [
+            "verified_oct_application_readiness",
+            "exact_dataset_purpose_template_and_period_resolved",
+            "fresh_oct_entity_readback",
+        ],
+        "verification_assertions": [
+            "dataset_exists",
+            "entity_period_purpose_and_template_match_readback",
+        ],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+    {
+        "id": "dataflow_requests",
+        "label": "DataFlow requests",
+        "product": "DataFlow",
+        "capability": "dataflow.request.create",
+        "handoff": "onesource.firm.dataflow.request.provision",
+        "readiness_requirements": [
+            "approved_data_collection_scope",
+            "explicit_document_or_prior_year_evidence",
+            "exact_client_entity_period_year_tax_type_template_and_owner",
+            "idempotency_read_complete",
+        ],
+        "verification_assertions": [
+            "request_detail_matches_approved_scope",
+            "request_ownership_confirmed",
+            "creation_history_confirmed",
+        ],
+        "evidence_requirements": ["adapter_receipt", "verification_record"],
+    },
+)
+
+
+def _onboarding_chain_projection(
+    *,
+    plan: Mapping[str, Any],
+    handoffs: Mapping[str, Any],
+    planning_evidence_id: str,
+    source_evidence_ids: Sequence[str],
+) -> dict[str, Any]:
+    """Project governed downstream handoffs without claiming execution state."""
+
+    actions = [item for item in plan.get("actions") or [] if isinstance(item, Mapping)]
+    stages: list[dict[str, Any]] = []
+    for sequence, definition in enumerate(_ONBOARDING_CHAIN_STAGES, start=1):
+        matching = [
+            item for item in actions if item.get("capability") == definition["capability"]
+        ]
+        action_ids = [str(item.get("id")) for item in matching if item.get("id")]
+        dependencies = sorted(
+            {
+                str(dependency)
+                for item in matching
+                for dependency in item.get("dependencies") or []
+                if dependency
+            }
+        )
+        presentation_blockers = list(definition.get("presentation_blockers") or [])
+        if any(item.get("status") == "blocked" for item in matching):
+            presentation_blockers.append("plan_action_blocked")
+        handoff = handoffs[definition["handoff"]]
+        readiness_status = (
+            "blocked"
+            if "plan_action_blocked" in presentation_blockers
+            else "awaiting_approved_input"
+            if presentation_blockers
+            else "ready_for_gate_evaluation"
+            if not dependencies
+            else "awaiting_verified_dependencies"
+        )
+        stages.append(
+            {
+                "sequence": sequence,
+                "id": definition["id"],
+                "label": definition["label"],
+                "product": definition["product"],
+                "capability": definition["capability"],
+                "plan_action_ids": action_ids,
+                "dependencies": dependencies,
+                "controlled_handoff": {
+                    "action_id": definition["handoff"],
+                    "binding_id": handoff["binding_id"],
+                    "global_default_enabled": handoff["global_default_enabled"],
+                    "workspace_designation_allowlist": deepcopy(
+                        handoff["workspace_designation_allowlist"]
+                    ),
+                },
+                "readiness": {
+                    "status": readiness_status,
+                    "requirements": deepcopy(definition["readiness_requirements"]),
+                    "blockers": list(dict.fromkeys(presentation_blockers)),
+                },
+                "approval": {
+                    "required": True,
+                    "kind": "exact_scope_single_use",
+                    "status": "not_requested",
+                    "execution_authority_issued": False,
+                },
+                "verification": {
+                    "required": True,
+                    "status": "not_started",
+                    "assertions": deepcopy(definition["verification_assertions"]),
+                },
+                "evidence": {
+                    "status": "planning_evidence_only",
+                    "planning_evidence_id": planning_evidence_id,
+                    "source_evidence_ids": list(source_evidence_ids),
+                    "required_artifacts": deepcopy(
+                        definition["evidence_requirements"]
+                    ),
+                },
+            }
+        )
+    return {
+        "contract_version": "1.0.0",
+        "state": "planning_only",
+        "cross_product_readiness_inference_allowed": False,
+        "execution_authority_issued": False,
+        "stages": stages,
+    }
+
+
 class ClientOnboardingCoordinator:
     """Build the first governed skill run without performing external writes."""
 
@@ -885,6 +1123,13 @@ class ClientOnboardingCoordinator:
         else:
             state = "blocked"
 
+        onboarding_chain = _onboarding_chain_projection(
+            plan=demo["provisioning_plan"],
+            handoffs=self.wiring["controlled_execution_handoffs"],
+            planning_evidence_id=str(demo["evidence"]["evidence_id"]),
+            source_evidence_ids=source_evidence_ids,
+        )
+
         emitted = [artifact.kind for artifact in artifacts]
         pending_artifacts = [
             kind
@@ -938,6 +1183,7 @@ class ClientOnboardingCoordinator:
                         "limitations": deepcopy(product_flow_evidence["limitations"]),
                     },
                 },
+                "onboarding_chain": onboarding_chain,
             },
             "runtime_artifacts": [
                 {"kind": artifact.kind, **artifact.as_dict()} for artifact in artifacts

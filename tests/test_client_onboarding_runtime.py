@@ -233,6 +233,44 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     assert first["planning_evidence"]["sources"]["onesource_product_readiness"][
         "kind"
     ] == "user_observed_product_flow"
+    chain = first["experience_projection"]["onboarding_chain"]
+    assert chain["state"] == "planning_only"
+    assert chain["cross_product_readiness_inference_allowed"] is False
+    assert chain["execution_authority_issued"] is False
+    assert [item["id"] for item in chain["stages"]] == [
+        "platform_client",
+        "platform_entity",
+        "osr_readiness",
+        "osr_period",
+        "osr_accounts",
+        "oct_hydration",
+        "oct_dataset",
+        "dataflow_requests",
+    ]
+    assert all(
+        item["controlled_handoff"]["global_default_enabled"] is False
+        for item in chain["stages"]
+    )
+    assert all(
+        item["approval"] == {
+            "required": True,
+            "kind": "exact_scope_single_use",
+            "status": "not_requested",
+            "execution_authority_issued": False,
+        }
+        for item in chain["stages"]
+    )
+    assert all(item["verification"]["status"] == "not_started" for item in chain["stages"])
+    assert all(
+        item["evidence"]["status"] == "planning_evidence_only"
+        for item in chain["stages"]
+    )
+    account_stage = next(item for item in chain["stages"] if item["id"] == "osr_accounts")
+    assert account_stage["plan_action_ids"] == []
+    assert account_stage["readiness"]["status"] == "awaiting_approved_input"
+    assert account_stage["readiness"]["blockers"] == [
+        "approved_reporting_account_specification_required"
+    ]
     assert "execution_authority" in first["pending_artifact_kinds"]
     assert "adapter_receipt" in first["pending_artifact_kinds"]
     assert "verification_record" in first["pending_artifact_kinds"]

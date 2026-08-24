@@ -810,6 +810,35 @@
       ? `${cockpit.summary.simulatedWriteCount} simulated HighQ update${cockpit.summary.simulatedWriteCount === 1 ? "" : "s"} verified · 0 real writes`
       : `${cockpit.summary.externalWriteCount} external write${cockpit.summary.externalWriteCount === 1 ? "" : "s"} verified`;
 
+    const onboardingChain = cockpit.provisioning?.chain || { stages: [] };
+    const onboardingChainList = document.querySelector("#onboarding-chain-list");
+    if (onboardingChainList) {
+      onboardingChainList.innerHTML = onboardingChain.stages.map((item) => {
+        const readiness = item.readiness || {};
+        const approval = item.approval || {};
+        const verification = item.verification || {};
+        const evidenceState = item.evidence || {};
+        const verifiedStage = readiness.status === "verified" && verification.status === "verified" && evidenceState.status === "verified";
+        const blockerDetail = (readiness.blockers || []).length
+          ? ` — ${readiness.blockers.map(titleCase).join(", ")}`
+          : "";
+        return `<article class="onboarding-chain-stage ${verifiedStage ? "is-verified" : ""}">
+          <header>
+            <span class="onboarding-chain-index">${String(item.sequence).padStart(2, "0")}</span>
+            <div><small>${escapeHtml(item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
+            ${chip(verifiedStage, "Verified", readiness.status === "blocked" ? "Blocked" : "Controlled")}
+          </header>
+          <div class="onboarding-chain-controls">
+            <div><span>Readiness</span><strong>${escapeHtml(titleCase(readiness.status))}</strong><small>${escapeHtml(`${(readiness.requirements || []).length} gates${blockerDetail}`)}</small></div>
+            <div><span>Approval</span><strong>${escapeHtml(titleCase(approval.status))}</strong><small>${escapeHtml(approval.required ? "Exact scope, single use" : "Not required")}</small></div>
+            <div><span>Verification</span><strong>${escapeHtml(titleCase(verification.status))}</strong><small>${escapeHtml(`${(verification.assertions || []).length} readback checks`)}</small></div>
+            <div><span>Evidence</span><strong>${escapeHtml(titleCase(evidenceState.status))}</strong><small>${escapeHtml(evidenceState.evidenceId || evidenceState.planningEvidenceId || "Pending execution")}</small></div>
+          </div>
+          <footer><span>${escapeHtml(item.capability)}</span><span>Global default ${item.controlledHandoff?.globalDefaultEnabled ? "enabled" : "disabled"}</span></footer>
+        </article>`;
+      }).join("");
+    }
+
     document.querySelector("#control-grid").innerHTML = Object.entries(cockpitLabels).map(([key, label]) => {
       const passed = cockpit.controls[key] === true;
       return `<article class="control-item ${passed ? "is-ready" : ""}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${passed ? "Passed" : "Needs attention"}</small></div></article>`;

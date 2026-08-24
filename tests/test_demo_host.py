@@ -131,6 +131,14 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
         "readback_required"
     )
     assert result["readinessGates"]["overallReady"] is False
+    chain = {item["id"]: item for item in approved["provisioning"]["chain"]["stages"]}
+    assert chain["platform_client"]["readiness"]["status"] == "verified"
+    assert chain["platform_entity"]["verification"]["status"] == "verified"
+    assert chain["oct_hydration"]["evidence"]["status"] == "verified"
+    assert chain["osr_readiness"]["readiness"]["status"] == "readback_required"
+    assert chain["osr_period"]["approval"]["status"] == "not_requested"
+    assert chain["osr_accounts"]["readiness"]["status"] == "awaiting_approved_input"
+    assert chain["dataflow_requests"]["verification"]["status"] == "not_started"
     assert approved["summary"]["onesourceExternalWriteCount"] == 3
     assert approved["safety"]["onesourceWritesEnabled"] is True
     assert approved["safety"]["browserSuppliedValuesAccepted"] is False

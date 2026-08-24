@@ -74,6 +74,23 @@ These are product-specific transitions, not a shared ONESOURCE shortcut. The
 observation is retained as bounded user-supplied flow evidence and does not prove a
 tenant route, adapter, permission or live execution result.
 
+The runtime also emits one ordered, presentation-safe onboarding-chain projection:
+
+```text
+Platform client
+  -> Platform entity and product association
+  -> OSR readiness -> OSR financial period -> OSR reporting accounts
+  -> OCT readiness/hydration -> OCT dataset
+  -> DataFlow requests
+```
+
+Every stage reports readiness requirements and blockers, exact-scope approval
+state, positive-readback assertions, and evidence status separately. Planning
+sets no stage to approved, verified, or complete. The OSR account stage remains
+`awaiting_approved_input` until an explicit account specification and positive
+financial-period evidence exist. All four governed handoffs retain a disabled
+global default and the demo/test workspace designation allowlist.
+
 ## Context and evidence
 
 The coordinator reuses the committed HighQ field mapping, Companies House
@@ -101,6 +118,12 @@ passes only server-owned run identifiers and permission-provider evidence. The
 runtime returns a bounded `experience_projection` derived from the same mapped
 context, entity intelligence and readiness result used to build the immutable
 artifacts; the cockpit no longer runs a parallel planning path.
+
+The cockpit renders that runtime chain directly. Evidence from the governed
+client/entity handoff may advance only its Platform and OCT stages; it cannot
+promote OSR, OCT dataset, or DataFlow stages by cross-product inference. Later
+handoffs therefore remain visibly pending until their own approval, verification,
+and evidence records exist.
 
 The subsequent live HighQ preparation is allowed only for a started run whose
 policy state is `awaiting_approval`. Its verified evidence carries the run,

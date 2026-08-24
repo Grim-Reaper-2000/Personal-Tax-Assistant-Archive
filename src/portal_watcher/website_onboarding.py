@@ -216,6 +216,7 @@ class AcmeOnboardingCockpit:
         )
         execution = deepcopy(self._execution_evidence.get(principal_subject))
         onesource = self._onesource_projection(principal_subject)
+        onboarding_chain = self._onboarding_chain_projection(runtime, onesource)
         highq_state = "verified" if execution else (
             "prepared_live"
             if state
@@ -336,6 +337,7 @@ class AcmeOnboardingCockpit:
                 "status": plan.get("status"),
                 "onesourceExecutionEnabled": onesource["enabled"],
                 "onesource": onesource,
+                "chain": onboarding_chain,
                 "productReadiness": {
                     "platform": deepcopy(product_readiness_current.get("platform") or {}),
                     "evidenceId": product_readiness_model.get("evidence_id"),
@@ -484,6 +486,13 @@ class AcmeOnboardingCockpit:
                 "status": "not_started",
                 "onesourceExecutionEnabled": onesource["enabled"],
                 "onesource": onesource,
+                "chain": {
+                    "contractVersion": "1.0.0",
+                    "state": "not_started",
+                    "crossProductReadinessInferenceAllowed": False,
+                    "executionAuthorityIssued": False,
+                    "stages": [],
+                },
                 "actions": [],
             },
             "safety": {
@@ -797,6 +806,145 @@ class AcmeOnboardingCockpit:
                 else None
             ),
             "browserSuppliedScopeAccepted": False,
+        }
+
+    @staticmethod
+    def _onboarding_chain_projection(
+        runtime: Mapping[str, Any], onesource: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Overlay executed first-handoff evidence onto the plan-only runtime chain."""
+
+        source = (
+            (runtime.get("experience_projection") or {}).get("onboarding_chain")
+            or {}
+        )
+        onesource_stage_by_action = {
+            str(item.get("actionId")): item
+            for item in onesource.get("stages") or []
+            if isinstance(item, Mapping)
+        }
+        evidence = onesource.get("evidence") or {}
+        handoff_state = str(onesource.get("state") or "disabled")
+        initial_action_by_stage = {
+            "platform_client": "platform.client.create",
+            "platform_entity": "platform.entity.create_associate",
+            "oct_hydration": "oct.edit_entities.hydrate",
+        }
+        projected_stages: list[dict[str, Any]] = []
+        for item in source.get("stages") or []:
+            if not isinstance(item, Mapping):
+                continue
+            readiness = item.get("readiness") or {}
+            approval = item.get("approval") or {}
+            verification = item.get("verification") or {}
+            stage_evidence = item.get("evidence") or {}
+            stage_id = str(item.get("id") or "")
+            initial_action = initial_action_by_stage.get(stage_id)
+            executed_stage = onesource_stage_by_action.get(initial_action or "") or {}
+            readiness_status = str(readiness.get("status") or "unknown")
+            approval_status = str(approval.get("status") or "not_requested")
+            verification_status = str(verification.get("status") or "not_started")
+            evidence_status = str(stage_evidence.get("status") or "planning_evidence_only")
+            evidence_id = None
+            blockers = list(readiness.get("blockers") or [])
+
+            if initial_action and handoff_state == "awaiting_exact_scope_approval":
+                readiness_status = (
+                    "ready_for_approval"
+                    if onesource.get("readyToApprove") is True
+                    else "blocked"
+                )
+                approval_status = "awaiting_approval"
+                blockers = list(onesource.get("blockers") or [])
+            if executed_stage and evidence:
+                stage_verified = (
+                    executed_stage.get("state") == "verified"
+                    and executed_stage.get("readbackPassed") is True
+                )
+                readiness_status = "verified" if stage_verified else str(
+                    executed_stage.get("state") or "verification_failed"
+                )
+                approval_status = "consumed"
+                verification_status = "verified" if stage_verified else "failed"
+                evidence_status = "verified" if stage_verified else "execution_evidence_failed"
+                evidence_id = evidence.get("ticketId")
+                blockers = [] if stage_verified else blockers
+            elif stage_id == "oct_hydration" and evidence.get("success") is True:
+                oct_gate = ((evidence.get("readinessGates") or {}).get("applications") or {}).get("oct") or {}
+                if oct_gate.get("ready") is True:
+                    readiness_status = "verified"
+                    approval_status = "consumed"
+                    verification_status = "verified"
+                    evidence_status = "verified"
+                    evidence_id = evidence.get("ticketId")
+                    blockers = []
+            elif stage_id == "osr_readiness" and evidence.get("success") is True:
+                osr_gate = ((evidence.get("readinessGates") or {}).get("applications") or {}).get("osr") or {}
+                if osr_gate.get("ready") is not True:
+                    readiness_status = str(osr_gate.get("state") or "readback_required")
+                    evidence_status = "predecessor_evidence_verified"
+                    evidence_id = evidence.get("ticketId")
+
+            projected_stages.append(
+                {
+                    "sequence": item.get("sequence"),
+                    "id": stage_id,
+                    "label": item.get("label"),
+                    "product": item.get("product"),
+                    "capability": item.get("capability"),
+                    "planActionIds": list(item.get("plan_action_ids") or []),
+                    "dependencies": list(item.get("dependencies") or []),
+                    "controlledHandoff": {
+                        "actionId": (item.get("controlled_handoff") or {}).get("action_id"),
+                        "bindingId": (item.get("controlled_handoff") or {}).get("binding_id"),
+                        "globalDefaultEnabled": (
+                            (item.get("controlled_handoff") or {}).get(
+                                "global_default_enabled"
+                            )
+                            is True
+                        ),
+                    },
+                    "readiness": {
+                        "status": readiness_status,
+                        "requirements": list(readiness.get("requirements") or []),
+                        "blockers": blockers,
+                    },
+                    "approval": {
+                        "required": approval.get("required") is True,
+                        "kind": approval.get("kind"),
+                        "status": approval_status,
+                        "executionAuthorityIssued": approval.get(
+                            "execution_authority_issued"
+                        )
+                        is True,
+                    },
+                    "verification": {
+                        "required": verification.get("required") is True,
+                        "status": verification_status,
+                        "assertions": list(verification.get("assertions") or []),
+                    },
+                    "evidence": {
+                        "status": evidence_status,
+                        "evidenceId": evidence_id,
+                        "planningEvidenceId": stage_evidence.get(
+                            "planning_evidence_id"
+                        ),
+                        "requiredArtifacts": list(
+                            stage_evidence.get("required_artifacts") or []
+                        ),
+                    },
+                }
+            )
+        return {
+            "contractVersion": source.get("contract_version"),
+            "state": "partially_verified" if evidence else source.get("state"),
+            "crossProductReadinessInferenceAllowed": source.get(
+                "cross_product_readiness_inference_allowed"
+            )
+            is True,
+            "executionAuthorityIssued": source.get("execution_authority_issued")
+            is True,
+            "stages": projected_stages,
         }
 
     @staticmethod

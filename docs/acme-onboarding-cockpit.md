@@ -125,6 +125,13 @@ cockpit shows positive readback for the ONESOURCE client, Platform entity associ
 and OCT Edit Entities completion, then identifies OCT dataset creation as the next
 action. The unresolved Tax Provision Classic action remains blocked and frozen.
 
+The cockpit also shows the complete governed onboarding chain from Platform client
+and entity through OSR readiness, financial period and reporting accounts, OCT
+readiness/hydration and dataset setup, and DataFlow request creation. Each row has
+independent readiness, approval, verification and evidence states. A successful
+Platform/OCT rehearsal updates only the stages backed by that handoff's readback;
+the remaining handoffs stay pending and global write defaults remain disabled.
+
 ## Repeatable rehearsal mode
 
 The repository includes a loopback-only rehearsal composition for the Acme

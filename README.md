@@ -66,6 +66,8 @@ executed against a live tenant.
   Client Acceptance enrichment transport
 - A versioned `client.onboarding` definition and side-effect-free Skill Runtime
   coordinator with pinned context, capability, route, policy and approval artifacts
+- An end-to-end onboarding-chain projection that keeps per-step readiness,
+  approval, verification and evidence distinct across Platform, OSR, OCT and DataFlow
 - Governed DataFlow app request creation from explicit onboarding evidence, with
   exact discovery, idempotency and detail/history readback
 - A registry-driven GXJ live-validation harness with read-only defaults, explicit

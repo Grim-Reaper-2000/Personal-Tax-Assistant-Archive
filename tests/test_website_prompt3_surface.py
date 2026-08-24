@@ -64,6 +64,11 @@ def test_josh_surface_calls_plan_only_backend_and_does_not_claim_execution():
     assert 'jsonFetch("/api/josh/plan"' in script
     assert "I have not executed any live action" in script
     assert "No live execution was attempted" in script
+    assert 'id="onboarding-chain-list"' in html
+    assert "From Platform client to DataFlow requests" in html
+    assert "readiness, approval, verification and evidence" in html
+    assert "cockpit.provisioning?.chain" in script
+    assert "Global default" in script
     assert "approval" not in script.split('body: JSON.stringify({ request: text })')[1].split("});", 1)[0]
 
 

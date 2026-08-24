@@ -138,6 +138,30 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(
             products["oct"]["productSpecificCompletion"], "governed_when_required"
         )
+        chain = snapshot["provisioning"]["chain"]
+        self.assertEqual(chain["state"], "planning_only")
+        self.assertFalse(chain["crossProductReadinessInferenceAllowed"])
+        self.assertFalse(chain["executionAuthorityIssued"])
+        self.assertEqual(
+            [item["id"] for item in chain["stages"]],
+            [
+                "platform_client",
+                "platform_entity",
+                "osr_readiness",
+                "osr_period",
+                "osr_accounts",
+                "oct_hydration",
+                "oct_dataset",
+                "dataflow_requests",
+            ],
+        )
+        self.assertTrue(all(item["approval"]["required"] for item in chain["stages"]))
+        self.assertTrue(
+            all(item["verification"]["status"] == "not_started" for item in chain["stages"])
+        )
+        self.assertTrue(
+            all(item["evidence"]["status"] == "planning_evidence_only" for item in chain["stages"])
+        )
         self.assertFalse(snapshot["safety"]["onesourceWritesEnabled"])
         self.assertEqual(snapshot["summary"]["externalWriteCount"], 0)
         self.assertEqual(self.transport.reads, 0)
