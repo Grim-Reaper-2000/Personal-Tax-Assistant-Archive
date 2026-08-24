@@ -391,15 +391,15 @@ def build_provisioning_plan(
                 )
             )
         if _truthy(scope.get("tax_provision")):
-            product_associations.append("Tax Provision")
+            product_associations.append("Tax Provision Classic")
             actions.append(
                 _plan_action(
                     plan_id=plan_id,
                     action_id=f"configure-tax-provision-{suffix}",
-                    capability="tax_provision.entity.configure",
+                    capability="tax_provision_classic.entity.configure",
                     subject_type="product_configuration",
                     subject_key=entity_key,
-                    reason="Tax Provision is approved in HighQ but its canonical execution capability is unresolved.",
+                    reason="Tax Provision Classic is approved in HighQ but its canonical execution capability is unresolved.",
                     inputs={"client_erp_unit_code": unit_code},
                     dependencies=[entity_action_id],
                     resolved=False,

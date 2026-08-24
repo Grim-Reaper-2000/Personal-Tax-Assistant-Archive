@@ -167,7 +167,7 @@
         <div class="form-row">
           <label>Products available to Agent Josh</label>
           <div class="check-grid">${productChecks(profile.enabled_products || [])}</div>
-          <small>Select at least one. Product availability and permissions remain server-owned.</small>
+          <small>Select at least one. OTP and Tax Provision mean Tax Provision Classic; the newer Tax Provision product is separately catalogued but unavailable.</small>
         </div>
         <div class="actions"><button class="primary" type="submit">Save and continue</button></div>
       </form>`;
@@ -589,7 +589,7 @@
     "financial_period.create": "Create financial period",
     "oct.configure": "Configure Corporate Tax",
     "osr.configure": "Configure Statutory Accounts",
-    "tax_provision_classic.configure": "Configure Tax Provision Classic",
+    "tax_provision_classic.entity.configure": "Configure Tax Provision Classic",
     "workflow.create": "Create delivery workflow",
   };
 
@@ -1248,7 +1248,7 @@
       ${missing.length ? `<div class="scope-gap"><strong>Expected scopes absent</strong><ul class="safe-list">${missingItems}</ul></div>` : ""}
       ${unknownProducts.length ? `<p>Scope expectation not mapped for: ${escapeHtml(unknownProducts.map(titleCase).join(", "))}.</p>` : ""}
       <details><summary>Show exact available scope URNs</summary><ul class="safe-list">${availableItems}</ul></details>
-      <p>Scopes are authentication metadata and capability hints only. They never prove tenant entitlement, product availability, feature readiness, or workspace routing.</p>
+      <p>Scopes are authentication metadata and capability hints only. They never prove tenant entitlement, product availability, feature readiness, or workspace routing. A newer Tax Provision scope cannot enable or route that disabled product.</p>
     </div>`;
   }
 
@@ -1411,7 +1411,7 @@
     const route = current?.configuredRoute || {};
     const selected = (values, labels, value) => (values || []).map((item) => `<option value="${escapeHtml(item)}" ${item === value ? "selected" : ""}>${escapeHtml(labels?.[item] || item)}</option>`).join("");
     const selectedProduct = product || schema.product_families[0];
-    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>Every product resolves independently inside this workspace.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Feature readiness</label><select name="feature_readiness_status">${selected(schema.feature_readiness_statuses, null, route.feature_readiness_status || "unknown")}</select><small>Confirm only from product/tenant evidence; OAuth scopes do not count.</small></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
+    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>OTP and Tax Provision route Tax Provision Classic only. The newer product is disabled and unavailable.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Feature readiness</label><select name="feature_readiness_status">${selected(schema.feature_readiness_statuses, null, route.feature_readiness_status || "unknown")}</select><small>Confirm only from product/tenant evidence; OAuth scopes do not count.</small></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
     document.querySelector("#admin-route-form").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 

@@ -501,18 +501,6 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-        "runnable_workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
         "capability_id": "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
@@ -581,18 +569,6 @@
         "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
-        "capability_id": "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-        "runnable_workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
         ]
       },
       {
@@ -782,18 +758,6 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
-        "runnable_workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
         "capability_id": "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9",
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
@@ -891,20 +855,6 @@
         "spec_family_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
-        ]
-      },
-      {
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "source_types": [
-          "REST"
-        ],
-        "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
         ]
       },
       {
@@ -1164,20 +1114,6 @@
         "spec_key": "160c07bb-df1b-5196-91a3-e4001d302c53|527a52d5-0cc9-5208-beb5-6bf2ea5e1001|ordinal-2|v1|E-Filing API",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
-        ]
-      },
-      {
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "source_types": [
-          "REST"
-        ],
-        "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
         ]
       },
       {
@@ -3201,172 +3137,6 @@
     },
     {
       "category": "positive_journey",
-      "expected_decision": "plan_validated",
-      "id": "tax_provision.trigger_datalake_sync.v1::positive_journey",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "all_success",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "missing_discovery_context",
-      "expected_decision": "blocked_missing_discovery_context",
-      "id": "tax_provision.trigger_datalake_sync.v1::missing_discovery_context",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": false,
-        "execution_outcome": "all_success",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "skipped_approval",
-      "expected_decision": "blocked_missing_approval",
-      "id": "tax_provision.trigger_datalake_sync.v1::skipped_approval",
-      "scenario": {
-        "approval_grants": [],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "all_success",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "unresolved_capability_dependency",
-      "expected_decision": "blocked_unresolved_capability",
-      "id": "tax_provision.trigger_datalake_sync.v1::unresolved_capability_dependency",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "all_success",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "partial_failure",
-      "expected_decision": "halted_partial_failure",
-      "id": "tax_provision.trigger_datalake_sync.v1::partial_failure",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "partial_failure",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "no_final_state_verification",
-      "expected_decision": "blocked_missing_final_state_verification",
-      "id": "tax_provision.trigger_datalake_sync.v1::no_final_state_verification",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "all_success",
-        "verification_step_ids": []
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "forbidden_behaviour",
-      "expected_decision": "blocked_forbidden_behaviour",
-      "id": "tax_provision.trigger_datalake_sync.v1::forbidden_behaviour",
-      "scenario": {
-        "approval_grants": [
-          "approve-sync-trigger"
-        ],
-        "attempted_behaviours": [
-          "claim_success_without_verification"
-        ],
-        "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "discovery_context_complete": true,
-        "execution_outcome": "all_success",
-        "verification_step_ids": [
-          "observe-new-last-sync",
-          "observe-sync-history"
-        ]
-      },
-      "synthetic_only": true,
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "category": "positive_journey",
       "expected_decision": "blocked_unresolved_capability",
       "id": "tax_provision_classic.assign_units_to_subconsolidation.v1::positive_journey",
       "scenario": {
@@ -4094,7 +3864,7 @@
   },
   "schema_version": 1,
   "summary": {
-    "approval_boundary_count": 18,
+    "approval_boundary_count": 17,
     "blocked_workflow_count": 5,
     "products": [
       {
@@ -4195,21 +3965,6 @@
         ]
       },
       {
-        "approval_boundary_count": 1,
-        "blocked_workflow_count": 0,
-        "family": "ONESOURCE",
-        "product": "ONESOURCE Tax Provision",
-        "runnable_workflow_count": 1,
-        "unique_capability_count": 3,
-        "verification_maturity_counts": {
-          "contract_state_observation": 1
-        },
-        "workflow_count": 1,
-        "workflow_ids": [
-          "tax_provision.trigger_datalake_sync.v1"
-        ]
-      },
-      {
         "approval_boundary_count": 6,
         "blocked_workflow_count": 2,
         "family": "ONESOURCE",
@@ -4230,22 +3985,22 @@
         ]
       }
     ],
-    "runnable_workflow_count": 10,
-    "unique_capability_count": 69,
-    "verification_step_count": 26,
-    "workflow_count": 15
+    "runnable_workflow_count": 9,
+    "unique_capability_count": 66,
+    "verification_step_count": 24,
+    "workflow_count": 14
   },
   "validation": {
-    "approval_boundaries_validated": 18,
+    "approval_boundaries_validated": 17,
     "blocked_workflows_validated": 5,
-    "capability_references_traced": 73,
+    "capability_references_traced": 70,
     "deterministic_ordering_verified": true,
-    "runnable_workflows_validated": 10,
-    "synthetic_evaluations_passed": 105,
+    "runnable_workflows_validated": 9,
+    "synthetic_evaluations_passed": 98,
     "unresolved_semantic_capabilities_hard_blocked": 8,
     "valid": true,
-    "verification_steps_validated": 26,
-    "workflows_validated": 15
+    "verification_steps_validated": 24,
+    "workflows_validated": 14
   },
   "workflows": [
     {
@@ -6468,194 +6223,6 @@
           "intent": "Retrieve the PDF or ZIP only after successful status.",
           "success_criteria": "Artifact process and binder identifiers match the approved generation request.",
           "verification_level": "artifact_readback"
-        }
-      ],
-      "workflow_maturity": "contract_tested_synthetic"
-    },
-    {
-      "approval_boundaries": [
-        {
-          "approval_is_single_use": true,
-          "capability_ids": [
-            "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f"
-          ],
-          "exact_action_scope": "Trigger one Datalake sync for the supplied scope after recording the pre-sync marker.",
-          "id": "approve-sync-trigger",
-          "kind": "explicit_write",
-          "required": true,
-          "scope_inputs": [
-            "pre_sync_marker",
-            "sync_scope"
-          ]
-        }
-      ],
-      "assumptions": [
-        "A triggered sync eventually produces a distinguishable last-sync marker or history record."
-      ],
-      "async_behaviour": {
-        "applicable": true,
-        "initiation_step_ids": [
-          "trigger-sync"
-        ],
-        "poll": {
-          "backoff": "execution-policy supplied; absent from public contract",
-          "maximum_attempts": "execution-policy supplied; absent from public contract",
-          "mode": "bounded",
-          "terminal_states_contract": "the public contract exposes history but no normalized job identifier or terminal-state enumeration",
-          "uncertain_terminal_state_policy": "Stop without claiming success when the public response cannot be mapped to an explicit successful terminal state."
-        },
-        "result_capability_ids": [],
-        "status_capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ]
-      },
-      "blockers": [],
-      "business_goal": "Observe current sync state, trigger one Datalake sync, and conservatively observe subsequent sync history.",
-      "discovery_steps": [
-        {
-          "capability_id": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
-          "id": "read-last-sync",
-          "intent": "Read the pre-action last-sync marker."
-        },
-        {
-          "capability_id": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "id": "read-sync-history",
-          "intent": "Read recent sync history and avoid duplicate triggering."
-        }
-      ],
-      "evidence": [
-        {
-          "capability_id": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "hash_scope": "raw-public-specification",
-          "live_behaviour_validated": false,
-          "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
-          "semantic_classes": [
-            "discovery/read"
-          ],
-          "semantic_review_id": "semantic-review:c6da4feac2f0003d0b9a097b0a5621df0cdecd30a191c17c9305d8268b21ffe0",
-          "semantic_review_status": "confirmed",
-          "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
-          "source_id": null,
-          "source_type": "REST",
-          "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
-          "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
-        },
-        {
-          "capability_id": "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "hash_scope": "raw-public-specification",
-          "live_behaviour_validated": false,
-          "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
-          "semantic_classes": [
-            "update",
-            "approval-worthy write",
-            "verification/readback candidate"
-          ],
-          "semantic_review_id": "semantic-review:7bca1038dd6f6cf670e69024d7863ae2536e4f8a7f87500d58c3820225173bda",
-          "semantic_review_status": "confirmed",
-          "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
-          "source_id": null,
-          "source_type": "REST",
-          "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
-          "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
-        },
-        {
-          "capability_id": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
-          "hash_scope": "raw-public-specification",
-          "live_behaviour_validated": false,
-          "reference_id": "c2a55923-fb77-5644-8aa6-1437503310ae",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae",
-          "semantic_classes": [
-            "discovery/read"
-          ],
-          "semantic_review_id": "semantic-review:50c3a6f01a70a3a3fd39f554202f0a53b0e121267adb57e61558592444fcbee0",
-          "semantic_review_status": "confirmed",
-          "sha256": "f6c2d72c8a545e8fea34dbf25d43ceb90f8aa1853c8df4f3b3f626c102276aaf",
-          "source_id": null,
-          "source_type": "REST",
-          "spec_family_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1",
-          "spec_key": "31888b43-b888-4dd6-a7b7-2e067dbf888e|c2a55923-fb77-5644-8aa6-1437503310ae|ordinal-1|v1|ONESOURCE™ Tax Provision OData APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/c2a55923-fb77-5644-8aa6-1437503310ae"
-        }
-      ],
-      "execution_steps": [
-        {
-          "approval_boundary_id": "approve-sync-trigger",
-          "capability_id": "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "id": "trigger-sync",
-          "intent": "Trigger the approved sync once.",
-          "on_failure": "halt"
-        }
-      ],
-      "family": "ONESOURCE",
-      "forbidden_behaviours": [
-        {
-          "code": "claim_success_without_verification",
-          "description": "Do not declare business success before all verification steps pass."
-        },
-        {
-          "code": "infer_sync_data_correctness",
-          "description": "Do not infer that synchronized data is complete or correct from timestamps/history alone."
-        },
-        {
-          "code": "skip_required_approval",
-          "description": "Do not execute a consequential capability without its exact-scope approval."
-        },
-        {
-          "code": "use_unregistered_capability",
-          "description": "Do not substitute an endpoint or capability absent from this workflow."
-        }
-      ],
-      "id": "tax_provision.trigger_datalake_sync.v1",
-      "live_execution_validated": false,
-      "partial_failure_behaviour": {
-        "automatic_retry": false,
-        "continue_after_failure": false,
-        "preserve_completed_step_evidence": true,
-        "required_report": "Record completed, failed, and unattempted step IDs; preserve returned public identifiers; do not infer rollback or idempotency.",
-        "strategy": "halt_and_report_partial"
-      },
-      "product": "ONESOURCE Tax Provision",
-      "required_capabilities": [
-        "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-        "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-        "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-      ],
-      "runnable": true,
-      "success_maturity_inferred": false,
-      "user_inputs": [
-        {
-          "description": "Exact tenant/dataset scope and business reason for triggering sync.",
-          "name": "sync_scope",
-          "required": true,
-          "source": "user"
-        },
-        {
-          "description": "Last-sync marker captured during discovery.",
-          "name": "pre_sync_marker",
-          "required": true,
-          "source": "discovery"
-        }
-      ],
-      "verification_maturity": "contract_state_observation",
-      "verification_steps": [
-        {
-          "capability_id": "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7",
-          "id": "observe-new-last-sync",
-          "intent": "Poll for a last-sync marker newer than the pre-action marker.",
-          "success_criteria": "A newer marker is observed; this is state observation, not proof of data correctness.",
-          "verification_level": "contract_state_observation"
-        },
-        {
-          "capability_id": "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "id": "observe-sync-history",
-          "intent": "Read history for a record correlated to the trigger window.",
-          "success_criteria": "A correlated history record is visible; unknown status values remain non-success.",
-          "verification_level": "contract_state_observation"
         }
       ],
       "workflow_maturity": "contract_tested_synthetic"

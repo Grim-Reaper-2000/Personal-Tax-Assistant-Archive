@@ -515,13 +515,13 @@ class SettingsServiceTests(unittest.TestCase):
         )
         self.assertEqual("shared_backend_settings_v1", schema["client_contract"])
         self.assertIn("tax_provision_classic", schema["product_families"])
-        self.assertIn("tax_provision", schema["product_families"])
+        self.assertNotIn("tax_provision", schema["product_families"])
         provision = next(
             item for item in schema["product_catalog"] if item["id"] == "tax_provision"
         )
-        self.assertTrue(provision["agent_josh_enabled"])
-        self.assertTrue(provision["routeable"])
-        self.assertEqual("Tax Provision", provision["label"])
+        self.assertFalse(provision["agent_josh_enabled"])
+        self.assertFalse(provision["routeable"])
+        self.assertIn("unavailable", provision["label"])
         self.assertEqual(
             {"not_required", "edit_entities_from_platform_entity"},
             set(schema["entity_completion_modes"]),
@@ -529,17 +529,18 @@ class SettingsServiceTests(unittest.TestCase):
         self.assertIn("test_connection", schema["operations"]["ai_providers"])
         self.assertEqual([], self.service.list_providers())
 
-    def test_tax_provision_is_distinct_from_classic_and_remains_explicitly_routeable(self) -> None:
+    def test_new_tax_provision_is_catalogued_but_cannot_be_enabled_routed_or_resolved(self) -> None:
         self.add_tenant("gxj", "EMEA", default=True)
-        profile = self.service.update_profile({"enabled_products": ["tax_provision"]})
-        self.assertEqual(["tax_provision"], profile["enabled_products"])
-        resolved = self.service.set_product_route(
-            {"product": "tax_provision", "tenant_id": "gxj"}
-        )
-        self.assertEqual("gxj", resolved["tenant"]["id"])
-        self.assertEqual("tax_provision", resolved["product"])
-        route = ProductRoute(product=ProductFamily.TAX_PROVISION, tenant_id="gxj")
-        self.assertEqual(ProductFamily.TAX_PROVISION, route.product)
+        with self.assertRaisesRegex(ConfigurationError, "disabled and out of scope"):
+            self.service.update_profile({"enabled_products": ["tax_provision"]})
+        with self.assertRaisesRegex(ConfigurationError, "disabled and out of scope"):
+            self.service.set_product_route(
+                {"product": "tax_provision", "tenant_id": "gxj"}
+            )
+        with self.assertRaisesRegex(ConfigurationError, "disabled and out of scope"):
+            self.service.resolve_product("tax_provision")
+        with self.assertRaisesRegex(ConfigurationError, "disabled and out of scope"):
+            ProductRoute(product=ProductFamily.TAX_PROVISION, tenant_id="gxj")
         with self.assertRaisesRegex(ConfigurationError, "instance_id"):
             ProductRoute(product=ProductFamily.TAX_PROVISION_CLASSIC, tenant_id="gxj")
 

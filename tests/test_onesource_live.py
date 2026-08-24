@@ -12,9 +12,12 @@ from portal_watcher.onesource_evidence import (
     sanitize_shape,
 )
 from portal_watcher.onesource_live import (
+    DISABLED_PRODUCTS,
+    LiveValidationError,
     PRODUCTS,
     PublicSpecResolver,
     _first_named_object,
+    _normalize_products,
     _product_key,
     _safe_parameters,
     main,
@@ -89,7 +92,7 @@ class EvidenceLedgerTests(unittest.TestCase):
         included = operation()
         excluded = operation("tr-public:" + "c" * 64, product="ONESOURCE Tax Provision", path="/odata/v1")
         ledger.account_capability(included, "Data Hub", in_scope=True)
-        ledger.account_capability(excluded, "Tax Provision", in_scope=False, reason_code="OTP_ODATA_EXCLUDED")
+        ledger.account_capability(excluded, "Tax Provision (new product)", in_scope=False, reason_code="DISABLED_PRODUCT_OUT_OF_SCOPE")
         ledger.finalize_unexecuted(writes_enabled=False)
         summary = ledger.document()["summary"]
         self.assertEqual(summary["total_accounted"], 2)
@@ -151,9 +154,15 @@ class PublicSpecResolverTests(unittest.TestCase):
                 "urn:tr:onesource:auth:api:datahub",
                 "urn:tr:onesource:auth:api:nextgendataflow",
                 "urn:tr:onesource:auth:api:statutory-reporting",
-                "urn:tr:onesource:auth:api:taxprovision",
             ),
         )
+
+    def test_new_tax_provision_product_cannot_be_selected_for_live_validation(self) -> None:
+        self.assertIn("tax-provision", DISABLED_PRODUCTS)
+        with self.assertRaisesRegex(LiveValidationError, "disabled for Agent Josh"):
+            _normalize_products(["tax-provision"])
+        with self.assertRaisesRegex(LiveValidationError, "disabled for Agent Josh"):
+            _normalize_products(["tax_provision"])
 
     def test_dry_run_needs_no_ignored_public_spec_cache(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

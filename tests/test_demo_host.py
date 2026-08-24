@@ -113,7 +113,7 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
         "onesourceTenants": 2,
         "intelligenceProviders": 1,
         "highqConnections": 1,
-        "productRoutes": 11,
+        "productRoutes": 10,
     }
     assert {item["id"] for item in projection["connections"]["onesource"]} == {
         "gxj",
@@ -243,13 +243,8 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
         "urn:tr:onesource:auth:api:statutory-reporting",
         "urn:tr:onesource:auth:api:taxprovisionclassic",
     }
-    assert gxj_scopes["missing_expected_count"] == 1
-    missing_tax_provision = gxj_scopes["missing_expected_scopes"][0]
-    assert missing_tax_provision["urn"] == "urn:tr:onesource:auth:api:taxprovision"
-    assert missing_tax_provision["product_family"] == "tax_provision"
-    assert missing_tax_provision["available"] is False
-    assert missing_tax_provision["expected_for_routed_products"] == ["tax_provision"]
-    assert missing_tax_provision["scope_proves_entitlement"] is False
+    assert gxj_scopes["missing_expected_count"] == 0
+    assert gxj_scopes["missing_expected_scopes"] == []
     available_by_urn = {item["urn"]: item for item in gxj_scopes["available_scopes"]}
     assert available_by_urn["urn:tr:onesource:auth:api:taxprovisionclassic"]["product_family"] == "tax_provision_classic"
     assert available_by_urn["urn:tr:onesource:auth:api:taxprovisionclassic"]["expected_for_routed_products"] == []
@@ -270,7 +265,6 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
         "corporate_tax": "gxj",
         "statutory_reporting": "gxj",
         "tax_provision_classic": "6y9",
-        "tax_provision": "gxj",
         "dataflow": "gxj",
         "data_hub": "gxj",
         "calendar": "gxj",
@@ -301,9 +295,7 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     }
     assert routes["data_hub"]["capabilityExecutable"] is False
     assert routes["data_hub"]["capabilityValidation"]["feature_readiness"]["status"] == "runtime_validation_required"
-    assert routes["tax_provision"]["tenant"]["id"] == "gxj"
-    assert routes["tax_provision"]["capabilityExecutable"] is False
-    assert routes["tax_provision"]["capabilityValidation"]["oauth_scopes"]["status"] == "missing"
+    assert "tax_provision" not in routes
 
     workspace_index = _json(_request(app, "/api/workspaces"))
     assert len(workspace_index["workspaces"]) == 2
@@ -317,10 +309,10 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert corporate["workspaceSetup"]["externalWritesEnabled"] is False
     assert corporate["skills"] == []
     corporate_routes = corporate["configuration"]["productRoutes"]
-    assert len(corporate_routes) == 10
+    assert len(corporate_routes) == 9
     assert {route["tenant_id"] for route in corporate_routes} == {"gfn"}
     assert "income_tax" not in corporate["configuration"]["enabledProducts"]
-    assert "tax_provision" in corporate["configuration"]["enabledProducts"]
+    assert "tax_provision" not in corporate["configuration"]["enabledProducts"]
     corporate_platform = next(
         route for route in corporate_routes if route["product"] == "platform_administration"
     )
@@ -353,19 +345,91 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     )
     assert selected["status"] == "200 OK"
     corporate_administration = _json(_request(app, "/api/administration"))
-    assert corporate_administration["overview"]["configuredCounts"]["productRoutes"] == 10
+    assert corporate_administration["overview"]["configuredCounts"]["productRoutes"] == 9
     product_catalog = {
         item["id"]: item
         for item in corporate_administration["preferences"]["schema"]["productCatalog"]
     }
     assert product_catalog["tax_provision_classic"]["otp_product"] is True
-    assert product_catalog["tax_provision"]["agent_josh_enabled"] is True
-    assert product_catalog["tax_provision"]["routeable"] is True
+    assert product_catalog["tax_provision"]["agent_josh_enabled"] is False
+    assert product_catalog["tax_provision"]["routeable"] is False
     gfn = corporate_administration["connections"]["onesource"][0]
     assert gfn["id"] == "gfn"
     gfn_inventory = gfn["oauth_scope_inventory"]
+    assert gfn_inventory["status"] == "authoritative_user_supplied"
+    assert gfn_inventory["authoritative"] is True
+    assert gfn_inventory["observed_at"] == "2026-08-24"
+    assert [item["urn"] for item in gfn_inventory["available_scopes"]] == [
+        "urn:tr:onesource:auth:api:administration.accounts",
+        "urn:tr:onesource:auth:api:apiadministration",
+        "urn:tr:onesource:auth:api:administration.authorities",
+        "urn:tr:onesource:auth:api:nextgencalendar",
+        "urn:tr:onesource:auth:api:calendar.duedates",
+        "urn:tr:onesource:auth:api:calendar.content",
+        "urn:tr:onesource:auth:api:corporatetax",
+        "urn:tr:onesource:auth:api:administration.currencies",
+        "urn:tr:onesource:auth:api:customdataflow",
+        "urn:tr:onesource:auth:api:dataintelligence.financialhierarchies",
+        "urn:tr:onesource:auth:api:datahub",
+        "urn:tr:onesource:auth:api:dataquerycrossaccount",
+        "urn:tr:onesource:auth:api:dataqueryreporting",
+        "urn:tr:onesource:auth:api:datascripts",
+        "urn:tr:onesource:auth:api:nextgendataflow",
+        "urn:tr:onesource:auth:api:administration.domains",
+        "urn:tr:onesource:auth:api:administration.entities",
+        "urn:tr:onesource:auth:api:administration.financial-hierarchies",
+        "urn:tr:onesource:auth:api:glm",
+        "urn:tr:onesource:auth:api:helpsupport",
+        "urn:tr:onesource:auth:api:indirecttaxcompliance",
+        "urn:tr:onesource:auth:api:odms",
+        "urn:tr:onesource:auth:api:datamesh",
+        "urn:tr:onesource:auth:api:einvoicing",
+        "urn:tr:onesource:auth:api:administration.accesscontrol",
+        "urn:tr:onesource:auth:api:administration.organizations",
+        "urn:tr:onesource:auth:api:provisioncategoryadmin",
+        "urn:tr:onesource:auth:api:administration.reports",
+        "urn:tr:onesource:auth:api:stateapportionment",
+        "urn:tr:onesource:auth:api:statutory-reporting",
+        "urn:tr:onesource:auth:api:taxprovision",
+        "urn:tr:onesource:auth:api:taxprovisionclassic",
+    ]
     assert gfn_inventory["available_count"] == 32
+    assert gfn_inventory["missing_expected_scopes"] == []
+    assert gfn_inventory["routed_products_assessed"] == [
+        "calendar",
+        "corporate_tax",
+        "data_hub",
+        "dataflow",
+        "general_ledger_manager",
+        "platform_administration",
+        "statutory_reporting",
+        "tax_provision_classic",
+        "workflow",
+    ]
+    assert gfn_inventory["routed_products_without_known_scope_mapping"] == [
+        "workflow"
+    ]
+    assert gfn_inventory["product_support_inferred_from_scopes"] is False
+    assert gfn_inventory["entitlement_inferred_from_scopes"] is False
     gfn_by_urn = {item["urn"]: item for item in gfn_inventory["available_scopes"]}
+    assert all(
+        item["scope_changes_product_routing"] is False
+        for item in gfn_inventory["available_scopes"]
+    )
+    indirect_tax_compliance = gfn_by_urn[
+        "urn:tr:onesource:auth:api:indirecttaxcompliance"
+    ]
+    assert indirect_tax_compliance["label"] == "Indirect Tax Compliance"
+    assert indirect_tax_compliance["capability_family"] == "indirect_tax_compliance"
+    assert indirect_tax_compliance["product_family"] is None
+    assert indirect_tax_compliance["mapping_known"] is True
+    state_apportionment = gfn_by_urn[
+        "urn:tr:onesource:auth:api:stateapportionment"
+    ]
+    assert state_apportionment["label"] == "State Apportionment"
+    assert state_apportionment["capability_family"] == "state_apportionment"
+    assert state_apportionment["product_family"] is None
+    assert state_apportionment["mapping_known"] is True
     assert gfn_by_urn[
         "urn:tr:onesource:auth:api:dataquerycrossaccount"
     ]["tenant_availability"] == "confirmed_unavailable"
@@ -379,7 +443,19 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
         item["product"]: item
         for item in corporate_administration["routing"]["items"]
     }
-    assert gfn_routes["tax_provision"]["tenant"]["id"] == "gfn"
+    assert {item["tenant"]["id"] for item in gfn_routes.values()} == {"gfn"}
+    corporate_tax_validation = gfn_routes["corporate_tax"]["capabilityValidation"]
+    assert corporate_tax_validation["workspace_routing"]["ready"] is True
+    assert corporate_tax_validation["oauth_scopes"]["status"] == "available"
+    assert corporate_tax_validation["oauth_scopes"]["ready"] is True
+    assert corporate_tax_validation["tenant_availability"]["status"] == "confirmed_available"
+    assert corporate_tax_validation["tenant_availability"]["ready"] is True
+    assert corporate_tax_validation["feature_readiness"] == {
+        "status": "runtime_validation_required",
+        "ready": False,
+    }
+    assert gfn_routes["corporate_tax"]["capabilityExecutable"] is False
+    assert "tax_provision" not in gfn_routes
     assert gfn_routes["tax_provision_classic"]["capabilityValidation"][
         "tenant_availability"
     ]["status"] == "confirmed_available"

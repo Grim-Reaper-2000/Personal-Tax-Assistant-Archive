@@ -72,7 +72,7 @@ Once started, the cockpit shows:
 - Companies House identity status for the client and entity;
 - client acceptance, KYC, AML, fee, engagement, and scope readiness;
 - selected services and reporting context;
-- eight proposed provisioning actions, including the blocked Tax Provision action;
+- eight proposed provisioning actions, including the blocked Tax Provision Classic action;
 - approval and evidence state; and
 - an explicit zero-write ONESOURCE boundary.
 
@@ -115,7 +115,7 @@ planning evidence, approval disposition, controlled binding, and runtime
 artifact IDs. It does not claim the overall skill is complete.
 
 ONESOURCE execution is not implemented by this surface. The eight actions remain
-`plan_only`, the unresolved Tax Provision action remains blocked, and every
+`plan_only`, the unresolved Tax Provision Classic action remains blocked, and every
 cockpit and evidence response reports ONESOURCE writes as disabled or zero.
 
 ## Repeatable rehearsal mode

@@ -2,11 +2,11 @@
 
 The workflows are deterministic plans derived only from the clean-room public capability registry and semantic-review layer. They do not represent live execution or proven product success.
 
-- Workflows: **15**
-- Runnable contract-tested/synthetic plans: **10**
+- Workflows: **14**
+- Runnable contract-tested/synthetic plans: **9**
 - Blocked by unresolved public semantics: **5**
-- Referenced public capabilities: **69**
-- Explicit approval boundaries: **18**
+- Referenced public capabilities: **66**
+- Explicit approval boundaries: **17**
 
 ## By product
 
@@ -18,7 +18,6 @@ The workflows are deterministic plans derived only from the clean-room public ca
 | ONESOURCE DataFlow | ONESOURCE | 1 | 1 | 0 | 7 | 1 | final_state_readback: 1 |
 | ONESOURCE General Ledger Manager | ONESOURCE | 1 | 1 | 0 | 7 | 2 | final_state_readback: 1 |
 | ONESOURCE Income Tax | ONESOURCE | 1 | 1 | 0 | 4 | 1 | terminal_result_readback: 1 |
-| ONESOURCE Tax Provision | ONESOURCE | 1 | 1 | 0 | 3 | 1 | contract_state_observation: 1 |
 | ONESOURCE Tax Provision Classic | ONESOURCE | 4 | 2 | 2 | 18 | 6 | contract_state_observation: 1, final_state_readback: 1, terminal_result_readback: 2 |
 
 ## HighQ
@@ -121,17 +120,6 @@ Discover print options, generate one tax return document, wait for completion, a
 - Required capabilities (4): `tr-public:47d0add16b79515e7bdba8bda32f746a9129d487178439d332a414d8d6ff4f23`, `tr-public:4961c4e853991b9b978797ef8b8615814c783bcf86add10fbcc867ddee80b178`, `tr-public:872a505184e65971caab3e1ceb787e75ecc19a1035e314059e9d2024b81fdc61`, `tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d`
 - Approval points: `approve-document-generation` — Generate exactly one tax return document for the selected binder using the supplied print options.
 - Verification: `terminal_result_readback` via `tr-public:4961c4e853991b9b978797ef8b8615814c783bcf86add10fbcc867ddee80b178`, `tr-public:fda82db5e44633cd3f75813f05afa81981e4ace10d8ea651bc7538ad02a7337d`
-
-## ONESOURCE Tax Provision
-
-
-### `tax_provision.trigger_datalake_sync.v1` — runnable plan
-
-Observe current sync state, trigger one Datalake sync, and conservatively observe subsequent sync history.
-
-- Required capabilities (3): `tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310`, `tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f`, `tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7`
-- Approval points: `approve-sync-trigger` — Trigger one Datalake sync for the supplied scope after recording the pre-sync marker.
-- Verification: `contract_state_observation` via `tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7`, `tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310`
 
 ## ONESOURCE Tax Provision Classic
 

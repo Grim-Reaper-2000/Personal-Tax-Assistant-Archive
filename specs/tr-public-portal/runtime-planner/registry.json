@@ -173,20 +173,6 @@
       },
       {
         "capability_ids": [
-          "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310",
-          "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f",
-          "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-        ],
-        "evaluation_ids": [
-          "planner-eval:positive-tax-provision-sync"
-        ],
-        "intent_profile_ids": [
-          "intent-profile:tax_provision.trigger_datalake_sync.v1"
-        ],
-        "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-      },
-      {
-        "capability_ids": [
           "tr-public:3245917053e7e22627405ae7093f52a14db50c652087804bdc97ec4a1df3dfe5",
           "tr-public:9164ae3b8bdf240ffc9ca4ed69a0a4ab014910be1f556c9f4f29317610ab8631",
           "tr-public:9212e118a229c638c6f968cc1ca79decb91f02310f4bbaa77e70c4a0099dc9bd",
@@ -256,8 +242,8 @@
     "live_execution_enabled": false,
     "llm_required_for_correctness": false,
     "source_semantic_review_canonical_sha256": "8433eae1764eb7e8af4f6189bc343a05a6a0b9e2f37a02cf42083abfaa601423",
-    "source_workflow_count": 15,
-    "source_workflow_registry_canonical_sha256": "813a2eacd49aa14527feea05db921e3642e4a8a7ea85b3d5f348d1111aa99250"
+    "source_workflow_count": 14,
+    "source_workflow_registry_canonical_sha256": "6ba6d07740c50a29f3ad789dc20ffd49fd4bc38eda942baf0b888074359d845a"
   },
   "evaluations": [
     {
@@ -379,6 +365,19 @@
       "id": "planner-eval:blocked-unresolved-explicit",
       "known_context": {},
       "request": "Generate a HighQ impersonation context"
+    },
+    {
+      "approval_grants": {},
+      "assert_no_technical_id_question": false,
+      "category": "disabled_product",
+      "expected": {
+        "decision": "no_match",
+        "state": "blocked",
+        "workflow_id": null
+      },
+      "id": "planner-eval:disabled-new-tax-provision-sync",
+      "known_context": {},
+      "request": "Trigger the Tax Provision Datalake sync"
     },
     {
       "approval_grants": {},
@@ -562,19 +561,6 @@
       "id": "planner-eval:positive-income-document",
       "known_context": {},
       "request": "Generate the Income Tax return document"
-    },
-    {
-      "approval_grants": {},
-      "assert_no_technical_id_question": false,
-      "category": "positive_runnable",
-      "expected": {
-        "decision": "selected",
-        "state": "discovering",
-        "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-      },
-      "id": "planner-eval:positive-tax-provision-sync",
-      "known_context": {},
-      "request": "Trigger the Tax Provision Datalake sync"
     },
     {
       "approval_grants": {},
@@ -892,28 +878,6 @@
     },
     {
       "action_terms": [
-        "start",
-        "sync",
-        "synchronize",
-        "trigger"
-      ],
-      "id": "intent-profile:tax_provision.trigger_datalake_sync.v1",
-      "minimum_score": 8,
-      "object_terms": [
-        "datalake",
-        "sync"
-      ],
-      "patterns": [
-        "start datalake sync",
-        "trigger datalake sync"
-      ],
-      "product_terms": [
-        "tax provision"
-      ],
-      "workflow_id": "tax_provision.trigger_datalake_sync.v1"
-    },
-    {
-      "action_terms": [
         "assign"
       ],
       "id": "intent-profile:tax_provision_classic.assign_units_to_subconsolidation.v1",
@@ -926,6 +890,8 @@
         "assign units to subconsolidation"
       ],
       "product_terms": [
+        "otp",
+        "tax provision",
         "tax provision classic"
       ],
       "workflow_id": "tax_provision_classic.assign_units_to_subconsolidation.v1"
@@ -944,6 +910,8 @@
         "export single data type"
       ],
       "product_terms": [
+        "otp",
+        "tax provision",
         "tax provision classic"
       ],
       "workflow_id": "tax_provision_classic.export_single_data_type.v1"
@@ -966,6 +934,8 @@
         "run bridge import"
       ],
       "product_terms": [
+        "otp",
+        "tax provision",
         "tax provision classic"
       ],
       "workflow_id": "tax_provision_classic.run_bridge_import.v1"
@@ -982,9 +952,13 @@
         "report"
       ],
       "patterns": [
-        "run tax provision classic report"
+        "run otp report",
+        "run tax provision classic report",
+        "run tax provision report"
       ],
       "product_terms": [
+        "otp",
+        "tax provision",
         "tax provision classic"
       ],
       "workflow_id": "tax_provision_classic.run_report.v1"
@@ -1082,7 +1056,7 @@
   "summary": {
     "contract_gaps": [
       "Exact asynchronous terminal values are often absent or not normalized in the public contracts.",
-      "Tax Provision sync exposes state observation, not proof of synchronized data correctness.",
+      "The newer Tax Provision product is disabled and has no active workflow binding.",
       "Public contracts do not establish credentials, licensing, tenant availability, idempotency, or live success.",
       "Five workflows remain blocked by unresolved semantic capabilities."
     ],
@@ -1090,11 +1064,11 @@
       "ambiguous": 1,
       "blocked": 7,
       "informational": 2,
-      "no_match": 2,
-      "selected": 18
+      "no_match": 3,
+      "selected": 17
     },
     "intent_evaluation_count": 30,
-    "intent_profile_count": 15,
+    "intent_profile_count": 14,
     "products": [
       {
         "blocked_profile_count": 1,
@@ -1139,13 +1113,6 @@
         "runnable_profile_count": 1
       },
       {
-        "blocked_profile_count": 0,
-        "evaluation_count": 1,
-        "intent_profile_count": 1,
-        "product": "ONESOURCE Tax Provision",
-        "runnable_profile_count": 1
-      },
-      {
         "blocked_profile_count": 2,
         "evaluation_count": 5,
         "intent_profile_count": 4,
@@ -1163,11 +1130,11 @@
       "ambiguous": 1,
       "blocked": 7,
       "informational": 2,
-      "no_match": 2,
-      "selected": 18
+      "no_match": 3,
+      "selected": 17
     },
     "intent_evaluations_passed": 30,
-    "intent_profiles_validated": 15,
+    "intent_profiles_validated": 14,
     "live_calls_made": 0,
     "runtime_states_validated": 12,
     "runtime_transition_edges_validated": 34,

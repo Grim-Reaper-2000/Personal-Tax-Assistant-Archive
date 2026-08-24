@@ -114,8 +114,8 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         })
         actions = {item["capability"]: item for item in plan["actions"]}
         self.assertEqual(len(plan["actions"]), 8)
-        self.assertEqual(actions["tax_provision.entity.configure"]["status"], "blocked")
-        self.assertEqual(actions["tax_provision.entity.configure"]["resolution"]["status"], "pending")
+        self.assertEqual(actions["tax_provision_classic.entity.configure"]["status"], "blocked")
+        self.assertEqual(actions["tax_provision_classic.entity.configure"]["resolution"]["status"], "pending")
         self.assertTrue(all(item["evidence_required"] for item in plan["actions"]))
 
         highq_action = first["prepared_highq_action"]
@@ -173,7 +173,7 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "APPROVAL BOUNDARIES",
             "EVIDENCE OUTPUT",
             "Acme Global Ltd",
-            "tax_provision.entity.configure",
+            "tax_provision_classic.entity.configure",
             "exact_scope_single_use",
             "External writes performed: 0",
             "nothing was executed",

@@ -74,7 +74,14 @@ PRODUCT_DEFINITIONS: Mapping[ProductFamily, ProductDefinition] = {
     ProductFamily.TAX_PROVISION_CLASSIC: ProductDefinition(
         "OTP / Tax Provision Classic", otp_product=True
     ),
-    ProductFamily.TAX_PROVISION: ProductDefinition("Tax Provision"),
+    ProductFamily.TAX_PROVISION: ProductDefinition(
+        "Tax Provision (new product - unavailable)",
+        agent_josh_enabled=False,
+        status_note=(
+            "Separate newer product; unavailable in EMEA and out of scope for "
+            "Agent Josh until explicitly enabled in a future release."
+        ),
+    ),
     ProductFamily.DATAFLOW: ProductDefinition("DataFlow"),
     ProductFamily.DATA_HUB: ProductDefinition("Data Hub"),
     ProductFamily.CALENDAR: ProductDefinition("Calendar"),
@@ -273,7 +280,7 @@ OAUTH_SCOPE_DEFINITIONS: Mapping[str, OAuthScopeDefinition] = {
         "Tax Provision Classic", "tax_provision_classic", ProductFamily.TAX_PROVISION_CLASSIC
     ),
     "urn:tr:onesource:auth:api:taxprovision": OAuthScopeDefinition(
-        "Tax Provision", "tax_provision", ProductFamily.TAX_PROVISION
+        "Tax Provision (new product)", "tax_provision", ProductFamily.TAX_PROVISION
     ),
 }
 

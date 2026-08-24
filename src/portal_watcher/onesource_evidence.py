@@ -420,7 +420,7 @@ def render_report(document: Mapping[str, Any]) -> str:
         "# GXJ live capability validation",
         "",
         f"Run `{document['run_id']}` used synthetic prefix `{document['synthetic_prefix']}`.",
-        "OTP Classic and OTP/Data Lake OData are excluded from this programme.",
+        "Tax Provision Classic and the newer Tax Provision product are excluded from this live-validation programme.",
         "No raw response body, bearer credential, customer data, or private URL is retained.",
         "",
         "## Summary",

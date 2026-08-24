@@ -114,7 +114,7 @@ def test_json_workspace_store_persists_selection_and_non_secret_configuration(tm
             "display_name": "Northstar group tax",
             "owning_organisation": "Northstar Group",
             "tax_function": "Internal tax function",
-            "enabled_products": ["tax_provision"],
+            "enabled_products": ["tax_provision_classic"],
         },
     )
 
@@ -122,7 +122,7 @@ def test_json_workspace_store_persists_selection_and_non_secret_configuration(tm
     projection = reloaded.list_for("user-1")
     assert projection["activeWorkspaceId"] == created["workspaceId"]
     assert projection["activeWorkspace"]["configuration"]["enabledProducts"] == [
-        "tax_provision"
+        "tax_provision_classic"
     ]
     assert "secret" not in path.read_text(encoding="utf-8").lower()
 
@@ -168,7 +168,7 @@ def test_workspace_product_preferences_remain_isolated_when_switching():
             "display_name": "Corporate work",
             "owning_organisation": "Example Group",
             "tax_function": "Group tax",
-            "enabled_products": ["tax_provision"],
+            "enabled_products": ["tax_provision_classic"],
         },
     )
     transport = _transport(workspaces)
@@ -177,13 +177,13 @@ def test_workspace_product_preferences_remain_isolated_when_switching():
     transport.dispatch(
         "profile.update",
         principal=principal,
-        payload={"commander_name": "Alex", "enabled_products": ["tax_provision", "data_hub"]},
+        payload={"commander_name": "Alex", "enabled_products": ["tax_provision_classic", "data_hub"]},
     )
     assert workspaces.configuration_version(firm["workspaceId"]) == firm_version
     assert workspaces.configuration_version(corporate["workspaceId"]) == corporate_version + 1
     assert transport.dispatch("summary", principal=principal, payload={})["profile"] == {
         "commander_name": "Alex",
-        "enabled_products": ["data_hub", "tax_provision"],
+        "enabled_products": ["data_hub", "tax_provision_classic"],
     }
 
     workspaces.select(principal.subject, firm["workspaceId"])

@@ -16,8 +16,9 @@ its own regional ONESOURCE tenants, product-to-tenant/instance routes, separate 
 and optional AI provider records. EMEA, AMER, and APAC API origins are derived
 from the region rather than accepted as free-form input. Product routes carry
 their own Client Manager support and native/runtime discovery metadata, so
-tenant capability never implies product capability. OTP remains
-instance-addressable and surfaces such as OData can be disabled and classified
+tenant capability never implies product capability. OTP means Tax Provision Classic,
+remains instance-addressable, and has distinct Classic capability bindings. The newer
+Tax Provision family is separately modelled but disabled. Surfaces such as OData can be disabled and classified
 as skipped.
 
 Account identity comes before workspace selection; operational configuration

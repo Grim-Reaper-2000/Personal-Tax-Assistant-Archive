@@ -910,7 +910,6 @@ def _workflow_blueprints() -> list[dict[str, Any]]:
         _highq_create_isheet_record(),
         _highq_impersonation_blocked(),
         _income_tax_generate_document(),
-        _tax_provision_trigger_sync(),
         _tpc_assign_units_blocked(),
         _tpc_bridge_import(),
         _tpc_export_single_blocked(),
@@ -1204,34 +1203,6 @@ def _income_tax_generate_document() -> dict[str, Any]:
         verification_maturity="terminal_result_readback",
         async_behaviour=_bounded_async(["start-document-generation"], [status], [result], "status capability exists; exact terminal values are not normalized"),
         assumptions=["Document generation returns a process identifier accepted by status and retrieval capabilities."],
-    )
-
-
-def _tax_provision_trigger_sync() -> dict[str, Any]:
-    trigger = "tr-public:acdb67210c1681f4ce1c6ce331282f807b1cf1ce7f9ba9ab321a7fa36506b06f"
-    last_sync = "tr-public:e619c8ee10cf2d76d388e1357ecde3244fce9104518af56d1241f3f0577a1ac7"
-    history = "tr-public:95e4f77dbee03583acd992cfdc2937f814062fc44a066b93af19e97c264e4310"
-    return _base_workflow(
-        workflow_id="tax_provision.trigger_datalake_sync.v1",
-        product="ONESOURCE Tax Provision",
-        family="ONESOURCE",
-        business_goal="Observe current sync state, trigger one Datalake sync, and conservatively observe subsequent sync history.",
-        runnable=True,
-        discovery_steps=[
-            _step("read-last-sync", last_sync, "Read the pre-action last-sync marker."),
-            _step("read-sync-history", history, "Read recent sync history and avoid duplicate triggering."),
-        ],
-        user_inputs=[_input("sync_scope", "Exact tenant/dataset scope and business reason for triggering sync."), _input("pre_sync_marker", "Last-sync marker captured during discovery.", "discovery")],
-        approval_boundaries=[_approval("approve-sync-trigger", [trigger], "Trigger one Datalake sync for the supplied scope after recording the pre-sync marker.", ["pre_sync_marker", "sync_scope"])],
-        execution_steps=[_step("trigger-sync", trigger, "Trigger the approved sync once.", approval_boundary_id="approve-sync-trigger", on_failure="halt")],
-        verification_steps=[
-            _step("observe-new-last-sync", last_sync, "Poll for a last-sync marker newer than the pre-action marker.", success_criteria="A newer marker is observed; this is state observation, not proof of data correctness.", verification_level="contract_state_observation"),
-            _step("observe-sync-history", history, "Read history for a record correlated to the trigger window.", success_criteria="A correlated history record is visible; unknown status values remain non-success.", verification_level="contract_state_observation"),
-        ],
-        verification_maturity="contract_state_observation",
-        async_behaviour=_bounded_async(["trigger-sync"], [last_sync, history], [], "the public contract exposes history but no normalized job identifier or terminal-state enumeration"),
-        forbidden_behaviours=[{"code": "infer_sync_data_correctness", "description": "Do not infer that synchronized data is complete or correct from timestamps/history alone."}],
-        assumptions=["A triggered sync eventually produces a distinguishable last-sync marker or history record."],
     )
 
 

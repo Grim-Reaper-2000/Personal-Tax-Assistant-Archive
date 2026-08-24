@@ -76,9 +76,10 @@ is separate because a browser deep link is not an API origin.
 
 Within one workspace configuration, routes map each enabled product family explicitly
 to its tenant: OCT / Corporate Tax, OSR / Statutory Reporting, OTP / Tax Provision
-Classic, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM,
-Income Tax / OIT, and Workflow. Tax Provision Classic and Tax Provision remain separate
-product families; a scope for one never creates or changes the other's route.
+Classic, DataFlow, Data Hub, Calendar, Platform / Administration, GLM,
+Income Tax / OIT, and Workflow. For Agent Josh, OTP and unqualified Tax Provision both
+mean Tax Provision Classic. The newer Tax Provision family remains separately catalogued
+but disabled, unavailable, and unrouteable until a future release explicitly enables it.
 The normative route key is `(workspace_id, product_id)`. Different
 products may map to different tenants, and switching workspace selects a
 different complete route map. A legacy default tenant is only a single-workspace
@@ -99,11 +100,11 @@ instance ID so its native instance model cannot be flattened into a generic
 tenant connection. Marking its `odata` surface `disabled` produces
 `skipped_by_tenant_configuration`, not a failed probe.
 
-Tax Provision's `urn:tr:onesource:auth:api:taxprovision` scope is evaluated only
-against an explicit Tax Provision route. Its absence on GXJ is surfaced as a known
-scope blocker without deleting or moving that route. The separate Classic grant
-`urn:tr:onesource:auth:api:taxprovisionclassic` cannot satisfy this requirement or
-change the OTP route.
+The newer product's `urn:tr:onesource:auth:api:taxprovision` scope remains modelled as
+future-facing authentication metadata. Its presence on 6Y9 or GFN cannot enable the
+product, create a route, or authorize execution. Agent Josh's active OTP route instead
+uses Tax Provision Classic and its distinct
+`urn:tr:onesource:auth:api:taxprovisionclassic` grant.
 
 Client Manager has two independent facts: the tenant may make it available, and
 a product may be `supported`, `unsupported`, or `runtime_detect`. The effective

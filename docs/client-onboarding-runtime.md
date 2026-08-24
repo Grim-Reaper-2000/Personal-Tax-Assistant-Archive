@@ -53,10 +53,10 @@ Missing permission denies the controlled action; permission does not satisfy
 approval. A prepared change stops at `awaiting_approval`. The planning result
 contains no execution authority, adapter receipt or verification record.
 
-All client, entity, OCT, OSR, Tax Provision, DataFlow, Calendar and Workflow
+All client, entity, OCT, OSR, Tax Provision Classic, DataFlow, Calendar and Workflow
 actions are emitted with `blocked_plan_only` capability resolutions. No route,
 binding or credential reference is fabricated for them. The unresolved Tax
-Provision action remains visible in the plan. A production run cannot become
+Provision Classic action remains visible in the plan. A production run cannot become
 `completed` until future governed execution, independent verification and
 durable evidence components emit the remaining runtime artifacts.
 

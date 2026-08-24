@@ -33,9 +33,9 @@ configuration:
 
 | Workspace | Tenant | Product defaults | Capability metadata |
 | --- | --- | --- | --- |
-| Firm engagement | GXJ | OCT, OSR, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | OCT and OSR use Client Manager and Platform Entities. OCT requires product-specific entity completion through Edit Entities after Platform entity context is resolved. DataFlow retains its proven Client Manager route; unconfirmed product features retain runtime validation. |
+| Firm engagement | GXJ | OCT, OSR, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | OCT and OSR use Client Manager and Platform Entities. OCT requires product-specific entity completion through Edit Entities after Platform entity context is resolved. DataFlow retains its proven Client Manager route; unconfirmed product features retain runtime validation. |
 | Firm engagement | 6Y9 | Income Tax / OIT and OTP / Tax Provision Classic | native discovery; OTP keeps an explicit, editable instance ID |
-| Corporate tax function | GFN | OCT, OSR, OTP / Tax Provision Classic, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | native discovery in the rehearsal; Platform Accounts, Entities and Reference Data surfaces are enabled; feature validation remains required |
+| Corporate tax function | GFN | OCT, OSR, OTP / Tax Provision Classic, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | native discovery in the rehearsal; Platform Accounts, Entities and Reference Data surfaces are enabled; feature validation remains required |
 
 GXJ also carries a tenant-level OAuth scope inventory recorded from the environment
 owner on 24 August 2026. Its 30 exact URNs are exposed in Workspace Settings with
@@ -45,8 +45,8 @@ entitlement or changes a route. In particular, the available
 Classic metadata but OTP remains explicitly routed to 6Y9.
 
 For routed GXJ products, expected-scope comparison uses only established mappings.
-The inventory does not contain `urn:tr:onesource:auth:api:taxprovision`, so the
-Tax Provision route remains on GXJ but is flagged with a missing expected scope.
+The newer Tax Provision product has no Agent Josh route. Its scope is absent on GXJ,
+while the Classic scope is present; neither fact changes the Classic route to 6Y9.
 Workflow is reported as not assessed because there is no established expected-scope
 mapping; the application does not guess one.
 
@@ -99,18 +99,61 @@ inventory on 24 August 2026. The exact configured scope URNs are:
 | Provision Category Admin | `urn:tr:onesource:auth:api:provisioncategoryadmin` |
 | Reporting Service | `urn:tr:onesource:auth:api:administration.reports` |
 | Statutory Reporting | `urn:tr:onesource:auth:api:statutory-reporting` |
-| Tax Provision | `urn:tr:onesource:auth:api:taxprovision` |
+| Tax Provision (new product; unavailable) | `urn:tr:onesource:auth:api:taxprovision` |
 | Tax Provision Classic | `urn:tr:onesource:auth:api:taxprovisionclassic` |
 
 For the firm workspace, only Income Tax and OTP / Tax Provision Classic are
-configured to route to 6Y9. Tax Provision remains explicitly routed to GXJ; the
-Tax Provision Classic scope present on GXJ does not change that mapping. Other
-available scopes likewise remain capability metadata.
+configured to route to 6Y9. The newer Tax Provision scope is retained only as a
+future hint against that AMER tenant's limited availability; it has no route or
+execution binding. Other available scopes likewise remain capability metadata.
 
 GFN retains the 32 exact user-supplied scope URNs, including Data Query Cross Account,
 Data Query Reporting, Indirect Tax Compliance, State Apportionment, Tax Provision and
-Tax Provision Classic. Scope presence remains separate from route, entitlement and
-feature-readiness evidence.
+Tax Provision Classic. The newer product is explicitly unavailable on GFN and disabled
+for Agent Josh; only Classic is routed. Scope presence remains separate from route,
+entitlement and feature-readiness evidence.
+
+The authoritative GFN inventory recorded on 24 August 2026 is:
+
+| Capability / product family | Configured scope URN |
+| --- | --- |
+| Admin Accounts | `urn:tr:onesource:auth:api:administration.accounts` |
+| API Administration | `urn:tr:onesource:auth:api:apiadministration` |
+| Authorities | `urn:tr:onesource:auth:api:administration.authorities` |
+| Calendar | `urn:tr:onesource:auth:api:nextgencalendar` |
+| Calendar Due Date Management | `urn:tr:onesource:auth:api:calendar.duedates` |
+| Calendar Global Content Library | `urn:tr:onesource:auth:api:calendar.content` |
+| Corporate Tax | `urn:tr:onesource:auth:api:corporatetax` |
+| Currencies | `urn:tr:onesource:auth:api:administration.currencies` |
+| Custom DataFlow | `urn:tr:onesource:auth:api:customdataflow` |
+| Data Engine Platform AI | `urn:tr:onesource:auth:api:dataintelligence.financialhierarchies` |
+| Data Hub | `urn:tr:onesource:auth:api:datahub` |
+| Data Query Cross Account | `urn:tr:onesource:auth:api:dataquerycrossaccount` |
+| Data Query Reporting | `urn:tr:onesource:auth:api:dataqueryreporting` |
+| Data Scripts | `urn:tr:onesource:auth:api:datascripts` |
+| DataFlow | `urn:tr:onesource:auth:api:nextgendataflow` |
+| Domains | `urn:tr:onesource:auth:api:administration.domains` |
+| Entities | `urn:tr:onesource:auth:api:administration.entities` |
+| Financial Hierarchies | `urn:tr:onesource:auth:api:administration.financial-hierarchies` |
+| General Ledger Manager | `urn:tr:onesource:auth:api:glm` |
+| Help Support | `urn:tr:onesource:auth:api:helpsupport` |
+| Indirect Tax Compliance | `urn:tr:onesource:auth:api:indirecttaxcompliance` |
+| ODMS | `urn:tr:onesource:auth:api:odms` |
+| ONESOURCE Data Mesh | `urn:tr:onesource:auth:api:datamesh` |
+| ONESOURCE Einvoicing | `urn:tr:onesource:auth:api:einvoicing` |
+| Organization Access Control | `urn:tr:onesource:auth:api:administration.accesscontrol` |
+| Organization Management | `urn:tr:onesource:auth:api:administration.organizations` |
+| Provision Category Admin | `urn:tr:onesource:auth:api:provisioncategoryadmin` |
+| Reporting Service | `urn:tr:onesource:auth:api:administration.reports` |
+| State Apportionment | `urn:tr:onesource:auth:api:stateapportionment` |
+| Statutory Reporting | `urn:tr:onesource:auth:api:statutory-reporting` |
+| Tax Provision (new product; unavailable) | `urn:tr:onesource:auth:api:taxprovision` |
+| Tax Provision Classic | `urn:tr:onesource:auth:api:taxprovisionclassic` |
+
+The corporate product routes remain explicit and editable. This inventory confirms
+only scope readiness for established mappings; it neither creates those routes nor
+confirms product entitlement or feature readiness. In particular, the newer Tax
+Provision scope remains future-facing metadata and cannot create an Agent Josh route.
 
 The firm rehearsal also records HighQ Site 248 as its optional workspace
 connection. The corporate rehearsal has no HighQ dependency and no client

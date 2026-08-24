@@ -2,7 +2,7 @@
 
 This registry maps business intent to canonical workflows and expands them into plan-only runtime phases. It makes no live API calls.
 
-- Intent profiles: **15**
+- Intent profiles: **14**
 - Intent evaluations: **30**
 - Runtime states: **12**
 - Allowed transition edges: **34**
@@ -15,8 +15,8 @@ This registry maps business intent to canonical workflows and expands them into 
 | `ambiguous` | 1 |
 | `blocked` | 7 |
 | `informational` | 2 |
-| `no_match` | 2 |
-| `selected` | 18 |
+| `no_match` | 3 |
+| `selected` | 17 |
 
 ## Product coverage
 
@@ -28,7 +28,6 @@ This registry maps business intent to canonical workflows and expands them into 
 | ONESOURCE DataFlow | 1 | 1 | 0 | 3 |
 | ONESOURCE General Ledger Manager | 1 | 1 | 0 | 1 |
 | ONESOURCE Income Tax | 1 | 1 | 0 | 1 |
-| ONESOURCE Tax Provision | 1 | 1 | 0 | 1 |
 | ONESOURCE Tax Provision Classic | 4 | 2 | 2 | 5 |
 
 ## Safety and maturity
@@ -43,6 +42,6 @@ This registry maps business intent to canonical workflows and expands them into 
 ## Remaining public-contract gaps
 
 - Exact asynchronous terminal values are often absent or not normalized in the public contracts.
-- Tax Provision sync exposes state observation, not proof of synchronized data correctness.
+- The newer Tax Provision product is disabled and has no active workflow binding.
 - Public contracts do not establish credentials, licensing, tenant availability, idempotency, or live success.
 - Five workflows remain blocked by unresolved semantic capabilities.

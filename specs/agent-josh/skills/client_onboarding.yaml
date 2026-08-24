@@ -48,7 +48,7 @@
       "entity.create",
       "oct.dataset.create",
       "osr.organisation.create",
-      "tax_provision.entity.configure",
+      "tax_provision_classic.entity.configure",
       "dataflow.request.create",
       "calendar.obligation.create",
       "workflow.create"

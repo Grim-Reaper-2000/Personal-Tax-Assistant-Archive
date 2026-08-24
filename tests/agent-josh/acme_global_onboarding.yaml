@@ -33,7 +33,7 @@ input:
           services_in_scope:
             - Corporate Tax
             - Statutory Reporting
-            - Tax Provision
+            - Tax Provision Classic
           kyc_status: complete
 
     aml_document_tracker:
@@ -87,11 +87,11 @@ expected_plan:
       services_in_scope:
         - Corporate Tax
         - Statutory Reporting
-        - Tax Provision
+        - Tax Provision Classic
       product_associations:
         - OCT
         - OSR
-        - Tax Provision
+        - Tax Provision Classic
         - DataFlow
         - Calendar
         - Workflow
@@ -142,7 +142,7 @@ expected_plan:
       expected_status: pending
 
     - id: configure-tax-provision-uk001
-      capability: tax_provision.entity.configure
+      capability: tax_provision_classic.entity.configure
       subject:
         type: product_configuration
         key: acme-uk-limited
@@ -209,6 +209,6 @@ expected_guards:
   - Client creation precedes entity creation.
   - Entity creation precedes product configuration.
   - Product-generated references are outputs, not onboarding inputs.
-  - The unresolved Tax Provision capability remains blocked.
+  - The unresolved Tax Provision Classic capability remains blocked.
   - Every executable action requires approval, idempotency and read-back verification.
   - No plan or evidence record contains secrets or access tokens.

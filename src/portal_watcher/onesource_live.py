@@ -74,11 +74,14 @@ PRODUCTS = {
         "registry_product": "ONESOURCE Statutory Reporting",
         "scopes": ("urn:tr:onesource:auth:api:statutory-reporting",),
     },
+}
+DISABLED_PRODUCTS = {
     "tax-provision": {
-        "label": "Tax Provision (non-OTP requested scope)",
+        "label": "Tax Provision (new product)",
         "registry_product": "ONESOURCE Tax Provision",
-        "scopes": ("urn:tr:onesource:auth:api:taxprovision",),
-    },
+        "scope": "urn:tr:onesource:auth:api:taxprovision",
+        "reason": "disabled_for_agent_josh",
+    }
 }
 PRODUCT_ALIASES = {
     "platform": "administration",
@@ -345,15 +348,10 @@ class LiveHarness:
                 continue
             capability_id = str(operation["capabilityId"])
             self.operations[capability_id] = dict(operation)
-            otp_odata = key == "tax-provision" and (
-                str(operation.get("path") or "").lower().startswith("/odata")
-                or "otp" in str(operation.get("summary") or "").lower()
-            )
             self.ledger.account_capability(
                 operation,
                 PRODUCTS[key]["label"],
-                in_scope=not otp_odata,
-                reason_code="OTP_ODATA_EXCLUDED" if otp_odata else None,
+                in_scope=True,
             )
 
     def run(self) -> EvidenceLedger:
@@ -1091,6 +1089,10 @@ def _normalize_products(values: Sequence[str] | None) -> list[str]:
     result = []
     for raw in values:
         key = PRODUCT_ALIASES.get(raw.lower(), raw.lower())
+        if key in DISABLED_PRODUCTS:
+            raise LiveValidationError(
+                "Tax Provision (new product) is disabled for Agent Josh; OTP means Tax Provision Classic"
+            )
         if key not in PRODUCTS:
             raise LiveValidationError(f"unknown product: {raw}")
         if key not in result:

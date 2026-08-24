@@ -52,7 +52,7 @@ class RuntimePlannerTests(unittest.TestCase):
         validation = validate_planner_registry(
             self.planner, self.workflows, self.semantic_review
         )
-        self.assertEqual(validation["intent_profiles_validated"], 15)
+        self.assertEqual(validation["intent_profiles_validated"], 14)
         self.assertEqual(validation["intent_evaluations_passed"], 30)
         self.assertEqual(validation["runtime_states_validated"], 12)
         self.assertEqual(validation["runtime_transition_edges_validated"], 34)
@@ -93,6 +93,24 @@ class RuntimePlannerTests(unittest.TestCase):
             self.assertEqual(plan["state"], "blocked")
             self.assertFalse(plan["execution_enabled"])
             self.assertEqual(plan["phases"], [])
+
+    def test_otp_and_tax_provision_mean_classic_while_new_product_sync_is_disabled(self) -> None:
+        for request in ("Run the OTP report", "Run the Tax Provision report"):
+            plan = self.build_plan(request)
+            self.assertEqual(
+                plan["selection"]["workflow_id"],
+                "tax_provision_classic.run_report.v1",
+            )
+        disabled = self.build_plan("Trigger the Tax Provision Datalake sync")
+        self.assertEqual(disabled["selection"]["decision"], "no_match")
+        self.assertEqual(disabled["state"], "blocked")
+        self.assertFalse(disabled["execution_enabled"])
+        self.assertFalse(
+            any(
+                item["id"].startswith("tax_provision.")
+                for item in self.workflows["workflows"]
+            )
+        )
 
     def test_discovery_first_asks_only_for_missing_business_inputs(self) -> None:
         discovering = self.build_plan(

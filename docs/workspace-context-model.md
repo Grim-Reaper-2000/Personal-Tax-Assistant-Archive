@@ -92,7 +92,7 @@ workspace-wide or tenant-wide assumption.
 For example, a firm workspace can use HighQ and route OCT to a GXJ tenant with
 Client Manager enabled while routing OSR to a different tenant with native
 discovery. A corporate workspace can omit HighQ, route OCT to GFN without
-Client Manager, and route Tax Provision to another tenant. Neither workspace's
+Client Manager, and route Tax Provision Classic to another tenant. Neither workspace's
 connections, grants, tenant defaults or fallback routes are visible to the
 other unless separately configured there.
 

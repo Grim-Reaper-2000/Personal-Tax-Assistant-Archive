@@ -46,10 +46,10 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         self.assertEqual(
             self.semantic_review["validation"]["explicitlyUnresolvedItems"], 8
         )
-        self.assertEqual(validation["workflows_validated"], 15)
-        self.assertEqual(validation["runnable_workflows_validated"], 10)
+        self.assertEqual(validation["workflows_validated"], 14)
+        self.assertEqual(validation["runnable_workflows_validated"], 9)
         self.assertEqual(validation["blocked_workflows_validated"], 5)
-        self.assertEqual(validation["synthetic_evaluations_passed"], 105)
+        self.assertEqual(validation["synthetic_evaluations_passed"], 98)
         self.assertEqual(
             self.workflow_registry,
             build_workflow_registry(

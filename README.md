@@ -24,11 +24,11 @@ HighQ REST coverage and 3 are MCP-only at the documented category level. Of the
 300 HighQ REST operations, 39 are mapped to overlapping MCP groups and 261 remain
 REST-only. A deterministic semantic review layer resolves
 or explicitly leaves open all 194 operations flagged by the registry heuristics.
-The canonical business-workflow layer currently adds 10 contract-tested/synthetic
+The canonical business-workflow layer currently adds 9 contract-tested/synthetic
 runnable plans and 5 explicitly blocked journeys across Calendar, DataFlow,
-General Ledger Manager, Corporate Tax, Income Tax, Tax Provision, Tax Provision
-Classic, and HighQ.
-The deterministic runtime-planning layer adds 15 intent profiles, 30 business-
+General Ledger Manager, Corporate Tax, Income Tax, Tax Provision Classic, and HighQ.
+The newer Tax Provision product is separately modelled but disabled and has no Agent
+Josh route or workflow binding. The deterministic runtime-planning layer adds 14 intent profiles, 30 business-
 prompt evaluations, discovery-first context resolution, exact-scope approval
 gates, ordered plan phases, and a validated 12-state lifecycle. It remains
 plan-only: no workflow execution adapter is implemented and no synthetic result

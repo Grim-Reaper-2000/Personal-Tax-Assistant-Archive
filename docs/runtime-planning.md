@@ -82,7 +82,7 @@ report returned public identifiers, and stop. They do not infer rollback.
 
 ## Generated artifacts and commands
 
-- `specs/tr-public-portal/runtime-planner/registry.json` contains 15 intent
+- `specs/tr-public-portal/runtime-planner/registry.json` contains 14 intent
   profiles, 30 deterministic evaluations, state policy, dependency indexing,
   source hashes, and validation results.
 - `specs/tr-public-portal/runtime-planner/report.md` summarizes evaluation and

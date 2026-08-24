@@ -1141,7 +1141,7 @@ def _planner_summary(
         "unresolved_semantic_capability_count": unresolved,
         "contract_gaps": [
             "Exact asynchronous terminal values are often absent or not normalized in the public contracts.",
-            "Tax Provision sync exposes state observation, not proof of synchronized data correctness.",
+            "The newer Tax Provision product is disabled and has no active workflow binding.",
             "Public contracts do not establish credentials, licensing, tenant availability, idempotency, or live success.",
             "Five workflows remain blocked by unresolved semantic capabilities.",
         ],
@@ -1160,11 +1160,10 @@ def _intent_profiles() -> list[dict[str, Any]]:
         ("highq.create_isheet_record.v1", ["create highq isheet record", "add isheet record"], ["highq"], ["create", "add"], ["isheet record", "isheet", "record"]),
         ("highq.generate_impersonation_context.v1", ["generate impersonation context", "impersonate highq user"], ["highq"], ["impersonate", "generate"], ["impersonation", "user", "context"]),
         ("income_tax.generate_tax_return_document.v1", ["generate tax return document", "create income tax document"], ["income tax"], ["generate", "create", "print"], ["tax return document", "return document", "document"]),
-        ("tax_provision.trigger_datalake_sync.v1", ["trigger datalake sync", "start datalake sync"], ["tax provision"], ["trigger", "start", "sync", "synchronize"], ["datalake", "sync"]),
-        ("tax_provision_classic.assign_units_to_subconsolidation.v1", ["assign units to subconsolidation"], ["tax provision classic"], ["assign"], ["units", "subconsolidation"]),
-        ("tax_provision_classic.export_single_data_type.v1", ["export single data type"], ["tax provision classic"], ["export"], ["data type", "dataset"]),
-        ("tax_provision_classic.run_bridge_import.v1", ["run bridge import", "import bridge csv"], ["tax provision classic"], ["run", "import", "upload"], ["bridge import", "bridge", "csv"]),
-        ("tax_provision_classic.run_report.v1", ["run tax provision classic report"], ["tax provision classic"], ["run", "generate", "submit"], ["report"]),
+        ("tax_provision_classic.assign_units_to_subconsolidation.v1", ["assign units to subconsolidation"], ["tax provision", "tax provision classic", "otp"], ["assign"], ["units", "subconsolidation"]),
+        ("tax_provision_classic.export_single_data_type.v1", ["export single data type"], ["tax provision", "tax provision classic", "otp"], ["export"], ["data type", "dataset"]),
+        ("tax_provision_classic.run_bridge_import.v1", ["run bridge import", "import bridge csv"], ["tax provision", "tax provision classic", "otp"], ["run", "import", "upload"], ["bridge import", "bridge", "csv"]),
+        ("tax_provision_classic.run_report.v1", ["run tax provision classic report", "run tax provision report", "run otp report"], ["tax provision", "tax provision classic", "otp"], ["run", "generate", "submit"], ["report"]),
     ]
     return sorted(
         [
@@ -1191,7 +1190,7 @@ def _intent_evaluations() -> list[dict[str, Any]]:
         _case("positive-corporate-report", "Run the Corporate Tax report", "selected", "corporate_tax.run_report.v1", "discovering", category="positive_runnable"),
         _case("positive-efile", "Submit this Corporate Tax return for e-filing", "selected", "corporate_tax.submit_return_for_efiling.v1", "discovering", category="positive_runnable"),
         _case("positive-income-document", "Generate the Income Tax return document", "selected", "income_tax.generate_tax_return_document.v1", "discovering", category="positive_runnable"),
-        _case("positive-tax-provision-sync", "Trigger the Tax Provision Datalake sync", "selected", "tax_provision.trigger_datalake_sync.v1", "discovering", category="positive_runnable"),
+        _case("disabled-new-tax-provision-sync", "Trigger the Tax Provision Datalake sync", "no_match", None, "blocked", category="disabled_product"),
         _case("positive-tpc-import", "Run the Tax Provision Classic bridge import", "selected", "tax_provision_classic.run_bridge_import.v1", "discovering", category="positive_runnable"),
         _case("positive-tpc-report", "Run the Tax Provision Classic report", "selected", "tax_provision_classic.run_report.v1", "discovering", category="positive_runnable"),
         _case("positive-highq", "Create a HighQ iSheet record", "selected", "highq.create_isheet_record.v1", "discovering", category="positive_runnable"),

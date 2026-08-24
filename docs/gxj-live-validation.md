@@ -14,10 +14,11 @@ in `onesource-machine-app-scope-catalogue.md`. That catalogue is supported confi
 evidence only. The exact GXJ HTTP 200 token request predates that catalogue mapping and
 used the legacy Administration product-scope strings recorded in the same document; it
 must not be rewritten as proof that the catalogue labels were sent. The
-committed Tax Provision surface currently contains 22 OTP Data Lake/OData
-operations, including the OTP Data Lake sync action. Those operations are
-accounted as `OUT_OF_SCOPE` with `OTP_ODATA_EXCLUDED`; they are not exercised or
-misreported as non-OTP coverage. OTP Classic is excluded entirely. GLM, Income
+newer Tax Provision surface remains represented in the public capability registry
+for future monitoring, but the product is absent from the harness's selectable
+product set and its aliases are hard-blocked. None of its APIs, including the Data
+Lake sync action, can be authenticated or exercised by this Agent Josh harness.
+Tax Provision Classic is also excluded from this live-validation programme. GLM, Income
 Tax, Workflow, Documents, and HighQ are outside the GXJ application scope for
 this programme.
 
