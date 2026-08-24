@@ -973,22 +973,51 @@ def product_capability_validation(
     route: ProductRoute,
     *,
     explicit_workspace_route: bool,
+    live_discovery: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate independent execution gates without allowing scopes to imply access."""
 
-    entitlement = TenantCapabilityAvailability(
+    configured_entitlement = TenantCapabilityAvailability(
         tenant.capability_availability.get(
             route.product.value, TenantCapabilityAvailability.UNKNOWN
         )
     )
+    discovery = dict(live_discovery or {})
+    discovery_valid = bool(
+        discovery.get("status") == "succeeded"
+        and discovery.get("live") is True
+        and discovery.get("tenant_id") == tenant.id
+        and discovery.get("product") == route.product.value
+        and discovery.get("observed_at")
+        and discovery.get("evidence_id")
+        and discovery.get("credentials_or_tokens_returned") is False
+    )
+    discovered_entitlement = discovery.get("entitlement") if discovery_valid else None
+    try:
+        entitlement = (
+            TenantCapabilityAvailability(str(discovered_entitlement))
+            if discovered_entitlement is not None
+            else configured_entitlement
+        )
+    except ValueError:
+        entitlement = configured_entitlement
+        discovery_valid = False
     expected_urns = EXPECTED_OAUTH_SCOPES_BY_PRODUCT.get(route.product)
     authoritative = (
         tenant.oauth_scope_inventory_status
         is OAuthScopeInventoryStatus.AUTHORITATIVE_USER_SUPPLIED
     )
+    discovered_scopes = {
+        str(item)
+        for item in discovery.get("confirmed_scopes", ())
+        if discovery_valid and isinstance(item, str)
+    }
     if expected_urns is None:
         scope_status = "required_scope_mapping_unknown"
         scope_ready = False
+    elif set(expected_urns).issubset(discovered_scopes):
+        scope_status = "confirmed_by_live_probe"
+        scope_ready = True
     elif not authoritative:
         scope_status = "inventory_unknown"
         scope_ready = False
@@ -997,11 +1026,25 @@ def product_capability_validation(
         scope_status = "missing" if missing else "available"
         scope_ready = not missing
     missing_urns = (
-        [urn for urn in expected_urns or () if urn not in tenant.oauth_scope_urns]
-        if authoritative
-        else []
+        []
+        if scope_status == "confirmed_by_live_probe"
+        else (
+            [urn for urn in expected_urns or () if urn not in tenant.oauth_scope_urns]
+            if authoritative
+            else []
+        )
     )
-    feature = FeatureReadinessStatus(route.feature_readiness_status)
+    configured_feature = FeatureReadinessStatus(route.feature_readiness_status)
+    discovered_feature = discovery.get("feature_readiness") if discovery_valid else None
+    try:
+        feature = (
+            FeatureReadinessStatus(str(discovered_feature))
+            if discovered_feature is not None
+            else configured_feature
+        )
+    except ValueError:
+        feature = configured_feature
+        discovery_valid = False
     entitlement_ready = (
         entitlement is TenantCapabilityAvailability.CONFIRMED_AVAILABLE
     )
@@ -1026,6 +1069,11 @@ def product_capability_validation(
             "confirmed": entitlement is not TenantCapabilityAvailability.UNKNOWN,
             "ready": entitlement_ready,
             "inferred_from_scopes": False,
+            **(
+                {"source": "live_capability_probe"}
+                if discovery_valid and discovered_entitlement is not None
+                else {}
+            ),
         },
         "oauth_scopes": {
             "status": scope_status,
@@ -1034,10 +1082,29 @@ def product_capability_validation(
             "required_urns": list(expected_urns or ()),
             "missing_urns": missing_urns,
             "proves_entitlement": False,
+            **(
+                {"source": "live_capability_probe"}
+                if scope_status == "confirmed_by_live_probe"
+                else {}
+            ),
         },
         "feature_readiness": {
             "status": feature.value,
             "ready": feature_ready,
+            **(
+                {"source": "live_capability_probe"}
+                if discovery_valid and discovered_feature is not None
+                else {}
+            ),
+        },
+        "live_discovery": {
+            "supported": live_discovery is not None,
+            "valid": discovery_valid,
+            "status": discovery.get("status", "not_configured"),
+            "observed_at": discovery.get("observed_at") if discovery_valid else None,
+            "evidence_id": discovery.get("evidence_id") if discovery_valid else None,
+            "capability_id": discovery.get("capability_id") if discovery_valid else None,
+            "credentials_or_tokens_returned": False,
         },
         "prerequisites_ready": not blockers,
         "blockers": blockers,

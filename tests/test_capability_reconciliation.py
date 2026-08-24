@@ -113,3 +113,10 @@ def test_committed_registry_prefers_entity_collection_and_rejects_custom_field_f
     relationships = _row(result, "platform.entities.list_relationships")
     assert relationships["bindingStatus"] == "unresolved"
     assert relationships["execute"] is None
+    entity_get = _row(result, "platform.entities.get")
+    assert entity_get["executionReady"] is True
+    assert entity_get["execute"]["path"] == "/administration/v1/entities/{entityId}"
+    entity_create = _row(result, "platform.entities.create")
+    assert entity_create["executionReady"] is True
+    assert entity_create["execute"]["path"] == "/administration/v1/entities"
+    assert entity_create["readback"]["path"] == "/administration/v1/entities/{entityId}"

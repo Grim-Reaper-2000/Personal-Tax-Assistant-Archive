@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 
+from portal_watcher.configuration import AppConfig
 from portal_watcher.settings_transport import SettingsTransport
 from portal_watcher.website_host import SURFACE_ROUTES, WEBSITE_HOST_CONTRACT, WebsiteHost
 from portal_watcher.website_onboarding import AcmeOnboardingCockpit
@@ -21,6 +22,7 @@ from portal_watcher.website_security import (
     SessionAuthenticator,
     SessionRecord,
 )
+from portal_watcher.workspace_service import MemoryWorkspaceStore, WorkspaceService
 
 ORIGIN = "https://agent-josh.example.test"
 SESSION_ID = "s" * 32
@@ -194,6 +196,36 @@ class RuntimeHighQTransport:
         }
 
 
+class FakeFirmProvisioning:
+    def __init__(self):
+        self.plans = []
+        self.approvals = []
+        self.executions = []
+
+    def plan(self, principal, **kwargs):
+        self.plans.append((principal.subject, dict(kwargs)))
+        return {
+            "actionId": "onesource.firm.client_entity.provision",
+            "planId": "firm-plan-1",
+            "state": "awaiting_exact_scope_approval",
+            "scope": {"digest": "a" * 64, "valuesEchoed": False},
+            "externalWritesPerformed": 0,
+        }
+
+    def authorize(self, principal, plan_id, approval):
+        self.approvals.append((principal.subject, plan_id, approval))
+        return {"ticketId": "firm-ticket-1"}
+
+    def execute(self, principal, ticket_id):
+        self.executions.append((principal.subject, ticket_id))
+        return {
+            "actionId": "onesource.firm.client_entity.provision",
+            "state": "succeeded",
+            "success": True,
+            "credentialsOrTokensReturned": False,
+        }
+
+
 def _secured_app(
     *,
     setup_complete=False,
@@ -203,6 +235,8 @@ def _secured_app(
     ),
     machine_permissions=None,
     onboarding_cockpit=None,
+    firm_onesource_provisioning=None,
+    workspaces=None,
 ):
     principal = AuthenticatedPrincipal("user-1")
     record = SessionRecord(
@@ -228,6 +262,8 @@ def _secured_app(
         authorizer,
         josh_planner=FakeJosh(),
         onboarding_cockpit=onboarding_cockpit,
+        firm_onesource_provisioning=firm_onesource_provisioning,
+        workspaces=workspaces,
     )
 
 
@@ -282,6 +318,77 @@ def test_public_landing_and_product_assets_are_served_without_authentication():
         response = _request(app, path, authenticated=False, csrf=False, origin=None, contract=False)
         assert response["status"] == "200 OK"
         assert response["headers"]["Content-Type"].startswith(content_type)
+
+
+def test_firm_provisioning_api_uses_server_workspace_and_host_issued_exact_approval():
+    workspaces = WorkspaceService(MemoryWorkspaceStore())
+    workspaces.seed(
+        "user-1",
+        workspace_id="workspace:firm-api",
+        display_name="Firm API workspace",
+        owning_organisation="Example Firm",
+        configuration=AppConfig(),
+        context={
+            "organisation": "Example Firm",
+            "serviceProvider": "Example Firm",
+            "client": "Northstar",
+            "engagement": "Tax onboarding",
+            "taxFunction": None,
+        },
+    )
+    coordinator = FakeFirmProvisioning()
+    app = _secured_app(
+        setup_complete=True,
+        firm_onesource_provisioning=coordinator,
+        workspaces=workspaces,
+    )
+    plan_response = _request(
+        app,
+        "/api/onesource/firm-provisioning/plan",
+        method="POST",
+        payload={
+            "clientSpec": {"name": "Northstar", "number": "NORTHSTAR"},
+            "entitySpec": {"name": "Northstar UK", "code": "UK001"},
+            "octSpec": {"tax_type": "corporation_tax"},
+        },
+    )
+    assert plan_response["status"] == "200 OK"
+    plan = json.loads(plan_response["body"])
+    assert plan["externalWritesPerformed"] == 0
+    subject, kwargs = coordinator.plans[0]
+    assert subject == "user-1"
+    assert kwargs["workspace_id"] == "workspace:firm-api"
+    assert kwargs["workspace_kind"] == "firm_engagement"
+
+    outcome_response = _request(
+        app,
+        "/api/onesource/firm-provisioning/approve",
+        method="POST",
+        payload={
+            "planId": plan["planId"],
+            "scopeDigest": plan["scope"]["digest"],
+            "decision": "approve",
+        },
+    )
+    assert outcome_response["status"] == "200 OK"
+    outcome = json.loads(outcome_response["body"])
+    assert outcome["state"] == "succeeded"
+    approval = coordinator.approvals[0][2]
+    assert approval.principal_subject == "user-1"
+    assert approval.scope_digest == "a" * 64
+    assert approval.grant_id.startswith("firm-provisioning:")
+    assert coordinator.executions == [("user-1", "firm-ticket-1")]
+
+
+def test_firm_provisioning_api_is_unavailable_without_installed_coordinator():
+    response = _request(
+        _secured_app(setup_complete=True),
+        "/api/onesource/firm-provisioning/plan",
+        method="POST",
+        payload={"clientSpec": {}, "entitySpec": {}, "octSpec": {}},
+    )
+    assert response["status"] == "503 Service Unavailable"
+    assert json.loads(response["body"])["error"]["code"] == "firm_onesource_provisioning_not_configured"
 
 
 def test_authenticated_surface_routes_fail_closed_without_session():

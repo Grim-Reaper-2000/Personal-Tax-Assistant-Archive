@@ -107,6 +107,23 @@ class ActivitySink:
         self.events.append(dict(event))
 
 
+class LiveReadinessProvider:
+    def snapshot(self, **kwargs):
+        return {
+            "status": "succeeded",
+            "live": True,
+            "tenant_id": kwargs["tenant_id"],
+            "product": kwargs["product"].value,
+            "entitlement": "confirmed_available",
+            "confirmed_scopes": list(kwargs["required_scopes"]),
+            "feature_readiness": "confirmed_ready",
+            "observed_at": "2026-08-24T10:00:00Z",
+            "evidence_id": "onesource-readiness:live-test",
+            "capability_id": "tr-public:bounded-product-probe",
+            "credentials_or_tokens_returned": False,
+        }
+
+
 def _configured():
     store = MemoryStore()
     secrets = MemorySecrets()
@@ -290,3 +307,35 @@ def test_activity_event_uses_safe_canonical_metadata_and_never_payload_values():
         "personaOrCommanderAuthorityUsed": False,
     }]
     assert "Sensitive client label" not in json.dumps(sink.events)
+
+
+def test_live_onesource_discovery_feeds_the_four_workspace_capability_gates():
+    _, _, authorizer, _, transport, principal = _configured()
+    transport.dispatch("tenants.test", principal=principal, payload={"tenant_id": "gxj"})
+    administration = AdministrationService(
+        transport,
+        authorizer,
+        dependencies=AdministrationDependencies(
+            tool_catalogue=ToolProvider(),
+            onesource_readiness=LiveReadinessProvider(),
+        ),
+    ).snapshot(principal)
+    route = administration["routing"]["items"][0]
+    validation = route["capabilityValidation"]
+    assert route["capabilityExecutable"] is True
+    assert validation["workspace_routing"]["ready"] is True
+    assert validation["tenant_availability"] == {
+        "status": "confirmed_available",
+        "confirmed": True,
+        "ready": True,
+        "inferred_from_scopes": False,
+        "source": "live_capability_probe",
+    }
+    assert validation["oauth_scopes"]["status"] == "confirmed_by_live_probe"
+    assert validation["feature_readiness"] == {
+        "status": "confirmed_ready",
+        "ready": True,
+        "source": "live_capability_probe",
+    }
+    assert validation["live_discovery"]["evidence_id"] == "onesource-readiness:live-test"
+    assert route["liveDiscovery"]["credentials_or_tokens_returned"] is False

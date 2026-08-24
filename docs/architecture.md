@@ -294,7 +294,8 @@ evidence without duplicating product catalogues or enabling a generic live
 executor. The first conforming implementation is the versioned
 `client.onboarding` registry, definition and coordinator described in
 `docs/client-onboarding-runtime.md`; it preserves the architecture safety boundaries
-and all ONESOURCE mutations plan-only.
+and keeps all ONESOURCE mutations outside the explicitly installed governed firm
+Platform-to-OCT path plan-only.
 
 The user-facing product/context boundary is normative in
 `docs/workspace-context-model.md` and

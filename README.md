@@ -30,15 +30,18 @@ General Ledger Manager, Corporate Tax, Income Tax, Tax Provision Classic, and Hi
 The newer Tax Provision product is separately modelled but disabled and has no Agent
 Josh route or workflow binding. The deterministic runtime-planning layer adds 14 intent profiles, 30 business-
 prompt evaluations, discovery-first context resolution, exact-scope approval
-gates, ordered plan phases, and a validated 12-state lifecycle. It remains
-plan-only: no workflow execution adapter is implemented and no synthetic result
-is evidence of API reachability or business success. A separate,
+gates, ordered plan phases, and a validated 12-state lifecycle. Most business
+workflows remain plan-only and no synthetic result is evidence of API reachability
+or business success. The first governed firm ONESOURCE path now composes
+deployment-owned Platform client/entity capabilities with OCT Edit Entities under
+live readiness, permission, exact approval and readback gates; Common Entities
+create/get has a concrete default-disabled transport. A separate,
 fixed-allowlist HighQ smoke adapter now validates selected read capabilities
 without enabling general workflow execution. The first production skill,
 `client.onboarding@1.0.0`, now loads and validates against the versioned platform
 constitution, pins its runtime artifacts, and stops at the controlled HighQ
-approval boundary. Every ONESOURCE/product resolution remains explicitly
-blocked plan-only. The Acme onboarding slice
+approval boundary. ONESOURCE execution outside the explicitly installed firm
+provisioning path remains blocked plan-only. The Acme onboarding slice
 loads all nine mapped HighQ registers, reconciles bounded Companies House facts,
 assesses readiness, builds a deterministic plan, and prepares one narrow Client
 Acceptance Register enrichment. That enrichment is disabled until an exact-scope
@@ -57,7 +60,7 @@ executed against a live tenant.
 - Scheduled public catalogue, OpenAPI, and HighQ MCP change monitoring
 - Canonical business workflows with approval, partial-failure, and verification policy
 - Deterministic intent selection and plan-only workflow orchestration
-- Future provider-neutral live execution adapters (not yet implemented)
+- A focused governed firm ONESOURCE execution coordinator plus deployment-owned product adapters
 - A secret-safe, read-only HighQ live-smoke adapter and sanitized maturity evidence
 - A deterministic Acme onboarding demo and separately approval-gated HighQ
   Client Acceptance enrichment transport
@@ -125,11 +128,15 @@ The [governed Administration guide](docs/administration.md) documents the real
 configuration surface, connection/readiness tests, organisation/Activity provider
 seams, canonical Platform domain status and remaining deployment blockers.
 The [first supported Platform adapter guide](docs/platform-entities-adapter.md)
-documents the exact Common Entities read-only binding, deployment seams, bounded
-result contract and truthful live-validation blocker.
+documents the exact Common Entities list/create/identifier-readback bindings,
+deployment seams, bounded result contract and truthful live-validation blocker.
 It also documents the deployment-owned client-secret/client-assertion scoped token provider and the
 one-action `tr-platform-entities-live-validate` evidence command. The command never
 accepts a caller-selected HTTP method/path and never records credential or token values.
+The [governed ONESOURCE execution guide](docs/governed-onesource-execution.md)
+documents live entitlement/scope/feature evidence, the default-disabled Common
+Entities create/readback binding, and the exact-approval firm Platform client/entity
+to OCT Edit Entities sequence.
 
 ## Development principles
 

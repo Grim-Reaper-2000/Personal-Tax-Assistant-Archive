@@ -1,0 +1,629 @@
+"""First governed firm-workspace ONESOURCE provisioning execution path.
+
+The coordinator composes deployment-owned Platform client/entity capabilities
+with OCT Edit Entities.  It owns workflow approval, sequencing, gate evaluation,
+and sanitized evidence; adapters continue to own vendor transports and payload
+translation.  No operation runs unless every independent readiness and authority
+gate is positive at plan time and rechecked immediately before execution.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any, Callable, Mapping, Protocol, Sequence
+
+from .configuration import (
+    EXPECTED_OAUTH_SCOPES_BY_PRODUCT,
+    AppConfig,
+    EntityCompletionMode,
+    ProductFamily,
+    product_capability_validation,
+)
+from .onesource_readiness import OneSourceReadinessProvider
+from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
+
+
+FIRM_PROVISIONING_SCHEMA_VERSION = 1
+FIRM_PROVISIONING_ACTION_ID = "onesource.firm.client_entity.provision"
+PLATFORM_CLIENT_PERMISSION = "platform.clients.manage"
+PLATFORM_ENTITY_PERMISSION = "platform.entities.manage"
+OCT_EDIT_ENTITIES_PERMISSION = "onesource.corporate_tax.entities.manage"
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+_SENSITIVE_KEY = re.compile(r"(?:authorization|token|secret|password|credential|api[-_]?key)", re.I)
+
+
+class FirmProvisioningError(ValueError):
+    """Safe workflow boundary failure."""
+
+
+class PlatformClientEntityCapability(Protocol):
+    """Deployment adapter for governed Platform client and entity operations."""
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]: ...
+
+    def create_client(self, *, workspace_id: str, tenant_id: str, client_spec: Mapping[str, Any]) -> Mapping[str, Any]: ...
+
+    def read_client(self, *, workspace_id: str, tenant_id: str, create_result: Mapping[str, Any]) -> Mapping[str, Any]: ...
+
+    def create_entity(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        platform_client: Mapping[str, Any],
+        entity_spec: Mapping[str, Any],
+    ) -> Mapping[str, Any]: ...
+
+    def read_entity(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        platform_client: Mapping[str, Any],
+        create_result: Mapping[str, Any],
+    ) -> Mapping[str, Any]: ...
+
+
+class OctEditEntitiesCapability(Protocol):
+    """Existing OCT Edit Entities capability consuming Platform entity context."""
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]: ...
+
+    def complete_entity(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        platform_client: Mapping[str, Any],
+        platform_entity: Mapping[str, Any],
+        oct_spec: Mapping[str, Any],
+    ) -> Mapping[str, Any]: ...
+
+    def read_entity_completion(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        platform_client: Mapping[str, Any],
+        platform_entity: Mapping[str, Any],
+        completion_result: Mapping[str, Any],
+    ) -> Mapping[str, Any]: ...
+
+
+class ProvisioningActivitySink(Protocol):
+    def append(self, event: Mapping[str, Any]) -> None: ...
+
+
+@dataclass(frozen=True)
+class FirmProvisioningApproval:
+    grant_id: str
+    scope_digest: str
+    principal_subject: str
+    expires_at: datetime
+    action_id: str = FIRM_PROVISIONING_ACTION_ID
+    single_use: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.grant_id or self.action_id != FIRM_PROVISIONING_ACTION_ID:
+            raise ValueError("firm provisioning approval identity is invalid")
+        if not re.fullmatch(r"[0-9a-f]{64}", self.scope_digest):
+            raise ValueError("firm provisioning approval digest is invalid")
+        if not self.principal_subject:
+            raise ValueError("firm provisioning approval must name a human subject")
+        if self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None:
+            raise ValueError("firm provisioning approval expiry must be timezone-aware")
+        if not self.single_use:
+            raise ValueError("firm provisioning approval must be single-use")
+
+
+@dataclass(frozen=True)
+class _Plan:
+    plan_id: str
+    principal_subject: str
+    workspace_id: str
+    workspace_kind: str
+    client_spec: Mapping[str, Any]
+    entity_spec: Mapping[str, Any]
+    oct_spec: Mapping[str, Any]
+    scope_digest: str
+    gate_evidence: Mapping[str, Any]
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class _Ticket:
+    ticket_id: str
+    plan_id: str
+    principal_subject: str
+    scope_digest: str
+    approval_grant_id: str
+    expires_at: datetime
+
+
+def firm_provisioning_scope_digest(
+    *,
+    workspace_id: str,
+    client_spec: Mapping[str, Any],
+    entity_spec: Mapping[str, Any],
+    oct_spec: Mapping[str, Any],
+) -> str:
+    try:
+        encoded = json.dumps(
+            {
+                "action_id": FIRM_PROVISIONING_ACTION_ID,
+                "workspace_id": workspace_id,
+                "client_spec": dict(client_spec),
+                "entity_spec": dict(entity_spec),
+                "oct_spec": dict(oct_spec),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as error:
+        raise FirmProvisioningError("firm provisioning scope must be canonical JSON") from error
+    return hashlib.sha256(encoded).hexdigest()
+
+
+class GovernedFirmOneSourceProvisioning:
+    """Plan, approve, execute, verify, and evidence the Platform-to-OCT path."""
+
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        authorizer: HostAuthorizer,
+        readiness: OneSourceReadinessProvider,
+        platform: PlatformClientEntityCapability,
+        oct_edit_entities: OctEditEntitiesCapability,
+        activity_sink: ProvisioningActivitySink | None = None,
+        clock: Callable[[], datetime] | None = None,
+        ticket_ttl: timedelta = timedelta(minutes=5),
+    ) -> None:
+        if ticket_ttl <= timedelta(0):
+            raise ValueError("firm provisioning ticket TTL must be positive")
+        self.config_for_workspace = config_for_workspace
+        self.authorizer = authorizer
+        self.readiness_provider = readiness
+        self.platform = platform
+        self.oct_edit_entities = oct_edit_entities
+        self.activity_sink = activity_sink
+        self.clock = clock or (lambda: datetime.now(UTC))
+        self.ticket_ttl = ticket_ttl
+        self._plans: dict[str, _Plan] = {}
+        self._tickets: dict[str, _Ticket] = {}
+        self._used_plans: set[str] = set()
+        self._used_tickets: set[str] = set()
+        self._used_approvals: set[str] = set()
+
+    def plan(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        workspace_id: str,
+        workspace_kind: str,
+        client_spec: Mapping[str, Any],
+        entity_spec: Mapping[str, Any],
+        oct_spec: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        specs = (
+            self._bounded_spec("client", client_spec, required=("name", "number")),
+            self._bounded_spec("entity", entity_spec, required=("name", "code")),
+            self._bounded_spec("oct", oct_spec, required=()),
+        )
+        client, entity, oct_values = specs
+        gates = self._gates(principal, workspace_id, workspace_kind)
+        digest = firm_provisioning_scope_digest(
+            workspace_id=workspace_id,
+            client_spec=client,
+            entity_spec=entity,
+            oct_spec=oct_values,
+        )
+        blockers = list(gates["blockers"])
+        state = "blocked" if blockers else "awaiting_exact_scope_approval"
+        plan_id = secrets.token_urlsafe(24)
+        if not blockers:
+            self._plans[plan_id] = _Plan(
+                plan_id,
+                principal.subject,
+                workspace_id,
+                workspace_kind,
+                client,
+                entity,
+                oct_values,
+                digest,
+                gates,
+                self.clock(),
+            )
+        return {
+            "schemaVersion": FIRM_PROVISIONING_SCHEMA_VERSION,
+            "actionId": FIRM_PROVISIONING_ACTION_ID,
+            "planId": plan_id if not blockers else None,
+            "state": state,
+            "workspaceId": workspace_id,
+            "workspaceKind": workspace_kind,
+            "scope": {
+                "digest": digest,
+                "clientKeys": sorted(client),
+                "entityKeys": sorted(entity),
+                "octKeys": sorted(oct_values),
+                "valuesEchoed": False,
+            },
+            "gates": gates,
+            "approval": {
+                "required": True,
+                "kind": "exact_scope_single_use",
+                "scopeDigest": digest,
+                "personaOrCommanderAccepted": False,
+            },
+            "executionAuthorized": False,
+            "externalWritesPerformed": 0,
+        }
+
+    def authorize(
+        self,
+        principal: AuthenticatedPrincipal,
+        plan_id: str,
+        approval: FirmProvisioningApproval,
+    ) -> dict[str, Any]:
+        plan = self._plans.get(plan_id)
+        if plan is None or plan_id in self._used_plans:
+            raise FirmProvisioningError("firm provisioning plan is unknown or consumed")
+        if principal.subject != plan.principal_subject:
+            raise FirmProvisioningError("firm provisioning plan principal mismatch")
+        if approval.grant_id in self._used_approvals:
+            raise FirmProvisioningError("firm provisioning approval is consumed")
+        if approval.expires_at <= self.clock():
+            raise FirmProvisioningError("firm provisioning approval expired")
+        if (
+            approval.scope_digest != plan.scope_digest
+            or approval.principal_subject != plan.principal_subject
+            or approval.action_id != FIRM_PROVISIONING_ACTION_ID
+        ):
+            raise FirmProvisioningError("firm provisioning approval scope mismatch")
+        self._used_plans.add(plan_id)
+        self._used_approvals.add(approval.grant_id)
+        ticket_id = secrets.token_urlsafe(24)
+        ticket = _Ticket(
+            ticket_id,
+            plan_id,
+            principal.subject,
+            plan.scope_digest,
+            approval.grant_id,
+            self.clock() + self.ticket_ttl,
+        )
+        self._tickets[ticket_id] = ticket
+        return {
+            "schemaVersion": FIRM_PROVISIONING_SCHEMA_VERSION,
+            "actionId": FIRM_PROVISIONING_ACTION_ID,
+            "ticketId": ticket_id,
+            "state": "authorized",
+            "scopeDigest": plan.scope_digest,
+            "singleUse": True,
+            "approvalGrantId": approval.grant_id,
+            "personaOrCommanderAuthorityUsed": False,
+        }
+
+    def execute(self, principal: AuthenticatedPrincipal, ticket_id: str) -> dict[str, Any]:
+        ticket = self._tickets.get(ticket_id)
+        if ticket is None or ticket_id in self._used_tickets:
+            raise FirmProvisioningError("firm provisioning ticket is unknown or consumed")
+        if ticket.expires_at <= self.clock():
+            self._used_tickets.add(ticket_id)
+            raise FirmProvisioningError("firm provisioning ticket expired")
+        if principal.subject != ticket.principal_subject:
+            raise FirmProvisioningError("firm provisioning ticket principal mismatch")
+        plan = self._plans[ticket.plan_id]
+        if self._digest(plan) != ticket.scope_digest:
+            raise FirmProvisioningError("stored firm provisioning scope changed")
+        current_gates = self._gates(
+            principal,
+            plan.workspace_id,
+            plan.workspace_kind,
+            refresh_live=True,
+        )
+        if current_gates["blockers"]:
+            self._used_tickets.add(ticket_id)
+            return self._outcome(ticket, "blocked_at_execution", False, current_gates, (), 0)
+        self._used_tickets.add(ticket_id)
+        config = self.config_for_workspace(plan.workspace_id)
+        platform_tenant = config.product_routes[ProductFamily.PLATFORM].tenant_id
+        oct_tenant = config.product_routes[ProductFamily.CORPORATE_TAX].tenant_id
+        stages: list[dict[str, Any]] = []
+        writes = 0
+        try:
+            created_client = self.platform.create_client(
+                workspace_id=plan.workspace_id,
+                tenant_id=platform_tenant,
+                client_spec=plan.client_spec,
+            )
+            writes += 1
+            client = self.platform.read_client(
+                workspace_id=plan.workspace_id,
+                tenant_id=platform_tenant,
+                create_result=created_client,
+            )
+            self._verify_object("client", plan.client_spec, created_client, client)
+            stages.append(self._stage("platform.client.create", client))
+
+            created_entity = self.platform.create_entity(
+                workspace_id=plan.workspace_id,
+                tenant_id=platform_tenant,
+                platform_client=client,
+                entity_spec=plan.entity_spec,
+            )
+            writes += 1
+            entity = self.platform.read_entity(
+                workspace_id=plan.workspace_id,
+                tenant_id=platform_tenant,
+                platform_client=client,
+                create_result=created_entity,
+            )
+            self._verify_object("entity", plan.entity_spec, created_entity, entity)
+            stages.append(self._stage("platform.entity.create", entity))
+
+            completed = self.oct_edit_entities.complete_entity(
+                workspace_id=plan.workspace_id,
+                tenant_id=oct_tenant,
+                platform_client=client,
+                platform_entity=entity,
+                oct_spec=plan.oct_spec,
+            )
+            writes += 1
+            oct_readback = self.oct_edit_entities.read_entity_completion(
+                workspace_id=plan.workspace_id,
+                tenant_id=oct_tenant,
+                platform_client=client,
+                platform_entity=entity,
+                completion_result=completed,
+            )
+            self._verify_oct(entity, completed, oct_readback)
+            stages.append(self._stage("oct.edit_entities.complete", oct_readback))
+        except Exception:
+            return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
+        return self._outcome(ticket, "succeeded", True, current_gates, stages, writes)
+
+    def _gates(
+        self,
+        principal: AuthenticatedPrincipal,
+        workspace_id: str,
+        workspace_kind: str,
+        *,
+        refresh_live: bool = False,
+    ) -> dict[str, Any]:
+        blockers: list[str] = []
+        if workspace_kind != "firm_engagement":
+            blockers.append("firm_workspace_required")
+        try:
+            config = self.config_for_workspace(workspace_id)
+        except Exception:
+            config = AppConfig()
+            blockers.append("workspace_configuration_unavailable")
+        permission_snapshot = self.authorizer.permission_snapshot(principal)
+        if permission_snapshot is None:
+            blockers.append("permission_provider_unavailable")
+            permission_snapshot = PermissionSnapshot(frozenset(), {})
+        permissions = self._permissions(permission_snapshot)
+        blockers.extend(permissions["blockers"])
+        products: dict[str, Any] = {}
+        for family in (ProductFamily.PLATFORM, ProductFamily.CORPORATE_TAX):
+            route = config.product_routes.get(family)
+            if route is None:
+                blockers.append(f"{family.value}_explicit_route_required")
+                continue
+            tenant = config.tenants.get(route.tenant_id)
+            if tenant is None:
+                blockers.append(f"{family.value}_tenant_required")
+                continue
+            connection = config.connection_tests.get(f"onesource_tenant:{tenant.id}")
+            if connection is None or not connection.connected:
+                blockers.append(f"{family.value}_connected_tenant_test_required")
+            try:
+                live = self.readiness_provider.snapshot(
+                    workspace_id=workspace_id,
+                    tenant_id=tenant.id,
+                    product=family,
+                    required_scopes=EXPECTED_OAUTH_SCOPES_BY_PRODUCT.get(family, ()),
+                    refresh=refresh_live,
+                )
+            except Exception:
+                live = {
+                    "status": "failed",
+                    "live": False,
+                    "tenant_id": tenant.id,
+                    "product": family.value,
+                    "credentials_or_tokens_returned": False,
+                }
+            validation = product_capability_validation(
+                tenant,
+                route,
+                explicit_workspace_route=True,
+                live_discovery=live,
+            )
+            blockers.extend(f"{family.value}:{item}" for item in validation["blockers"])
+            if not validation["live_discovery"]["valid"]:
+                blockers.append(f"{family.value}:live_readiness_evidence_required")
+            products[family.value] = {
+                "tenantId": tenant.id,
+                "validation": validation,
+                "liveEvidenceId": validation["live_discovery"]["evidence_id"],
+            }
+        platform_route = config.product_routes.get(ProductFamily.PLATFORM)
+        oct_route = config.product_routes.get(ProductFamily.CORPORATE_TAX)
+        if platform_route and oct_route:
+            if platform_route.tenant_id != oct_route.tenant_id:
+                blockers.append("platform_and_oct_tenant_context_must_match")
+            if not oct_route.platform_entities_enabled:
+                blockers.append("oct_platform_entity_context_required")
+            if oct_route.entity_completion_mode is not EntityCompletionMode.EDIT_ENTITIES_FROM_PLATFORM_ENTITY:
+                blockers.append("oct_edit_entities_completion_mode_required")
+            platform_ready = self._adapter_readiness(self.platform, workspace_id, platform_route.tenant_id)
+            oct_ready = self._adapter_readiness(self.oct_edit_entities, workspace_id, oct_route.tenant_id)
+            if not platform_ready["ready"]:
+                blockers.append(str(platform_ready["blocker"] or "platform_client_entity_capability_not_ready"))
+            if not oct_ready["ready"]:
+                blockers.append(str(oct_ready["blocker"] or "oct_edit_entities_capability_not_ready"))
+        return {
+            "workspace": {"ready": workspace_kind == "firm_engagement", "kind": workspace_kind},
+            "products": products,
+            "permissions": permissions,
+            "approval": {"required": True, "passed": False},
+            "blockers": list(dict.fromkeys(blockers)),
+            "readyToApprove": not blockers,
+            "credentialsOrTokensReturned": False,
+        }
+
+    @staticmethod
+    def _permissions(snapshot: PermissionSnapshot) -> dict[str, Any]:
+        required = (PLATFORM_CLIENT_PERMISSION, PLATFORM_ENTITY_PERMISSION, OCT_EDIT_ENTITIES_PERMISSION)
+        machine = {
+            item
+            for values in snapshot.machine_permissions.values()
+            for item in values
+        }
+        human_missing = [item for item in required if item not in snapshot.human_permissions]
+        machine_missing = [item for item in required if item not in machine]
+        return {
+            "required": list(required),
+            "human": {"complete": not human_missing, "missing": human_missing},
+            "machine": {"complete": not machine_missing, "missing": machine_missing},
+            "separatePrincipalEvaluation": True,
+            "blockers": [
+                *(f"human_permission_missing:{item}" for item in human_missing),
+                *(f"machine_permission_missing:{item}" for item in machine_missing),
+            ],
+        }
+
+    @staticmethod
+    def _adapter_readiness(adapter: Any, workspace_id: str, tenant_id: str) -> dict[str, Any]:
+        try:
+            raw = dict(adapter.readiness(workspace_id=workspace_id, tenant_id=tenant_id))
+            return {
+                "ready": raw.get("ready") is True,
+                "blocker": raw.get("blocker"),
+                "capabilityId": raw.get("capability_id"),
+            }
+        except Exception:
+            return {"ready": False, "blocker": "capability_readiness_unavailable", "capabilityId": None}
+
+    @staticmethod
+    def _bounded_spec(kind: str, value: Mapping[str, Any], *, required: Sequence[str]) -> dict[str, Any]:
+        if not isinstance(value, Mapping) or len(value) > 32 or any(_SENSITIVE_KEY.search(str(key)) for key in value):
+            raise FirmProvisioningError(f"invalid {kind} specification")
+        if any(key not in value for key in required):
+            raise FirmProvisioningError(f"{kind} specification is incomplete")
+        result = dict(value)
+        encoded = json.dumps(result, allow_nan=False, ensure_ascii=False)
+        if len(encoded.encode("utf-8")) > 16_384:
+            raise FirmProvisioningError(f"{kind} specification is too large")
+        for key in required:
+            if not isinstance(result[key], str) or not result[key].strip() or len(result[key]) > 256:
+                raise FirmProvisioningError(f"invalid {kind} identity field")
+        return result
+
+    @staticmethod
+    def _verify_object(
+        kind: str,
+        expected: Mapping[str, Any],
+        created: Mapping[str, Any],
+        readback: Mapping[str, Any],
+    ) -> None:
+        if not isinstance(created, Mapping) or not isinstance(readback, Mapping):
+            raise FirmProvisioningError(f"{kind} readback contract mismatch")
+        object_id = str(readback.get("id") or "")
+        if not _ID.fullmatch(object_id) or created.get("id") != object_id:
+            raise FirmProvisioningError(f"{kind} readback identity mismatch")
+        for key in ("name", "number", "code"):
+            if key in expected and readback.get(key) != expected[key]:
+                raise FirmProvisioningError(f"{kind} readback value mismatch")
+        if readback.get("credentials_or_tokens_returned") is not False:
+            raise FirmProvisioningError(f"{kind} readback crossed the secret boundary")
+
+    @staticmethod
+    def _verify_oct(
+        entity: Mapping[str, Any],
+        completed: Mapping[str, Any],
+        readback: Mapping[str, Any],
+    ) -> None:
+        entity_id = entity.get("id")
+        if (
+            not isinstance(completed, Mapping)
+            or not isinstance(readback, Mapping)
+            or completed.get("platform_entity_id") != entity_id
+            or readback.get("platform_entity_id") != entity_id
+            or readback.get("complete") is not True
+            or readback.get("credentials_or_tokens_returned") is not False
+        ):
+            raise FirmProvisioningError("OCT Edit Entities readback did not confirm completion")
+
+    @staticmethod
+    def _stage(action_id: str, readback: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "actionId": action_id,
+            "state": "verified",
+            "objectId": readback.get("id") or readback.get("platform_entity_id"),
+            "readbackPassed": True,
+            "capabilityId": readback.get("capability_id"),
+            "credentialsOrTokensReturned": False,
+        }
+
+    @staticmethod
+    def _digest(plan: _Plan) -> str:
+        return firm_provisioning_scope_digest(
+            workspace_id=plan.workspace_id,
+            client_spec=plan.client_spec,
+            entity_spec=plan.entity_spec,
+            oct_spec=plan.oct_spec,
+        )
+
+    def _outcome(
+        self,
+        ticket: _Ticket,
+        state: str,
+        success: bool,
+        gates: Mapping[str, Any],
+        stages: Sequence[Mapping[str, Any]],
+        writes: int,
+    ) -> dict[str, Any]:
+        outcome = {
+            "schemaVersion": FIRM_PROVISIONING_SCHEMA_VERSION,
+            "actionId": FIRM_PROVISIONING_ACTION_ID,
+            "ticketId": ticket.ticket_id,
+            "state": state,
+            "success": success,
+            "scopeDigest": ticket.scope_digest,
+            "approvalGrantId": ticket.approval_grant_id,
+            "gatesRechecked": True,
+            "gateEvidence": {
+                product: item.get("liveEvidenceId")
+                for product, item in gates.get("products", {}).items()
+            },
+            "stages": [dict(item) for item in stages],
+            "externalWritesAttempted": writes,
+            "allReadbacksPassed": success and len(stages) == 3,
+            "credentialsOrTokensReturned": False,
+            "personaOrCommanderAuthorityUsed": False,
+        }
+        if self.activity_sink is not None:
+            try:
+                self.activity_sink.append({
+                    "schemaVersion": 1,
+                    "eventType": "onesource.firm_provisioning.executed",
+                    "actor": {"subject": ticket.principal_subject, "principalType": "human"},
+                    "actionId": FIRM_PROVISIONING_ACTION_ID,
+                    "outcome": state,
+                    "success": success,
+                    "scopeDigest": ticket.scope_digest,
+                    "verifiedStageCount": len(stages),
+                    "containsResultValues": False,
+                    "containsCredentials": False,
+                    "personaOrCommanderAuthorityUsed": False,
+                })
+            except Exception:
+                pass
+        return outcome

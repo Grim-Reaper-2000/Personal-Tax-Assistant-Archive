@@ -6,14 +6,20 @@ CSRF, settings, and safe-error boundary.
 """
 from __future__ import annotations
 
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 import json
 import mimetypes
 from pathlib import Path
+import secrets
 from typing import Any, Callable, Iterable, Mapping
 
 from .administration import AdministrationService
 from .configuration import UserProfile
+from .firm_onesource_execution import (
+    FirmProvisioningApproval,
+    FirmProvisioningError,
+    GovernedFirmOneSourceProvisioning,
+)
 from .settings_transport import (
     SettingsAuthorizationError,
     SettingsTransport,
@@ -82,6 +88,7 @@ class WebsiteHost:
         josh_planner: PlanOnlyJosh | None = None,
         onboarding_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
+        firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
         completed_setup_review: bool = False,
         workspaces: WorkspaceService | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
@@ -103,6 +110,7 @@ class WebsiteHost:
         self.authorizer = authorizer
         self.josh_planner = josh_planner
         self.onboarding_cockpit = onboarding_cockpit
+        self.firm_onesource_provisioning = firm_onesource_provisioning
         self.completed_setup_review = completed_setup_review
         self.administration = administration or AdministrationService(
             self.transport,
@@ -508,6 +516,60 @@ class WebsiteHost:
                 return self._error(start_response, "403 Forbidden", "authorization_required")
             except Exception:
                 return self._error(start_response, "503 Service Unavailable", "administration_projection_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path in {
+            "/api/onesource/firm-provisioning/plan",
+            "/api/onesource/firm-provisioning/approve",
+        }:
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            coordinator = self.firm_onesource_provisioning
+            if coordinator is None:
+                return self._error(start_response, "503 Service Unavailable", "firm_onesource_provisioning_not_configured")
+            active = self.workspaces.active(principal.subject)
+            if active is None:
+                return self._error(start_response, "409 Conflict", "active_workspace_required")
+            if active.get("workspaceKind") != "firm_engagement":
+                return self._error(start_response, "409 Conflict", "firm_workspace_required")
+            try:
+                payload = self._request_payload(environ)
+                if path.endswith("/plan"):
+                    if set(payload) != {"clientSpec", "entitySpec", "octSpec"}:
+                        raise FirmProvisioningError("invalid firm provisioning request")
+                    result = coordinator.plan(
+                        principal,
+                        workspace_id=str(active.get("workspaceId") or ""),
+                        workspace_kind=str(active.get("workspaceKind") or ""),
+                        client_spec=dict(payload.get("clientSpec") or {}),
+                        entity_spec=dict(payload.get("entitySpec") or {}),
+                        oct_spec=dict(payload.get("octSpec") or {}),
+                    )
+                else:
+                    if set(payload) != {"planId", "scopeDigest", "decision"}:
+                        raise FirmProvisioningError("invalid firm provisioning approval")
+                    if payload.get("decision") != "approve":
+                        raise FirmProvisioningError("firm provisioning approval declined")
+                    approval = FirmProvisioningApproval(
+                        grant_id="firm-provisioning:" + secrets.token_urlsafe(18),
+                        scope_digest=str(payload.get("scopeDigest") or ""),
+                        principal_subject=principal.subject,
+                        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+                    )
+                    ticket = coordinator.authorize(
+                        principal,
+                        str(payload.get("planId") or ""),
+                        approval,
+                    )
+                    result = coordinator.execute(principal, str(ticket["ticketId"]))
+            except FirmProvisioningError:
+                return self._error(start_response, "409 Conflict", "firm_provisioning_gate_failed")
+            except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_request")
             return self._json(start_response, "200 OK", result)
 
         if path == "/app" or path in _PROTECTED_SURFACES:

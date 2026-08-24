@@ -12,7 +12,15 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from .capability_reconciliation import reconcile_platform_actions
-from .configuration import ProductFamily, redact_secrets
+from .configuration import (
+    EXPECTED_OAUTH_SCOPES_BY_PRODUCT,
+    OneSourceTenant,
+    ProductFamily,
+    ProductRoute,
+    product_capability_validation,
+    redact_secrets,
+)
+from .onesource_readiness import OneSourceReadinessProvider
 from .platform_tools import build_tool_catalogue
 from .settings_transport import SettingsTransport
 from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
@@ -82,6 +90,7 @@ class AdministrationDependencies:
     activity_sink: AdministrationActivitySink | None = None
     tool_catalogue: PlatformToolCatalogueProvider | None = None
     platform_vertical_slice: PlatformVerticalSliceProvider | None = None
+    onesource_readiness: OneSourceReadinessProvider | None = None
 
 
 class AdministrationService:
@@ -112,6 +121,7 @@ class AdministrationService:
             activity_sink=supplied.activity_sink,
             tool_catalogue=tool_catalogue,
             platform_vertical_slice=supplied.platform_vertical_slice,
+            onesource_readiness=supplied.onesource_readiness,
         )
 
     def snapshot(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
@@ -346,6 +356,19 @@ class AdministrationService:
                     and (configured_tenant.get("connection_test") or {}).get("connected")
                 )
                 validation = dict(resolved.get("capability_validation") or {})
+                live_discovery = self._live_discovery(
+                    principal,
+                    summary,
+                    product,
+                    tenant.get("id"),
+                )
+                if live_discovery is not None:
+                    validation = product_capability_validation(
+                        OneSourceTenant.from_dict(configured_tenant),
+                        ProductRoute.from_dict(route),
+                        explicit_workspace_route=True,
+                        live_discovery=live_discovery,
+                    )
                 capability_executable = bool(
                     route_ready
                     and connection_ready
@@ -371,6 +394,7 @@ class AdministrationService:
                     "connectionReady": connection_ready,
                     "capabilityExecutable": capability_executable,
                     "capabilityValidation": validation,
+                    "liveDiscovery": live_discovery,
                     "clientManagerReady": self._client_manager_ready(client_manager),
                     "blocker": blocker,
                     "nextSafeStep": next_step,
@@ -399,6 +423,42 @@ class AdministrationService:
             "workspaceGlobalFallbackAllowed": False,
             "productSpecificClientManagerSemantics": True,
         }
+
+    def _live_discovery(
+        self,
+        principal: AuthenticatedPrincipal,
+        summary: Mapping[str, Any],
+        product: str,
+        tenant_id: Any,
+    ) -> dict[str, Any] | None:
+        provider = self.dependencies.onesource_readiness
+        if provider is None or not isinstance(tenant_id, str) or not tenant_id:
+            return None
+        try:
+            family = ProductFamily(product)
+            result = provider.snapshot(
+                workspace_id=(
+                    str(summary.get("workspace_id"))
+                    if summary.get("workspace_id") is not None
+                    else None
+                ),
+                tenant_id=tenant_id,
+                product=family,
+                required_scopes=EXPECTED_OAUTH_SCOPES_BY_PRODUCT.get(family, ()),
+            )
+            return redact_secrets(dict(result))
+        except Exception:
+            return {
+                "schema_version": 1,
+                "status": "failed",
+                "live": False,
+                "tenant_id": tenant_id,
+                "product": product,
+                "observed_at": None,
+                "evidence_id": None,
+                "credentials_or_tokens_returned": False,
+                "blocker": "live_readiness_discovery_unavailable",
+            }
 
     def _connections(self, summary: Mapping[str, Any], operation_states: list[dict[str, Any]]) -> dict[str, Any]:
         operation_by_name = {item["name"]: item["state"] for item in operation_states}

@@ -1,8 +1,9 @@
-"""Deployment-owned vertical slice for the canonical Platform entity-list read.
+"""Deployment-owned vertical slice for governed Platform entity operations.
 
-The adapter binds exactly one canonical action to one documented Common Entities
-operation.  It has no caller-supplied URL/method escape hatch and never returns token
-or credential material.
+The adapter binds list, create, and identifier readback to the documented Common
+Entities service.  It has no caller-supplied URL/method escape hatch and never
+returns token or credential material.  Writes remain deployment-disabled unless
+the governed composition explicitly enables them.
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from pathlib import Path
 import re
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .configuration import (
@@ -25,27 +26,36 @@ from .configuration import (
 )
 from .capability_reconciliation import reconcile_platform_actions
 from .platform_foundation import Mode
-from .platform_runner import ControlledToolRunner
+from .platform_runner import ApprovalGrant, ControlledToolRunner
 from .settings_service import SettingsService
 from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
 
 
 PLATFORM_ENTITIES_ACTION_ID = "platform.entities.list"
+PLATFORM_ENTITIES_CREATE_ACTION_ID = "platform.entities.create"
+PLATFORM_ENTITIES_GET_ACTION_ID = "platform.entities.get"
 COMMON_ENTITIES_PATH = "/administration/v1/entities"
 CLIENT_MANAGER_DIRECTORY_PATH = "/dataflow/app/v1/clients"
 COMMON_ENTITIES_API_TITLE = "Common Entities service"
 COMMON_ENTITIES_API_VERSION = "1.0"
 COMMON_ENTITIES_CAPABILITY_ID = "tr-public:2e8620d7d0c0beb48aa74d9096949f365aa0c39c2544ea58cf4a1438ae3bcad5"
+COMMON_ENTITIES_CREATE_CAPABILITY_ID = "tr-public:c6ccf1443ffc4db58bb898cc2daddad9a554e1f1eda632c2b8930ebdb891caf7"
+COMMON_ENTITIES_GET_CAPABILITY_ID = "tr-public:fa495b3b8f247ab38fb32a34fc521ca4064922dd6220a8848823abcf940c7e8a"
 CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID = "tr-public:9070ebef83ef2908b61e85cf6895c70ac4f6928dd37adda4932343e7f16bcbd8"
 PLATFORM_ENTITIES_SCOPE = "urn:tr:onesource:auth:api:administration.entities"
 DATAFLOW_CLIENT_MANAGER_SCOPE = "urn:tr:onesource:auth:api:nextgendataflow"
 PLATFORM_MACHINE_PERMISSION = "platform.entities.read"
+PLATFORM_MACHINE_MANAGE_PERMISSION = "platform.entities.manage"
 MAX_ENTITY_PAGE = 100
 MAX_CLIENT_DIRECTORY_PAGE = 200
 MAX_RESPONSE_BYTES = 1_048_576
 REQUEST_TIMEOUT_SECONDS = 15.0
 _SORT = re.compile(r"[+-]?(?:id|code|name|status|effective_date)")
 _SAFE_ENTITY_FIELDS = ("id", "unit_guid", "code", "name", "status", "country", "effective_date")
+_SAFE_ENTITY_WRITE_FIELDS = frozenset(
+    ("code", "name", "short_name", "country", "effective_date", "entity_type", "status", "related_apps")
+)
+_ENTITY_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 
 
 class PlatformEntitiesAdapterError(RuntimeError):
@@ -117,7 +127,7 @@ class PlatformEntitiesHttpResponse:
 
 
 class PlatformEntitiesHttpTransport(Protocol):
-    """Narrow GET-only transport; callers cannot select arbitrary operations."""
+    """Narrow Common Entities transport; callers cannot select arbitrary operations."""
 
     def get_entities(
         self,
@@ -125,6 +135,29 @@ class PlatformEntitiesHttpTransport(Protocol):
         url: str,
         token: str,
         query: Mapping[str, Any],
+        client_id: str | None,
+        client_number: str | None,
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> PlatformEntitiesHttpResponse: ...
+
+    def create_entities(
+        self,
+        *,
+        url: str,
+        token: str,
+        body: Sequence[Mapping[str, Any]],
+        client_id: str | None,
+        client_number: str | None,
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> PlatformEntitiesHttpResponse: ...
+
+    def get_entity(
+        self,
+        *,
+        url: str,
+        token: str,
         client_id: str | None,
         client_number: str | None,
         timeout_seconds: float,
@@ -250,7 +283,7 @@ class OneSourceClientManagerDirectory:
 
 
 class UrllibPlatformEntitiesHttpTransport:
-    """Production transport restricted to the Common Entities list operation."""
+    """Production transport restricted to the three bound Common Entities operations."""
 
     def __init__(self) -> None:
         self._opener = build_opener(_RejectRedirects())
@@ -269,6 +302,66 @@ class UrllibPlatformEntitiesHttpTransport:
         parsed = urlsplit(url)
         if parsed.scheme != "https" or parsed.query or parsed.fragment or not parsed.path.endswith(COMMON_ENTITIES_PATH):
             raise PlatformEntitiesAdapterError("unsupported_platform_entities_url")
+        headers = self._headers(token, client_id, client_number)
+        request_url = url + "?" + urlencode(query)
+        return self._request(
+            Request(request_url, headers=headers, method="GET"),
+            timeout_seconds,
+            max_response_bytes,
+        )
+
+    def create_entities(
+        self,
+        *,
+        url: str,
+        token: str,
+        body: Sequence[Mapping[str, Any]],
+        client_id: str | None,
+        client_number: str | None,
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> PlatformEntitiesHttpResponse:
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or parsed.query or parsed.fragment or not parsed.path.endswith(COMMON_ENTITIES_PATH):
+            raise PlatformEntitiesAdapterError("unsupported_platform_entities_url")
+        headers = self._headers(token, client_id, client_number)
+        headers["Content-Type"] = "application/json"
+        encoded = json.dumps(list(body), separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        return self._request(
+            Request(url, data=encoded, headers=headers, method="POST"),
+            timeout_seconds,
+            max_response_bytes,
+        )
+
+    def get_entity(
+        self,
+        *,
+        url: str,
+        token: str,
+        client_id: str | None,
+        client_number: str | None,
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> PlatformEntitiesHttpResponse:
+        parsed = urlsplit(url)
+        prefix = COMMON_ENTITIES_PATH + "/"
+        entity_id = parsed.path.rsplit("/", 1)[-1]
+        if (
+            parsed.scheme != "https"
+            or parsed.query
+            or parsed.fragment
+            or prefix not in parsed.path
+            or not _ENTITY_ID.fullmatch(entity_id)
+        ):
+            raise PlatformEntitiesAdapterError("unsupported_platform_entity_readback_url")
+        return self._request(
+            Request(url, headers=self._headers(token, client_id, client_number), method="GET"),
+            timeout_seconds,
+            max_response_bytes,
+        )
+
+    @staticmethod
+    def _headers(token: str, client_id: str | None, client_number: str | None) -> dict[str, str]:
         headers = {
             "Accept": "application/json",
             "Authorization": "Bearer " + token,
@@ -277,8 +370,14 @@ class UrllibPlatformEntitiesHttpTransport:
         if client_id is not None:
             headers["X-ONESOURCE-Client-Id"] = str(client_id)
             headers["X-ONESOURCE-Client-Number"] = str(client_number)
-        request_url = url + "?" + urlencode(query)
-        request = Request(request_url, headers=headers, method="GET")
+        return headers
+
+    def _request(
+        self,
+        request: Request,
+        timeout_seconds: float,
+        max_response_bytes: int,
+    ) -> PlatformEntitiesHttpResponse:
         try:
             with self._opener.open(request, timeout=timeout_seconds) as response:
                 payload = response.read(max_response_bytes + 1)
@@ -295,7 +394,7 @@ class UrllibPlatformEntitiesHttpTransport:
 
 
 class OneSourcePlatformEntitiesAdapter:
-    """Exact adapter for ``platform.entities.list`` only."""
+    """Exact adapter for list, create, and identifier readback."""
 
     def __init__(
         self,
@@ -304,11 +403,13 @@ class OneSourcePlatformEntitiesAdapter:
         *,
         token_provider: PlatformAccessTokenProvider,
         transport: PlatformEntitiesHttpTransport,
+        writes_enabled: bool = False,
     ) -> None:
         self.settings = settings
         self.secrets = secrets
         self.token_provider = token_provider
         self.transport = transport
+        self.writes_enabled = writes_enabled
 
     def configuration_state(self, tenant_id: str | None = None) -> dict[str, Any]:
         config = self.settings.store.load()
@@ -355,6 +456,9 @@ class OneSourcePlatformEntitiesAdapter:
             return False
         return bool(self.configuration_state(tenant_id).get("configured"))
 
+    def writes_configured_for_context(self, context: Mapping[str, Any]) -> bool:
+        return self.writes_enabled and self.configured_for_context(context)
+
     def invoke(
         self,
         *,
@@ -364,7 +468,7 @@ class OneSourcePlatformEntitiesAdapter:
         payload: Mapping[str, Any],
         prior_result: Mapping[str, Any] | None = None,
     ) -> Mapping[str, Any]:
-        self._validate_binding(action_id, binding, prior_result)
+        self._validate_binding(action_id, binding)
         tenant_id = str(context.get("tenant_id") or "")
         state = self.configuration_state(tenant_id)
         if not state["configured"]:
@@ -377,21 +481,62 @@ class OneSourcePlatformEntitiesAdapter:
         token = str(self.token_provider.access_token(tenant=tenant, scopes=scopes)).strip()
         if not token or len(token) > 16_384:
             raise PlatformEntitiesAdapterError("access_token_unavailable")
-        query = self._query(payload)
-        response = self.transport.get_entities(
-            url=tenant.api_base_url.rstrip("/") + COMMON_ENTITIES_PATH,
-            token=token,
-            query=query,
-            client_id=client_id,
-            client_number=client_number,
-            timeout_seconds=REQUEST_TIMEOUT_SECONDS,
-            max_response_bytes=MAX_RESPONSE_BYTES,
-        )
-        if response.status != 200:
+        base_url = tenant.api_base_url.rstrip("/") + COMMON_ENTITIES_PATH
+        if action_id == PLATFORM_ENTITIES_ACTION_ID:
+            if prior_result is not None:
+                raise PlatformEntitiesAdapterError("list_adapter_does_not_accept_prior_result")
+            query = self._query(payload)
+            response = self.transport.get_entities(
+                url=base_url,
+                token=token,
+                query=query,
+                client_id=client_id,
+                client_number=client_number,
+                timeout_seconds=REQUEST_TIMEOUT_SECONDS,
+                max_response_bytes=MAX_RESPONSE_BYTES,
+            )
+            expected_statuses = {200}
+        elif action_id == PLATFORM_ENTITIES_CREATE_ACTION_ID:
+            if not self.writes_enabled:
+                raise PlatformEntitiesAdapterError("platform_entity_writes_not_enabled")
+            if prior_result is not None:
+                raise PlatformEntitiesAdapterError("create_adapter_does_not_accept_prior_result")
+            entity_spec = self._entity_spec(context.get("entity_spec", payload.get("entity_spec")))
+            response = self.transport.create_entities(
+                url=base_url,
+                token=token,
+                body=(entity_spec,),
+                client_id=client_id,
+                client_number=client_number,
+                timeout_seconds=REQUEST_TIMEOUT_SECONDS,
+                max_response_bytes=MAX_RESPONSE_BYTES,
+            )
+            expected_statuses = {200, 201}
+        else:
+            entity_id = self._readback_entity_id(context, prior_result)
+            response = self.transport.get_entity(
+                url=base_url + "/" + quote(entity_id, safe="._:-"),
+                token=token,
+                client_id=client_id,
+                client_number=client_number,
+                timeout_seconds=REQUEST_TIMEOUT_SECONDS,
+                max_response_bytes=MAX_RESPONSE_BYTES,
+            )
+            expected_statuses = {200}
+        if response.status not in expected_statuses:
             raise PlatformEntitiesAdapterError(f"platform_entities_http_{response.status}")
         if "json" not in response.content_type.lower():
             raise PlatformEntitiesAdapterError("platform_entities_non_json_response")
-        return self._normalize(response.body, query, tenant_id, client_mode, client_id)
+        if action_id == PLATFORM_ENTITIES_ACTION_ID:
+            return self._normalize(response.body, query, tenant_id, client_mode, client_id)
+        return self._normalize_single(
+            response.body,
+            tenant_id=tenant_id,
+            client_mode=client_mode,
+            client_id=client_id,
+            operation="create" if action_id == PLATFORM_ENTITIES_CREATE_ACTION_ID else "get",
+            http_status=response.status,
+        )
 
     @staticmethod
     def _state(configured: bool, blocker: str | None) -> dict[str, Any]:
@@ -406,14 +551,20 @@ class OneSourcePlatformEntitiesAdapter:
         }
 
     @staticmethod
-    def _validate_binding(action_id: str, binding: Mapping[str, Any], prior_result: Mapping[str, Any] | None) -> None:
-        if prior_result is not None:
-            raise PlatformEntitiesAdapterError("read_adapter_does_not_accept_prior_result")
+    def _validate_binding(action_id: str, binding: Mapping[str, Any]) -> None:
+        expected_by_action = {
+            PLATFORM_ENTITIES_ACTION_ID: (COMMON_ENTITIES_CAPABILITY_ID, "GET", COMMON_ENTITIES_PATH),
+            PLATFORM_ENTITIES_CREATE_ACTION_ID: (COMMON_ENTITIES_CREATE_CAPABILITY_ID, "POST", COMMON_ENTITIES_PATH),
+            PLATFORM_ENTITIES_GET_ACTION_ID: (COMMON_ENTITIES_GET_CAPABILITY_ID, "GET", COMMON_ENTITIES_PATH + "/{entityId}"),
+        }
+        if action_id not in expected_by_action:
+            raise PlatformEntitiesAdapterError("unsupported_platform_entities_action")
+        capability, method, path = expected_by_action[action_id]
         expected = {
-            "action_id": PLATFORM_ENTITIES_ACTION_ID,
-            "capability": COMMON_ENTITIES_CAPABILITY_ID,
-            "method": "GET",
-            "path": COMMON_ENTITIES_PATH,
+            "action_id": action_id,
+            "capability": capability,
+            "method": method,
+            "path": path,
             "api_title": COMMON_ENTITIES_API_TITLE,
             "api_version": COMMON_ENTITIES_API_VERSION,
         }
@@ -427,6 +578,43 @@ class OneSourcePlatformEntitiesAdapter:
         }
         if actual != expected:
             raise PlatformEntitiesAdapterError("platform_entities_binding_mismatch")
+
+    @staticmethod
+    def _entity_spec(value: Any) -> dict[str, Any]:
+        if not isinstance(value, Mapping) or set(value) - _SAFE_ENTITY_WRITE_FIELDS:
+            raise PlatformEntitiesAdapterError("unsupported_platform_entity_spec")
+        result: dict[str, Any] = {}
+        for key, raw in value.items():
+            if key == "related_apps":
+                if not isinstance(raw, list) or not raw or len(raw) > 10:
+                    raise PlatformEntitiesAdapterError("invalid_platform_entity_related_apps")
+                apps = [str(item).strip() for item in raw]
+                if any(not item or len(item) > 128 for item in apps):
+                    raise PlatformEntitiesAdapterError("invalid_platform_entity_related_apps")
+                result[key] = apps
+                continue
+            if not isinstance(raw, str) or not raw.strip() or len(raw.strip()) > 256:
+                raise PlatformEntitiesAdapterError("invalid_platform_entity_field")
+            result[key] = raw.strip()
+        if not result.get("code") or not result.get("name"):
+            raise PlatformEntitiesAdapterError("platform_entity_code_and_name_required")
+        return result
+
+    @staticmethod
+    def _readback_entity_id(
+        context: Mapping[str, Any],
+        prior_result: Mapping[str, Any] | None,
+    ) -> str:
+        prior_entity = prior_result.get("entity") if isinstance(prior_result, Mapping) else None
+        candidate = (
+            prior_entity.get("id")
+            if isinstance(prior_entity, Mapping)
+            else context.get("entity_id")
+        )
+        entity_id = str(candidate or "").strip()
+        if not _ENTITY_ID.fullmatch(entity_id):
+            raise PlatformEntitiesAdapterError("platform_entity_id_required")
+        return entity_id
 
     @staticmethod
     def _query(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -497,6 +685,37 @@ class OneSourcePlatformEntitiesAdapter:
             "credentialsOrTokensReturned": False,
         }
 
+    @classmethod
+    def _normalize_single(
+        cls,
+        body: Any,
+        *,
+        tenant_id: str,
+        client_mode: str,
+        client_id: str | None,
+        operation: str,
+        http_status: int,
+    ) -> dict[str, Any]:
+        if not isinstance(body, Mapping) or body.get("error"):
+            raise PlatformEntitiesAdapterError("platform_entities_contract_mismatch")
+        items = body.get("items")
+        if not isinstance(items, list) or len(items) != 1:
+            raise PlatformEntitiesAdapterError("platform_entity_single_result_required")
+        entity = cls._entity(items[0])
+        if not entity.get("id") or not _ENTITY_ID.fullmatch(str(entity["id"])):
+            raise PlatformEntitiesAdapterError("platform_entity_result_id_required")
+        return {
+            "contract": f"onesource_common_entity_{operation}_v1",
+            "entity": entity,
+            "route": {
+                "tenantId": tenant_id,
+                "clientManagerMode": client_mode,
+                "clientId": client_id,
+            },
+            "transport": {"httpStatus": http_status, "json": True, "bounded": True},
+            "credentialsOrTokensReturned": False,
+        }
+
     @staticmethod
     def _entity(value: Any) -> dict[str, Any]:
         if not isinstance(value, Mapping):
@@ -507,6 +726,10 @@ class OneSourcePlatformEntitiesAdapter:
             item[field] = None if raw is None else str(raw)[:256]
         apps = value.get("related_apps")
         item["relatedApps"] = [str(entry)[:128] for entry in apps[:20]] if isinstance(apps, list) else []
+        short_name = value.get("short_name")
+        item["shortName"] = None if short_name is None else str(short_name)[:256]
+        entity_type = value.get("entity_type")
+        item["entityType"] = None if entity_type is None else str(entity_type)[:256]
         return item
 
     @staticmethod
@@ -539,6 +762,47 @@ def verify_platform_entities_read(
     items = execution_result.get("items")
     page = execution_result.get("page") or {}
     return isinstance(items, list) and len(items) <= MAX_ENTITY_PAGE and page.get("returned") == len(items)
+
+
+def verify_platform_entity_create(
+    action_id: str,
+    context: Mapping[str, Any],
+    payload: Mapping[str, Any],
+    execution_result: Mapping[str, Any],
+    readback_result: Mapping[str, Any],
+) -> bool:
+    """Require identifier readback and substantive field equality after creation."""
+    if action_id != PLATFORM_ENTITIES_CREATE_ACTION_ID:
+        return False
+    if execution_result.get("contract") != "onesource_common_entity_create_v1":
+        return False
+    if readback_result.get("contract") != "onesource_common_entity_get_v1":
+        return False
+    created = execution_result.get("entity")
+    readback = readback_result.get("entity")
+    if not isinstance(created, Mapping) or not isinstance(readback, Mapping):
+        return False
+    if not created.get("id") or created.get("id") != readback.get("id"):
+        return False
+    if readback_result.get("route", {}).get("tenantId") != context.get("tenant_id"):
+        return False
+    spec = context.get("entity_spec", payload.get("entity_spec"))
+    if not isinstance(spec, Mapping):
+        return False
+    aliases = {"short_name": "shortName", "entity_type": "entityType", "related_apps": "relatedApps"}
+    for key in ("code", "name", "short_name", "country", "effective_date", "entity_type", "status", "related_apps"):
+        if key not in spec:
+            continue
+        actual = readback.get(aliases.get(key, key))
+        if key == "related_apps":
+            if list(actual or ()) != list(spec[key]):
+                return False
+        elif actual != spec[key]:
+            return False
+    return (
+        readback_result.get("credentialsOrTokensReturned") is False
+        and readback_result.get("transport") == {"httpStatus": 200, "json": True, "bounded": True}
+    )
 
 
 class PlatformEntitiesVerticalSlice:
@@ -676,8 +940,67 @@ class PlatformEntitiesVerticalSlice:
             machine_permissions=self._platform_machine_permissions(permissions),
         )
 
-    def authorize(self, principal: AuthenticatedPrincipal, plan_id: str) -> dict[str, Any]:
-        return self.runner.authorize(plan_id, principal_subject=principal.subject)
+    def plan_create(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        tenant_id: str,
+        entity_spec: Mapping[str, Any],
+        client_id: int | str | None = None,
+        auto_select_client: bool = False,
+    ) -> dict[str, Any]:
+        """Plan one exact-scope entity creation without performing a write."""
+        resolved = self.resolve_context(
+            principal,
+            tenant_id=tenant_id,
+            client_id=client_id,
+            client_context_required=True,
+            auto_select_client=auto_select_client,
+        )
+        if resolved["state"] != "ready":
+            return resolved
+        normalized_spec = self.adapter._entity_spec(entity_spec)
+        permissions = self._permissions(principal)
+        machine_permissions = self._platform_machine_permissions(permissions)
+        if (
+            PLATFORM_MACHINE_MANAGE_PERMISSION not in permissions.human_permissions
+            or PLATFORM_MACHINE_MANAGE_PERMISSION not in machine_permissions
+        ):
+            return {
+                **self._resolution(
+                    "blocked_permission",
+                    "platform_entity_manage_permission_required_for_human_and_machine",
+                    permissions,
+                ),
+                "actionId": PLATFORM_ENTITIES_CREATE_ACTION_ID,
+                "permissionEvidence": {
+                    "human": PLATFORM_MACHINE_MANAGE_PERMISSION in permissions.human_permissions,
+                    "machine": PLATFORM_MACHINE_MANAGE_PERMISSION in machine_permissions,
+                    "separate": True,
+                },
+            }
+        context = {**resolved["context"], "entity_spec": normalized_spec}
+        return self.runner.plan(
+            PLATFORM_ENTITIES_CREATE_ACTION_ID,
+            principal_subject=principal.subject,
+            context=context,
+            payload={},
+            mode=Mode.NORMAL,
+            human_permissions=sorted(permissions.human_permissions),
+            machine_permissions=machine_permissions,
+        )
+
+    def authorize(
+        self,
+        principal: AuthenticatedPrincipal,
+        plan_id: str,
+        approval: ApprovalGrant | None = None,
+    ) -> dict[str, Any]:
+        return self.runner.authorize(
+            plan_id,
+            principal_subject=principal.subject,
+            approval=approval,
+        )
 
     def execute(self, principal: AuthenticatedPrincipal, ticket_id: str) -> dict[str, Any]:
         return self.runner.execute(ticket_id, principal_subject=principal.subject)
@@ -689,6 +1012,8 @@ class PlatformEntitiesVerticalSlice:
         configuration = self.adapter.configuration_state()
         human = PLATFORM_MACHINE_PERMISSION in permissions.human_permissions
         machine = PLATFORM_MACHINE_PERMISSION in self._platform_machine_permissions(permissions)
+        create_human = PLATFORM_MACHINE_MANAGE_PERMISSION in permissions.human_permissions
+        create_machine = PLATFORM_MACHINE_MANAGE_PERMISSION in self._platform_machine_permissions(permissions)
         configured = bool(configuration["configured"])
         tenant = config.tenants.get(route.tenant_id) if route is not None else None
         known_client_manager_route = bool(
@@ -720,6 +1045,34 @@ class PlatformEntitiesVerticalSlice:
             "executionReady": False,
             "liveValidated": False,
             "blocker": blocker,
+            "entityCreate": {
+                "actionId": PLATFORM_ENTITIES_CREATE_ACTION_ID,
+                "implemented": True,
+                "configured": configured and self.adapter.writes_enabled,
+                "humanAuthorised": create_human,
+                "machineAuthorised": create_machine,
+                "authorised": create_human and create_machine,
+                "approvalRequired": True,
+                "readbackActionId": PLATFORM_ENTITIES_GET_ACTION_ID,
+                "readbackRequired": True,
+                "readyToPlan": bool(
+                    configured
+                    and self.adapter.writes_enabled
+                    and create_human
+                    and create_machine
+                    and cm_ready
+                ),
+                "executionReady": False,
+                "blocker": (
+                    None
+                    if configured and self.adapter.writes_enabled and create_human and create_machine and cm_ready
+                    else (
+                        "platform_entity_writes_not_enabled"
+                        if configured and not self.adapter.writes_enabled
+                        else "permission_evidence_required"
+                    )
+                ),
+            },
         }
 
     def _permissions(self, principal: AuthenticatedPrincipal) -> PermissionSnapshot:
@@ -834,7 +1187,9 @@ def build_platform_entities_deployment(
     client_manager_directory: ClientManagerDirectory | None = None,
     activity_sink: Any = None,
     repository_root: Path | None = None,
+    governed_entity_writes_enabled: bool = False,
     live_execution_evidenced: bool = False,
+    live_write_execution_evidenced: bool = False,
     live_validated: bool = False,
 ) -> PlatformEntitiesDeployment:
     """Wire the exact adapter into Administration and the Prompt 4 runner."""
@@ -843,26 +1198,52 @@ def build_platform_entities_deployment(
         (root / "specs" / "tr-public-portal" / "capability-registry" / "registry.json").read_text(encoding="utf-8")
     )
     reconciliation = reconcile_platform_actions(public_registry)
-    row = next(item for item in reconciliation["actions"] if item["actionId"] == PLATFORM_ENTITIES_ACTION_ID)
-    if not row["executionReady"] or row.get("execute", {}).get("capabilityId") != COMMON_ENTITIES_CAPABILITY_ID:
+    rows = {item["actionId"]: item for item in reconciliation["actions"]}
+    expected_capabilities = {
+        PLATFORM_ENTITIES_ACTION_ID: COMMON_ENTITIES_CAPABILITY_ID,
+        PLATFORM_ENTITIES_CREATE_ACTION_ID: COMMON_ENTITIES_CREATE_CAPABILITY_ID,
+        PLATFORM_ENTITIES_GET_ACTION_ID: COMMON_ENTITIES_GET_CAPABILITY_ID,
+    }
+    if any(
+        not rows[action_id]["executionReady"]
+        or rows[action_id].get("execute", {}).get("capabilityId") != capability_id
+        for action_id, capability_id in expected_capabilities.items()
+    ):
         raise PlatformEntitiesAdapterError("platform_entities_reconciliation_not_ready")
     adapter = OneSourcePlatformEntitiesAdapter(
         settings,
         secrets,
         token_provider=token_provider,
         transport=transport or UrllibPlatformEntitiesHttpTransport(),
+        writes_enabled=governed_entity_writes_enabled,
     )
+    adapters = {
+        PLATFORM_ENTITIES_ACTION_ID: adapter,
+        PLATFORM_ENTITIES_CREATE_ACTION_ID: adapter,
+        PLATFORM_ENTITIES_GET_ACTION_ID: adapter,
+    }
     runner = ControlledToolRunner(
         reconciliation=reconciliation,
         public_registry=public_registry,
-        adapters={PLATFORM_ENTITIES_ACTION_ID: adapter},
-        verifiers={PLATFORM_ENTITIES_ACTION_ID: verify_platform_entities_read},
+        adapters=adapters,
+        verifiers={
+            PLATFORM_ENTITIES_ACTION_ID: verify_platform_entities_read,
+            PLATFORM_ENTITIES_CREATE_ACTION_ID: verify_platform_entity_create,
+        },
         context_configuration_checks={
             PLATFORM_ENTITIES_ACTION_ID: adapter.configured_for_context,
+            PLATFORM_ENTITIES_GET_ACTION_ID: adapter.configured_for_context,
+            PLATFORM_ENTITIES_CREATE_ACTION_ID: adapter.writes_configured_for_context,
         },
         activity_sink=activity_sink,
-        live_execution_action_ids=(PLATFORM_ENTITIES_ACTION_ID,) if live_execution_evidenced else (),
-        live_validated_action_ids=(PLATFORM_ENTITIES_ACTION_ID,) if live_validated else (),
+        live_execution_action_ids=(
+            *((PLATFORM_ENTITIES_ACTION_ID,) if live_execution_evidenced else ()),
+            *((PLATFORM_ENTITIES_CREATE_ACTION_ID,) if live_write_execution_evidenced else ()),
+        ),
+        live_validated_action_ids=(
+            PLATFORM_ENTITIES_ACTION_ID,
+            PLATFORM_ENTITIES_GET_ACTION_ID,
+        ) if live_validated else (),
     )
     vertical = PlatformEntitiesVerticalSlice(
         settings,

@@ -62,6 +62,10 @@ product entitlement/tenant availability, product-mode feature readiness, and the
 workspace route. Scope inventory can confirm or deny an established authentication
 requirement, but it never supplies evidence for the other three dimensions. A route
 is executable only when all four are ready and its connection test has succeeded.
+Supported deployment probes now feed live, capability-specific entitlement, exact
+scope and feature evidence into these same cards. Live-derived values are labelled;
+the route gate remains explicit configuration. Invalid, stale-by-invalidation,
+unsupported or cross-product evidence remains blocked.
 
 GXJ and GFN are EMEA tenants with Data Query scopes present, while Data Query itself
 is confirmed unavailable on EMEA. Workspace Settings therefore labels those grants
@@ -160,8 +164,9 @@ connection. The corporate rehearsal has no HighQ dependency and no client
 context.
 
 All local connection evidence is labelled `rehearsal_connected`; it is not live
-environment evidence. No unsupported live ONESOURCE write is exposed by this
-slice.
+environment evidence. The governed firm provisioning coordinator and Common Entities
+create/readback transport are installed only by a live deployment and remain disabled
+in rehearsal. See [governed ONESOURCE execution](governed-onesource-execution.md).
 
 ## Corporate setup boundary
 

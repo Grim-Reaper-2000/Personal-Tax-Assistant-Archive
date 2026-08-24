@@ -91,6 +91,10 @@ separate `feature_readiness_status`. A capability can be marked executable only 
 its workspace route is explicit, tenant entitlement/availability is confirmed,
 established required scopes are present, and feature readiness is confirmed. A
 connection test remains a separate operational gate.
+When a deployment installs a bounded product probe, valid live evidence can confirm
+the entitlement, exact OAuth-scope and feature gates it actually exercised. The
+explicit workspace route remains configuration-owned, and failed or unsupported live
+discovery cannot erase blockers or borrow evidence from another product.
 `platform_entities_enabled` records whether that product route consumes
 canonical Platform entity context. `entity_completion_mode` is either
 `not_required` or `edit_entities_from_platform_entity`; the latter makes the

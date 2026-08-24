@@ -45,12 +45,14 @@ does not resolve an ambiguous contract, configure an adapter, or grant authority
    and an injected verification policy. A failed or unavailable readback returns
    `verification_failed`, never success.
 
-The repository contains no general Platform HTTP adapter. The first focused deployment
-slice binds only `platform.entities.list` to the documented Common Entities collection
-read; it rejects every other action, method and path. Deployments must still install a
-supported server-side token provider, durable credential resolution, product route,
-human and machine permission evidence, Client Manager discovery when applicable, and
-live-validation evidence. See `docs/platform-entities-adapter.md`.
+The repository contains no general Platform HTTP escape hatch. The focused deployment
+slice binds only `platform.entities.list`, `platform.entities.create`, and
+`platform.entities.get` to their documented Common Entities contracts; every other
+action, method and path is rejected. Entity writes are disabled by default and require
+separate human/machine manage evidence, exact approval and identifier readback.
+Deployments must still install a supported server-side token provider, durable
+credential resolution, product route, Client Manager discovery when applicable, and
+live evidence. See `docs/platform-entities-adapter.md`.
 
 ## Context rules
 

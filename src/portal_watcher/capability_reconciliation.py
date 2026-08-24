@@ -117,6 +117,14 @@ def _score(action: ActionContract, op: dict[str, Any]) -> int:
         score += 12
     if action.verb == "get" and re.search(r"/\{[^/]+\}$", path):
         score += 12
+        parameter = re.search(r"/\{([^/]+)\}$", path)
+        parameter_tokens = _tokens(parameter.group(1)) if parameter else set()
+        compact_parameter = "".join(parameter_tokens)
+        if any(stem in compact_parameter for stem in object_stems | domain_stems):
+            # Prefer the resource's canonical identifier over nested version,
+            # custom-field, rollup, or other terminal identifiers.  This keeps
+            # readback deterministic without relying on operation ordering.
+            score += 20
     return score
 
 

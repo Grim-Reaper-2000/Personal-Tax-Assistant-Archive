@@ -1,6 +1,6 @@
-# First supported Platform adapter: entity collection read
+# Governed Platform Entities adapter
 
-This slice binds one canonical read-only Tool and stops there:
+The original slice bound one canonical read-only Tool:
 
 - canonical action: `platform.entities.list`;
 - public operation: `GET /administration/v1/entities`;
@@ -10,6 +10,21 @@ This slice binds one canonical read-only Tool and stops there:
 
 There is no caller-selected method, URL or path. The adapter rejects any binding that
 does not match all five contract facts above.
+
+The governed execution slice now also binds the documented Common Entities create
+and exact identifier readback pair:
+
+- `platform.entities.create` -> `POST /administration/v1/entities` ->
+  `tr-public:c6ccf1443ffc4db58bb898cc2daddad9a554e1f1eda632c2b8930ebdb891caf7`;
+- `platform.entities.get` -> `GET /administration/v1/entities/{entityId}` ->
+  `tr-public:fa495b3b8f247ab38fb32a34fc521ca4064922dd6220a8848823abcf940c7e8a`.
+
+The reconciler prefers the resource-named `{entityId}` contract over version,
+custom-field and rollup identifiers. Creation is still disabled by default. A
+deployment must set `governed_entity_writes_enabled`, install separate human and
+machine `platform.entities.manage` evidence, resolve firm/client context, and issue
+an exact-scope single-use approval. Success requires identifier readback plus equality
+for every approved substantive field. A 200/201 create response alone is never success.
 
 ## Canonical sources used
 
@@ -53,8 +68,8 @@ The vertical slice composes existing server-owned boundaries in this order:
 8. normalize only safe entity identity/status fields, verify the bounded result
    contract, attach source provenance and append result-free Activity metadata.
 
-The read verification is response-contract verification. Mutation readback is not
-applicable because this action cannot change remote state.
+The list verification is response-contract verification. Entity creation uses the
+independent identifier GET as mandatory mutation readback.
 
 ## Distinct states and current live position
 

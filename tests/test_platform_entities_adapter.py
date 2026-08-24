@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from portal_watcher.configuration import (
     AppConfig,
     ClientManagerSupport,
@@ -16,9 +17,13 @@ from portal_watcher.platform_entities_adapter import (
     CLIENT_MANAGER_DIRECTORY_PATH,
     CLIENT_MANAGER_DIRECTORY_CAPABILITY_ID,
     COMMON_ENTITIES_CAPABILITY_ID,
+    COMMON_ENTITIES_CREATE_CAPABILITY_ID,
+    COMMON_ENTITIES_GET_CAPABILITY_ID,
     COMMON_ENTITIES_PATH,
     DATAFLOW_CLIENT_MANAGER_SCOPE,
     PLATFORM_ENTITIES_ACTION_ID,
+    PLATFORM_ENTITIES_CREATE_ACTION_ID,
+    PLATFORM_ENTITIES_GET_ACTION_ID,
     PLATFORM_ENTITIES_SCOPE,
     ClientManagerDirectoryHttpResponse,
     OneSourceClientManagerDirectory,
@@ -27,6 +32,7 @@ from portal_watcher.platform_entities_adapter import (
     build_platform_entities_deployment,
     platform_entities_scopes,
 )
+from portal_watcher.platform_runner import ApprovalGrant
 from portal_watcher.settings_service import SettingsService
 from portal_watcher.website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
 
@@ -111,6 +117,34 @@ class HttpTransport:
         )
 
 
+class WriteHttpTransport(HttpTransport):
+    def create_entities(self, **request):
+        self.calls.append({"operation": "create", **request})
+        spec = dict(request["body"][0])
+        return PlatformEntitiesHttpResponse(
+            201,
+            "application/json",
+            {"items": [{"id": "entity-created", **spec}]},
+        )
+
+    def get_entity(self, **request):
+        self.calls.append({"operation": "get", **request})
+        return PlatformEntitiesHttpResponse(
+            200,
+            "application/json",
+            {
+                "items": [{
+                    "id": "entity-created",
+                    "code": "UK001",
+                    "name": "Northstar UK",
+                    "country": "GB",
+                    "status": "ACTIVE",
+                    "related_apps": ["CorporateTax"],
+                }]
+            },
+        )
+
+
 class ClientDirectory:
     def snapshot(self, *, tenant, product):
         assert tenant.id == "gxj"
@@ -134,6 +168,15 @@ class PermissionProvider:
             machine_permissions={
                 "platform": frozenset({"platform.entities.read"}) if self.machine else frozenset()
             },
+        )
+
+
+class ManagePermissionProvider:
+    def permissions_for(self, principal):
+        grants = frozenset({"platform.entities.read", "platform.entities.manage"})
+        return PermissionSnapshot(
+            human_permissions=grants,
+            machine_permissions={"platform": grants},
         )
 
 
@@ -490,3 +533,79 @@ def test_adapter_rejects_any_binding_or_unbounded_input_outside_the_documented_o
     outcome = vertical.execute(AuthenticatedPrincipal("reader-1"), authorization["ticketId"])
     assert outcome["state"] == "execution_failed"
     assert outcome["success"] is False
+
+
+def test_governed_entity_create_requires_manage_permissions_exact_approval_and_identifier_readback():
+    store = MemoryStore(_config())
+    secrets = MemorySecrets()
+    authorizer = HostAuthorizer(ManagePermissionProvider())
+    transport = WriteHttpTransport()
+    deployment = build_platform_entities_deployment(
+        SettingsService(store, secrets),
+        authorizer,
+        secrets,
+        token_provider=TokenProvider(),
+        transport=transport,
+        client_manager_directory=ClientDirectory(),
+        governed_entity_writes_enabled=True,
+    )
+    principal = AuthenticatedPrincipal("entity-admin")
+    plan = deployment.vertical_slice.plan_create(
+        principal,
+        tenant_id="gxj",
+        client_id="42",
+        entity_spec={
+            "code": "UK001",
+            "name": "Northstar UK",
+            "country": "GB",
+            "status": "ACTIVE",
+            "related_apps": ["CorporateTax"],
+        },
+    )
+    assert plan["actionId"] == PLATFORM_ENTITIES_CREATE_ACTION_ID
+    assert plan["state"] == "awaiting_exact_scope_approval"
+    assert plan["approval"]["required"] is True
+    assert not transport.calls
+    now = datetime.now(UTC)
+    approval = ApprovalGrant(
+        "grant-entity-create",
+        PLATFORM_ENTITIES_CREATE_ACTION_ID,
+        plan["scope"]["digest"],
+        principal.subject,
+        now + timedelta(minutes=5),
+    )
+    ticket = deployment.vertical_slice.authorize(principal, plan["planId"], approval)
+    outcome = deployment.vertical_slice.execute(principal, ticket["ticketId"])
+    assert outcome["state"] == "succeeded"
+    assert outcome["verification"] == {
+        "required": True,
+        "attempted": True,
+        "passed": True,
+        "readbackActionId": PLATFORM_ENTITIES_GET_ACTION_ID,
+    }
+    assert outcome["result"]["entity"]["id"] == "entity-created"
+    assert [call["operation"] for call in transport.calls] == ["create", "get"]
+    assert COMMON_ENTITIES_CREATE_CAPABILITY_ID in json.dumps(deployment.runner.reconciliation)
+    assert COMMON_ENTITIES_GET_CAPABILITY_ID in json.dumps(deployment.runner.reconciliation)
+    assert TOKEN not in json.dumps(outcome)
+
+
+def test_entity_writes_remain_disabled_by_default_even_with_permissions_and_context():
+    store = MemoryStore(_config())
+    secrets = MemorySecrets()
+    deployment = build_platform_entities_deployment(
+        SettingsService(store, secrets),
+        HostAuthorizer(ManagePermissionProvider()),
+        secrets,
+        token_provider=TokenProvider(),
+        transport=WriteHttpTransport(),
+        client_manager_directory=ClientDirectory(),
+    )
+    plan = deployment.vertical_slice.plan_create(
+        AuthenticatedPrincipal("entity-admin"),
+        tenant_id="gxj",
+        client_id="42",
+        entity_spec={"code": "UK001", "name": "Northstar UK"},
+    )
+    assert plan["state"] == "blocked_not_configured"
+    assert deployment.vertical_slice.readiness(AuthenticatedPrincipal("entity-admin"))["entityCreate"]["blocker"] == "platform_entity_writes_not_enabled"

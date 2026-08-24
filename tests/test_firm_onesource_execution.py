@@ -1,0 +1,303 @@
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+from portal_watcher.configuration import (
+    AppConfig,
+    ClientManagerSupport,
+    ConnectionTestRecord,
+    DiscoveryMode,
+    EntityCompletionMode,
+    FeatureReadinessStatus,
+    OneSourceTenant,
+    ProductFamily,
+    ProductRoute,
+    Region,
+)
+from portal_watcher.firm_onesource_execution import (
+    FIRM_PROVISIONING_ACTION_ID,
+    OCT_EDIT_ENTITIES_PERMISSION,
+    PLATFORM_CLIENT_PERMISSION,
+    PLATFORM_ENTITY_PERMISSION,
+    FirmProvisioningApproval,
+    FirmProvisioningError,
+    GovernedFirmOneSourceProvisioning,
+)
+from portal_watcher.website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
+
+
+NOW = datetime(2026, 8, 24, 10, 0, tzinfo=UTC)
+WORKSPACE = "workspace:firm"
+SUBJECT = "firm-admin"
+REQUIRED = (PLATFORM_CLIENT_PERMISSION, PLATFORM_ENTITY_PERMISSION, OCT_EDIT_ENTITIES_PERMISSION)
+
+
+def _config():
+    tenant = OneSourceTenant("gxj", "GXJ", "GXJ", Region.EMEA)
+    platform = ProductRoute(
+        ProductFamily.PLATFORM,
+        "gxj",
+        client_manager_support=ClientManagerSupport.SUPPORTED,
+        discovery_mode=DiscoveryMode.CLIENT_MANAGER,
+        platform_entities_enabled=True,
+        feature_readiness_status=FeatureReadinessStatus.RUNTIME_VALIDATION_REQUIRED,
+    )
+    oct_route = ProductRoute(
+        ProductFamily.CORPORATE_TAX,
+        "gxj",
+        client_manager_support=ClientManagerSupport.SUPPORTED,
+        discovery_mode=DiscoveryMode.CLIENT_MANAGER,
+        platform_entities_enabled=True,
+        entity_completion_mode=EntityCompletionMode.EDIT_ENTITIES_FROM_PLATFORM_ENTITY,
+        feature_readiness_status=FeatureReadinessStatus.RUNTIME_VALIDATION_REQUIRED,
+    )
+    connection = ConnectionTestRecord(
+        "onesource_tenant", "gxj", "2026-08-24T09:00:00Z", "connected", True
+    )
+    return AppConfig(
+        tenants={"gxj": tenant},
+        product_routes={ProductFamily.PLATFORM: platform, ProductFamily.CORPORATE_TAX: oct_route},
+        connection_tests={connection.key: connection},
+    )
+
+
+class Permissions:
+    def __init__(self, *, human=REQUIRED, machine=REQUIRED):
+        self.human = human
+        self.machine = machine
+
+    def permissions_for(self, principal):
+        return PermissionSnapshot(
+            human_permissions=frozenset(self.human),
+            machine_permissions={"onesource": frozenset(self.machine)},
+        )
+
+
+class Readiness:
+    def __init__(self, *, missing_scope=False, feature="confirmed_ready", entitlement="confirmed_available"):
+        self.missing_scope = missing_scope
+        self.feature = feature
+        self.entitlement = entitlement
+        self.calls = []
+
+    def snapshot(self, **kwargs):
+        self.calls.append(dict(kwargs))
+        scopes = [] if self.missing_scope else list(kwargs["required_scopes"])
+        return {
+            "status": "succeeded",
+            "live": True,
+            "tenant_id": kwargs["tenant_id"],
+            "product": kwargs["product"].value,
+            "entitlement": self.entitlement,
+            "confirmed_scopes": scopes,
+            "feature_readiness": self.feature,
+            "observed_at": "2026-08-24T09:30:00Z",
+            "evidence_id": f"evidence:{kwargs['product'].value}",
+            "capability_id": f"probe:{kwargs['product'].value}",
+            "credentials_or_tokens_returned": False,
+        }
+
+
+class PlatformCapability:
+    def __init__(self, *, readback_name="Northstar", ready=True):
+        self.calls = []
+        self.readback_name = readback_name
+        self.ready = ready
+
+    def readiness(self, **kwargs):
+        return {"ready": self.ready, "blocker": None if self.ready else "platform_capability_disabled", "capability_id": "platform.client-entity"}
+
+    def create_client(self, **kwargs):
+        self.calls.append("create_client")
+        return {"id": "client-1"}
+
+    def read_client(self, **kwargs):
+        self.calls.append("read_client")
+        return {"id": "client-1", "name": "Northstar", "number": "NORTHSTAR", "capability_id": "platform.clients.get", "credentials_or_tokens_returned": False}
+
+    def create_entity(self, **kwargs):
+        assert kwargs["platform_client"]["id"] == "client-1"
+        self.calls.append("create_entity")
+        return {"id": "entity-1"}
+
+    def read_entity(self, **kwargs):
+        self.calls.append("read_entity")
+        return {"id": "entity-1", "name": self.readback_name, "code": "UK001", "capability_id": "platform.entities.get", "credentials_or_tokens_returned": False}
+
+
+class OctCapability:
+    def __init__(self, *, complete=True, ready=True):
+        self.calls = []
+        self.complete = complete
+        self.ready = ready
+
+    def readiness(self, **kwargs):
+        return {"ready": self.ready, "blocker": None if self.ready else "oct_edit_entities_disabled", "capability_id": "oct.edit_entities"}
+
+    def complete_entity(self, **kwargs):
+        assert kwargs["platform_entity"]["id"] == "entity-1"
+        self.calls.append("complete_entity")
+        return {"platform_entity_id": "entity-1"}
+
+    def read_entity_completion(self, **kwargs):
+        self.calls.append("read_entity_completion")
+        return {"platform_entity_id": "entity-1", "complete": self.complete, "capability_id": "oct.edit_entities.readback", "credentials_or_tokens_returned": False}
+
+
+class Activity:
+    def __init__(self):
+        self.events = []
+
+    def append(self, event):
+        self.events.append(dict(event))
+
+
+def _service(*, config=None, permissions=None, readiness=None, platform=None, oct_capability=None):
+    current = config or _config()
+    activity = Activity()
+    return GovernedFirmOneSourceProvisioning(
+        config_for_workspace=lambda workspace_id: current,
+        authorizer=HostAuthorizer(permissions or Permissions()),
+        readiness=readiness or Readiness(),
+        platform=platform or PlatformCapability(),
+        oct_edit_entities=oct_capability or OctCapability(),
+        activity_sink=activity,
+        clock=lambda: NOW,
+    ), activity
+
+
+def _plan(service, *, workspace_kind="firm_engagement"):
+    return service.plan(
+        AuthenticatedPrincipal(SUBJECT),
+        workspace_id=WORKSPACE,
+        workspace_kind=workspace_kind,
+        client_spec={"name": "Northstar", "number": "NORTHSTAR"},
+        entity_spec={"name": "Northstar", "code": "UK001"},
+        oct_spec={"tax_type": "corporation_tax"},
+    )
+
+
+def _approval(plan, *, digest=None):
+    return FirmProvisioningApproval(
+        "approval-1",
+        digest or plan["scope"]["digest"],
+        SUBJECT,
+        NOW + timedelta(minutes=5),
+    )
+
+
+def test_full_platform_client_entity_then_oct_path_requires_approval_and_positive_readbacks():
+    platform = PlatformCapability()
+    oct_capability = OctCapability()
+    service, activity = _service(platform=platform, oct_capability=oct_capability)
+    plan = _plan(service)
+    assert plan["state"] == "awaiting_exact_scope_approval"
+    assert plan["gates"]["readyToApprove"] is True
+    assert plan["externalWritesPerformed"] == 0
+    assert platform.calls == [] and oct_capability.calls == []
+
+    ticket = service.authorize(AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan))
+    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    assert outcome["state"] == "succeeded"
+    assert outcome["success"] is True
+    assert outcome["externalWritesAttempted"] == 3
+    assert outcome["allReadbacksPassed"] is True
+    assert [item["actionId"] for item in outcome["stages"]] == [
+        "platform.client.create",
+        "platform.entity.create",
+        "oct.edit_entities.complete",
+    ]
+    assert platform.calls == ["create_client", "read_client", "create_entity", "read_entity"]
+    assert oct_capability.calls == ["complete_entity", "read_entity_completion"]
+    assert outcome["credentialsOrTokensReturned"] is False
+    assert activity.events[0]["containsResultValues"] is False
+    assert activity.events[0]["containsCredentials"] is False
+
+
+def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed():
+    scenarios = [
+        (_config(), Permissions(), Readiness(missing_scope=True), PlatformCapability(), OctCapability(), "oauth_scope_inventory_unknown"),
+        (_config(), Permissions(), Readiness(feature="not_ready"), PlatformCapability(), OctCapability(), "feature_readiness_not_ready"),
+        (_config(), Permissions(), Readiness(entitlement="confirmed_unavailable"), PlatformCapability(), OctCapability(), "tenant_availability_confirmed_unavailable"),
+        (_config(), Permissions(machine=()), Readiness(), PlatformCapability(), OctCapability(), "machine_permission_missing"),
+        (_config(), Permissions(), Readiness(), PlatformCapability(ready=False), OctCapability(), "platform_capability_disabled"),
+        (_config(), Permissions(), Readiness(), PlatformCapability(), OctCapability(ready=False), "oct_edit_entities_disabled"),
+    ]
+    for config, permissions, readiness, platform, oct_capability, expected in scenarios:
+        service, _ = _service(
+            config=config,
+            permissions=permissions,
+            readiness=readiness,
+            platform=platform,
+            oct_capability=oct_capability,
+        )
+        plan = _plan(service)
+        assert plan["state"] == "blocked"
+        assert plan["planId"] is None
+        assert any(expected in blocker for blocker in plan["gates"]["blockers"])
+        assert platform.calls == [] and oct_capability.calls == []
+
+    config = _config()
+    routes = dict(config.product_routes)
+    routes.pop(ProductFamily.PLATFORM)
+    service, _ = _service(config=replace(config, product_routes=routes))
+    plan = _plan(service)
+    assert "platform_administration_explicit_route_required" in plan["gates"]["blockers"]
+
+
+def test_wrong_workspace_or_wrong_exact_scope_approval_never_executes():
+    platform = PlatformCapability()
+    service, _ = _service(platform=platform)
+    blocked = _plan(service, workspace_kind="corporate_tax_function")
+    assert blocked["state"] == "blocked"
+    assert "firm_workspace_required" in blocked["gates"]["blockers"]
+
+    plan = _plan(service)
+    try:
+        service.authorize(
+            AuthenticatedPrincipal(SUBJECT),
+            plan["planId"],
+            _approval(plan, digest="0" * 64),
+        )
+    except FirmProvisioningError as error:
+        assert "scope mismatch" in str(error)
+    else:
+        raise AssertionError("mismatched approval must fail")
+    assert platform.calls == []
+
+
+def test_platform_entity_readback_failure_stops_before_oct_completion_and_ticket_is_single_use():
+    platform = PlatformCapability(readback_name="Wrong entity")
+    oct_capability = OctCapability()
+    service, _ = _service(platform=platform, oct_capability=oct_capability)
+    plan = _plan(service)
+    ticket = service.authorize(AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan))
+    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    assert outcome["state"] == "verification_failed"
+    assert outcome["success"] is False
+    assert outcome["externalWritesAttempted"] == 2
+    assert oct_capability.calls == []
+    try:
+        service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    except FirmProvisioningError as error:
+        assert "unknown or consumed" in str(error)
+    else:
+        raise AssertionError("single-use ticket must not execute twice")
+
+
+def test_sensitive_spec_keys_are_rejected_before_plan_or_adapter_call():
+    platform = PlatformCapability()
+    service, _ = _service(platform=platform)
+    try:
+        service.plan(
+            AuthenticatedPrincipal(SUBJECT),
+            workspace_id=WORKSPACE,
+            workspace_kind="firm_engagement",
+            client_spec={"name": "Northstar", "number": "NORTHSTAR", "access_token": "unsafe"},
+            entity_spec={"name": "Northstar", "code": "UK001"},
+            oct_spec={},
+        )
+    except FirmProvisioningError as error:
+        assert "invalid client specification" in str(error)
+    else:
+        raise AssertionError("secret-shaped input must be rejected")
+    assert platform.calls == []
