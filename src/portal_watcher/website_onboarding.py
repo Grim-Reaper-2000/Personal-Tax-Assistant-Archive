@@ -38,7 +38,7 @@ from .client_onboarding_runtime import (
 
 COCKPIT_CONTRACT = "agent_josh_onboarding_cockpit_v1"
 SKILL_ID = "client.onboarding"
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.1.0"
 
 
 class OnboardingCockpitError(RuntimeError):

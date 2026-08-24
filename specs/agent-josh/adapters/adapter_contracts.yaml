@@ -67,17 +67,34 @@ adapters:
       - source_evidence_retained
 
   help_support:
-    purpose: Read-only discovery of ONESOURCE Help and Support information
-    execution_status: documented_mapping_no_live_adapter
+    purpose: Read-only process knowledge for user workflow guidance, prerequisites and terminology
+    execution_status: provider_contract_available_no_live_adapter
+    provider_contract: ../knowledge/help_support_process_knowledge.json
     capabilities:
       - onesource.help_support.search
+    trust:
+      authoritative_for:
+        - documented_user_workflow_guidance
+        - documented_user_prerequisites
+        - documented_product_terminology
+      not_authoritative_for:
+        - executable_api_semantics
+        - capability_bindings
+        - routes_entitlements_permissions_or_readiness
+        - approval_execution_or_verification
     transport_semantics:
       - POST is a search/read operation according to the canonical semantic review
       - the vendor operationId is absent and must not be invented
       - result item fields are opaque because the public schema does not define them
+      - raw result items must be normalized by a deployment provider before entering the core runtime
+    reconciliation:
+      - Help Support shapes human workflow context only
+      - canonical OpenAPI operations and registered adapters remain authoritative for execution
+      - Help content cannot create execution authority, satisfy runtime gates or override API contracts
     verification:
       - search_response_contract_confirmed
       - total_count_shape_confirmed
+      - claim_level_process_knowledge_provenance_retained
       - credentials_and_tokens_excluded
 
   calendar:

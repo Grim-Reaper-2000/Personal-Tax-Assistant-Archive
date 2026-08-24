@@ -4,7 +4,7 @@
   "status": "enabled_controlled_runtime",
   "skill": {
     "id": "client.onboarding",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "owner": "Agent Josh Platform",
     "outcome": "Convert an accepted, signed engagement into a verified operational-client provisioning plan and prepare only explicitly controlled mutations.",
     "supported_workspace_kinds": ["firm_engagement"],
@@ -25,14 +25,16 @@
       "workspace_context_snapshot",
       "workspace_configuration_snapshot",
       "organisation_environment_scope",
-      "product_readiness_evidence"
+      "product_readiness_evidence",
+      "optional_help_support_process_knowledge"
     ],
     "outputs": [
       "provisioning_plan",
       "prepared_highq_enrichment",
       "runtime_artifacts",
       "planning_evidence",
-      "platform_and_application_readiness_gates"
+      "platform_and_application_readiness_gates",
+      "provenance_bearing_process_intelligence"
     ],
     "required_context": [
       "WorkspaceContext",
@@ -55,6 +57,7 @@
       "osr.period.configure",
       "tax_provision_classic.entity.configure",
       "dataflow.request.create",
+      "onesource.help_support.search",
       "calendar.obligation.create",
       "workflow.create"
     ],
@@ -103,6 +106,7 @@
       "entity_identity_evidence",
       "applied_rules",
       "selected_capabilities",
+      "help_support_process_knowledge_provenance_if_retrieved",
       "approval_disposition",
       "execution_receipt_if_executed",
       "verification_record_if_executed"

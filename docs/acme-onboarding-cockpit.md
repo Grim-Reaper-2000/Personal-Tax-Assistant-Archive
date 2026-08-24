@@ -47,7 +47,7 @@ Site 248 connection. These are labelled rehearsal facts and are not evidence of
 production connectivity.
 
 The authenticated `/app/rehearsal/acme` surface retains the pinned
-`client.onboarding@1.0.0` Acme rehearsal. It is not linked as the live client
+`client.onboarding@1.1.0` Acme rehearsal. It is not linked as the live client
 workspace and cannot be served by a production cockpit composition. Its initial
 load is side-effect free. The browser cannot
 choose the event, tenant, instance, organisation environment, or policy scope.
@@ -145,7 +145,7 @@ python -m portal_watcher.demo_host
 Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen four-step
 guide:
 
-1. Start `client.onboarding@1.0.0` and explain that context, permissions and
+1. Start `client.onboarding@1.1.0` and explain that context, permissions and
    runtime artifacts are server-owned.
 2. Prepare the simulated HighQ update and review the two exact allowlisted
    values derived from Companies House evidence.

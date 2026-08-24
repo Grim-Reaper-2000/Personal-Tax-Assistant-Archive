@@ -20,6 +20,11 @@ from .acme_onboarding import (
     assess_product_application_readiness,
     run_acme_onboarding_demo,
 )
+from .help_support_process_knowledge import (
+    HelpSupportProcessKnowledgeProvider,
+    HelpSupportWorkflowContextRetriever,
+    product_evidence_ids,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -363,6 +368,7 @@ def _onboarding_chain_projection(
     handoffs: Mapping[str, Any],
     planning_evidence_id: str,
     source_evidence_ids: Sequence[str],
+    process_knowledge: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Project governed downstream handoffs without claiming execution state."""
 
@@ -385,6 +391,12 @@ def _onboarding_chain_projection(
         if any(item.get("status") == "blocked" for item in matching):
             presentation_blockers.append("plan_action_blocked")
         handoff = handoffs[definition["handoff"]]
+        product_context = (process_knowledge.get("products") or {}).get(
+            str(definition["product"]).casefold()
+        )
+        help_evidence_ids = product_evidence_ids(
+            process_knowledge, str(definition["product"])
+        )
         readiness_status = (
             "blocked"
             if "plan_action_blocked" in presentation_blockers
@@ -430,11 +442,46 @@ def _onboarding_chain_projection(
                 "evidence": {
                     "status": "planning_evidence_only",
                     "planning_evidence_id": planning_evidence_id,
-                    "source_evidence_ids": list(source_evidence_ids),
+                    "source_evidence_ids": list(
+                        dict.fromkeys([*source_evidence_ids, *help_evidence_ids])
+                    ),
                     "required_artifacts": deepcopy(
                         definition["evidence_requirements"]
                     ),
                 },
+                "process_knowledge": (
+                    {
+                        "status": product_context["status"],
+                        "provider_contract_id": process_knowledge[
+                            "provider_contract_id"
+                        ],
+                        "authoritative_for_user_workflow_guidance": bool(
+                            help_evidence_ids
+                        ),
+                        "authoritative_for_executable_semantics": False,
+                        "workflow_steps": deepcopy(
+                            product_context["workflow_steps"]
+                        ),
+                        "prerequisites": deepcopy(
+                            product_context["prerequisites"]
+                        ),
+                        "terminology": deepcopy(product_context["terminology"]),
+                        "source_evidence_ids": help_evidence_ids,
+                    }
+                    if product_context is not None
+                    else {
+                        "status": "not_supported_initially",
+                        "provider_contract_id": process_knowledge[
+                            "provider_contract_id"
+                        ],
+                        "authoritative_for_user_workflow_guidance": False,
+                        "authoritative_for_executable_semantics": False,
+                        "workflow_steps": [],
+                        "prerequisites": [],
+                        "terminology": [],
+                        "source_evidence_ids": [],
+                    }
+                ),
             }
         )
     return {
@@ -449,9 +496,15 @@ def _onboarding_chain_projection(
 class ClientOnboardingCoordinator:
     """Build the first governed skill run without performing external writes."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        process_knowledge_provider: HelpSupportProcessKnowledgeProvider | None = None,
+    ) -> None:
         self.skill_document = load_client_onboarding_skill()
         self.wiring = _load_json(WIRING_PATH)
+        self.process_knowledge_retriever = HelpSupportWorkflowContextRetriever(
+            process_knowledge_provider
+        )
         skill = self.skill_document["skill"]
         if (self.wiring.get("skill_id"), self.wiring.get("skill_version")) != (
             skill["id"],
@@ -488,6 +541,25 @@ class ClientOnboardingCoordinator:
             "allowed_column_ids": [5706, 5707],
         }:
             raise ClientOnboardingRuntimeError("controlled HighQ binding scope drifted")
+        knowledge_providers = self.wiring.get("process_knowledge_providers") or {}
+        if set(knowledge_providers) != {"help_support"}:
+            raise ClientOnboardingRuntimeError(
+                "runtime wiring contains an unapproved process-knowledge provider"
+            )
+        help_provider = knowledge_providers["help_support"]
+        if (
+            help_provider.get("binding_id")
+            != "agent-josh.onesource.help-support.process-knowledge.v1"
+            or help_provider.get("source_capability_id")
+            != "onesource.help_support.search"
+            or help_provider.get("external_retrieval_default_enabled") is not False
+            or help_provider.get("live_adapter_installed") is not False
+            or help_provider.get("authoritative_for_executable_semantics") is not False
+            or help_provider.get("may_satisfy_runtime_gates") is not False
+        ):
+            raise ClientOnboardingRuntimeError(
+                "Help Support process-knowledge provider authority drifted"
+            )
         handoffs = self.wiring.get("controlled_execution_handoffs") or {}
         if set(handoffs) != {
             "onesource.firm.client_entity.provision",
@@ -658,6 +730,9 @@ class ClientOnboardingCoordinator:
             raise ClientOnboardingRuntimeError("an observed_at timestamp is required")
 
         demo = run_acme_onboarding_demo(scenario)
+        process_knowledge = self.process_knowledge_retriever.retrieve(
+            observed_at=created_at
+        )
         product_flow_path = (
             WIRING_PATH.parent
             / self.wiring["inputs"]["product_readiness_evidence"]
@@ -681,6 +756,24 @@ class ClientOnboardingCoordinator:
             "observed_at": product_flow_evidence["observed_at"],
             "evidence_digest": _digest(product_flow_evidence),
             "limitations": deepcopy(product_flow_evidence.get("limitations") or []),
+        }
+        demo["evidence"]["sources"]["onesource_help_support"] = {
+            "provider_contract_id": process_knowledge["provider_contract_id"],
+            "provider_contract_version": process_knowledge[
+                "provider_contract_version"
+            ],
+            "source_capability_id": process_knowledge["source_capability_id"],
+            "status": process_knowledge["status"],
+            "intelligence_digest": process_knowledge["intelligence_digest"],
+            "source_evidence_ids": deepcopy(
+                process_knowledge["source_evidence_ids"]
+            ),
+            "source_records": deepcopy(process_knowledge["sources"]),
+            "authoritative_for": deepcopy(
+                process_knowledge["trust_classification"]["authoritative_for"]
+            ),
+            "authoritative_for_executable_semantics": False,
+            "execution_authority_issued": False,
         }
         demo["evidence"]["decisions"]["product_application_readiness"] = deepcopy(
             product_readiness
@@ -713,6 +806,7 @@ class ClientOnboardingCoordinator:
             demo, workspace_id=workspace_id
         )
         source_evidence_ids.append(str(product_flow_evidence["evidence_id"]))
+        source_evidence_ids = list(dict.fromkeys(source_evidence_ids))
 
         artifacts: list[RuntimeArtifact] = []
 
@@ -837,6 +931,7 @@ class ClientOnboardingCoordinator:
         planned_capabilities = {
             action["capability"] for action in provision_actions
         } | {highq_action["capability"]}
+        planned_capabilities.add("onesource.help_support.search")
         planned_capabilities.update(
             str(action["inputs"]["read_capability"])
             for action in provision_actions
@@ -872,6 +967,14 @@ class ClientOnboardingCoordinator:
                     "execution_mode": "plan_only",
                 }
             )
+        ordered_actions.append(
+            {
+                "action_id": "process-knowledge:help-support",
+                "business_capability_id": "onesource.help_support.search",
+                "dependencies": [],
+                "execution_mode": "optional_read_only_process_knowledge",
+            }
+        )
         ordered_actions.append(
             {
                 "action_id": highq_action["id"],
@@ -976,6 +1079,39 @@ class ClientOnboardingCoordinator:
                     "resolved_at": created_at,
                 },
             )
+        emit(
+            "capability_resolution",
+            "capability_resolver",
+            {
+                "action_id": "process-knowledge:help-support",
+                "business_capability_id": "onesource.help_support.search",
+                "resolution_status": (
+                    "optional_provider_not_installed"
+                    if process_knowledge["status"] == "provider_not_installed"
+                    else "normalized_provider_retrieval_failed"
+                    if process_knowledge["status"] == "retrieval_failed"
+                    else "resolved_normalized_read_only_provider"
+                ),
+                "binding_id": (
+                    self.wiring["process_knowledge_providers"]["help_support"][
+                        "binding_id"
+                    ]
+                    if process_knowledge["status"] != "provider_not_installed"
+                    else None
+                ),
+                "binding_digest": (
+                    _digest(
+                        self.wiring["process_knowledge_providers"]["help_support"]
+                    )
+                    if process_knowledge["status"] != "provider_not_installed"
+                    else None
+                ),
+                "route_decision_id": None,
+                "route_digest": None,
+                "source_evidence_ids": process_knowledge["source_evidence_ids"],
+                "resolved_at": created_at,
+            },
+        )
         emit(
             "capability_resolution",
             "capability_resolver",
@@ -1128,6 +1264,7 @@ class ClientOnboardingCoordinator:
             handoffs=self.wiring["controlled_execution_handoffs"],
             planning_evidence_id=str(demo["evidence"]["evidence_id"]),
             source_evidence_ids=source_evidence_ids,
+            process_knowledge=process_knowledge,
         )
 
         emitted = [artifact.kind for artifact in artifacts]
@@ -1183,6 +1320,7 @@ class ClientOnboardingCoordinator:
                         "limitations": deepcopy(product_flow_evidence["limitations"]),
                     },
                 },
+                "process_knowledge": deepcopy(process_knowledge),
                 "onboarding_chain": onboarding_chain,
             },
             "runtime_artifacts": [
@@ -1204,6 +1342,10 @@ class ClientOnboardingCoordinator:
                     "binding_id"
                 ],
                 "controlled_dataflow_handoff_id": dataflow_handoff["binding_id"],
+                "help_support_process_knowledge_status": process_knowledge[
+                    "status"
+                ],
+                "help_support_authoritative_for_executable_semantics": False,
                 "onesource_handoff_requires_workspace_allowlist": True,
                 "separate_product_readiness_gates": True,
                 "approval_disposition_id": approval.value["artifact_id"],

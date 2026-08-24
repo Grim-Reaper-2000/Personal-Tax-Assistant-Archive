@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import portal_watcher.help_support_contract as help_support_contract
+import portal_watcher.help_support_process_knowledge as process_knowledge_contract
 from portal_watcher.configuration import (
     OAUTH_SCOPE_DEFINITIONS,
     PRODUCT_DEFINITIONS,
@@ -15,7 +17,11 @@ from portal_watcher.help_support_contract import (
     HelpSupportContractError,
     load_help_support_capability_spec,
 )
-import portal_watcher.help_support_contract as help_support_contract
+from portal_watcher.help_support_process_knowledge import (
+    PROCESS_KNOWLEDGE_CONTRACT_PATH,
+    HelpSupportProcessKnowledgeError,
+    load_help_support_process_knowledge_contract,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,11 +111,61 @@ def test_capability_and_adapter_bindings_keep_the_unresolved_seams_visible():
     assert "documented_fixed_read_only_capability" in bindings
     assert "vendor_operation_id: null" in bindings
     assert "declared_by_openapi_operation: false" in bindings
-    assert "mapped_read_only_no_live_adapter" in bindings
+    assert "provider_contract_available_no_live_adapter" in bindings
+    assert "documented user workflow guidance" in bindings
+    assert "not_authoritative_for" in bindings
     assert "onesource.help_support.search" in adapters
-    assert "documented_mapping_no_live_adapter" in adapters
+    assert "provider_contract_available_no_live_adapter" in adapters
     assert "the vendor operationId is absent and must not be invented" in adapters
     assert "result item fields are opaque" in adapters
+    assert "Help content cannot create execution authority" in adapters
+
+
+def test_process_knowledge_contract_separates_workflow_and_execution_authority():
+    contract = load_help_support_process_knowledge_contract()
+
+    assert contract["status"] == "read_only_provider_contract_no_live_adapter"
+    assert contract["source_capability_id"] == "onesource.help_support.search"
+    assert set(contract["trust_classification"]["authoritative_for"]) == {
+        "documented_user_workflow_guidance",
+        "documented_user_prerequisites",
+        "documented_product_terminology",
+    }
+    assert {
+        "api_method_or_path",
+        "request_or_response_schema",
+        "canonical_capability_binding",
+        "tenant_route_or_entitlement",
+        "approval_or_execution_authority",
+    } <= set(contract["trust_classification"]["not_authoritative_for"])
+    assert contract["normalization_boundary"][
+        "raw_search_result_items_may_enter_core_runtime"
+    ] is False
+    assert contract["retrieval_policy"]["external_retrieval_default_enabled"] is False
+    assert contract["retrieval_policy"]["live_adapter_installed"] is False
+    assert contract["reconciliation_policy"][
+        "help_content_may_override_canonical_operation"
+    ] is False
+    products = contract["workflow_context_extraction"]["supported_products"]
+    assert set(products) == {"osr", "oct", "dataflow"}
+    assert all(item["api_product_filter"] is None for item in products.values())
+
+
+def test_process_knowledge_contract_fails_if_help_can_override_api_contracts(
+    tmp_path, monkeypatch
+):
+    altered = json.loads(PROCESS_KNOWLEDGE_CONTRACT_PATH.read_text(encoding="utf-8"))
+    altered["reconciliation_policy"][
+        "help_content_may_override_canonical_operation"
+    ] = True
+    path = tmp_path / "help-process-knowledge.json"
+    path.write_text(json.dumps(altered), encoding="utf-8")
+    monkeypatch.setattr(
+        process_knowledge_contract, "PROCESS_KNOWLEDGE_CONTRACT_PATH", path
+    )
+
+    with pytest.raises(HelpSupportProcessKnowledgeError, match="authority drifted"):
+        load_help_support_process_knowledge_contract()
 
 
 def test_mapping_fails_closed_if_the_committed_operation_drifts(tmp_path, monkeypatch):

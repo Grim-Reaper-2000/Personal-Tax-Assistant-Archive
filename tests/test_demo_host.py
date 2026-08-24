@@ -146,7 +146,7 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
     evidence = _json(_request(app, "/api/onboarding/evidence"))
     assert evidence["kind"] == "client_onboarding_combined_evidence"
     assert evidence["skillId"] == "client.onboarding"
-    assert evidence["skillVersion"] == "1.0.0"
+    assert evidence["skillVersion"] == "1.1.0"
     assert evidence["onesource"]["success"] is True
     assert evidence["onesource"]["allReadbacksPassed"] is True
     assert evidence["credentialsOrTokensReturned"] is False

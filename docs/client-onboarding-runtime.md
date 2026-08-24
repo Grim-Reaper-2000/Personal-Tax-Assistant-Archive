@@ -1,6 +1,6 @@
 # `client.onboarding` production runtime
 
-Status: first production skill implementation, version 1.0.0. It conforms to
+Status: production skill implementation, version 1.1.0. It conforms to
 the workspace-aware platform constitution and Skill Runtime contract, version
 1.1.0. It does not enable a generic executor or live ONESOURCE execution.
 
@@ -25,7 +25,8 @@ the existing deterministic Acme journey into the Skill Runtime protocol:
 ```text
 validated engagement.signed event
   -> minimum selection-context snapshot
-  -> pinned client.onboarding@1.0.0 definition
+  -> pinned client.onboarding@1.1.0 definition
+  -> optional normalized Help Support process-knowledge retrieval
   -> HighQ mapping + Companies House execution-context snapshot
   -> deterministic provisioning capability plan
   -> blocked plan-only product resolutions
@@ -104,6 +105,28 @@ Planning evidence also records the OSR/OCT readiness-model evidence ID, digest a
 limitations. The cockpit projects the current Platform, OSR and OCT states from the
 same runtime result; it never derives application readiness from Platform readiness
 or from another product's behaviour.
+
+Version 1.1.0 adds ONESOURCE Help and Support Search as an optional read-only
+process-knowledge provider. The initial extraction path queries for OSR, OCT and
+DataFlow onboarding guidance and extracts only exact list items under documented
+`Prerequisites`, `Workflow`/`Steps` and `Terminology` sections. The public API does
+not enumerate valid `product` values, so this initial path leaves the API product
+filter unset. A deployment provider must normalize search results before they enter
+the core runtime because the public `SearchResponse.results` item schema is empty.
+
+Retrieved Help content is authoritative only for the user workflow, prerequisite
+and terminology guidance expressed by the provenance-bearing article in its product
+and version scope. Canonical OpenAPI operations and registered adapters remain the
+sole authority for executable methods, paths, schemas and capability bindings. Help
+content cannot select a route, prove entitlement/readiness/permission, satisfy a
+runtime gate, issue approval or execution authority, or claim verification. Missing
+or failed retrieval removes that intelligence; it does not create fallback authority
+or change the deterministic onboarding capability plan.
+
+The runtime projects extracted claims and claim-level source evidence into the
+matching OSR, OCT and DataFlow onboarding stages and records a bounded source summary
+in planning evidence. Platform stages are initially unsupported and receive no Help
+provenance. Raw result items and article bodies are excluded from runtime evidence.
 
 The committed Acme fixture is a deterministic contract example, not proof of a
 live tenant route or permission. Server-owned principal, organisation,

@@ -169,7 +169,7 @@ class WorkspaceService:
                     "kind": "firm_engagement",
                     "label": "Firm client engagement",
                     "description": "Work performed by a firm for a client under an engagement.",
-                    "implementedSkill": "client.onboarding@1.0.0",
+                    "implementedSkill": "client.onboarding@1.1.0",
                 },
                 {
                     "kind": "corporate_tax_function",
@@ -480,7 +480,7 @@ class WorkspaceService:
             },
             "skills": [
                 {
-                    "id": "client.onboarding@1.0.0",
+                    "id": "client.onboarding@1.1.0",
                     "label": "Client onboarding",
                     "declared": True,
                     "implemented": True,

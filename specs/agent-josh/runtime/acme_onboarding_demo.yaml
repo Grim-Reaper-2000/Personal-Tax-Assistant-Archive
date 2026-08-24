@@ -7,7 +7,7 @@ runtime:
   mode: deterministic_plan_only
 
 production_skill_runtime:
-  skill: client.onboarding@1.0.0
+  skill: client.onboarding@1.1.0
   definition: ../skills/client_onboarding.yaml
   wiring: client_onboarding_runtime.json
   coordinator: portal_watcher.client_onboarding_runtime.ClientOnboardingCoordinator

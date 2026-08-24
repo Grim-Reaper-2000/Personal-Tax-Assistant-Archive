@@ -1,7 +1,7 @@
 # ONESOURCE Help and Support Search API
 
-Status: canonical read-only capability mapping documented; no live Agent Josh
-adapter or execution route is enabled.
+Status: canonical read-only capability mapping and process-knowledge provider
+contract documented; no live Agent Josh adapter or execution route is enabled.
 
 ## Canonical catalogue and OpenAPI entry
 
@@ -85,3 +85,32 @@ readiness, effective read permission, request bounds, and a response policy that
 does not depend on undocumented result fields. This change does not alter global
 write defaults, Calendar/DataHub/Workflow blocks, OTP Classic policy, or any
 product route.
+
+## Process-knowledge provider contract
+
+`specs/agent-josh/knowledge/help_support_process_knowledge.json` defines the
+normalization, trust, retrieval, extraction, reconciliation and evidence boundary
+for using Help Support in skill design and runtime assistance. Within the scope and
+provenance of a retrieved article, Help Support is authoritative for documented user
+workflow guidance, prerequisites and product terminology. It is explicitly not
+authoritative for API methods, paths, schemas, capability bindings, tenant routes,
+entitlements, readiness, permissions, approvals, execution authority or verification.
+
+The initial extractor supports OSR, OCT and DataFlow onboarding context. It makes
+bounded text queries without sending the undocumented `product` filter and retains
+only exact claims found under recognized prerequisite, workflow/steps and terminology
+sections. Claims carry article-level evidence identifiers, source IDs, titles, product,
+content digests and retrieval time. Raw opaque search items and article bodies do not
+enter runtime evidence.
+
+Skill reconciliation preserves two distinct authorities:
+
+```text
+Help Support article -> user workflow / prerequisites / terminology
+Canonical OpenAPI + registered adapter -> executable operation semantics
+```
+
+Help content can shape the human sequence a skill presents, but it cannot add an
+executable capability, override an API contract, satisfy a runtime gate or create
+execution authority. A missing or failed provider yields unavailable process
+intelligence and leaves the canonical capability plan unchanged.

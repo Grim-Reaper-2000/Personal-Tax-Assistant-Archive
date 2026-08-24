@@ -735,7 +735,7 @@
       const startButton = document.querySelector("#start-onboarding-run");
       if (startButton) startButton.disabled = session?.canStartClientOnboarding !== true;
       if (startButton?.disabled) {
-        setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.0.0.", "error");
+        setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.1.0.", "error");
       }
       return;
     }

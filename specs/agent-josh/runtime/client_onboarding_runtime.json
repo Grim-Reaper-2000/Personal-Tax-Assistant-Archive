@@ -3,7 +3,7 @@
   "contract_version": "1.0.0",
   "runtime_contract_version": "1.1.0",
   "skill_id": "client.onboarding",
-  "skill_version": "1.0.0",
+  "skill_version": "1.1.0",
   "supported_workspace_kinds": ["firm_engagement"],
   "status": "production_skill_controlled_execution",
   "generic_live_executor_enabled": false,
@@ -22,6 +22,7 @@
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
     "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
+    "help_support_process_knowledge": "../knowledge/help_support_process_knowledge.json",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
   "coordinator": {
@@ -45,6 +46,25 @@
       "approval": "exact_scope_single_use",
       "precondition_read_required": true,
       "positive_readback_required": true
+    }
+  },
+  "process_knowledge_providers": {
+    "help_support": {
+      "binding_id": "agent-josh.onesource.help-support.process-knowledge.v1",
+      "implementation": "portal_watcher.help_support_process_knowledge.HelpSupportWorkflowContextRetriever",
+      "source_capability_id": "onesource.help_support.search",
+      "contract": "../knowledge/help_support_process_knowledge.json",
+      "external_retrieval_default_enabled": false,
+      "live_adapter_installed": false,
+      "normalized_documents_only": true,
+      "authoritative_for": [
+        "documented_user_workflow_guidance",
+        "documented_user_prerequisites",
+        "documented_product_terminology"
+      ],
+      "authoritative_for_executable_semantics": false,
+      "may_satisfy_runtime_gates": false,
+      "supported_products": ["OSR", "OCT", "DataFlow"]
     }
   },
   "controlled_execution_handoffs": {
@@ -151,6 +171,7 @@
     "The engagement event is selection evidence, never execution authority.",
     "The run is pinned to a firm_engagement workspace and configuration version; client.onboarding is ineligible in a corporate_tax_function workspace.",
     "HighQ mapping and entity intelligence are read-only.",
+    "Help Support process knowledge may guide workflow sequence, prerequisites and terminology but cannot define capabilities, routes, permissions, API semantics or execution authority.",
     "The coordinator performs no external write and mints no execution authority.",
     "Only the registered HighQ controlled runner may consume a separately validated approval.",
     "The generic skill planner never executes ONESOURCE; it may hand off only to the separately installed, workspace-allowlisted governed coordinator.",

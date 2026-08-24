@@ -100,7 +100,7 @@ specifications. Only a matching, human-bound, expiring, single-use approval can 
 a short-lived single-use execution ticket. Commander/persona labels provide no
 authority. All gates are recomputed immediately before the first write.
 
-When the coordinator is installed in the authenticated host, `client.onboarding@1.0.0`
+When the coordinator is installed in the authenticated host, `client.onboarding@1.1.0`
 uses `POST /api/onboarding/onesource/plan` and
 `POST /api/onboarding/onesource/approve`; the lower-level governed host endpoints are
 retained for deployment integration. All require the session CSRF and

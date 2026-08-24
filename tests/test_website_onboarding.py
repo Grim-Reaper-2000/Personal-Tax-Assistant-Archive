@@ -111,7 +111,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         started = self.start()
         self.assertTrue(started["run"]["started"])
         self.assertEqual(started["run"]["skillId"], "client.onboarding")
-        self.assertEqual(started["run"]["skillVersion"], "1.0.0")
+        self.assertEqual(started["run"]["skillVersion"], "1.1.0")
         self.assertEqual(started["run"]["state"], "awaiting_approval")
         self.assertGreater(started["run"]["runtimeArtifactCount"], 0)
 
@@ -224,7 +224,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(evidence["externalWrites"], {"highq": 0, "onesource": 0})
         self.assertEqual(evidence["simulatedWrites"], {"highq": 1, "onesource": 0})
         self.assertEqual(evidence["runtime"]["skillId"], "client.onboarding")
-        self.assertEqual(evidence["runtime"]["skillVersion"], "1.0.0")
+        self.assertEqual(evidence["runtime"]["skillVersion"], "1.1.0")
         self.assertFalse(evidence["runtime"]["overallCompletionEligible"])
         self.assertTrue(evidence["controls"]["singleUseApproval"])
         self.assertFalse(evidence["controls"]["credentialsPersistedInEvidence"])

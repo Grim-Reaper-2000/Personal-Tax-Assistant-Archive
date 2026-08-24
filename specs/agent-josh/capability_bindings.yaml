@@ -183,7 +183,18 @@ bindings:
       - Accept only HTTP 200 application/json matching SearchResponse
       - Treat results as opaque because the vendor schema does not define item fields
       - Never treat scope presence as entitlement, feature readiness, route or permission
-    execution_status: mapped_read_only_no_live_adapter
+    process_knowledge_provider:
+      contract: knowledge/help_support_process_knowledge.json
+      authoritative_for:
+        - documented user workflow guidance
+        - documented user prerequisites
+        - documented product terminology
+      not_authoritative_for:
+        - executable API semantics
+        - canonical capability bindings
+        - runtime gates or execution authority
+      reconciliation: canonical OpenAPI operations and registered adapters remain authoritative for execution
+    execution_status: provider_contract_available_no_live_adapter
 
   - id: agent-josh.calendar.create
     business_capability: Create compliance obligation

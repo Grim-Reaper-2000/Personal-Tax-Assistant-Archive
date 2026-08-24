@@ -28,6 +28,17 @@ record_types:
       - rules applied
       - knowledge references
 
+  process_intelligence:
+    description: Provenance-bearing product workflow guidance used to shape assistance or skill design without granting execution authority.
+    examples:
+      - ONESOURCE Help workflow step
+      - ONESOURCE Help prerequisite
+      - ONESOURCE Help product terminology
+    policy:
+      - retain claim-level source evidence and product scope
+      - do not treat process guidance as executable API semantics
+      - do not use process guidance to satisfy route, entitlement, readiness, permission, approval or verification gates
+
   execution_evidence:
     description: Proof that an action occurred.
     examples:

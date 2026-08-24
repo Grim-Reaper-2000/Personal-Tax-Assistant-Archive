@@ -64,7 +64,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     assert document["status"] == "enabled_controlled_runtime"
     assert set(constitution["skill_contract"]["required_fields"]) <= set(skill)
     assert skill["id"] == "client.onboarding"
-    assert skill["version"] == "1.0.0"
+    assert skill["version"] == "1.1.0"
     assert skill["supported_workspace_kinds"] == ["firm_engagement"]
     assert skill["context_scope"]["client_context_required"] is True
     assert skill["context_scope"]["workspace_configuration_required"] is True
@@ -82,7 +82,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     assert registry["skills"] == [
         {
             "id": "client.onboarding",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "status": "enabled_controlled_runtime",
             "definition": "client_onboarding.yaml",
             "supported_workspace_kinds": ["firm_engagement"],
@@ -114,6 +114,14 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     }
     assert binding["approval"] == "exact_scope_single_use"
     assert binding["positive_readback_required"] is True
+    knowledge = wiring["process_knowledge_providers"]["help_support"]
+    assert knowledge["source_capability_id"] == "onesource.help_support.search"
+    assert knowledge["external_retrieval_default_enabled"] is False
+    assert knowledge["live_adapter_installed"] is False
+    assert knowledge["normalized_documents_only"] is True
+    assert knowledge["authoritative_for_executable_semantics"] is False
+    assert knowledge["may_satisfy_runtime_gates"] is False
+    assert knowledge["supported_products"] == ["OSR", "OCT", "DataFlow"]
     handoff = wiring["controlled_execution_handoffs"][
         "onesource.firm.client_entity.provision"
     ]
@@ -176,7 +184,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     constitution = _load(CONSTITUTION_PATH)
     assert set(constitution["runtime"]["run_envelope_required_fields"]) <= set(envelope)
     assert envelope["skill_id"] == "client.onboarding"
-    assert envelope["skill_version"] == "1.0.0"
+    assert envelope["skill_version"] == "1.1.0"
     assert envelope["workspace_id"] == "workspace:acme-firm-engagement"
     assert envelope["workspace_kind"] == "firm_engagement"
     assert envelope["workspace_configuration_version"] == "acme-firm-config-v1"
@@ -203,6 +211,8 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "controlled_dataflow_handoff_id": (
             "agent-josh.onesource.firm-dataflow-request.provision.v1"
         ),
+        "help_support_process_knowledge_status": "provider_not_installed",
+        "help_support_authoritative_for_executable_semantics": False,
         "onesource_handoff_requires_workspace_allowlist": True,
         "separate_product_readiness_gates": True,
         "approval_disposition_id": first["execution_boundary"][
@@ -318,6 +328,7 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
         if action.get("inputs", {}).get("read_capability")
     )
     planned.add(result["prepared_controlled_action"]["capability"])
+    planned.add("onesource.help_support.search")
 
     assert planned == declared
     resolutions = [
@@ -334,6 +345,10 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
             assert resolution["resolution_status"] == (
                 "documented_plan_only_readiness"
             )
+        elif resolution["business_capability_id"] == "onesource.help_support.search":
+            assert resolution["resolution_status"] == "optional_provider_not_installed"
+            assert resolution["binding_id"] is None
+            assert resolution["route_decision_id"] is None
         else:
             assert resolution["resolution_status"] == "blocked_plan_only"
             assert resolution["binding_id"] is None
