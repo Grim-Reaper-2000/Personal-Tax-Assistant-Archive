@@ -138,10 +138,14 @@ class AdministrationService:
             for item in group
         ) and bool(connections["onesource"] and connections["intelligence"])
         route_ready = bool(routes["items"]) and all(item["routeReady"] for item in routes["items"])
+        capability_ready = bool(routes["items"]) and all(
+            item.get("capabilityExecutable") for item in routes["items"]
+        )
         tool_summary = platform["summary"]
         operationally_available = bool(
             connection_ready
             and route_ready
+            and capability_ready
             and tool_summary["executionReady"]
             and tool_summary["liveValidated"]
         )
@@ -149,6 +153,7 @@ class AdministrationService:
             "onboardingComplete": bool(readiness.get("setup_complete")),
             "connectionReady": connection_ready,
             "routeReady": route_ready,
+            "capabilityReady": capability_ready,
             "contractBound": bool(tool_summary["contractExecutionReady"]),
             "authorised": bool(tool_summary["authorised"]),
             "executionReady": bool(tool_summary["executionReady"]),
@@ -201,10 +206,14 @@ class AdministrationService:
                 "schema": {
                     "productFamilies": schema.get("product_families", []),
                     "productLabels": schema.get("product_labels", {}),
+                    "productCatalog": schema.get("product_catalog", []),
                     "providerTypes": schema.get("provider_types", []),
                     "regions": schema.get("regions", []),
                     "clientManagerSupport": schema.get("client_manager_support", []),
                     "discoveryModes": schema.get("discovery_modes", []),
+                    "featureReadinessStatuses": schema.get(
+                        "feature_readiness_statuses", []
+                    ),
                 },
             },
             "operations": operation_states,
@@ -301,6 +310,9 @@ class AdministrationService:
                     "configured": False,
                     "configuredRoute": None,
                     "routeReady": False,
+                    "connectionReady": False,
+                    "capabilityExecutable": False,
+                    "capabilityValidation": None,
                     "clientManagerReady": False,
                     "blocker": "explicit_product_route_required",
                     "nextSafeStep": "Select this product's tenant and discovery semantics. No workspace-global tenant fallback will be used.",
@@ -329,15 +341,39 @@ class AdministrationService:
                 else:
                     credential_ready = bool(configured_tenant.get("client_secret_configured"))
                 route_ready = bool(tenant.get("id") and credential_ready)
-                blocker = None if route_ready else "tenant_or_credential_not_ready"
+                connection_ready = bool(
+                    credential_ready
+                    and (configured_tenant.get("connection_test") or {}).get("connected")
+                )
+                validation = dict(resolved.get("capability_validation") or {})
+                capability_executable = bool(
+                    route_ready
+                    and connection_ready
+                    and validation.get("prerequisites_ready")
+                )
+                if not route_ready:
+                    blocker = "tenant_or_credential_not_ready"
+                    next_step = "Configure the routed tenant credential, then test the connection."
+                elif not connection_ready:
+                    blocker = "routed_tenant_connection_not_ready"
+                    next_step = "Run the bounded tenant connection test."
+                elif not validation.get("prerequisites_ready"):
+                    blocker = (validation.get("blockers") or ["capability_validation_failed"])[0]
+                    next_step = "Confirm tenant entitlement, required scopes, and feature readiness independently."
+                else:
+                    blocker = None
+                    next_step = None
                 items.append({
                     **resolved,
                     "configured": True,
                     "configuredRoute": route,
                     "routeReady": route_ready,
+                    "connectionReady": connection_ready,
+                    "capabilityExecutable": capability_executable,
+                    "capabilityValidation": validation,
                     "clientManagerReady": self._client_manager_ready(client_manager),
                     "blocker": blocker,
-                    "nextSafeStep": None if route_ready else "Configure the routed tenant credential, then test the connection.",
+                    "nextSafeStep": next_step,
                 })
             except Exception:
                 items.append({
@@ -345,6 +381,9 @@ class AdministrationService:
                     "configured": True,
                     "configuredRoute": route,
                     "routeReady": False,
+                    "connectionReady": False,
+                    "capabilityExecutable": False,
+                    "capabilityValidation": None,
                     "clientManagerReady": False,
                     "blocker": "route_resolution_failed",
                     "nextSafeStep": "Correct the product-specific route using the existing settings contract.",
@@ -640,6 +679,9 @@ class AdministrationService:
         if not stages["routeReady"]:
             blockers.append({"code": "product_route_not_ready", "area": "routing"})
             steps.append({"code": "resolve_product_routes", "area": "routing"})
+        if not stages["capabilityReady"]:
+            blockers.append({"code": "capability_validation_incomplete", "area": "routing"})
+            steps.append({"code": "confirm_entitlement_scopes_and_features", "area": "routing"})
         if not platform.get("summary", {}).get("executionReady"):
             blockers.append({"code": "no_platform_tool_execution_ready", "area": "platform"})
             steps.append({"code": "install_supported_platform_adapters", "area": "platform"})

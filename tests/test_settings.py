@@ -13,18 +13,23 @@ from portal_watcher.configuration import (
     DiscoveryMode,
     EntityCompletionMode,
     EnvironmentSecretStore,
+    FeatureReadinessStatus,
     JsonConfigStore,
     OneSourceTenant,
+    OAuthScopeInventoryStatus,
     ProductFamily,
     ProductRoute,
     ProviderType,
     Region,
     SecretReference,
     SurfaceAvailability,
+    TenantCapabilityAvailability,
     assert_commit_safe_config,
     classify_surface,
     client_manager_route,
     ordered_providers,
+    oauth_scope_inventory,
+    product_capability_validation,
     redact_secrets,
 )
 from portal_watcher.planner import select_workflow
@@ -139,6 +144,135 @@ class SettingsServiceTests(unittest.TestCase):
         self.assertEqual("native", client_manager_route(tenant, route))
         self.assertEqual("client_manager", client_manager_route(tenant, route, runtime_detected=True))
 
+    def test_authoritative_scope_inventory_flags_only_established_expected_gaps(self) -> None:
+        tenant = OneSourceTenant.from_dict(
+            {
+                "id": "gxj",
+                "label": "GXJ",
+                "code": "GXJ",
+                "region": "EMEA",
+                "oauth_scope_inventory_status": "authoritative_user_supplied",
+                "oauth_scope_inventory_observed_at": "2026-08-24",
+                "oauth_scope_urns": [
+                    "urn:tr:onesource:auth:api:corporatetax",
+                    "urn:tr:onesource:auth:api:taxprovisionclassic",
+                    "urn:tr:onesource:auth:api:dataqueryreporting",
+                ],
+                "capability_availability": {
+                    "data_query_reporting": "confirmed_unavailable",
+                },
+            }
+        )
+        routes = {
+            ProductFamily.CORPORATE_TAX: ProductRoute(
+                product=ProductFamily.CORPORATE_TAX, tenant_id="gxj"
+            ),
+            ProductFamily.STATUTORY_REPORTING: ProductRoute(
+                product=ProductFamily.STATUTORY_REPORTING, tenant_id="gxj"
+            ),
+            ProductFamily.WORKFLOW: ProductRoute(
+                product=ProductFamily.WORKFLOW, tenant_id="gxj"
+            ),
+        }
+        inventory = oauth_scope_inventory(
+            AppConfig(tenants={"gxj": tenant}, product_routes=routes), tenant
+        )
+        self.assertEqual(
+            OAuthScopeInventoryStatus.AUTHORITATIVE_USER_SUPPLIED,
+            tenant.oauth_scope_inventory_status,
+        )
+        self.assertEqual(
+            ["urn:tr:onesource:auth:api:statutory-reporting"],
+            [item["urn"] for item in inventory["missing_expected_scopes"]],
+        )
+        classic = next(
+            item
+            for item in inventory["available_scopes"]
+            if item["urn"] == "urn:tr:onesource:auth:api:taxprovisionclassic"
+        )
+        self.assertEqual("tax_provision_classic", classic["product_family"])
+        self.assertEqual([], classic["expected_for_routed_products"])
+        data_query = next(
+            item
+            for item in inventory["available_scopes"]
+            if item["urn"] == "urn:tr:onesource:auth:api:dataqueryreporting"
+        )
+        self.assertEqual("confirmed_unavailable", data_query["tenant_availability"])
+        self.assertTrue(data_query["future_capability_hint"])
+        self.assertFalse(data_query["scope_proves_entitlement"])
+        self.assertEqual(["workflow"], inventory["routed_products_without_known_scope_mapping"])
+        self.assertFalse(inventory["product_support_inferred_from_scopes"])
+        self.assertFalse(inventory["entitlement_inferred_from_scopes"])
+
+        with self.assertRaisesRegex(ConfigurationError, "must not contain duplicates"):
+            OneSourceTenant.from_dict(
+                {
+                    "id": "duplicate",
+                    "label": "Duplicate",
+                    "code": "DUP",
+                    "region": "EMEA",
+                    "oauth_scope_urns": [
+                        "urn:tr:onesource:auth:api:corporatetax",
+                        "urn:tr:onesource:auth:api:corporatetax",
+                    ],
+                }
+            )
+
+    def test_executable_validation_requires_entitlement_scope_feature_and_route(self) -> None:
+        route = ProductRoute(
+            product=ProductFamily.CORPORATE_TAX,
+            tenant_id="gxj",
+            feature_readiness_status=FeatureReadinessStatus.CONFIRMED_READY,
+        )
+        scope_only = OneSourceTenant.from_dict(
+            {
+                "id": "gxj",
+                "label": "GXJ",
+                "code": "GXJ",
+                "region": "EMEA",
+                "oauth_scope_inventory_status": "authoritative_user_supplied",
+                "oauth_scope_urns": ["urn:tr:onesource:auth:api:corporatetax"],
+            }
+        )
+        blocked = product_capability_validation(
+            scope_only, route, explicit_workspace_route=True
+        )
+        self.assertFalse(blocked["prerequisites_ready"])
+        self.assertEqual("unknown", blocked["tenant_availability"]["status"])
+        self.assertIn("tenant_availability_unknown", blocked["blockers"])
+
+        confirmed = OneSourceTenant.from_dict(
+            {
+                **scope_only.to_dict(),
+                "capability_availability": {
+                    "corporate_tax": "confirmed_available",
+                },
+            }
+        )
+        ready = product_capability_validation(
+            confirmed, route, explicit_workspace_route=True
+        )
+        self.assertTrue(ready["prerequisites_ready"])
+        self.assertTrue(ready["tenant_availability"]["ready"])
+        self.assertTrue(ready["oauth_scopes"]["ready"])
+        self.assertTrue(ready["feature_readiness"]["ready"])
+        self.assertFalse(ready["tenant_availability"]["inferred_from_scopes"])
+
+        limited = OneSourceTenant.from_dict(
+            {
+                **confirmed.to_dict(),
+                "capability_availability": {"corporate_tax": "limited"},
+            }
+        )
+        limited_result = product_capability_validation(
+            limited, route, explicit_workspace_route=True
+        )
+        self.assertFalse(limited_result["prerequisites_ready"])
+        self.assertEqual(
+            TenantCapabilityAvailability.LIMITED,
+            limited.capability_availability["corporate_tax"],
+        )
+
     def test_product_entity_metadata_is_explicit_and_preserved_when_route_is_edited(self) -> None:
         self.add_tenant("gxj", "EMEA", default=True, client_manager=True)
         self.add_tenant("alternate", "EMEA")
@@ -156,6 +290,7 @@ class SettingsServiceTests(unittest.TestCase):
             {
                 "platform_entities_enabled": True,
                 "entity_completion_mode": "edit_entities_from_platform_entity",
+                "readiness_status": "unknown",
             },
             resolved["features"],
         )
@@ -379,12 +514,34 @@ class SettingsServiceTests(unittest.TestCase):
             set(schema["provider_types"]),
         )
         self.assertEqual("shared_backend_settings_v1", schema["client_contract"])
+        self.assertIn("tax_provision_classic", schema["product_families"])
+        self.assertIn("tax_provision", schema["product_families"])
+        provision = next(
+            item for item in schema["product_catalog"] if item["id"] == "tax_provision"
+        )
+        self.assertTrue(provision["agent_josh_enabled"])
+        self.assertTrue(provision["routeable"])
+        self.assertEqual("Tax Provision", provision["label"])
         self.assertEqual(
             {"not_required", "edit_entities_from_platform_entity"},
             set(schema["entity_completion_modes"]),
         )
         self.assertIn("test_connection", schema["operations"]["ai_providers"])
         self.assertEqual([], self.service.list_providers())
+
+    def test_tax_provision_is_distinct_from_classic_and_remains_explicitly_routeable(self) -> None:
+        self.add_tenant("gxj", "EMEA", default=True)
+        profile = self.service.update_profile({"enabled_products": ["tax_provision"]})
+        self.assertEqual(["tax_provision"], profile["enabled_products"])
+        resolved = self.service.set_product_route(
+            {"product": "tax_provision", "tenant_id": "gxj"}
+        )
+        self.assertEqual("gxj", resolved["tenant"]["id"])
+        self.assertEqual("tax_provision", resolved["product"])
+        route = ProductRoute(product=ProductFamily.TAX_PROVISION, tenant_id="gxj")
+        self.assertEqual(ProductFamily.TAX_PROVISION, route.product)
+        with self.assertRaisesRegex(ConfigurationError, "instance_id"):
+            ProductRoute(product=ProductFamily.TAX_PROVISION_CLASSIC, tenant_id="gxj")
 
     def test_committed_synthetic_example_validates(self) -> None:
         example = Path(__file__).parents[1] / "config" / "settings.example.json"

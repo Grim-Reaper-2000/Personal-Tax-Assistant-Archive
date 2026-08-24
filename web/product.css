@@ -1399,6 +1399,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .safe-list { display: grid; gap: 0.55rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
 .safe-list li { padding: 0.65rem; color: var(--tr-muted); background: var(--tr-surface); font-size: 0.61rem; line-height: 1.45; overflow-wrap: anywhere; }
 .safe-list strong { color: var(--tr-green); }
+.scope-inventory { display: grid; gap: 0.45rem; padding: 0.75rem; border: 1px solid var(--tr-line); background: var(--tr-surface); }
+.scope-inventory.has-gaps { border-left: 3px solid var(--tr-orange); }
+.scope-inventory > strong, .scope-inventory summary { color: var(--tr-green); font-size: 0.62rem; font-weight: 700; }
+.scope-inventory summary { cursor: pointer; }
+.scope-inventory code { color: var(--tr-green); font-size: 0.56rem; overflow-wrap: anywhere; white-space: normal; }
+.scope-inventory .safe-list { margin-top: 0.45rem; }
+.scope-gap > strong { color: var(--tr-orange); font-size: 0.6rem; }
 .group-heading { margin: 1.4rem 0 0.65rem; color: var(--tr-green); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .group-heading span { color: var(--tr-muted); font-size: 0.52rem; }
 .button-pair { display: flex; flex-wrap: wrap; gap: 0.5rem; }

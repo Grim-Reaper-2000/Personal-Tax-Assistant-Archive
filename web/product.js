@@ -589,7 +589,7 @@
     "financial_period.create": "Create financial period",
     "oct.configure": "Configure Corporate Tax",
     "osr.configure": "Configure Statutory Accounts",
-    "tax_provision.configure": "Configure Tax Provision",
+    "tax_provision_classic.configure": "Configure Tax Provision Classic",
     "workflow.create": "Create delivery workflow",
   };
 
@@ -1223,6 +1223,35 @@
     return Boolean(operation?.state?.available);
   }
 
+  function oauthScopeInventory(item) {
+    const inventory = item.oauth_scope_inventory || {};
+    const available = inventory.available_scopes || [];
+    const missing = inventory.missing_expected_scopes || [];
+    if (!inventory.authoritative && !available.length) {
+      return `<div class="scope-inventory"><strong>OAuth scope inventory</strong><p>Not supplied. Expected scope availability remains unknown; no products are inferred.</p></div>`;
+    }
+    const availableItems = available.map((scope) => {
+      const mapping = scope.product_family
+        ? `Product metadata: ${schema.product_labels?.[scope.product_family] || titleCase(scope.product_family)}`
+        : scope.capability_family
+          ? `Capability metadata: ${titleCase(scope.capability_family)}`
+          : "No established product or capability mapping";
+      const availability = scope.tenant_availability || "unknown";
+      const hint = scope.future_capability_hint ? " · future hint only" : "";
+      return `<li><strong>${escapeHtml(scope.label || "Uncatalogued scope")}</strong><br><code>${escapeHtml(scope.urn)}</code><br><span>${escapeHtml(mapping)} · Tenant availability: ${escapeHtml(titleCase(availability))}${escapeHtml(hint)}</span></li>`;
+    }).join("");
+    const missingItems = missing.map((scope) => `<li><strong>${escapeHtml(scope.label || titleCase(scope.product_family))}</strong><br><code>${escapeHtml(scope.urn)}</code><br><span>Expected for ${escapeHtml((scope.expected_for_routed_products || []).map(titleCase).join(", "))}</span></li>`).join("");
+    const unknownProducts = inventory.routed_products_without_known_scope_mapping || [];
+    return `<div class="scope-inventory ${missing.length ? "has-gaps" : ""}">
+      <strong>OAuth scope inventory ${inventory.authoritative ? "· authoritative" : ""}</strong>
+      <p>${escapeHtml(available.length)} available${inventory.observed_at ? ` · recorded ${escapeHtml(inventory.observed_at)}` : ""}${missing.length ? ` · ${escapeHtml(missing.length)} expected absent` : " · no established expected scopes absent"}.</p>
+      ${missing.length ? `<div class="scope-gap"><strong>Expected scopes absent</strong><ul class="safe-list">${missingItems}</ul></div>` : ""}
+      ${unknownProducts.length ? `<p>Scope expectation not mapped for: ${escapeHtml(unknownProducts.map(titleCase).join(", "))}.</p>` : ""}
+      <details><summary>Show exact available scope URNs</summary><ul class="safe-list">${availableItems}</ul></details>
+      <p>Scopes are authentication metadata and capability hints only. They never prove tenant entitlement, product availability, feature readiness, or workspace routing.</p>
+    </div>`;
+  }
+
   function connectionCard(item, kind) {
     const id = item.id;
     const label = item.label || item.code || id;
@@ -1243,6 +1272,7 @@
         <div><dt>Test capability</dt><dd>${escapeHtml(tester.installed ? titleCase(tester.mode) : "Not installed")}</dd></div>
         <div><dt>Role</dt><dd>${escapeHtml(defaultLabel)}</dd></div>
       </dl>
+      ${kind === "tenant" ? oauthScopeInventory(item) : ""}
       <p>${escapeHtml(item.nextSafeStep || "The latest bounded connection test succeeded.")}</p>
       <div class="card-actions">
         <button type="button" data-admin-action="test" data-operation="${escapeHtml(testOperation)}" data-field="${idField}" data-id="${escapeHtml(id)}" ${item.boundedTestAvailable ? "" : "disabled"}>${escapeHtml(testLabel)}</button>
@@ -1302,7 +1332,12 @@
         const entityContext = features.platform_entities_enabled
           ? `Platform Entities · ${features.entity_completion_mode === "edit_entities_from_platform_entity" ? "Edit Entities completion required" : "ready as canonical context"}`
           : "Product-native context";
-        return `<article class="record-card ${item.routeReady ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</p></div>${chip(item.routeReady, "Route ready", item.blocker || "Blocked")}</header><dl><div><dt>Tenant</dt><dd>${escapeHtml(tenant.label || "Not selected")}</dd></div><div><dt>API region</dt><dd>${escapeHtml(tenant.api_base_url || "Resolved by tenant region")}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${clientManager.product_support || "unknown"} · ${clientManager.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Entity context</dt><dd>${escapeHtml(entityContext)}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "This explicit workspace/product route resolves independently of every other product.")}</p><div class="card-actions"><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Edit route" : "Set route"}</button>${item.configured ? `<button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button>` : ""}</div></article>`;
+        const validation = item.capabilityValidation || {};
+        const workspaceRouting = validation.workspace_routing || {};
+        const tenantAvailability = validation.tenant_availability || {};
+        const oauthScopes = validation.oauth_scopes || {};
+        const featureReadiness = validation.feature_readiness || {};
+        return `<article class="record-card ${item.capabilityExecutable ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</p></div>${chip(item.capabilityExecutable, "Executable", item.blocker || "Blocked")}</header><dl><div><dt>Workspace route</dt><dd>${escapeHtml(titleCase(workspaceRouting.status || "not confirmed"))}</dd></div><div><dt>Tenant entitlement / availability</dt><dd>${escapeHtml(titleCase(tenantAvailability.status || "unknown"))}</dd></div><div><dt>Required OAuth scopes</dt><dd>${escapeHtml(titleCase(oauthScopes.status || "unknown"))}</dd></div><div><dt>Feature readiness</dt><dd>${escapeHtml(titleCase(featureReadiness.status || "unknown"))}</dd></div><div><dt>Connection</dt><dd>${escapeHtml(item.connectionReady ? "Connected and tested" : "Not ready")}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${clientManager.product_support || "unknown"} · ${clientManager.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Entity context</dt><dd>${escapeHtml(entityContext)}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "All four capability dimensions are confirmed independently.")}</p><div class="card-actions"><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Edit route" : "Set route"}</button>${item.configured ? `<button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button>` : ""}</div></article>`;
       }).join("")
       : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Josh will not infer them from tenant defaults.</p></article>`;
 
@@ -1333,10 +1368,12 @@
     schema = {
       product_families: administration.preferences.schema.productFamilies,
       product_labels: administration.preferences.schema.productLabels,
+      product_catalog: administration.preferences.schema.productCatalog,
       provider_types: administration.preferences.schema.providerTypes,
       regions: administration.preferences.schema.regions,
       client_manager_support: administration.preferences.schema.clientManagerSupport,
       discovery_modes: administration.preferences.schema.discoveryModes,
+      feature_readiness_statuses: administration.preferences.schema.featureReadinessStatuses,
     };
     renderAdministration();
     if (message) setAdminNotice(message, "success");
@@ -1374,7 +1411,7 @@
     const route = current?.configuredRoute || {};
     const selected = (values, labels, value) => (values || []).map((item) => `<option value="${escapeHtml(item)}" ${item === value ? "selected" : ""}>${escapeHtml(labels?.[item] || item)}</option>`).join("");
     const selectedProduct = product || schema.product_families[0];
-    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>Every product resolves independently inside this workspace.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
+    document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>Every product resolves independently inside this workspace.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Feature readiness</label><select name="feature_readiness_status">${selected(schema.feature_readiness_statuses, null, route.feature_readiness_status || "unknown")}</select><small>Confirm only from product/tenant evidence; OAuth scopes do not count.</small></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
     document.querySelector("#admin-route-form").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -1435,7 +1472,7 @@
         return adminMutation("highq.upsert", payload, "Optional HighQ connection saved.");
       }
       if (form.id === "admin-route-form") {
-        const payload = { product: data.get("product"), tenant_id: data.get("tenant_id"), client_manager_support: data.get("client_manager_support"), discovery_mode: data.get("discovery_mode") };
+        const payload = { product: data.get("product"), tenant_id: data.get("tenant_id"), client_manager_support: data.get("client_manager_support"), discovery_mode: data.get("discovery_mode"), feature_readiness_status: data.get("feature_readiness_status") };
         for (const field of ["instance_id", "edition", "mode"]) payload[field] = data.get(field)?.trim() || null;
         return adminMutation("product_routes.set", payload, "Product-specific route saved and re-resolved by the backend.");
       }

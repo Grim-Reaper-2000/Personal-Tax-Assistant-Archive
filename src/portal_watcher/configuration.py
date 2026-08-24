@@ -48,19 +48,57 @@ class ProductFamily(StrEnum):
     WORKFLOW = "workflow"
 
 
-PRODUCT_LABELS = {
-    ProductFamily.CORPORATE_TAX: "OCT / Corporate Tax",
-    ProductFamily.STATUTORY_REPORTING: "OSR / Statutory Reporting",
-    ProductFamily.TAX_PROVISION_CLASSIC: "OTP / Tax Provision Classic",
-    ProductFamily.TAX_PROVISION: "Tax Provision",
-    ProductFamily.DATAFLOW: "DataFlow",
-    ProductFamily.DATA_HUB: "Data Hub",
-    ProductFamily.CALENDAR: "Calendar",
-    ProductFamily.PLATFORM: "Platform / Administration",
-    ProductFamily.GENERAL_LEDGER_MANAGER: "GLM",
-    ProductFamily.INCOME_TAX: "Income Tax / OIT",
-    ProductFamily.WORKFLOW: "Workflow",
+@dataclass(frozen=True)
+class ProductDefinition:
+    """Agent Josh product policy kept separately from tenant scope evidence."""
+
+    label: str
+    agent_josh_enabled: bool = True
+    otp_product: bool = False
+    status_note: str | None = None
+
+    def to_dict(self, family: ProductFamily) -> dict[str, Any]:
+        return {
+            "id": family.value,
+            "label": self.label,
+            "agent_josh_enabled": self.agent_josh_enabled,
+            "routeable": self.agent_josh_enabled,
+            "otp_product": self.otp_product,
+            "status_note": self.status_note,
+        }
+
+
+PRODUCT_DEFINITIONS: Mapping[ProductFamily, ProductDefinition] = {
+    ProductFamily.CORPORATE_TAX: ProductDefinition("OCT / Corporate Tax"),
+    ProductFamily.STATUTORY_REPORTING: ProductDefinition("OSR / Statutory Reporting"),
+    ProductFamily.TAX_PROVISION_CLASSIC: ProductDefinition(
+        "OTP / Tax Provision Classic", otp_product=True
+    ),
+    ProductFamily.TAX_PROVISION: ProductDefinition("Tax Provision"),
+    ProductFamily.DATAFLOW: ProductDefinition("DataFlow"),
+    ProductFamily.DATA_HUB: ProductDefinition("Data Hub"),
+    ProductFamily.CALENDAR: ProductDefinition("Calendar"),
+    ProductFamily.PLATFORM: ProductDefinition("Platform / Administration"),
+    ProductFamily.GENERAL_LEDGER_MANAGER: ProductDefinition("GLM"),
+    ProductFamily.INCOME_TAX: ProductDefinition("Income Tax / OIT"),
+    ProductFamily.WORKFLOW: ProductDefinition("Workflow"),
 }
+
+PRODUCT_LABELS = {
+    family: definition.label for family, definition in PRODUCT_DEFINITIONS.items()
+}
+AGENT_JOSH_ENABLED_PRODUCTS = tuple(
+    family
+    for family in ProductFamily
+    if PRODUCT_DEFINITIONS[family].agent_josh_enabled
+)
+
+
+def require_agent_josh_product_enabled(product: ProductFamily) -> None:
+    if not PRODUCT_DEFINITIONS[product].agent_josh_enabled:
+        raise ConfigurationError(
+            f"{PRODUCT_LABELS[product]} is disabled and out of scope for Agent Josh"
+        )
 
 
 class ClientManagerSupport(StrEnum):
@@ -82,6 +120,31 @@ class PlatformOAuthMode(StrEnum):
     CLIENT_ASSERTION = "client_assertion"
 
 
+class OAuthScopeInventoryStatus(StrEnum):
+    """Strength of the tenant's configured OAuth-scope availability evidence."""
+
+    UNKNOWN = "unknown"
+    AUTHORITATIVE_USER_SUPPLIED = "authoritative_user_supplied"
+
+
+class TenantCapabilityAvailability(StrEnum):
+    """Confirmed tenant entitlement/availability, independent of OAuth scopes."""
+
+    UNKNOWN = "unknown"
+    CONFIRMED_AVAILABLE = "confirmed_available"
+    CONFIRMED_UNAVAILABLE = "confirmed_unavailable"
+    LIMITED = "limited"
+
+
+class FeatureReadinessStatus(StrEnum):
+    """Readiness of the routed product mode, independent of route and entitlement."""
+
+    UNKNOWN = "unknown"
+    CONFIRMED_READY = "confirmed_ready"
+    NOT_READY = "not_ready"
+    RUNTIME_VALIDATION_REQUIRED = "runtime_validation_required"
+
+
 class SurfaceAvailability(StrEnum):
     ENABLED = "enabled"
     DISABLED = "disabled"
@@ -93,6 +156,145 @@ class EntityCompletionMode(StrEnum):
 
     NOT_REQUIRED = "not_required"
     EDIT_ENTITIES_FROM_PLATFORM_ENTITY = "edit_entities_from_platform_entity"
+
+
+@dataclass(frozen=True)
+class OAuthScopeDefinition:
+    """Safe catalogue metadata; a scope mapping never creates a product route."""
+
+    label: str
+    capability_family: str
+    product_family: ProductFamily | None = None
+
+
+OAUTH_SCOPE_DEFINITIONS: Mapping[str, OAuthScopeDefinition] = {
+    "urn:tr:onesource:auth:api:administration.accounts": OAuthScopeDefinition(
+        "Admin Accounts", "platform_accounts", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:apiadministration": OAuthScopeDefinition(
+        "API Administration", "api_administration", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:administration.authorities": OAuthScopeDefinition(
+        "Authorities", "platform_authorities", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:nextgencalendar": OAuthScopeDefinition(
+        "Calendar", "calendar", ProductFamily.CALENDAR
+    ),
+    "urn:tr:onesource:auth:api:calendar.duedates": OAuthScopeDefinition(
+        "Calendar Due Date Management", "calendar_due_date_management", ProductFamily.CALENDAR
+    ),
+    "urn:tr:onesource:auth:api:calendar.content": OAuthScopeDefinition(
+        "Calendar Global Content Library", "calendar_global_content_library", ProductFamily.CALENDAR
+    ),
+    "urn:tr:onesource:auth:api:corporatetax": OAuthScopeDefinition(
+        "Corporate Tax", "corporate_tax", ProductFamily.CORPORATE_TAX
+    ),
+    "urn:tr:onesource:auth:api:administration.currencies": OAuthScopeDefinition(
+        "Currencies", "platform_currencies", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:customdataflow": OAuthScopeDefinition(
+        "Custom DataFlow", "custom_dataflow", ProductFamily.DATAFLOW
+    ),
+    "urn:tr:onesource:auth:api:dataintelligence.financialhierarchies": OAuthScopeDefinition(
+        "Data Engine Platform AI", "data_engine_platform_ai"
+    ),
+    "urn:tr:onesource:auth:api:datahub": OAuthScopeDefinition(
+        "Data Hub", "data_hub", ProductFamily.DATA_HUB
+    ),
+    "urn:tr:onesource:auth:api:dataquerycrossaccount": OAuthScopeDefinition(
+        "Data Query Cross Account", "data_query_cross_account"
+    ),
+    "urn:tr:onesource:auth:api:dataqueryreporting": OAuthScopeDefinition(
+        "Data Query Reporting", "data_query_reporting"
+    ),
+    "urn:tr:onesource:auth:api:datascripts": OAuthScopeDefinition(
+        "Data Scripts", "data_scripts"
+    ),
+    "urn:tr:onesource:auth:api:nextgendataflow": OAuthScopeDefinition(
+        "DataFlow", "dataflow", ProductFamily.DATAFLOW
+    ),
+    "urn:tr:onesource:auth:api:administration.domains": OAuthScopeDefinition(
+        "Domains", "platform_domains", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:administration.entities": OAuthScopeDefinition(
+        "Entities", "platform_entities", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:administration.financial-hierarchies": OAuthScopeDefinition(
+        "Financial Hierarchies", "platform_financial_hierarchies", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:glm": OAuthScopeDefinition(
+        "General Ledger Manager", "general_ledger_manager", ProductFamily.GENERAL_LEDGER_MANAGER
+    ),
+    "urn:tr:onesource:auth:api:helpsupport": OAuthScopeDefinition(
+        "Help Support", "help_support"
+    ),
+    "urn:tr:onesource:auth:api:incometax": OAuthScopeDefinition(
+        "Income Tax", "income_tax", ProductFamily.INCOME_TAX
+    ),
+    "urn:tr:onesource:auth:api:indirecttaxdetermination": OAuthScopeDefinition(
+        "Indirect Tax Determination", "indirect_tax_determination"
+    ),
+    "urn:tr:onesource:auth:api:indirecttaxcompliance": OAuthScopeDefinition(
+        "Indirect Tax Compliance", "indirect_tax_compliance"
+    ),
+    "urn:tr:onesource:auth:api:administration.jurisdictions": OAuthScopeDefinition(
+        "Jurisdiction", "platform_jurisdictions", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:odms": OAuthScopeDefinition("ODMS", "odms"),
+    "urn:tr:onesource:auth:api:datamesh": OAuthScopeDefinition(
+        "ONESOURCE Data Mesh", "data_mesh"
+    ),
+    "urn:tr:onesource:auth:api:einvoicing": OAuthScopeDefinition(
+        "ONESOURCE Einvoicing", "einvoicing"
+    ),
+    "urn:tr:onesource:auth:api:administration.accesscontrol": OAuthScopeDefinition(
+        "Organization Access Control (User Administration)",
+        "organization_access_control",
+        ProductFamily.PLATFORM,
+    ),
+    "urn:tr:onesource:auth:api:administration.organizations": OAuthScopeDefinition(
+        "Organization Management (User Administration)",
+        "organization_management",
+        ProductFamily.PLATFORM,
+    ),
+    "urn:tr:onesource:auth:api:provisioncategoryadmin": OAuthScopeDefinition(
+        "Provision Category Admin", "provision_category_admin"
+    ),
+    "urn:tr:onesource:auth:api:administration.reports": OAuthScopeDefinition(
+        "Reporting Service", "reporting_service", ProductFamily.PLATFORM
+    ),
+    "urn:tr:onesource:auth:api:statutory-reporting": OAuthScopeDefinition(
+        "Statutory Reporting", "statutory_reporting", ProductFamily.STATUTORY_REPORTING
+    ),
+    "urn:tr:onesource:auth:api:stateapportionment": OAuthScopeDefinition(
+        "State Apportionment", "state_apportionment"
+    ),
+    "urn:tr:onesource:auth:api:taxprovisionclassic": OAuthScopeDefinition(
+        "Tax Provision Classic", "tax_provision_classic", ProductFamily.TAX_PROVISION_CLASSIC
+    ),
+    "urn:tr:onesource:auth:api:taxprovision": OAuthScopeDefinition(
+        "Tax Provision", "tax_provision", ProductFamily.TAX_PROVISION
+    ),
+}
+
+
+# Only established primary product scopes belong here. Products without a proven
+# mapping remain unassessed instead of receiving a guessed scope from their name.
+EXPECTED_OAUTH_SCOPES_BY_PRODUCT: Mapping[ProductFamily, tuple[str, ...]] = {
+    ProductFamily.CORPORATE_TAX: ("urn:tr:onesource:auth:api:corporatetax",),
+    ProductFamily.STATUTORY_REPORTING: ("urn:tr:onesource:auth:api:statutory-reporting",),
+    ProductFamily.TAX_PROVISION_CLASSIC: ("urn:tr:onesource:auth:api:taxprovisionclassic",),
+    ProductFamily.TAX_PROVISION: ("urn:tr:onesource:auth:api:taxprovision",),
+    ProductFamily.DATAFLOW: ("urn:tr:onesource:auth:api:nextgendataflow",),
+    ProductFamily.DATA_HUB: ("urn:tr:onesource:auth:api:datahub",),
+    ProductFamily.CALENDAR: ("urn:tr:onesource:auth:api:nextgencalendar",),
+    ProductFamily.PLATFORM: (
+        "urn:tr:onesource:auth:api:administration.entities",
+        "urn:tr:onesource:auth:api:administration.organizations",
+    ),
+    ProductFamily.GENERAL_LEDGER_MANAGER: ("urn:tr:onesource:auth:api:glm",),
+    ProductFamily.INCOME_TAX: ("urn:tr:onesource:auth:api:incometax",),
+}
 
 
 class ProviderType(StrEnum):
@@ -113,6 +315,8 @@ class UserProfile:
             raise ConfigurationError("commander name cannot be blank")
         if len(set(self.enabled_products)) != len(self.enabled_products):
             raise ConfigurationError("enabled products must be unique")
+        for product in self.enabled_products:
+            require_agent_josh_product_enabled(product)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -240,6 +444,12 @@ class OneSourceTenant:
     client_manager_enabled: bool = False
     client_assertion_ref: SecretReference | None = None
     platform_oauth_mode: PlatformOAuthMode | None = None
+    oauth_scope_inventory_status: OAuthScopeInventoryStatus = OAuthScopeInventoryStatus.UNKNOWN
+    oauth_scope_inventory_observed_at: str | None = None
+    oauth_scope_urns: tuple[str, ...] = ()
+    capability_availability: Mapping[str, TenantCapabilityAvailability] = field(
+        default_factory=dict
+    )
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "tenant id")
@@ -251,6 +461,19 @@ class OneSourceTenant:
             _validate_https_url(self.ui_url, "tenant UI URL")
         if self.fallback_order is not None and self.fallback_order < 0:
             raise ConfigurationError("tenant fallback order cannot be negative")
+        object.__setattr__(
+            self,
+            "oauth_scope_inventory_observed_at",
+            _optional_text(self.oauth_scope_inventory_observed_at),
+        )
+        if len(set(self.oauth_scope_urns)) != len(self.oauth_scope_urns):
+            raise ConfigurationError("OAuth scope inventory must not contain duplicates")
+        for scope in self.oauth_scope_urns:
+            if not re.fullmatch(r"urn:tr:onesource:auth:api:[a-z0-9.-]+", scope):
+                raise ConfigurationError("OAuth scope inventory contains an invalid ONESOURCE scope URN")
+        for capability, availability in self.capability_availability.items():
+            _validate_id(str(capability), "tenant capability id")
+            TenantCapabilityAvailability(availability)
 
     @property
     def api_base_url(self) -> str:
@@ -272,6 +495,13 @@ class OneSourceTenant:
             "is_fallback": self.is_fallback,
             "fallback_order": self.fallback_order,
             "client_manager_enabled": self.client_manager_enabled,
+            "oauth_scope_inventory_status": self.oauth_scope_inventory_status.value,
+            "oauth_scope_inventory_observed_at": self.oauth_scope_inventory_observed_at,
+            "oauth_scope_urns": list(self.oauth_scope_urns),
+            "capability_availability": {
+                key: TenantCapabilityAvailability(value).value
+                for key, value in sorted(self.capability_availability.items())
+            },
         }
         if include_derived:
             result["api_base_url"] = self.api_base_url
@@ -303,6 +533,17 @@ class OneSourceTenant:
             is_fallback=bool(value.get("is_fallback", False)),
             fallback_order=_optional_int(value.get("fallback_order")),
             client_manager_enabled=bool(value.get("client_manager_enabled", False)),
+            oauth_scope_inventory_status=OAuthScopeInventoryStatus(
+                str(value.get("oauth_scope_inventory_status", "unknown"))
+            ),
+            oauth_scope_inventory_observed_at=_optional_text(
+                value.get("oauth_scope_inventory_observed_at")
+            ),
+            oauth_scope_urns=tuple(str(item) for item in value.get("oauth_scope_urns") or ()),
+            capability_availability={
+                str(key): TenantCapabilityAvailability(str(item))
+                for key, item in dict(value.get("capability_availability") or {}).items()
+            },
         )
 
 
@@ -318,9 +559,11 @@ class ProductRoute:
     discovery_mode: DiscoveryMode = DiscoveryMode.NATIVE
     platform_entities_enabled: bool = False
     entity_completion_mode: EntityCompletionMode = EntityCompletionMode.NOT_REQUIRED
+    feature_readiness_status: FeatureReadinessStatus = FeatureReadinessStatus.UNKNOWN
     surfaces: Mapping[str, SurfaceAvailability] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        require_agent_josh_product_enabled(self.product)
         _validate_id(self.tenant_id, "route tenant id")
         if self.product is ProductFamily.TAX_PROVISION_CLASSIC and not self.instance_id:
             raise ConfigurationError("Tax Provision Classic routes require an instance_id")
@@ -351,6 +594,7 @@ class ProductRoute:
             "discovery_mode": self.discovery_mode.value,
             "platform_entities_enabled": self.platform_entities_enabled,
             "entity_completion_mode": self.entity_completion_mode.value,
+            "feature_readiness_status": self.feature_readiness_status.value,
             "surfaces": {key: SurfaceAvailability(value).value for key, value in sorted(self.surfaces.items())},
         }
 
@@ -368,6 +612,9 @@ class ProductRoute:
             platform_entities_enabled=bool(value.get("platform_entities_enabled", False)),
             entity_completion_mode=EntityCompletionMode(
                 str(value.get("entity_completion_mode", "not_required"))
+            ),
+            feature_readiness_status=FeatureReadinessStatus(
+                str(value.get("feature_readiness_status", "unknown"))
             ),
             surfaces={str(key): SurfaceAvailability(str(item)) for key, item in dict(value.get("surfaces") or {}).items()},
         )
@@ -611,6 +858,185 @@ def classify_surface(route: ProductRoute, surface: str) -> str:
     return "runtime_detection_required"
 
 
+def oauth_scope_inventory(config: AppConfig, tenant: OneSourceTenant) -> dict[str, Any]:
+    """Project scope evidence as hints, never as entitlement or routing evidence."""
+
+    authoritative = (
+        tenant.oauth_scope_inventory_status
+        is OAuthScopeInventoryStatus.AUTHORITATIVE_USER_SUPPLIED
+    )
+    available_urns = set(tenant.oauth_scope_urns)
+    routed_products = sorted(
+        {
+            route.product
+            for route in config.product_routes.values()
+            if tenant.id in (route.tenant_id, *route.fallback_tenant_ids)
+        },
+        key=lambda item: item.value,
+    )
+
+    def projection(urn: str) -> dict[str, Any]:
+        definition = OAUTH_SCOPE_DEFINITIONS.get(urn)
+        availability_key = None
+        if definition is not None:
+            candidates = (
+                definition.capability_family,
+                definition.product_family.value if definition.product_family else None,
+            )
+            availability_key = next(
+                (key for key in candidates if key in tenant.capability_availability), None
+            )
+        availability = TenantCapabilityAvailability(
+            tenant.capability_availability.get(
+                availability_key, TenantCapabilityAvailability.UNKNOWN
+            )
+        )
+        return {
+            "urn": urn,
+            "label": definition.label if definition else None,
+            "capability_family": definition.capability_family if definition else None,
+            "product_family": (
+                definition.product_family.value
+                if definition and definition.product_family is not None
+                else None
+            ),
+            "mapping_known": definition is not None,
+            "tenant_availability": availability.value,
+            "tenant_availability_key": availability_key,
+            "scope_proves_entitlement": False,
+            "future_capability_hint": (
+                availability is not TenantCapabilityAvailability.CONFIRMED_AVAILABLE
+            ),
+        }
+
+    expected_products_by_urn: dict[str, list[str]] = {}
+    for product in routed_products:
+        for urn in EXPECTED_OAUTH_SCOPES_BY_PRODUCT.get(product, ()):
+            expected_products_by_urn.setdefault(urn, []).append(product.value)
+
+    available = []
+    for urn in tenant.oauth_scope_urns:
+        item = projection(urn)
+        item.update(
+            {
+                "available": True,
+                "expected_for_routed_products": expected_products_by_urn.get(urn, []),
+                "scope_changes_product_routing": False,
+            }
+        )
+        available.append(item)
+
+    expected = []
+    for urn, products in sorted(expected_products_by_urn.items()):
+        item = projection(urn)
+        item.update(
+            {
+                "available": urn in available_urns if authoritative else None,
+                "expected_for_routed_products": products,
+            }
+        )
+        expected.append(item)
+
+    missing = [item for item in expected if item["available"] is False]
+    products_without_mapping = [
+        product.value
+        for product in routed_products
+        if product not in EXPECTED_OAUTH_SCOPES_BY_PRODUCT
+    ]
+    return {
+        "status": tenant.oauth_scope_inventory_status.value,
+        "authoritative": authoritative,
+        "observed_at": tenant.oauth_scope_inventory_observed_at,
+        "available_scopes": available,
+        "available_count": len(available),
+        "expected_scopes": expected,
+        "missing_expected_scopes": missing,
+        "missing_expected_count": len(missing),
+        "expected_scope_evaluation": "evaluated" if authoritative else "inventory_unknown",
+        "routed_products_assessed": [item.value for item in routed_products],
+        "routed_products_without_known_scope_mapping": products_without_mapping,
+        "product_support_inferred_from_scopes": False,
+        "entitlement_inferred_from_scopes": False,
+        "routing_source": "explicit_product_routes",
+    }
+
+
+def product_capability_validation(
+    tenant: OneSourceTenant,
+    route: ProductRoute,
+    *,
+    explicit_workspace_route: bool,
+) -> dict[str, Any]:
+    """Evaluate independent execution gates without allowing scopes to imply access."""
+
+    entitlement = TenantCapabilityAvailability(
+        tenant.capability_availability.get(
+            route.product.value, TenantCapabilityAvailability.UNKNOWN
+        )
+    )
+    expected_urns = EXPECTED_OAUTH_SCOPES_BY_PRODUCT.get(route.product)
+    authoritative = (
+        tenant.oauth_scope_inventory_status
+        is OAuthScopeInventoryStatus.AUTHORITATIVE_USER_SUPPLIED
+    )
+    if expected_urns is None:
+        scope_status = "required_scope_mapping_unknown"
+        scope_ready = False
+    elif not authoritative:
+        scope_status = "inventory_unknown"
+        scope_ready = False
+    else:
+        missing = [urn for urn in expected_urns if urn not in tenant.oauth_scope_urns]
+        scope_status = "missing" if missing else "available"
+        scope_ready = not missing
+    missing_urns = (
+        [urn for urn in expected_urns or () if urn not in tenant.oauth_scope_urns]
+        if authoritative
+        else []
+    )
+    feature = FeatureReadinessStatus(route.feature_readiness_status)
+    entitlement_ready = (
+        entitlement is TenantCapabilityAvailability.CONFIRMED_AVAILABLE
+    )
+    feature_ready = feature is FeatureReadinessStatus.CONFIRMED_READY
+    blockers = []
+    if not explicit_workspace_route:
+        blockers.append("explicit_workspace_route_required")
+    if not entitlement_ready:
+        blockers.append(f"tenant_availability_{entitlement.value}")
+    if not scope_ready:
+        blockers.append(f"oauth_scope_{scope_status}")
+    if not feature_ready:
+        blockers.append(f"feature_readiness_{feature.value}")
+    return {
+        "workspace_routing": {
+            "status": "confirmed" if explicit_workspace_route else "not_explicit",
+            "ready": explicit_workspace_route,
+            "source": "explicit_product_route" if explicit_workspace_route else "tenant_default",
+        },
+        "tenant_availability": {
+            "status": entitlement.value,
+            "confirmed": entitlement is not TenantCapabilityAvailability.UNKNOWN,
+            "ready": entitlement_ready,
+            "inferred_from_scopes": False,
+        },
+        "oauth_scopes": {
+            "status": scope_status,
+            "ready": scope_ready,
+            "inventory_authoritative": authoritative,
+            "required_urns": list(expected_urns or ()),
+            "missing_urns": missing_urns,
+            "proves_entitlement": False,
+        },
+        "feature_readiness": {
+            "status": feature.value,
+            "ready": feature_ready,
+        },
+        "prerequisites_ready": not blockers,
+        "blockers": blockers,
+    }
+
+
 def sanitized_config_summary(config: AppConfig, secrets: SecretStore | None = None) -> dict[str, Any]:
     configured = lambda ref: bool(ref and secrets and secrets.resolve(ref))
     test_for = lambda target_type, target_id: config.connection_tests.get(f"{target_type}:{target_id}")
@@ -627,6 +1053,7 @@ def sanitized_config_summary(config: AppConfig, secrets: SecretStore | None = No
                 "client_assertion_reference_configured": item.client_assertion_ref is not None,
                 "client_assertion_configured": configured(item.client_assertion_ref),
                 "connection_test": _test_summary(test_for("onesource_tenant", item.id)),
+                "oauth_scope_inventory": oauth_scope_inventory(config, item),
             }
             for item in sorted(config.tenants.values(), key=lambda value: value.id)
         ],

@@ -15,21 +15,27 @@ from .configuration import (
     ConfigurationError,
     DiscoveryMode,
     EntityCompletionMode,
+    FeatureReadinessStatus,
     HighQConnection,
     OneSourceTenant,
+    OAuthScopeInventoryStatus,
     PlatformOAuthMode,
     ProductFamily,
+    PRODUCT_DEFINITIONS,
     PRODUCT_LABELS,
+    AGENT_JOSH_ENABLED_PRODUCTS,
     ProductRoute,
     ProviderType,
     REGION_API_BASE_URLS,
     Region,
     SecretStore,
     SurfaceAvailability,
+    TenantCapabilityAvailability,
     UserProfile,
     client_manager_route,
     classify_surface,
     ordered_providers,
+    product_capability_validation,
     redact_secrets,
     sanitized_config_summary,
 )
@@ -87,13 +93,21 @@ class SettingsService:
             "client_contract": "shared_backend_settings_v1",
             "regions": [item.value for item in Region],
             "region_api_base_urls": dict(REGION_API_BASE_URLS),
-            "product_families": [item.value for item in ProductFamily],
+            "product_families": [item.value for item in AGENT_JOSH_ENABLED_PRODUCTS],
             "product_labels": {item.value: PRODUCT_LABELS[item] for item in ProductFamily},
+            "product_catalog": [
+                PRODUCT_DEFINITIONS[item].to_dict(item) for item in ProductFamily
+            ],
             "provider_types": [item.value for item in ProviderType],
             "platform_oauth_modes": [item.value for item in PlatformOAuthMode],
             "client_manager_support": [item.value for item in ClientManagerSupport],
             "discovery_modes": [item.value for item in DiscoveryMode],
             "entity_completion_modes": [item.value for item in EntityCompletionMode],
+            "feature_readiness_statuses": [item.value for item in FeatureReadinessStatus],
+            "oauth_scope_inventory_statuses": [item.value for item in OAuthScopeInventoryStatus],
+            "tenant_capability_availability_statuses": [
+                item.value for item in TenantCapabilityAvailability
+            ],
             "surface_availability": [item.value for item in SurfaceAvailability],
             "secret_reference_kinds": ["env", "keyring", "credential_store"],
             "operations": {
@@ -421,6 +435,11 @@ class SettingsService:
             source = "global_default"
         tenant = config.tenants[route.tenant_id]
         candidate_ids = (route.tenant_id, *route.fallback_tenant_ids)
+        validation = product_capability_validation(
+            tenant,
+            route,
+            explicit_workspace_route=source == "product_route",
+        )
         return {
             "source": source,
             "product": family.value,
@@ -431,7 +450,9 @@ class SettingsService:
             "features": {
                 "platform_entities_enabled": route.platform_entities_enabled,
                 "entity_completion_mode": route.entity_completion_mode.value,
+                "readiness_status": route.feature_readiness_status.value,
             },
+            "capability_validation": validation,
             "fallback_tenant_ids": list(route.fallback_tenant_ids),
             "tenant_candidates": [
                 {

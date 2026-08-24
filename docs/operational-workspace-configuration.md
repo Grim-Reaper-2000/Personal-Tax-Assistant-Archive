@@ -33,14 +33,84 @@ configuration:
 
 | Workspace | Tenant | Product defaults | Capability metadata |
 | --- | --- | --- | --- |
-| Firm engagement | GXJ | OCT, OSR, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | OCT, OSR and Platform use Client Manager discovery. OCT and OSR have Platform Entities enabled. OCT requires product-specific entity completion through Edit Entities after Platform entity context is resolved. DataFlow retains its proven Client Manager route; unconfirmed product routes retain runtime detection. |
+| Firm engagement | GXJ | OCT, OSR, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | OCT and OSR use Client Manager and Platform Entities. OCT requires product-specific entity completion through Edit Entities after Platform entity context is resolved. DataFlow retains its proven Client Manager route; unconfirmed product features retain runtime validation. |
 | Firm engagement | 6Y9 | Income Tax / OIT and OTP / Tax Provision Classic | native discovery; OTP keeps an explicit, editable instance ID |
-| Corporate tax function | GFN | every configured ONESOURCE family except Income Tax / OIT: OCT, OSR, OTP, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | native discovery in the rehearsal; Platform Accounts, Entities and Reference Data surfaces are enabled |
+| Corporate tax function | GFN | OCT, OSR, OTP / Tax Provision Classic, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM and Workflow | native discovery in the rehearsal; Platform Accounts, Entities and Reference Data surfaces are enabled; feature validation remains required |
+
+GXJ also carries a tenant-level OAuth scope inventory recorded from the environment
+owner on 24 August 2026. Its 30 exact URNs are exposed in Workspace Settings with
+their established product or capability-family mappings. Scope metadata never proves
+entitlement or changes a route. In particular, the available
+`urn:tr:onesource:auth:api:taxprovisionclassic` grant is mapped to Tax Provision
+Classic metadata but OTP remains explicitly routed to 6Y9.
+
+For routed GXJ products, expected-scope comparison uses only established mappings.
+The inventory does not contain `urn:tr:onesource:auth:api:taxprovision`, so the
+Tax Provision route remains on GXJ but is flagged with a missing expected scope.
+Workflow is reported as not assessed because there is no established expected-scope
+mapping; the application does not guess one.
 
 These values seed the two rehearsal workspaces only. They are not named-tenant
 rules in the platform: every product retains its own editable
 `(workspace_id, product_id)` route, and a route edit does not alter another
 product or workspace.
+
+## Four independent capability dimensions
+
+Agent Josh projects four facts independently: OAuth scope availability, confirmed
+product entitlement/tenant availability, product-mode feature readiness, and the
+workspace route. Scope inventory can confirm or deny an established authentication
+requirement, but it never supplies evidence for the other three dimensions. A route
+is executable only when all four are ready and its connection test has succeeded.
+
+GXJ and GFN are EMEA tenants with Data Query scopes present, while Data Query itself
+is confirmed unavailable on EMEA. Workspace Settings therefore labels those grants
+as future hints and keeps execution blocked. This is the regression example for the
+rule that scope presence is not product entitlement.
+
+The environment owner supplied the following authoritative current 6Y9
+inventory on 24 August 2026. The exact configured scope URNs are:
+
+| Capability / product family | Configured scope URN |
+| --- | --- |
+| Admin Accounts | `urn:tr:onesource:auth:api:administration.accounts` |
+| API Administration | `urn:tr:onesource:auth:api:apiadministration` |
+| Authorities | `urn:tr:onesource:auth:api:administration.authorities` |
+| Calendar | `urn:tr:onesource:auth:api:nextgencalendar` |
+| Calendar Due Date Management | `urn:tr:onesource:auth:api:calendar.duedates` |
+| Calendar Global Content Library | `urn:tr:onesource:auth:api:calendar.content` |
+| Currencies | `urn:tr:onesource:auth:api:administration.currencies` |
+| Custom DataFlow | `urn:tr:onesource:auth:api:customdataflow` |
+| Data Engine Platform AI | `urn:tr:onesource:auth:api:dataintelligence.financialhierarchies` |
+| Data Hub | `urn:tr:onesource:auth:api:datahub` |
+| Data Scripts | `urn:tr:onesource:auth:api:datascripts` |
+| Domains | `urn:tr:onesource:auth:api:administration.domains` |
+| Entities | `urn:tr:onesource:auth:api:administration.entities` |
+| Financial Hierarchies | `urn:tr:onesource:auth:api:administration.financial-hierarchies` |
+| General Ledger Manager | `urn:tr:onesource:auth:api:glm` |
+| Help Support | `urn:tr:onesource:auth:api:helpsupport` |
+| Income Tax | `urn:tr:onesource:auth:api:incometax` |
+| Indirect Tax Determination | `urn:tr:onesource:auth:api:indirecttaxdetermination` |
+| ODMS | `urn:tr:onesource:auth:api:odms` |
+| ONESOURCE Data Mesh | `urn:tr:onesource:auth:api:datamesh` |
+| ONESOURCE Einvoicing | `urn:tr:onesource:auth:api:einvoicing` |
+| Organization Access Control | `urn:tr:onesource:auth:api:administration.accesscontrol` |
+| Organization Management | `urn:tr:onesource:auth:api:administration.organizations` |
+| Provision Category Admin | `urn:tr:onesource:auth:api:provisioncategoryadmin` |
+| Reporting Service | `urn:tr:onesource:auth:api:administration.reports` |
+| Statutory Reporting | `urn:tr:onesource:auth:api:statutory-reporting` |
+| Tax Provision | `urn:tr:onesource:auth:api:taxprovision` |
+| Tax Provision Classic | `urn:tr:onesource:auth:api:taxprovisionclassic` |
+
+For the firm workspace, only Income Tax and OTP / Tax Provision Classic are
+configured to route to 6Y9. Tax Provision remains explicitly routed to GXJ; the
+Tax Provision Classic scope present on GXJ does not change that mapping. Other
+available scopes likewise remain capability metadata.
+
+GFN retains the 32 exact user-supplied scope URNs, including Data Query Cross Account,
+Data Query Reporting, Indirect Tax Compliance, State Apportionment, Tax Provision and
+Tax Provision Classic. Scope presence remains separate from route, entitlement and
+feature-readiness evidence.
 
 The firm rehearsal also records HighQ Site 248 as its optional workspace
 connection. The corporate rehearsal has no HighQ dependency and no client

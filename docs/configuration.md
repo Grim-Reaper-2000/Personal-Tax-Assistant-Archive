@@ -52,6 +52,15 @@ tenant-level Client Manager availability flag. `platform_oauth_mode` is either
 `client_secret` or `client_assertion`; credential values remain server-only in both
 modes.
 
+A tenant can additionally retain a non-secret OAuth scope inventory as exact URNs,
+an observation date and an evidence status. `authoritative_user_supplied` means only
+that the scope list itself was supplied by the environment owner; it is not product
+entitlement or endpoint evidence. `capability_availability` separately records
+`confirmed_available`, `confirmed_unavailable`, `limited`, or `unknown` for a product
+or solution on that tenant. Administration compares only established required scopes
+for routed products. Extra scopes remain future capability hints. Scope presence never
+creates a route, confirms entitlement, or marks a feature ready.
+
 The API origin is derived and cannot be edited independently:
 
 | Region | Derived API origin |
@@ -65,17 +74,22 @@ is separate because a browser deep link is not an API origin.
 
 ## Product routing
 
-Within one workspace configuration, routes map each product family explicitly to
-its tenant: OCT / Corporate
-Tax, OSR / Statutory Reporting, OTP / Tax Provision Classic, Tax Provision,
-DataFlow, Data Hub, Calendar, Platform / Administration, GLM, Income Tax / OIT,
-and Workflow. The normative route key is `(workspace_id, product_id)`. Different
+Within one workspace configuration, routes map each enabled product family explicitly
+to its tenant: OCT / Corporate Tax, OSR / Statutory Reporting, OTP / Tax Provision
+Classic, Tax Provision, DataFlow, Data Hub, Calendar, Platform / Administration, GLM,
+Income Tax / OIT, and Workflow. Tax Provision Classic and Tax Provision remain separate
+product families; a scope for one never creates or changes the other's route.
+The normative route key is `(workspace_id, product_id)`. Different
 products may map to different tenants, and switching workspace selects a
 different complete route map. A legacy default tenant is only a single-workspace
 setup convenience and is not a valid runtime fallback across workspaces.
 
 A route may carry a product-specific instance ID, edition, mode, ordered tenant
-fallbacks, per-surface availability, and product/entity integration metadata.
+fallbacks, per-surface availability, product/entity integration metadata, and a
+separate `feature_readiness_status`. A capability can be marked executable only when
+its workspace route is explicit, tenant entitlement/availability is confirmed,
+established required scopes are present, and feature readiness is confirmed. A
+connection test remains a separate operational gate.
 `platform_entities_enabled` records whether that product route consumes
 canonical Platform entity context. `entity_completion_mode` is either
 `not_required` or `edit_entities_from_platform_entity`; the latter makes the
@@ -84,6 +98,12 @@ tenant name. Tax Provision Classic requires an
 instance ID so its native instance model cannot be flattened into a generic
 tenant connection. Marking its `odata` surface `disabled` produces
 `skipped_by_tenant_configuration`, not a failed probe.
+
+Tax Provision's `urn:tr:onesource:auth:api:taxprovision` scope is evaluated only
+against an explicit Tax Provision route. Its absence on GXJ is surfaced as a known
+scope blocker without deleting or moving that route. The separate Classic grant
+`urn:tr:onesource:auth:api:taxprovisionclassic` cannot satisfy this requirement or
+change the OTP route.
 
 Client Manager has two independent facts: the tenant may make it available, and
 a product may be `supported`, `unsupported`, or `runtime_detect`. The effective
