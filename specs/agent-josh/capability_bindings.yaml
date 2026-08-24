@@ -156,6 +156,35 @@ bindings:
       - Read request history and confirm the creation record
       - Confirm request ownership by assigned-user readback
 
+  - id: agent-josh.onesource.help-support.search
+    business_capability: Search ONESOURCE Help and Support information
+    product: ONESOURCE Administration
+    canonical_capability_source: tr-public-capability-registry and semantic-review
+    resolution:
+      status: documented_fixed_read_only_capability
+      capability_id: tr-public:65a00e63abfae57eff88b3840d784e380cebd1d056abcd66ba1cad17a782773a
+      internal_canonical_id: public-capability:72991e64f4b5fb264749bf64288237abe30f81d379d4290b7e918bafc24e4365
+      vendor_operation_id: null
+      method: POST
+      path: /help-support/eap/search
+      semantic_class: discovery/read
+    oauth_scope_mapping:
+      scope: urn:tr:onesource:auth:api:helpsupport
+      source: authoritative_environment_scope_inventory
+      declared_by_openapi_operation: false
+    requires:
+      - WorkspaceContext
+      - TenantContext
+      - UserSearchQuery
+      - ConfirmedHelpSupportRoute
+      - ConfirmedTenantEntitlement
+      - EffectiveReadPermission
+    verification:
+      - Accept only HTTP 200 application/json matching SearchResponse
+      - Treat results as opaque because the vendor schema does not define item fields
+      - Never treat scope presence as entitlement, feature readiness, route or permission
+    execution_status: mapped_read_only_no_live_adapter
+
   - id: agent-josh.calendar.create
     business_capability: Create compliance obligation
     product: Calendar

@@ -66,6 +66,20 @@ adapters:
       - idempotency_read_performed
       - source_evidence_retained
 
+  help_support:
+    purpose: Read-only discovery of ONESOURCE Help and Support information
+    execution_status: documented_mapping_no_live_adapter
+    capabilities:
+      - onesource.help_support.search
+    transport_semantics:
+      - POST is a search/read operation according to the canonical semantic review
+      - the vendor operationId is absent and must not be invented
+      - result item fields are opaque because the public schema does not define them
+    verification:
+      - search_response_contract_confirmed
+      - total_count_shape_confirmed
+      - credentials_and_tokens_excluded
+
   calendar:
     purpose: Compliance obligations
     execution_status: blocked_until_exact_obligation_and_deadline_basis
