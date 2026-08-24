@@ -134,3 +134,8 @@ verification. A create response without positive readback produces
 Contract tests use injected adapters and perform no external writes. Live maturity is
 claimed only by a deployment after its fixed capabilities execute successfully in the
 approved tenant and retain the sanitized evidence described above.
+
+The next product-specific slice is documented in
+`docs/governed-product-setup.md`. It adds a separate governed runner for OSR financial
+periods and OCT datasets; it does not broaden this client/entity runner or reuse its
+approval.

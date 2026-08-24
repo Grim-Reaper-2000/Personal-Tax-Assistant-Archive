@@ -541,10 +541,11 @@ def build_provisioning_plan(
             )
         if _truthy(scope.get("statutory_accounts")):
             product_associations.append("OSR")
+            osr_entity_action_id = f"create-osr-organisation-{suffix}"
             actions.append(
                 _plan_action(
                     plan_id=plan_id,
-                    action_id=f"create-osr-organisation-{suffix}",
+                    action_id=osr_entity_action_id,
                     capability="osr.organisation.create",
                     subject_type="product_configuration",
                     subject_key=entity_key,
@@ -559,6 +560,30 @@ def build_provisioning_plan(
                     readiness_effect={
                         "product": "OSR",
                         "verified_transition": "ready_for_financial_period_setup",
+                        "requires_positive_readback": True,
+                    },
+                )
+            )
+            actions.append(
+                _plan_action(
+                    plan_id=plan_id,
+                    action_id=f"create-osr-financial-period-{suffix}",
+                    capability="osr.period.configure",
+                    subject_type="product_configuration",
+                    subject_key=entity_key,
+                    reason=(
+                        "Statutory Accounts is approved; create the financial period only "
+                        "after OSR reporting-entity readiness is positively read back."
+                    ),
+                    inputs={
+                        "financial_period": period,
+                        "client_erp_unit_code": unit_code,
+                        "requires_reporting_entity_id_output": True,
+                    },
+                    dependencies=[osr_entity_action_id],
+                    readiness_effect={
+                        "product": "OSR",
+                        "verified_transition": "financial_period_ready_for_reporting_setup",
                         "requires_positive_readback": True,
                     },
                 )

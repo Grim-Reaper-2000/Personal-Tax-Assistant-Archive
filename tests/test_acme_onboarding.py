@@ -114,7 +114,7 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "end_date": "2026-03-31",
         })
         actions = {item["capability"]: item for item in plan["actions"]}
-        self.assertEqual(len(plan["actions"]), 9)
+        self.assertEqual(len(plan["actions"]), 10)
         self.assertEqual(
             actions["oct.dataset.create"]["dependencies"],
             ["configure-oct-entity-uk001"],
@@ -133,6 +133,14 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
                 "verified_transition"
             ],
             "ready_for_financial_period_setup",
+        )
+        self.assertEqual(
+            actions["osr.period.configure"]["dependencies"],
+            ["create-osr-organisation-uk001"],
+        )
+        self.assertEqual(
+            actions["osr.period.configure"]["inputs"]["financial_period"],
+            {"start_date": "2025-04-01", "end_date": "2026-03-31"},
         )
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["status"], "blocked")
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["resolution"]["status"], "pending")

@@ -20,6 +20,7 @@
     "evidence": "../evidence/evidence_model.yaml",
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
+    "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
   "coordinator": {
@@ -62,6 +63,28 @@
         "oct.master_data.entities.get",
         "oct.master_data.entities.update",
         "oct.master_data.entities.get"
+      ]
+    },
+    "onesource.firm.product_setup.provision": {
+      "binding_id": "agent-josh.onesource.firm-product-setup.provision.v1",
+      "implementation": "portal_watcher.product_setup_execution.GovernedOneSourceProductSetup",
+      "global_default_enabled": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_scope_single_use_approval_required": true,
+      "separate_readiness_gates": ["osr_application", "oct_application"],
+      "fresh_application_readback_required": true,
+      "operations": [
+        "osr.reporting_entities.get",
+        "osr.financial_periods.create",
+        "osr.operations.get",
+        "osr.period.categories.list",
+        "osr.period.currencies.list",
+        "oct.master_data.entities.get",
+        "oct.master_data.dataset_purposes.list",
+        "oct.master_data.template_families.list",
+        "oct.master_data.templates.list",
+        "oct.datasets.create",
+        "oct.datasets.get"
       ]
     }
   },

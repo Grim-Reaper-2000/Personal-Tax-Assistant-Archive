@@ -45,6 +45,9 @@ adapters:
     verification:
       - organisation_exists
       - template_confirmed
+      - financial_period_operation_succeeded
+      - financial_period_identifier_confirmed
+      - reporting_setup_readback_confirmed
 
   dataflow:
     purpose: Information collection and requests

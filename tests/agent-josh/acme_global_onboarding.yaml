@@ -116,18 +116,28 @@ expected_plan:
         client_erp_unit_code: UK001
       expected_status: pending
 
-    - id: create-oct-dataset-uk001-fy2025
-      capability: oct.dataset.create
+    - id: configure-oct-entity-uk001
+      capability: oct.master_data.entities.update
       subject:
         type: product_configuration
         key: acme-uk-limited
       dependencies:
         - create-entity-uk001
+      expected_status: pending
+
+    - id: create-oct-dataset-uk001
+      capability: oct.dataset.create
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - configure-oct-entity-uk001
       inputs_include:
-        dataset_name: Acme UK Limited - Corporation Tax Return - FY2025
-        template: Trading Company Standard
-        period_start: '2025-04-01'
-        period_end: '2026-03-31'
+        dataset_name: Acme UK Limited - Corporation Tax Return - 2026
+        template: Standard
+        financial_period:
+          start_date: '2025-04-01'
+          end_date: '2026-03-31'
       expected_status: pending
 
     - id: create-osr-organisation-uk001
@@ -139,6 +149,20 @@ expected_plan:
         - create-entity-uk001
       inputs_include:
         accounting_framework: FRS102
+      expected_status: pending
+
+    - id: create-osr-financial-period-uk001
+      capability: osr.period.configure
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - create-osr-organisation-uk001
+      inputs_include:
+        financial_period:
+          start_date: '2025-04-01'
+          end_date: '2026-03-31'
+        requires_reporting_entity_id_output: true
       expected_status: pending
 
     - id: configure-tax-provision-uk001
@@ -187,6 +211,7 @@ expected_generated_outputs:
   - onesource_entity_reference
   - oct_dataset_reference
   - osr_organisation_reference
+  - osr_financial_period_reference
   - dataflow_request_references
   - calendar_obligation_references
   - workflow_reference
@@ -202,12 +227,15 @@ expected_verification:
     - dataset_entity_association_confirmed
     - organisation_exists
     - organisation_entity_association_confirmed
+    - financial_period_operation_succeeded
+    - reporting_setup_readback_passed
     - operational_controls_exist
 
 expected_guards:
   - Plan creation performs no product writes.
   - Client creation precedes entity creation.
   - Entity creation precedes product configuration.
+  - OSR reporting-entity readiness precedes financial-period creation.
   - Product-generated references are outputs, not onboarding inputs.
   - The unresolved Tax Provision Classic capability remains blocked.
   - Every executable action requires approval, idempotency and read-back verification.

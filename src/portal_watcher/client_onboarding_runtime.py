@@ -251,7 +251,10 @@ class ClientOnboardingCoordinator:
         }:
             raise ClientOnboardingRuntimeError("controlled HighQ binding scope drifted")
         handoffs = self.wiring.get("controlled_execution_handoffs") or {}
-        if set(handoffs) != {"onesource.firm.client_entity.provision"}:
+        if set(handoffs) != {
+            "onesource.firm.client_entity.provision",
+            "onesource.firm.product_setup.provision",
+        }:
             raise ClientOnboardingRuntimeError(
                 "runtime wiring contains an unapproved controlled handoff"
             )
@@ -267,6 +270,37 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled ONESOURCE handoff safety scope drifted"
+            )
+        product_setup_handoff = handoffs[
+            "onesource.firm.product_setup.provision"
+        ]
+        if (
+            product_setup_handoff.get("global_default_enabled") is not False
+            or product_setup_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or product_setup_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or product_setup_handoff.get("separate_readiness_gates")
+            != ["osr_application", "oct_application"]
+            or product_setup_handoff.get("fresh_application_readback_required")
+            is not True
+            or product_setup_handoff.get("operations")
+            != [
+                "osr.reporting_entities.get",
+                "osr.financial_periods.create",
+                "osr.operations.get",
+                "osr.period.categories.list",
+                "osr.period.currencies.list",
+                "oct.master_data.entities.get",
+                "oct.master_data.dataset_purposes.list",
+                "oct.master_data.template_families.list",
+                "oct.master_data.templates.list",
+                "oct.datasets.create",
+                "oct.datasets.get",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled product setup handoff safety scope drifted"
             )
         missing_inputs = [
             reference
@@ -564,6 +598,9 @@ class ClientOnboardingCoordinator:
         onesource_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.client_entity.provision"
         ]
+        product_setup_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.product_setup.provision"
+        ]
         binding_digest = _digest(highq_binding)
         workspace_product_route_id = _stable_id(
             "workspace-product-route",
@@ -843,6 +880,9 @@ class ClientOnboardingCoordinator:
                 "execution_authority_issued": False,
                 "controlled_binding_id": highq_binding["binding_id"],
                 "controlled_onesource_handoff_id": onesource_handoff["binding_id"],
+                "controlled_product_setup_handoff_id": product_setup_handoff[
+                    "binding_id"
+                ],
                 "onesource_handoff_requires_workspace_allowlist": True,
                 "separate_product_readiness_gates": True,
                 "approval_disposition_id": approval.value["artifact_id"],

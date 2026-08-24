@@ -59,16 +59,29 @@ capability_checks:
     - product_readiness_confirmed
     - unresolved_field_mappings_absent
 
-  oct.dataset.create:
-    - dataset_exists
-    - entity_association_confirmed
-    - period_matches
-    - template_matches
-
   osr.organisation.create:
     - reporting_entity_exists
     - platform_entity_association_confirmed
     - ready_for_financial_period_setup
+
+  osr.period.configure:
+    - positive_osr_application_readiness_reverified
+    - financial_period_operation_succeeded
+    - reporting_entity_association_confirmed
+    - financial_period_identifier_returned
+    - approved_start_date_correlated_to_operation
+    - latest_financial_period_end_date_matches
+    - root_reporting_categories_available
+    - reporting_currency_collection_contract_valid
+
+  oct.dataset.create:
+    - positive_oct_application_readiness_reverified
+    - dataset_purpose_discovered_and_active
+    - template_family_and_template_discovered
+    - dataset_exists
+    - entity_association_confirmed
+    - period_matches
+    - template_matches
 
   dataflow.request.create:
     - request_exists

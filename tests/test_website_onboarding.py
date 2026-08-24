@@ -126,7 +126,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["controls"]["sanctions"], "Clear")
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
-        self.assertEqual(snapshot["summary"]["plannedActionCount"], 9)
+        self.assertEqual(snapshot["summary"]["plannedActionCount"], 10)
         self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
         product_readiness = snapshot["provisioning"]["productReadiness"]

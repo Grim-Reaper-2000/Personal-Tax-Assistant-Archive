@@ -45,17 +45,25 @@ bindings:
   - id: agent-josh.oct.dataset.create
     business_capability: Create tax dataset
     product: OCT
-    canonical_capability_source: tr-public-capability-registry
+    canonical_capability_source: OCT-Datasets-API.json and OCT-Master-Data-API.json
     resolution:
-      status: pending
-      capability_id: null
+      status: documented_fixed_capability
+      capability_id: oct.datasets.create
+      method: POST
+      path: /corporate-tax/v1/datasets
     requires:
       - ClientContext
       - EntityContext
       - EngagementContext
+      - VerifiedOctApplicationReadiness
+      - VerifiedDatasetPurpose
+      - VerifiedTemplateFamilyAndTemplate
     verification:
+      - Re-read the OCT entity and confirm all required application fields remain complete
+      - Discover the active dataset purpose, template family and exact template ID before creation
       - Confirm dataset exists
       - Confirm entity association
+      - Confirm period, purpose and template match by identifier readback
 
   - id: agent-josh.osr.organisation.create
     business_capability: Create statutory reporting organisation
@@ -72,6 +80,27 @@ bindings:
       - Confirm reporting entity exists
       - Confirm Platform entity association
       - Confirm ready for financial period setup
+
+  - id: agent-josh.osr.period.configure
+    business_capability: Create statutory reporting financial period
+    product: OSR
+    canonical_capability_source: reporting-entity-v1.json, OSR-Operations-API.json and OSR-Period-Setup-API.json
+    resolution:
+      status: documented_fixed_capability
+      capability_id: osr.financial_periods.create
+      method: POST
+      path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods
+    requires:
+      - ClientContext
+      - EntityContext
+      - VerifiedOsrApplicationReadiness
+      - VerifiedReportingEntityId
+    verification:
+      - Re-read the OSR reporting entity immediately before creation
+      - Poll the documented operation-status capability to a terminal Success state
+      - Confirm the returned reporting entity and financial period identifiers
+      - Correlate the approved start date to the successful operation and confirm the latest end date by reporting-entity readback
+      - Confirm the created period exposes root reporting categories and a contract-valid currency collection
 
   - id: agent-josh.dataflow.request.create
     business_capability: Create information request

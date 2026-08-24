@@ -29,6 +29,7 @@ fields:
       - oct.master_data.entities.update
       - oct.dataset.create
       - osr.organisation.create
+      - osr.period.configure
       - dataflow.request.create
       - calendar.obligation.create
       - workflow.create

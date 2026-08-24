@@ -1,0 +1,105 @@
+# Exact canonical bindings for governed OSR financial-period and OCT dataset setup.
+
+contract:
+  id: agent-josh.onesource-product-setup-capabilities
+  version: 1
+  caller_selectable_transport: false
+
+canonical_sources:
+  repository: tr-knowledge
+  repository_commit: 2aa32bf5c66a3a8486ee996d3c85901cf3ddc833
+  osr_reporting_entities:
+    file: api-specs/osr/reporting-entity-v1.json
+    sha256: 56E326E57BA3C64E98B726E5ED8426208CDD77D656BE6D3398EBB9B240D450F4
+  osr_operations:
+    file: api-specs/osr/OSR-Operations-API.json
+    sha256: A1CAC7594C71793F83838D2C98CC4DE26C9F7947C774FD80EDA8B12094964DF5
+  osr_period_setup:
+    file: api-specs/osr/OSR-Period-Setup-API.json
+    sha256: 0DA8B910B35C0F6B0E44F14D33BA123F40674C0A12433FEA95F4CEF17DDD2499
+    purpose: downstream reporting setup reference; no account write is included in this slice
+  oct_master_data:
+    file: api-specs/oct/OCT-Master-Data-API.json
+    sha256: 3766893D8EDCB2DA6F9ABAD7D3AC3898C294E9C2CF0CF0896B9D3F12BF8D013D
+  oct_datasets:
+    file: api-specs/oct/OCT-Datasets-API.json
+    sha256: 3C68D5A77867D6512F9799DCAFF6C2502ECBD74A69971FDCC78CEF187DCF5FC9
+
+bindings:
+  - capability_id: osr.reporting_entities.get
+    operation_id: Get ReportingEntity by Id
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}
+    purpose: fresh application-readiness and reporting-entity existence check
+  - capability_id: osr.financial_periods.create
+    operation_id: Create a Financial Period
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods
+    success_status: 202
+    request_schema: CreateFinancialPeriodRequest
+  - capability_id: osr.operations.get
+    operation_id: Get the status of a long running process
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/operations/{operation-id}
+    terminal_success: Success
+    required_normalized_readback_fields:
+      - financialPeriodId
+      - reportingEntityId
+  - capability_id: osr.period.categories.list
+    operation_id: Get Categories
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/categories
+    purpose: verify the created period exposes reporting categories
+  - capability_id: osr.period.currencies.list
+    operation_id: Get List of Currencies
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/currencies
+    purpose: verify the created period exposes its reporting currency collection
+  - capability_id: oct.master_data.entities.get
+    operation_id: Entities_GetEntities
+    method: GET
+    path: /corporate-tax/v1/master-data/entities/{id}
+    purpose: fresh OCT application-readiness check
+  - capability_id: oct.master_data.dataset_purposes.list
+    operation_id: DataSetPurpose_GetDatasetsForApi
+    method: GET
+    path: /corporate-tax/v1/master-data/dataset-purposes
+  - capability_id: oct.master_data.template_families.list
+    operation_id: TemplateFamilies_GetLicensedTemplates
+    method: GET
+    path: /corporate-tax/v1/master-data/template-families
+  - capability_id: oct.master_data.templates.list
+    operation_id: TemplateFamilies_getTemplatesFromTemplateId
+    method: GET
+    path: /corporate-tax/v1/master-data/template-families/{id}/templates
+  - capability_id: oct.datasets.create
+    operation_id: DataSets_PerformDatasetOperationForApi
+    method: POST
+    path: /corporate-tax/v1/datasets
+    success_status: 201
+    request_schema: TRTA.Athena.Models.Api.V4.Datasets.Dataset
+  - capability_id: oct.datasets.get
+    operation_id: DataSets_GetDatasetDetailsById
+    method: GET
+    path: /corporate-tax/v1/datasets/{id}
+    response_schema: TRTA.Athena.Models.Api.V4.Datasets.DatasetDetail
+
+deployment_policy:
+  global_default: disabled
+  enabled_designations: [demo, test]
+  exact_allowlist_required:
+    - workspace_id
+    - tenant_id
+    - all_eleven_capability_ids
+  no_external_demo_enablement_added: true
+
+invariants:
+  - Product association or Platform readiness never substitutes for OSR or OCT application readiness.
+  - Readiness evidence is product-specific, time-bounded and re-read immediately before each write.
+  - OAuth tokens include the product scope and the server-held client context scope; they are never returned.
+  - OSR creation is accepted only as execution evidence; operation Success plus both generated identifiers are required for completion.
+  - OSR reporting setup is ready only when the created period exposes at least one root category and a valid currency collection response.
+  - The OSR OpenAPI OperationStatus schema omits financialPeriodId and reportingEntityId even though the documented Success example contains them; absence at runtime fails closed.
+  - OCT purpose and template inputs are discovered from Master Data before the dataset POST.
+  - OCT dataset completion requires identifier readback matching the approved entity, period, purpose and template.
+  - OTP remains bound to Tax Provision Classic and is outside this runner.

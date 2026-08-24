@@ -1,0 +1,968 @@
+"""Fixed canonical adapters for governed OSR period and OCT dataset setup."""
+from __future__ import annotations
+
+import json
+import re
+import time
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping, Protocol, Sequence
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .configuration import AppConfig, OneSourceTenant, ProductFamily
+from .firm_onesource_adapters import (
+    OCT_SCOPE,
+    OAUTH_CLIENT_SCOPE_PREFIX,
+    ScopedTokenProvider,
+)
+
+
+OSR_SCOPE = "urn:tr:onesource:auth:api:statutory-reporting"
+OSR_REPORTING_ENTITIES_PATH = "/statutory-reporting/v1/reporting-entities"
+OCT_MASTER_DATA_PATH = "/corporate-tax/v1/master-data"
+OCT_DATASETS_PATH = "/corporate-tax/v1/datasets"
+
+OSR_REPORTING_ENTITY_GET_CAPABILITY = "osr.reporting_entities.get"
+OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY = "osr.financial_periods.create"
+OSR_OPERATION_GET_CAPABILITY = "osr.operations.get"
+OSR_PERIOD_CATEGORIES_GET_CAPABILITY = "osr.period.categories.list"
+OSR_PERIOD_CURRENCIES_GET_CAPABILITY = "osr.period.currencies.list"
+OCT_ENTITY_READINESS_CAPABILITY = "oct.master_data.entities.get"
+OCT_DATASET_PURPOSES_CAPABILITY = "oct.master_data.dataset_purposes.list"
+OCT_TEMPLATE_FAMILIES_CAPABILITY = "oct.master_data.template_families.list"
+OCT_TEMPLATES_CAPABILITY = "oct.master_data.templates.list"
+OCT_DATASET_CREATE_CAPABILITY = "oct.datasets.create"
+OCT_DATASET_GET_CAPABILITY = "oct.datasets.get"
+
+PRODUCT_SETUP_CAPABILITIES = frozenset(
+    {
+        OSR_REPORTING_ENTITY_GET_CAPABILITY,
+        OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
+        OSR_OPERATION_GET_CAPABILITY,
+        OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
+        OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+        OCT_ENTITY_READINESS_CAPABILITY,
+        OCT_DATASET_PURPOSES_CAPABILITY,
+        OCT_TEMPLATE_FAMILIES_CAPABILITY,
+        OCT_TEMPLATES_CAPABILITY,
+        OCT_DATASET_CREATE_CAPABILITY,
+        OCT_DATASET_GET_CAPABILITY,
+    }
+)
+OSR_PRODUCT_SETUP_CAPABILITIES = frozenset(
+    {
+        OSR_REPORTING_ENTITY_GET_CAPABILITY,
+        OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
+        OSR_OPERATION_GET_CAPABILITY,
+        OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
+        OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+    }
+)
+OCT_PRODUCT_SETUP_CAPABILITIES = PRODUCT_SETUP_CAPABILITIES - OSR_PRODUCT_SETUP_CAPABILITIES
+
+MAX_RESPONSE_BYTES = 1_048_576
+REQUEST_TIMEOUT_SECONDS = 15.0
+_UUID = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-"
+    r"[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}"
+)
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+_ALLOWED_HOSTS = frozenset(
+    {
+        "api.onesourcetax.com",
+        "api-emea.onesourcetax.com",
+        "api-apac.onesourcetax.com",
+        "api-uat.onesourcetax.com",
+    }
+)
+
+
+class ProductSetupAdapterError(RuntimeError):
+    """Secret-safe fixed product setup adapter failure."""
+
+
+@dataclass(frozen=True)
+class ProductSetupDeploymentPolicy:
+    """Exact demo/test allowlist; the global default remains disabled."""
+
+    writes_enabled: bool = False
+    designation: str | None = None
+    workspace_id: str | None = None
+    tenant_id: str | None = None
+    capability_ids: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        if not self.writes_enabled:
+            if any((self.designation, self.workspace_id, self.tenant_id, self.capability_ids)):
+                raise ValueError("disabled product setup policy cannot retain an allowlist")
+            return
+        if self.designation not in {"demo", "test"}:
+            raise ValueError("product setup writes require a demo or test designation")
+        if not self.workspace_id or not self.tenant_id:
+            raise ValueError("product setup writes require one exact workspace and tenant")
+        if self.capability_ids != PRODUCT_SETUP_CAPABILITIES:
+            raise ValueError("product setup capability allowlist must be exact")
+
+    def blocker(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        required_capabilities: frozenset[str],
+    ) -> str | None:
+        if not self.writes_enabled:
+            return "onesource_product_setup_writes_globally_disabled"
+        if workspace_id != self.workspace_id:
+            return "workspace_not_allowlisted_for_onesource_product_setup"
+        if tenant_id != self.tenant_id:
+            return "tenant_not_allowlisted_for_onesource_product_setup"
+        if required_capabilities - self.capability_ids:
+            return "onesource_product_setup_capability_not_allowlisted"
+        return None
+
+
+@dataclass(frozen=True)
+class ProductSetupHttpResponse:
+    status: int
+    content_type: str
+    body: Any
+
+
+class ProductSetupHttpTransport(Protocol):
+    def get_osr_reporting_entity(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def create_osr_financial_period(
+        self, *, url: str, token: str, body: Mapping[str, Any]
+    ) -> ProductSetupHttpResponse: ...
+
+    def get_osr_operation(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def get_osr_period_categories(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def get_osr_period_currencies(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def get_oct_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse: ...
+
+    def list_oct_dataset_purposes(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def list_oct_template_families(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def list_oct_templates(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
+    def create_oct_dataset(
+        self, *, url: str, token: str, body: Mapping[str, Any]
+    ) -> ProductSetupHttpResponse: ...
+
+    def get_oct_dataset(self, *, url: str, token: str) -> ProductSetupHttpResponse: ...
+
+
+class _RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
+
+
+class UrllibProductSetupHttpTransport:
+    """Production transport restricted to the eleven canonical operations."""
+
+    def __init__(self) -> None:
+        self._opener = build_opener(_RejectRedirects())
+
+    def get_osr_reporting_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse:
+        self._uuid_item(url, OSR_REPORTING_ENTITIES_PATH)
+        return self._request("GET", url, token)
+
+    def create_osr_financial_period(
+        self, *, url: str, token: str, body: Mapping[str, Any]
+    ) -> ProductSetupHttpResponse:
+        parsed = urlsplit(url)
+        prefix = OSR_REPORTING_ENTITIES_PATH + "/"
+        suffix = "/financial-periods"
+        entity_id = parsed.path.removeprefix(prefix).removesuffix(suffix)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith(prefix)
+            or not parsed.path.endswith(suffix)
+            or "/" in entity_id
+            or not _UUID.fullmatch(entity_id)
+        ):
+            raise ProductSetupAdapterError("unsupported_osr_financial_period_url")
+        return self._request("POST", url, token, body=body)
+
+    def get_osr_operation(self, *, url: str, token: str) -> ProductSetupHttpResponse:
+        self._uuid_item(url, OSR_REPORTING_ENTITIES_PATH + "/operations")
+        return self._request("GET", url, token)
+
+    def get_osr_period_categories(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        self._osr_period_child(url, "categories")
+        return self._request("GET", url, token)
+
+    def get_osr_period_currencies(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        self._osr_period_child(url, "currencies")
+        return self._request("GET", url, token)
+
+    def get_oct_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse:
+        self._uuid_item(url, OCT_MASTER_DATA_PATH + "/entities")
+        return self._request("GET", url, token)
+
+    def list_oct_dataset_purposes(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        self._collection(url, OCT_MASTER_DATA_PATH + "/dataset-purposes")
+        return self._request("GET", url, token)
+
+    def list_oct_template_families(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        self._collection(url, OCT_MASTER_DATA_PATH + "/template-families")
+        return self._request("GET", url, token)
+
+    def list_oct_templates(self, *, url: str, token: str) -> ProductSetupHttpResponse:
+        parsed = urlsplit(url)
+        prefix = OCT_MASTER_DATA_PATH + "/template-families/"
+        suffix = "/templates"
+        family_id = parsed.path.removeprefix(prefix).removesuffix(suffix)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith(prefix)
+            or not parsed.path.endswith(suffix)
+            or not family_id.isdigit()
+        ):
+            raise ProductSetupAdapterError("unsupported_oct_templates_url")
+        return self._request("GET", url, token)
+
+    def create_oct_dataset(
+        self, *, url: str, token: str, body: Mapping[str, Any]
+    ) -> ProductSetupHttpResponse:
+        self._collection(url, OCT_DATASETS_PATH)
+        return self._request("POST", url, token, body=body)
+
+    def get_oct_dataset(self, *, url: str, token: str) -> ProductSetupHttpResponse:
+        self._uuid_item(url, OCT_DATASETS_PATH)
+        return self._request("GET", url, token)
+
+    @staticmethod
+    def _collection(url: str, path: str) -> None:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or parsed.path != path
+        ):
+            raise ProductSetupAdapterError("unsupported_product_setup_collection_url")
+
+    @staticmethod
+    def _osr_period_child(url: str, child: str) -> None:
+        parsed = urlsplit(url)
+        prefix = OSR_REPORTING_ENTITIES_PATH + "/"
+        parts = parsed.path.removeprefix(prefix).split("/")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith(prefix)
+            or len(parts) != 4
+            or parts[1] != "financial-periods"
+            or parts[3] != child
+            or not _UUID.fullmatch(parts[0])
+            or not _UUID.fullmatch(parts[2])
+        ):
+            raise ProductSetupAdapterError("unsupported_osr_period_readback_url")
+
+    @staticmethod
+    def _uuid_item(url: str, collection: str) -> None:
+        parsed = urlsplit(url)
+        item = parsed.path.removeprefix(collection + "/")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.query
+            or parsed.fragment
+            or not parsed.path.startswith(collection + "/")
+            or "/" in item
+            or not _UUID.fullmatch(item)
+        ):
+            raise ProductSetupAdapterError("unsupported_product_setup_item_url")
+
+    def _request(
+        self,
+        method: str,
+        url: str,
+        token: str,
+        *,
+        body: Any = None,
+    ) -> ProductSetupHttpResponse:
+        headers = {
+            "Accept": "application/json",
+            "Authorization": "Bearer " + token,
+            "User-Agent": "Agent-Josh governed-product-setup/1",
+        }
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode(
+                "utf-8"
+            )
+        request = Request(url, data=data, headers=headers, method=method)
+        try:
+            with self._opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+                payload = response.read(MAX_RESPONSE_BYTES + 1)
+                if len(payload) > MAX_RESPONSE_BYTES:
+                    raise ProductSetupAdapterError("product_setup_response_too_large")
+                content_type = str(response.headers.get("Content-Type") or "")
+                parsed = json.loads(payload.decode("utf-8")) if payload else None
+                return ProductSetupHttpResponse(int(response.status), content_type, parsed)
+        except HTTPError as error:
+            headers = error.headers or {}
+            return ProductSetupHttpResponse(
+                int(error.code), str(headers.get("Content-Type") or ""), None
+            )
+        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise ProductSetupAdapterError("product_setup_transport_failed") from error
+
+
+class _ProductSetupBase:
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        token_provider: ScopedTokenProvider,
+        policy: ProductSetupDeploymentPolicy | None,
+        transport: ProductSetupHttpTransport | None,
+    ) -> None:
+        self._config_for_workspace = config_for_workspace
+        self._token_provider = token_provider
+        self._policy = policy or ProductSetupDeploymentPolicy()
+        self._transport = transport or UrllibProductSetupHttpTransport()
+
+    def _tenant(
+        self, workspace_id: str, tenant_id: str, product: ProductFamily
+    ) -> OneSourceTenant:
+        config = self._config_for_workspace(workspace_id)
+        route = config.product_routes.get(product)
+        if route is None or route.tenant_id != tenant_id or tenant_id not in config.tenants:
+            raise ProductSetupAdapterError("product_setup_tenant_route_mismatch")
+        return config.tenants[tenant_id]
+
+    def _authorized_tenant(
+        self,
+        workspace_id: str,
+        tenant_id: str,
+        product: ProductFamily,
+        capabilities: frozenset[str],
+    ) -> OneSourceTenant:
+        blocker = self._policy.blocker(
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+            required_capabilities=capabilities,
+        )
+        if blocker:
+            raise ProductSetupAdapterError(blocker)
+        return self._tenant(workspace_id, tenant_id, product)
+
+    def _readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        product: ProductFamily,
+        capabilities: frozenset[str],
+        capability_id: str,
+    ) -> Mapping[str, Any]:
+        blocker = self._policy.blocker(
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+            required_capabilities=capabilities,
+        )
+        if blocker is None:
+            try:
+                tenant = self._tenant(workspace_id, tenant_id, product)
+                if self._token_provider.configured(tenant=tenant) is not True:
+                    blocker = "onesource_product_setup_oauth_not_configured"
+            except Exception:
+                blocker = "onesource_product_setup_configuration_unavailable"
+        return {
+            "ready": blocker is None,
+            "blocker": blocker,
+            "capability_id": capability_id,
+            "capability_ids": sorted(capabilities),
+            "writes_enabled_globally": False,
+            "workspace_allowlisted": blocker is None,
+        }
+
+    def _token(
+        self, tenant: OneSourceTenant, product_scope: str, client_id: str
+    ) -> str:
+        client = self._identifier(client_id, "product_setup_client_id_required")
+        token = str(
+            self._token_provider.access_token(
+                tenant=tenant,
+                scopes=(product_scope, OAUTH_CLIENT_SCOPE_PREFIX + client),
+            )
+        ).strip()
+        if not token or len(token) > 16_384:
+            raise ProductSetupAdapterError("onesource_product_setup_access_token_unavailable")
+        return token
+
+    @staticmethod
+    def _identifier(value: Any, error: str) -> str:
+        identifier = str(value or "").strip()
+        if not _ID.fullmatch(identifier):
+            raise ProductSetupAdapterError(error)
+        return identifier
+
+    @staticmethod
+    def _uuid(value: Any, error: str) -> str:
+        identifier = str(value or "").strip()
+        if not _UUID.fullmatch(identifier):
+            raise ProductSetupAdapterError(error)
+        return identifier
+
+    @staticmethod
+    def _json(
+        response: ProductSetupHttpResponse, statuses: set[int], operation: str
+    ) -> Mapping[str, Any]:
+        if response.status not in statuses:
+            raise ProductSetupAdapterError(f"{operation}_http_{response.status}")
+        if "json" not in response.content_type.lower() or not isinstance(
+            response.body, Mapping
+        ):
+            raise ProductSetupAdapterError(f"{operation}_contract_mismatch")
+        return response.body
+
+    @staticmethod
+    def _items(body: Mapping[str, Any], operation: str) -> list[Mapping[str, Any]]:
+        items = body.get("items")
+        if not isinstance(items, list) or any(not isinstance(item, Mapping) for item in items):
+            raise ProductSetupAdapterError(f"{operation}_contract_mismatch")
+        return list(items)
+
+
+class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
+    """OSR reporting-entity read, financial-period create and async readback."""
+
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        token_provider: ScopedTokenProvider,
+        policy: ProductSetupDeploymentPolicy | None = None,
+        transport: ProductSetupHttpTransport | None = None,
+        wait: Callable[[float], None] = time.sleep,
+        verification_attempts: int = 10,
+    ) -> None:
+        super().__init__(
+            config_for_workspace=config_for_workspace,
+            token_provider=token_provider,
+            policy=policy,
+            transport=transport,
+        )
+        if verification_attempts < 1 or verification_attempts > 30:
+            raise ValueError("OSR verification attempts must be between 1 and 30")
+        self._wait = wait
+        self._verification_attempts = verification_attempts
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]:
+        return self._readiness(
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+            product=ProductFamily.STATUTORY_REPORTING,
+            capabilities=OSR_PRODUCT_SETUP_CAPABILITIES,
+            capability_id=OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
+        )
+
+    def read_application_readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        platform_entity_id: str,
+        reporting_entity_id: str,
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.STATUTORY_REPORTING,
+            OSR_PRODUCT_SETUP_CAPABILITIES,
+        )
+        entity_id = self._uuid(reporting_entity_id, "osr_reporting_entity_id_required")
+        response = self._transport.get_osr_reporting_entity(
+            url=self._base(tenant) + "/" + quote(entity_id, safe=""),
+            token=self._token(tenant, OSR_SCOPE, client_id),
+        )
+        body = self._json(response, {200}, "osr_reporting_entity_get")
+        actual_id = self._uuid(body.get("id"), "osr_reporting_entity_contract_mismatch")
+        ready = actual_id == entity_id and body.get("isTemplateEntity") is not True
+        return {
+            "platform_entity_id": self._identifier(
+                platform_entity_id, "platform_entity_id_required"
+            ),
+            "product_entity_id": actual_id,
+            "application_ready": ready,
+            "capability_id": OSR_REPORTING_ENTITY_GET_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def create_financial_period(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        period_spec: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.STATUTORY_REPORTING,
+            OSR_PRODUCT_SETUP_CAPABILITIES,
+        )
+        entity_id = self._uuid(
+            period_spec.get("reporting_entity_id"), "osr_reporting_entity_id_required"
+        )
+        body: dict[str, Any] = {
+            "startDate": str(period_spec.get("start_date")),
+            "endDate": str(period_spec.get("end_date")),
+        }
+        if period_spec.get("template_name") is not None:
+            body["templateName"] = str(period_spec["template_name"])
+        if period_spec.get("template_version") is not None:
+            body["templateVersion"] = int(period_spec["template_version"])
+        response = self._transport.create_osr_financial_period(
+            url=self._base(tenant)
+            + "/"
+            + quote(entity_id, safe="")
+            + "/financial-periods",
+            token=self._token(tenant, OSR_SCOPE, client_id),
+            body=body,
+        )
+        result = self._json(response, {202}, "osr_financial_period_create")
+        operation_id = self._uuid(
+            result.get("operationId"), "osr_financial_period_operation_id_required"
+        )
+        return {
+            "operation_id": operation_id,
+            "reporting_entity_id": entity_id,
+            "initial_status": str(result.get("status") or ""),
+            "capability_id": OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def read_financial_period_completion(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        period_spec: Mapping[str, Any],
+        create_result: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.STATUTORY_REPORTING,
+            OSR_PRODUCT_SETUP_CAPABILITIES,
+        )
+        operation_id = self._uuid(
+            create_result.get("operation_id"), "osr_operation_id_required"
+        )
+        token = self._token(tenant, OSR_SCOPE, client_id)
+        status_body: Mapping[str, Any] = {}
+        for attempt in range(self._verification_attempts):
+            response = self._transport.get_osr_operation(
+                url=self._base(tenant)
+                + "/operations/"
+                + quote(operation_id, safe=""),
+                token=token,
+            )
+            status_body = self._json(response, {200}, "osr_operation_get")
+            status = str(status_body.get("status") or "").lower()
+            if status in {"success", "fail", "failed"}:
+                break
+            if attempt + 1 < self._verification_attempts:
+                self._wait(min(2.0**attempt, 8.0))
+        status = str(status_body.get("status") or "")
+        if status.lower() != "success":
+            raise ProductSetupAdapterError("osr_financial_period_not_verified_success")
+        financial_period_id = self._uuid(
+            status_body.get("financialPeriodId"),
+            "osr_financial_period_id_absent_from_operation_readback",
+        )
+        reporting_entity_id = self._uuid(
+            status_body.get("reportingEntityId"),
+            "osr_reporting_entity_id_absent_from_operation_readback",
+        )
+        if reporting_entity_id != period_spec.get("reporting_entity_id"):
+            raise ProductSetupAdapterError("osr_financial_period_entity_mismatch")
+        entity_response = self._transport.get_osr_reporting_entity(
+            url=self._base(tenant) + "/" + quote(reporting_entity_id, safe=""),
+            token=token,
+        )
+        entity_body = self._json(
+            entity_response, {200}, "osr_reporting_entity_post_period_get"
+        )
+        if self._uuid(
+            entity_body.get("id"), "osr_reporting_entity_contract_mismatch"
+        ) != reporting_entity_id:
+            raise ProductSetupAdapterError("osr_financial_period_entity_mismatch")
+        verified_end_date = str(
+            entity_body.get("latestFinancialPeriodEndDate") or ""
+        )[:10]
+        if verified_end_date != period_spec.get("end_date"):
+            raise ProductSetupAdapterError("osr_financial_period_end_date_mismatch")
+        period_base = (
+            self._base(tenant)
+            + "/"
+            + quote(reporting_entity_id, safe="")
+            + "/financial-periods/"
+            + quote(financial_period_id, safe="")
+        )
+        categories = self._json(
+            self._transport.get_osr_period_categories(
+                url=period_base + "/categories", token=token
+            ),
+            {200},
+            "osr_period_categories_get",
+        )
+        category_items = self._items(categories, "osr_period_categories_get")
+        if not category_items:
+            raise ProductSetupAdapterError("osr_reporting_setup_categories_absent")
+        currencies_response = self._transport.get_osr_period_currencies(
+            url=period_base + "/currencies", token=token
+        )
+        if currencies_response.status != 200:
+            raise ProductSetupAdapterError(
+                f"osr_period_currencies_get_http_{currencies_response.status}"
+            )
+        if "json" not in currencies_response.content_type.lower() or not isinstance(
+            currencies_response.body, list
+        ) or any(not isinstance(item, Mapping) for item in currencies_response.body):
+            raise ProductSetupAdapterError("osr_period_currencies_get_contract_mismatch")
+        return {
+            "operation_id": operation_id,
+            "financial_period_id": financial_period_id,
+            "reporting_entity_id": reporting_entity_id,
+            "operation_status": status,
+            "approved_start_date": period_spec["start_date"],
+            "verified_end_date": verified_end_date,
+            "root_category_count": len(category_items),
+            "currency_count": len(currencies_response.body),
+            "reporting_setup_readback_passed": True,
+            "capability_id": OSR_OPERATION_GET_CAPABILITY,
+            "reporting_setup_capability_ids": [
+                OSR_PERIOD_CATEGORIES_GET_CAPABILITY,
+                OSR_PERIOD_CURRENCIES_GET_CAPABILITY,
+            ],
+            "credentials_or_tokens_returned": False,
+        }
+
+    @staticmethod
+    def _base(tenant: OneSourceTenant) -> str:
+        return tenant.api_base_url.rstrip("/") + OSR_REPORTING_ENTITIES_PATH
+
+
+class OneSourceOctDatasetCapability(_ProductSetupBase):
+    """OCT entity re-read, governed dataset create and identifier readback."""
+
+    REQUIRED_ENTITY_FIELDS = ("name", "shortName", "jurisdictionId", "legalEntityType")
+
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        token_provider: ScopedTokenProvider,
+        policy: ProductSetupDeploymentPolicy | None = None,
+        transport: ProductSetupHttpTransport | None = None,
+        wait: Callable[[float], None] = time.sleep,
+        verification_attempts: int = 10,
+    ) -> None:
+        super().__init__(
+            config_for_workspace=config_for_workspace,
+            token_provider=token_provider,
+            policy=policy,
+            transport=transport,
+        )
+        if verification_attempts < 1 or verification_attempts > 30:
+            raise ValueError("OCT verification attempts must be between 1 and 30")
+        self._wait = wait
+        self._verification_attempts = verification_attempts
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]:
+        return self._readiness(
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+            product=ProductFamily.CORPORATE_TAX,
+            capabilities=OCT_PRODUCT_SETUP_CAPABILITIES,
+            capability_id=OCT_DATASET_CREATE_CAPABILITY,
+        )
+
+    def read_application_readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        platform_entity_id: str,
+        oct_entity_id: str,
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.CORPORATE_TAX,
+            OCT_PRODUCT_SETUP_CAPABILITIES,
+        )
+        entity_id = self._uuid(oct_entity_id, "oct_entity_id_required")
+        response = self._transport.get_oct_entity(
+            url=self._master_data(tenant)
+            + "/entities/"
+            + quote(entity_id, safe=""),
+            token=self._token(tenant, OCT_SCOPE, client_id),
+        )
+        body = self._json(response, {200}, "oct_entity_readiness_get")
+        actual_id = self._uuid(body.get("id"), "oct_entity_contract_mismatch")
+        jurisdiction = body.get("jurisdiction")
+        jurisdiction_id = (
+            jurisdiction.get("id")
+            if isinstance(jurisdiction, Mapping)
+            else body.get("jurisdictionId")
+        )
+        required = {
+            "name": body.get("name"),
+            "shortName": body.get("shortName"),
+            "jurisdictionId": jurisdiction_id,
+            "legalEntityType": body.get("legalEntityType"),
+        }
+        missing = [key for key, value in required.items() if not str(value or "").strip()]
+        return {
+            "platform_entity_id": self._identifier(
+                platform_entity_id, "platform_entity_id_required"
+            ),
+            "product_entity_id": actual_id,
+            "application_ready": actual_id == entity_id and not missing,
+            "missing_required_fields": missing,
+            "capability_id": OCT_ENTITY_READINESS_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def create_dataset(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        dataset_spec: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.CORPORATE_TAX,
+            OCT_PRODUCT_SETUP_CAPABILITIES,
+        )
+        token = self._token(tenant, OCT_SCOPE, client_id)
+        self._verify_discovered_inputs(tenant, token, dataset_spec)
+        period = dataset_spec["period"]
+        body = {
+            "name": dataset_spec["name"],
+            "type": dataset_spec["type"],
+            "year": dataset_spec["year"],
+            "period": {
+                "type": period["type"],
+                "startDate": period["start_date"],
+                "endDate": period["end_date"],
+            },
+            "purpose": dataset_spec["purpose"],
+            "returnDetails": [
+                {
+                    "entityId": item["entity_id"],
+                    "returnName": item["return_name"],
+                    "templateId": item["template_id"],
+                    "templateFamilyName": item["template_family_name"],
+                }
+                for item in dataset_spec["returns"]
+            ],
+        }
+        response = self._transport.create_oct_dataset(
+            url=tenant.api_base_url.rstrip("/") + OCT_DATASETS_PATH,
+            token=token,
+            body=body,
+        )
+        result = self._json(response, {201}, "oct_dataset_create")
+        dataset_id = self._uuid(result.get("id"), "oct_dataset_id_required")
+        errors = result.get("errors") or []
+        if errors:
+            raise ProductSetupAdapterError("oct_dataset_create_returned_errors")
+        return {
+            "dataset_id": dataset_id,
+            "initial_status": str(result.get("status") or ""),
+            "discovery_verified": True,
+            "capability_id": OCT_DATASET_CREATE_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def read_dataset(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        dataset_spec: Mapping[str, Any],
+        create_result: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        tenant = self._authorized_tenant(
+            workspace_id,
+            tenant_id,
+            ProductFamily.CORPORATE_TAX,
+            OCT_PRODUCT_SETUP_CAPABILITIES,
+        )
+        dataset_id = self._uuid(create_result.get("dataset_id"), "oct_dataset_id_required")
+        body: Mapping[str, Any] = {}
+        for attempt in range(self._verification_attempts):
+            response = self._transport.get_oct_dataset(
+                url=tenant.api_base_url.rstrip("/")
+                + OCT_DATASETS_PATH
+                + "/"
+                + quote(dataset_id, safe=""),
+                token=self._token(tenant, OCT_SCOPE, client_id),
+            )
+            if response.status == 200:
+                body = self._json(response, {200}, "oct_dataset_get")
+                break
+            if response.status != 404:
+                self._json(response, {200}, "oct_dataset_get")
+            if attempt + 1 < self._verification_attempts:
+                self._wait(min(2.0**attempt, 8.0))
+        if not body:
+            raise ProductSetupAdapterError("oct_dataset_readback_unavailable")
+        actual_id = self._uuid(body.get("id"), "oct_dataset_contract_mismatch")
+        returns = []
+        for item in body.get("returns") or []:
+            if not isinstance(item, Mapping):
+                raise ProductSetupAdapterError("oct_dataset_contract_mismatch")
+            entity = item.get("entity")
+            template = item.get("template")
+            if not isinstance(entity, Mapping) or not isinstance(template, Mapping):
+                raise ProductSetupAdapterError("oct_dataset_contract_mismatch")
+            returns.append(
+                {
+                    "entity_id": self._uuid(
+                        entity.get("id"), "oct_dataset_entity_contract_mismatch"
+                    ),
+                    "template_id": self._uuid(
+                        template.get("id"), "oct_dataset_template_contract_mismatch"
+                    ),
+                    "template_family_name": str(template.get("family") or "").strip(),
+                }
+            )
+        return {
+            "dataset_id": actual_id,
+            "name": str(body.get("name") or ""),
+            "year": body.get("year"),
+            "start_date": str(body.get("startDate") or "")[:10],
+            "end_date": str(body.get("endDate") or "")[:10],
+            "purpose": str(body.get("purpose") or ""),
+            "returns": returns,
+            "capability_id": OCT_DATASET_GET_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def _verify_discovered_inputs(
+        self,
+        tenant: OneSourceTenant,
+        token: str,
+        dataset_spec: Mapping[str, Any],
+    ) -> None:
+        purposes = self._items(
+            self._json(
+                self._transport.list_oct_dataset_purposes(
+                    url=self._master_data(tenant) + "/dataset-purposes", token=token
+                ),
+                {200},
+                "oct_dataset_purposes_get",
+            ),
+            "oct_dataset_purposes_get",
+        )
+        requested_purpose = str(dataset_spec["purpose"])
+        purpose_matches = [
+            item
+            for item in purposes
+            if str(item.get("name") or "") == requested_purpose
+            and str(item.get("isActive") or "").lower() in {"true", "1", "yes"}
+        ]
+        if len(purpose_matches) != 1:
+            raise ProductSetupAdapterError("oct_dataset_purpose_not_uniquely_verified")
+        families = self._items(
+            self._json(
+                self._transport.list_oct_template_families(
+                    url=self._master_data(tenant) + "/template-families", token=token
+                ),
+                {200},
+                "oct_template_families_get",
+            ),
+            "oct_template_families_get",
+        )
+        by_name: dict[str, list[Mapping[str, Any]]] = {}
+        for family in families:
+            by_name.setdefault(str(family.get("name") or ""), []).append(family)
+        templates_by_family: dict[str, set[str]] = {}
+        for requested in dataset_spec["returns"]:
+            family_name = str(requested["template_family_name"])
+            family_matches = by_name.get(family_name, [])
+            if len(family_matches) != 1:
+                raise ProductSetupAdapterError("oct_template_family_not_uniquely_verified")
+            if family_name not in templates_by_family:
+                family_id = family_matches[0].get("id")
+                if not isinstance(family_id, int) or isinstance(family_id, bool):
+                    raise ProductSetupAdapterError("oct_template_family_contract_mismatch")
+                templates = self._items(
+                    self._json(
+                        self._transport.list_oct_templates(
+                            url=self._master_data(tenant)
+                            + "/template-families/"
+                            + str(family_id)
+                            + "/templates",
+                            token=token,
+                        ),
+                        {200},
+                        "oct_templates_get",
+                    ),
+                    "oct_templates_get",
+                )
+                templates_by_family[family_name] = {
+                    self._uuid(item.get("id"), "oct_template_contract_mismatch")
+                    for item in templates
+                    if item.get("year") == dataset_spec["year"]
+                }
+            if requested["template_id"] not in templates_by_family[family_name]:
+                raise ProductSetupAdapterError("oct_template_not_verified_for_year")
+
+    @staticmethod
+    def _master_data(tenant: OneSourceTenant) -> str:
+        return tenant.api_base_url.rstrip("/") + OCT_MASTER_DATA_PATH

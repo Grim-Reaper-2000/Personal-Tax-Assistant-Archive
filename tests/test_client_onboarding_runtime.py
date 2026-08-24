@@ -125,6 +125,20 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "oct.master_data.entities.update",
         "oct.master_data.entities.get",
     ]
+    product_setup = wiring["controlled_execution_handoffs"][
+        "onesource.firm.product_setup.provision"
+    ]
+    assert product_setup["global_default_enabled"] is False
+    assert product_setup["workspace_designation_allowlist"] == ["demo", "test"]
+    assert product_setup["fresh_application_readback_required"] is True
+    assert product_setup["operations"][3:5] == [
+        "osr.period.categories.list",
+        "osr.period.currencies.list",
+    ]
+    assert product_setup["operations"][-2:] == [
+        "oct.datasets.create",
+        "oct.datasets.get",
+    ]
 
 
 def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
@@ -153,6 +167,9 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "controlled_binding_id": "agent-josh.highq.client-acceptance.enrich.v1",
         "controlled_onesource_handoff_id": (
             "agent-josh.onesource.firm-client-entity.provision.v1"
+        ),
+        "controlled_product_setup_handoff_id": (
+            "agent-josh.onesource.firm-product-setup.provision.v1"
         ),
         "onesource_handoff_requires_workspace_allowlist": True,
         "separate_product_readiness_gates": True,
