@@ -48,6 +48,14 @@ Human grants come only from the host permission provider. Machine/API grants rem
 their product-keyed buckets and cannot be satisfied by a Commander name, persona or
 human permission.
 
+Administration also exposes the standalone human client-visibility skill state under
+`access.humanClientVisibility`. It keeps human user/group visibility separate from
+API-application permissions and reports
+`canonical_client_visibility_adapter_not_configured` until the pinned Administration
+and Access Control adapter is installed. Search, inspection, grant/revoke preparation,
+approval, idempotency and positive readback are defined in
+`docs/onesource-human-client-visibility.md`; the global write default remains disabled.
+
 ## Readiness and Activity
 
 Administration keeps these states separate: onboarding complete, connection ready,

@@ -59,6 +59,12 @@ class PlatformVerticalSliceProvider(Protocol):
     def readiness(self, principal: AuthenticatedPrincipal) -> Mapping[str, Any]: ...
 
 
+class ClientVisibilityCatalogueProvider(Protocol):
+    """Standalone governed human client-visibility tool/skill projection."""
+
+    def catalogue(self) -> Mapping[str, Any]: ...
+
+
 class CommittedPlatformToolCatalogue:
     """Read the committed public registry without installing a live adapter."""
 
@@ -91,6 +97,7 @@ class AdministrationDependencies:
     tool_catalogue: PlatformToolCatalogueProvider | None = None
     platform_vertical_slice: PlatformVerticalSliceProvider | None = None
     onesource_readiness: OneSourceReadinessProvider | None = None
+    client_visibility: ClientVisibilityCatalogueProvider | None = None
 
 
 class AdministrationService:
@@ -122,6 +129,7 @@ class AdministrationService:
             tool_catalogue=tool_catalogue,
             platform_vertical_slice=supplied.platform_vertical_slice,
             onesource_readiness=supplied.onesource_readiness,
+            client_visibility=supplied.client_visibility,
         )
 
     def snapshot(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
@@ -140,7 +148,11 @@ class AdministrationService:
         operation_states = self._operation_states(principal)
         connections = self._connections(summary, operation_states)
         platform = self._platform(tools, principal)
-        access = self._access(permissions, platform)
+        access = self._access(
+            permissions,
+            platform,
+            self._client_visibility(),
+        )
 
         connection_ready = all(
             item["connectionReady"]
@@ -647,8 +659,35 @@ class AdministrationService:
             "unsupportedCapabilityInvented": False,
         }
 
+    def _client_visibility(self) -> dict[str, Any]:
+        provider = self.dependencies.client_visibility
+        if provider is None:
+            return {
+                "configured": False,
+                "globalWriteDefaultEnabled": False,
+                "humanVisibilitySeparateFromApiApplicationPermissions": True,
+                "otpClassicAccessManagementUsed": False,
+                "operations": [],
+                "deploymentSeam": "canonical_client_visibility_adapter_not_configured",
+            }
+        try:
+            return dict(redact_secrets(dict(provider.catalogue())))
+        except Exception:
+            return {
+                "configured": False,
+                "globalWriteDefaultEnabled": False,
+                "humanVisibilitySeparateFromApiApplicationPermissions": True,
+                "otpClassicAccessManagementUsed": False,
+                "operations": [],
+                "deploymentSeam": "client_visibility_catalogue_unavailable",
+            }
+
     @staticmethod
-    def _access(permissions: PermissionSnapshot, platform: Mapping[str, Any]) -> dict[str, Any]:
+    def _access(
+        permissions: PermissionSnapshot,
+        platform: Mapping[str, Any],
+        client_visibility: Mapping[str, Any],
+    ) -> dict[str, Any]:
         domain_by_name = {item["domain"]: item for item in platform.get("domains", [])}
         return {
             "users": domain_by_name.get("users", {}),
@@ -663,6 +702,7 @@ class AdministrationService:
                 "platform": domain_by_name.get("api_permissions", {}),
                 "canBeSatisfiedByHumanGrant": False,
             },
+            "humanClientVisibility": dict(client_visibility),
         }
 
     def _operation_states(self, principal: AuthenticatedPrincipal) -> list[dict[str, Any]]:

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.0.0",
+  "skill_id": "onesource.client_visibility.admin",
+  "skill_version": "1.0.0",
+  "supported_workspace_kinds": ["firm_engagement"],
+  "implementation": "portal_watcher.client_visibility.GovernedClientVisibilityAdministration",
+  "adapter_contract": "../adapters/client_visibility_capabilities.yaml",
+  "live_adapter_installed": false,
+  "generic_live_executor_enabled": false,
+  "global_write_default_enabled": false,
+  "read_operations_available_when_adapter_installed": [
+    "onesource.administration.users.search",
+    "onesource.administration.groups.search",
+    "onesource.access_control.client.assigned_users.list",
+    "onesource.access_control.client.assigned_groups.list",
+    "onesource.access_control.user.assigned_clients.list",
+    "onesource.access_control.group.assigned_clients.list"
+  ],
+  "write_operations_require_allowlist_and_approval": [
+    "onesource.access_control.user.clients.change",
+    "onesource.access_control.group.clients.change"
+  ],
+  "invariants": [
+    "No API-application permission operation is exposed by this skill.",
+    "The browser cannot provide routes, hosts, credentials, methods or paths.",
+    "All writes remain disabled until a canonical adapter and exact workspace/tenant allowlist are installed.",
+    "Readback is required before and after a non-idempotent change.",
+    "OTP Classic Access Management is outside this skill."
+  ]
+}

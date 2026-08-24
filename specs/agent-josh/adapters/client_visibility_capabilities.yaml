@@ -1,0 +1,103 @@
+# Exact canonical bindings for human user/group visibility of a Platform client.
+
+contract:
+  id: agent-josh.onesource-human-client-visibility-capabilities
+  version: 1
+  caller_selectable_transport: false
+  api_application_permissions_in_scope: false
+
+canonical_sources:
+  repository: tr-knowledge
+  repository_commit: 2aa32bf5c66a3a8486ee996d3c85901cf3ddc833
+  administration_users_groups_clients:
+    file: api-specs/platform/ONESOURCE-Administration-Users-Groups-Clients-API.json
+    sha256: DDC4536E96C48FDE9D6B804090A4274E1F30E5564AB973F170E5E259ADF7CF1F
+    title: ONESOURCE Administration - Users / Groups / Clients
+    server_path: /administration/organizations
+  access_control:
+    file: api-specs/platform/ONESOURCE-Access-Control-API.json
+    sha256: 58F8332268247744478B9AA44B9727B931EE7B2AF1F2E956D4EA0ED899CC9A7A
+    title: Access Control
+    server_path: /administration/access-control/v1
+  public_portal_snapshot:
+    manifest: specs/tr-public-portal/baseline/manifest.json
+    catalogue_entries:
+      - ONESOURCE Administration - Access Control
+      - ONESOURCE Administration - Users / Groups / Clients
+    retrieval_status: no-public-spec
+    deployment_consequence: reference_spec_binding_requires_separately_configured_adapter
+
+bindings:
+  - capability_id: onesource.administration.users.search
+    method: GET
+    path: /v2/users
+    operation_id: null
+    query_fields: [filter, startIndex, count, offset, limit, sortBy, name, login, email, status, type, from, to, isBotUser]
+    purpose: search users with the TR Account-capable canonical operation
+  - capability_id: onesource.administration.groups.search
+    method: GET
+    path: /groups
+    operation_id: null
+    query_fields: [offset, limit, sortBy, name, comments]
+  - capability_id: onesource.access_control.client.assigned_users.list
+    method: GET
+    path: /clients/{id}/assigned-users
+    operation_id: null
+  - capability_id: onesource.access_control.client.assigned_groups.list
+    method: GET
+    path: /clients/{id}/assigned-groups
+    operation_id: null
+  - capability_id: onesource.access_control.user.assigned_clients.list
+    method: GET
+    path: /users/{universalId}/assigned-clients
+    operation_id: null
+  - capability_id: onesource.access_control.user.clients.change
+    method: PATCH
+    path: /users/{universalId}/clients
+    operation_id: null
+    request_schema: MapClientOperation[]
+    allowed_operations: [add, remove]
+    success_status: 204
+    partial_success_status: 207
+  - capability_id: onesource.access_control.group.assigned_clients.list
+    method: GET
+    path: /groups/{id}/assigned-clients
+    operation_id: null
+  - capability_id: onesource.access_control.group.clients.change
+    method: PATCH
+    path: /groups/{id}/clients
+    operation_id: null
+    request_schema: MapClientOperation[]
+    allowed_operations: [add, remove]
+    success_status: 204
+    partial_success_status: 207
+
+deployment_policy:
+  live_adapter_installed: false
+  global_write_default: disabled
+  enabled_designations: [demo, test]
+  exact_allowlist_required: [workspace_id, tenant_id, all_eight_capability_ids]
+  operation_id_absence_is_not_filled_by_invention: true
+  reference_spec_must_be_reverified_before_adapter_installation: true
+
+permissions:
+  human:
+    read: onesource.client_visibility.read
+    manage: onesource.client_visibility.manage
+  machine:
+    administration_read: onesource.administration.users_groups.read
+    access_control_read: onesource.access_control.client_visibility.read
+    access_control_manage: onesource.access_control.client_visibility.manage
+  approval_is_permission: false
+
+invariants:
+  - Human user/group client visibility is separate from API-application client association and product permissions.
+  - Only firm_engagement workspace routes may carry client context.
+  - Tenant, region, workspace route, credentials and canonical operation bindings are server owned.
+  - Scope, entitlement, feature readiness and effective permissions are independent gates.
+  - Add/remove is preceded by assigned-client readback and skipped when the desired state already exists.
+  - A write requires exact-scope single-use approval and fresh execution-time gate checks.
+  - HTTP 204 is execution evidence only; assigned-client readback is required for success.
+  - HTTP 207 is never accepted as success without item-level handling and positive readback.
+  - Automatic retries and rollback are disabled; an unknown outcome requires review.
+  - OTP Classic Access Management is never used for Platform client visibility.

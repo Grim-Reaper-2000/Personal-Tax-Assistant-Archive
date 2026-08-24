@@ -399,6 +399,45 @@ def build_provisioning_plan(
             dependencies=[],
         )
     ]
+    visibility_action_id = "ensure-human-client-visibility"
+    required_visibility = [
+        {
+            "kind": str(item.get("kind") or "").casefold(),
+            "id": str(item.get("id") or "").strip(),
+        }
+        for item in (
+            ((context.get("provisioning") or {}).get("required_client_visibility") or [])
+        )
+        if isinstance(item, Mapping)
+        and str(item.get("kind") or "").casefold() in {"user", "group"}
+        and str(item.get("id") or "").strip()
+    ]
+    actions.append(
+        _plan_action(
+            plan_id=plan_id,
+            action_id=visibility_action_id,
+            capability="onesource.human_client_visibility.ensure",
+            subject_type="human_client_visibility",
+            subject_key=client_key,
+            reason=(
+                "After Platform client creation, explicitly grant and verify the "
+                "required human users/groups independently of API-application permissions."
+            ),
+            inputs={
+                "required_principals": required_visibility,
+                "selection_source": "explicit_onboarding_or_admin_selection",
+                "api_application_permissions_in_scope": False,
+                "precondition_readback_required": True,
+                "post_change_readback_required": True,
+            },
+            dependencies=[client_action_id],
+            readiness_effect={
+                "product": "Platform Access Control",
+                "verified_transition": "required_humans_can_view_client",
+                "requires_positive_readback": True,
+            },
+        )
+    )
     planned_entities: list[dict[str, Any]] = []
     mapped_entities = {
         _normalised_identity(item.get("entity_name")): item
@@ -445,7 +484,7 @@ def build_provisioning_plan(
                         governed_entity.get("related_apps") or []
                     ),
                 },
-                dependencies=[client_action_id],
+                dependencies=[visibility_action_id],
                 readiness_effect={
                     "product": "Platform",
                     "verified_transition": "common_entity_association_verified",

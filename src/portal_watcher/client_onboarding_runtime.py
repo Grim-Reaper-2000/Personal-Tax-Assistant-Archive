@@ -229,13 +229,39 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "evidence_requirements": ["adapter_receipt", "verification_record"],
     },
     {
+        "id": "human_client_visibility",
+        "label": "Human user/group client visibility",
+        "product": "Platform Access Control",
+        "capability": "onesource.human_client_visibility.ensure",
+        "handoff": "onesource.firm.client_visibility.provision",
+        "readiness_requirements": [
+            "verified_platform_client",
+            "explicit_required_user_or_group_selection",
+            "administration_and_access_control_route_ready",
+            "tenant_entitlement_scope_and_feature_ready",
+            "separate_human_and_machine_permissions_ready",
+        ],
+        "verification_assertions": [
+            "every_selected_human_user_or_group_has_client_visibility",
+            "assigned_clients_readback_matches_approved_desired_state",
+            "api_application_permissions_unchanged",
+        ],
+        "evidence_requirements": [
+            "precondition_readback",
+            "approval_disposition_if_change_required",
+            "adapter_receipt_if_executed",
+            "assigned_clients_readback",
+        ],
+        "requires_nonempty_input": "required_principals",
+    },
+    {
         "id": "platform_entity",
         "label": "Platform entity and product association",
         "product": "Platform",
         "capability": "entity.create",
         "handoff": "onesource.firm.client_entity.provision",
         "readiness_requirements": [
-            "verified_platform_client",
+            "verified_human_client_visibility",
             "exact_entity_context_resolved",
             "requested_product_associations_resolved",
         ],
@@ -388,6 +414,13 @@ def _onboarding_chain_projection(
             }
         )
         presentation_blockers = list(definition.get("presentation_blockers") or [])
+        required_input = definition.get("requires_nonempty_input")
+        if required_input and not any(
+            (item.get("inputs") or {}).get(required_input) for item in matching
+        ):
+            presentation_blockers.append(
+                "explicit_required_user_or_group_selection_required"
+            )
         if any(item.get("status") == "blocked" for item in matching):
             presentation_blockers.append("plan_action_blocked")
         handoff = handoffs[definition["handoff"]]
@@ -563,6 +596,7 @@ class ClientOnboardingCoordinator:
         handoffs = self.wiring.get("controlled_execution_handoffs") or {}
         if set(handoffs) != {
             "onesource.firm.client_entity.provision",
+            "onesource.firm.client_visibility.provision",
             "onesource.firm.product_setup.provision",
             "onesource.firm.osr.reporting_setup.provision",
             "onesource.firm.dataflow.request.provision",
@@ -582,6 +616,43 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled ONESOURCE handoff safety scope drifted"
+            )
+        visibility_handoff = handoffs[
+            "onesource.firm.client_visibility.provision"
+        ]
+        if (
+            visibility_handoff.get("global_default_enabled") is not False
+            or visibility_handoff.get("live_adapter_installed") is not False
+            or visibility_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or visibility_handoff.get(
+                "exact_workspace_and_tenant_allowlist_required"
+            )
+            is not True
+            or visibility_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or visibility_handoff.get(
+                "separate_human_and_machine_permissions_required"
+            )
+            is not True
+            or visibility_handoff.get("separate_from_api_application_permissions")
+            is not True
+            or visibility_handoff.get("precondition_and_positive_readback_required")
+            is not True
+            or visibility_handoff.get("operations")
+            != [
+                "onesource.administration.users.search",
+                "onesource.administration.groups.search",
+                "onesource.access_control.client.assigned_users.list",
+                "onesource.access_control.client.assigned_groups.list",
+                "onesource.access_control.user.assigned_clients.list",
+                "onesource.access_control.user.clients.change",
+                "onesource.access_control.group.assigned_clients.list",
+                "onesource.access_control.group.clients.change",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled client visibility handoff safety scope drifted"
             )
         product_setup_handoff = handoffs[
             "onesource.firm.product_setup.provision"
@@ -1004,6 +1075,9 @@ class ClientOnboardingCoordinator:
         onesource_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.client_entity.provision"
         ]
+        client_visibility_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.client_visibility.provision"
+        ]
         product_setup_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.product_setup.provision"
         ]
@@ -1070,7 +1144,12 @@ class ClientOnboardingCoordinator:
                 {
                     "action_id": action["id"],
                     "business_capability_id": action["capability"],
-                    "resolution_status": "blocked_plan_only",
+                    "resolution_status": (
+                        "blocked_controlled_deployment_seam_uninstalled"
+                        if action["capability"]
+                        == "onesource.human_client_visibility.ensure"
+                        else "blocked_plan_only"
+                    ),
                     "binding_id": None,
                     "binding_digest": None,
                     "route_decision_id": None,
@@ -1335,6 +1414,11 @@ class ClientOnboardingCoordinator:
                 "execution_authority_issued": False,
                 "controlled_binding_id": highq_binding["binding_id"],
                 "controlled_onesource_handoff_id": onesource_handoff["binding_id"],
+                "controlled_client_visibility_handoff_id": client_visibility_handoff[
+                    "binding_id"
+                ],
+                "client_visibility_live_adapter_installed": False,
+                "human_visibility_separate_from_api_application_permissions": True,
                 "controlled_product_setup_handoff_id": product_setup_handoff[
                     "binding_id"
                 ],

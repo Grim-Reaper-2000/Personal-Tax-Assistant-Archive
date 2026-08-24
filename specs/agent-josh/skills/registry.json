@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "selection_policy": "deterministic_registered_trigger",
   "skills": [
     {
@@ -10,6 +10,14 @@
       "definition": "client_onboarding.yaml",
       "supported_workspace_kinds": ["firm_engagement"],
       "trigger_types": ["engagement.signed"]
+    },
+    {
+      "id": "onesource.client_visibility.admin",
+      "version": "1.0.0",
+      "status": "enabled_controlled_deployment_seam",
+      "definition": "onesource_client_visibility_admin.yaml",
+      "supported_workspace_kinds": ["firm_engagement"],
+      "trigger_types": ["admin.client_visibility.requested"]
     }
   ]
 }

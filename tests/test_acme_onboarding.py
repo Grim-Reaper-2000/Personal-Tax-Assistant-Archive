@@ -114,7 +114,17 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "end_date": "2026-03-31",
         })
         actions = {item["capability"]: item for item in plan["actions"]}
-        self.assertEqual(len(plan["actions"]), 10)
+        self.assertEqual(len(plan["actions"]), 11)
+        visibility = actions["onesource.human_client_visibility.ensure"]
+        self.assertEqual(visibility["dependencies"], ["create-client"])
+        self.assertEqual(visibility["inputs"]["required_principals"], [])
+        self.assertFalse(
+            visibility["inputs"]["api_application_permissions_in_scope"]
+        )
+        self.assertIn(
+            "ensure-human-client-visibility",
+            actions["entity.create"]["dependencies"],
+        )
         self.assertEqual(
             actions["oct.dataset.create"]["dependencies"],
             ["configure-oct-entity-uk001"],

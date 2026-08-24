@@ -49,6 +49,7 @@
     "capability_refs": [
       "highq.client_acceptance.enrich",
       "client.create",
+      "onesource.human_client_visibility.ensure",
       "entity.create",
       "oct.master_data.entities.get",
       "oct.master_data.entities.update",
@@ -86,12 +87,15 @@
     "approval_policy": {
       "highq_client_acceptance_enrichment": "exact_scope_single_use",
       "production_client_creation": "required_before_execution",
+      "human_client_visibility_change": "exact_scope_single_use",
       "external_changes": "required_before_execution",
       "approval_is_permission": false,
       "material_change_invalidates_approval": true
     },
     "verification_assertions": [
       "client_exists",
+      "required_human_users_and_groups_can_view_client",
+      "human_visibility_verified_separately_from_api_application_permissions",
       "platform_entities_and_product_associations_read_back",
       "application_readiness_verified_independently_per_product",
       "unresolved_product_field_mappings_block_hydration",
@@ -108,6 +112,7 @@
       "selected_capabilities",
       "help_support_process_knowledge_provenance_if_retrieved",
       "approval_disposition",
+      "human_client_visibility_precondition_and_readback",
       "execution_receipt_if_executed",
       "verification_record_if_executed"
     ],

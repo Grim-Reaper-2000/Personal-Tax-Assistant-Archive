@@ -1,0 +1,57 @@
+test_suite:
+  id: human_client_visibility
+  purpose: Validate governed ONESOURCE user/group visibility of a Platform client.
+  canonical_contract: ../adapters/client_visibility_capabilities.yaml
+
+cases:
+  - id: onboarding_orders_visibility_after_client_before_entity
+    given: signed engagement with a new Platform client
+    expect:
+      - client creation readback precedes human visibility
+      - human visibility verification precedes Platform entity creation
+      - API-application permissions are not changed
+
+  - id: explicit_subject_selection_required
+    given: no selected user or group
+    expect:
+      - state is awaiting approved input
+      - no user or group is inferred
+      - no write is attempted
+
+  - id: duplicate_grant_is_idempotent
+    given: assigned-client readback already contains the selected client
+    when: add is requested
+    expect:
+      - state is verified no-change
+      - approval is not required
+      - external write count is zero
+
+  - id: grant_requires_separate_permissions_and_approval
+    given: a selected human user and absent client mapping
+    expect:
+      - human manage permission is required
+      - machine Access Control read and manage permissions are required
+      - exact-scope single-use approval is required
+      - approval cannot substitute for either permission class
+
+  - id: revoke_requires_positive_readback
+    given: an approved group/client removal
+    expect:
+      - precondition assigned-clients read occurs
+      - one fixed canonical PATCH may occur
+      - post-change assigned-clients read proves absence
+      - HTTP response alone cannot establish success
+
+  - id: unsupported_live_deployment_fails_closed
+    given: no installed canonical client visibility adapter
+    expect:
+      - reads report the explicit deployment seam
+      - writes remain globally disabled
+      - no endpoint or operation ID is invented
+
+  - id: otp_and_api_application_boundaries_preserved
+    given: an application subject or OTP Classic access operation
+    expect:
+      - request is rejected
+      - human visibility is not inferred from machine permissions
+      - OTP Classic Access Management is not invoked

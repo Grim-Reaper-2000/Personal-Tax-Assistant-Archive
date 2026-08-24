@@ -198,6 +198,14 @@ def test_administration_projection_keeps_readiness_stages_and_provider_gaps_dist
         "accounts", "clients", "entities", "reference_data", "users", "groups", "permissions", "api_permissions"
     }
     assert administration["access"]["machineApiPermissions"]["canBeSatisfiedByHumanGrant"] is False
+    client_visibility = administration["access"]["humanClientVisibility"]
+    assert client_visibility["configured"] is False
+    assert client_visibility["globalWriteDefaultEnabled"] is False
+    assert client_visibility["humanVisibilitySeparateFromApiApplicationPermissions"] is True
+    assert client_visibility["otpClassicAccessManagementUsed"] is False
+    assert client_visibility["deploymentSeam"] == (
+        "canonical_client_visibility_adapter_not_configured"
+    )
     encoded = json.dumps(administration)
     assert "synthetic-tenant-secret" not in encoded
     assert "agent-josh/onesource_tenant/gxj" not in encoded

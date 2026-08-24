@@ -21,6 +21,7 @@
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
+    "client_visibility_capabilities": "../adapters/client_visibility_capabilities.yaml",
     "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
     "help_support_process_knowledge": "../knowledge/help_support_process_knowledge.json",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
@@ -84,6 +85,28 @@
         "oct.master_data.entities.get",
         "oct.master_data.entities.update",
         "oct.master_data.entities.get"
+      ]
+    },
+    "onesource.firm.client_visibility.provision": {
+      "binding_id": "agent-josh.onesource.firm-client-visibility.provision.v1",
+      "implementation": "portal_watcher.client_visibility.GovernedClientVisibilityAdministration",
+      "global_default_enabled": false,
+      "live_adapter_installed": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_workspace_and_tenant_allowlist_required": true,
+      "exact_scope_single_use_approval_required": true,
+      "separate_human_and_machine_permissions_required": true,
+      "separate_from_api_application_permissions": true,
+      "precondition_and_positive_readback_required": true,
+      "operations": [
+        "onesource.administration.users.search",
+        "onesource.administration.groups.search",
+        "onesource.access_control.client.assigned_users.list",
+        "onesource.access_control.client.assigned_groups.list",
+        "onesource.access_control.user.assigned_clients.list",
+        "onesource.access_control.user.clients.change",
+        "onesource.access_control.group.assigned_clients.list",
+        "onesource.access_control.group.clients.change"
       ]
     },
     "onesource.firm.product_setup.provision": {
@@ -176,6 +199,8 @@
     "Only the registered HighQ controlled runner may consume a separately validated approval.",
     "The generic skill planner never executes ONESOURCE; it may hand off only to the separately installed, workspace-allowlisted governed coordinator.",
     "A plan, policy decision, approval, or adapter receipt cannot complete the run.",
+    "Human user/group client visibility is a distinct post-client-creation gate and cannot be satisfied by API-application permissions.",
+    "Client visibility uses only canonical Administration and Access Control bindings; OTP Classic Access Management remains out of scope.",
     "Credentials, tokens, raw HighQ responses, and hidden reasoning are excluded from artifacts."
   ]
 }

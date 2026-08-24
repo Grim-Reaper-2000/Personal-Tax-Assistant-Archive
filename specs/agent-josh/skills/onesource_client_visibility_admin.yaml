@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "contract_version": "1.1.0",
+  "status": "enabled_controlled_deployment_seam",
+  "skill": {
+    "id": "onesource.client_visibility.admin",
+    "version": "1.0.0",
+    "owner": "Agent Josh Platform",
+    "outcome": "Search human users/groups and govern client visibility grants or revocations with independent readback evidence.",
+    "supported_workspace_kinds": ["firm_engagement"],
+    "context_scope": {
+      "workspace_context_required": true,
+      "workspace_configuration_required": true,
+      "organisation_context_required": true,
+      "primary_subject_role": "client_organisation",
+      "client_context_required": true,
+      "api_application_subject_allowed": false
+    },
+    "trigger_types": ["admin.client_visibility.requested"],
+    "inputs": [
+      "authenticated_human_principal",
+      "server_owned_workspace_product_route",
+      "tenant_region_and_entitlement_evidence",
+      "selected_client_identifier",
+      "selected_human_user_or_group_identifier",
+      "requested_add_or_remove_operation",
+      "effective_human_and_machine_permission_evidence",
+      "exact_scope_approval_for_change_only"
+    ],
+    "outputs": [
+      "bounded_user_or_group_search_results",
+      "current_client_visibility_readback",
+      "prepared_visibility_change",
+      "adapter_receipt_if_executed",
+      "post_change_readback_and_evidence"
+    ],
+    "required_context": [
+      "WorkspaceContext",
+      "OrganisationContext",
+      "TenantContext",
+      "ClientContext",
+      "UserContext",
+      "SourceEvidenceContext"
+    ],
+    "capability_refs": [
+      "onesource.administration.users.search",
+      "onesource.administration.groups.search",
+      "onesource.access_control.client.assigned_users.list",
+      "onesource.access_control.client.assigned_groups.list",
+      "onesource.access_control.user.assigned_clients.list",
+      "onesource.access_control.user.clients.change",
+      "onesource.access_control.group.assigned_clients.list",
+      "onesource.access_control.group.clients.change"
+    ],
+    "rule_refs": ["../adapters/client_visibility_capabilities.yaml"],
+    "plan_constraints": {
+      "dependency_order_required": true,
+      "unresolved_capability_blocks_execution": true,
+      "generic_live_executor_enabled": false,
+      "live_adapter_installed": false,
+      "global_write_default_enabled": false,
+      "api_application_permissions_out_of_scope": true,
+      "otp_classic_access_management_allowed": false
+    },
+    "risk_class": "consequential_external_change",
+    "human_permissions": [
+      "onesource.client_visibility.read",
+      "onesource.client_visibility.manage"
+    ],
+    "machine_permissions": [
+      "onesource.administration.users_groups.read",
+      "onesource.access_control.client_visibility.read",
+      "onesource.access_control.client_visibility.manage"
+    ],
+    "approval_policy": {
+      "read_operations": "not_required",
+      "grant_or_revoke": "exact_scope_single_use",
+      "approval_is_permission": false,
+      "material_change_invalidates_approval": true
+    },
+    "verification_assertions": [
+      "selected_subject_is_human_user_or_group",
+      "selected_client_exists_in_exact_tenant_route",
+      "desired_assignment_state_read_before_write",
+      "duplicate_desired_state_performs_no_write",
+      "assigned_clients_readback_matches_approved_desired_state",
+      "api_application_permissions_unchanged"
+    ],
+    "evidence_requirements": [
+      "workspace_configuration_and_route_digest",
+      "tenant_entitlement_scope_and_feature_gate_evidence",
+      "human_and_machine_permission_evidence",
+      "precondition_readback",
+      "approval_disposition_if_write_required",
+      "bounded_adapter_receipt_if_executed",
+      "post_change_readback"
+    ],
+    "idempotency_policy": {
+      "required_for_mutations": true,
+      "precondition_readback_required": true,
+      "key_bound_to_route_subject_client_and_operation": true
+    },
+    "retry_policy": {
+      "automatic_execution_retry": false,
+      "unknown_outcome_requires_review": true
+    },
+    "compensation_policy": {
+      "automatic_rollback": false,
+      "compensation_requires_new_governed_action": true
+    },
+    "memory_reads": ["verified_operational_reference"],
+    "memory_writes": [
+      "verified_operational_reference_after_readback",
+      "execution_evidence_ledger_after_durable_persistence"
+    ]
+  }
+}

@@ -126,7 +126,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["controls"]["sanctions"], "Clear")
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
-        self.assertEqual(snapshot["summary"]["plannedActionCount"], 10)
+        self.assertEqual(snapshot["summary"]["plannedActionCount"], 11)
         self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
         product_readiness = snapshot["provisioning"]["productReadiness"]
@@ -146,6 +146,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             [item["id"] for item in chain["stages"]],
             [
                 "platform_client",
+                "human_client_visibility",
                 "platform_entity",
                 "osr_readiness",
                 "osr_period",
@@ -154,6 +155,13 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
                 "oct_dataset",
                 "dataflow_requests",
             ],
+        )
+        visibility_stage = next(
+            item for item in chain["stages"] if item["id"] == "human_client_visibility"
+        )
+        self.assertEqual(
+            visibility_stage["readiness"]["blockers"],
+            ["explicit_required_user_or_group_selection_required"],
         )
         self.assertTrue(all(item["approval"]["required"] for item in chain["stages"]))
         self.assertTrue(

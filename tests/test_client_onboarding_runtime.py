@@ -79,16 +79,23 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     )
     registry = _load(SKILL_REGISTRY_PATH)
     assert registry["selection_policy"] == "deterministic_registered_trigger"
-    assert registry["skills"] == [
-        {
-            "id": "client.onboarding",
-            "version": "1.1.0",
-            "status": "enabled_controlled_runtime",
-            "definition": "client_onboarding.yaml",
-            "supported_workspace_kinds": ["firm_engagement"],
-            "trigger_types": ["engagement.signed"],
-        }
-    ]
+    by_id = {item["id"]: item for item in registry["skills"]}
+    assert by_id["client.onboarding"] == {
+        "id": "client.onboarding",
+        "version": "1.1.0",
+        "status": "enabled_controlled_runtime",
+        "definition": "client_onboarding.yaml",
+        "supported_workspace_kinds": ["firm_engagement"],
+        "trigger_types": ["engagement.signed"],
+    }
+    assert by_id["onesource.client_visibility.admin"] == {
+        "id": "onesource.client_visibility.admin",
+        "version": "1.0.0",
+        "status": "enabled_controlled_deployment_seam",
+        "definition": "onesource_client_visibility_admin.yaml",
+        "supported_workspace_kinds": ["firm_engagement"],
+        "trigger_types": ["admin.client_visibility.requested"],
+    }
 
 
 def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
@@ -132,6 +139,18 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "oct.master_data.entities.get",
         "oct.master_data.entities.update",
         "oct.master_data.entities.get",
+    ]
+    visibility = wiring["controlled_execution_handoffs"][
+        "onesource.firm.client_visibility.provision"
+    ]
+    assert visibility["global_default_enabled"] is False
+    assert visibility["live_adapter_installed"] is False
+    assert visibility["separate_from_api_application_permissions"] is True
+    assert visibility["precondition_and_positive_readback_required"] is True
+    assert visibility["operations"][-3:] == [
+        "onesource.access_control.user.clients.change",
+        "onesource.access_control.group.assigned_clients.list",
+        "onesource.access_control.group.clients.change",
     ]
     product_setup = wiring["controlled_execution_handoffs"][
         "onesource.firm.product_setup.provision"
@@ -199,9 +218,14 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "external_write_count": 0,
         "execution_authority_issued": False,
         "controlled_binding_id": "agent-josh.highq.client-acceptance.enrich.v1",
-        "controlled_onesource_handoff_id": (
-            "agent-josh.onesource.firm-client-entity.provision.v1"
-        ),
+            "controlled_onesource_handoff_id": (
+                "agent-josh.onesource.firm-client-entity.provision.v1"
+            ),
+            "controlled_client_visibility_handoff_id": (
+                "agent-josh.onesource.firm-client-visibility.provision.v1"
+            ),
+            "client_visibility_live_adapter_installed": False,
+            "human_visibility_separate_from_api_application_permissions": True,
         "controlled_product_setup_handoff_id": (
             "agent-josh.onesource.firm-product-setup.provision.v1"
         ),
@@ -249,6 +273,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     assert chain["execution_authority_issued"] is False
     assert [item["id"] for item in chain["stages"]] == [
         "platform_client",
+        "human_client_visibility",
         "platform_entity",
         "osr_readiness",
         "osr_period",
@@ -257,6 +282,14 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "oct_dataset",
         "dataflow_requests",
     ]
+    visibility_stage = next(
+        item for item in chain["stages"] if item["id"] == "human_client_visibility"
+    )
+    assert visibility_stage["dependencies"] == ["create-client"]
+    assert visibility_stage["readiness"]["blockers"] == [
+        "explicit_required_user_or_group_selection_required"
+    ]
+    assert visibility_stage["controlled_handoff"]["global_default_enabled"] is False
     assert all(
         item["controlled_handoff"]["global_default_enabled"] is False
         for item in chain["stages"]
@@ -349,6 +382,14 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
             assert resolution["resolution_status"] == "optional_provider_not_installed"
             assert resolution["binding_id"] is None
             assert resolution["route_decision_id"] is None
+        elif (
+            resolution["business_capability_id"]
+            == "onesource.human_client_visibility.ensure"
+        ):
+            assert resolution["resolution_status"] == (
+                "blocked_controlled_deployment_seam_uninstalled"
+            )
+            assert resolution["binding_id"] is None
         else:
             assert resolution["resolution_status"] == "blocked_plan_only"
             assert resolution["binding_id"] is None
