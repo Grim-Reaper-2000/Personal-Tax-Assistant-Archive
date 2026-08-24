@@ -1,0 +1,101 @@
+schema_version: 1
+contract_version: 1.0.0
+id: onesource.api_application.client_access
+status: blocked_pending_canonical_operation_binding
+purpose: >-
+  Model the machine-access steps required after creation of a Client Manager client:
+  associate the configured ONESOURCE API application with the client, grant the
+  required client/product/module permissions, and positively verify the resulting
+  access before downstream Agent Josh product actions may execute.
+
+trust_and_authority:
+  user_observed_workflow:
+    authority: workflow_and_prerequisite_evidence
+    execution_authority: false
+  help_support:
+    authority: workflow_prerequisites_and_terminology_only
+    execution_authority: false
+  canonical_openapi_and_registered_adapter:
+    authority: executable_semantics
+    required_for_write: true
+
+workspace_policy:
+  configurable: true
+  firm_default:
+    target_application: workspace_configured_agent_josh_api_application
+    new_client_assignment: required
+    permission_mode: all_available_permissions_for_routed_and_entitled_products
+    note: >-
+      This is the current firm-workspace policy for Agent Josh and must not be
+      treated as a global platform default.
+
+preconditions:
+  - workspace_configuration_snapshot_pinned
+  - client_creation_verified_by_readback
+  - target_api_application_resolved_exactly
+  - tenant_route_resolved
+  - tenant_product_entitlement_confirmed
+  - oauth_scope_readiness_confirmed
+  - feature_readiness_confirmed
+  - human_permission_confirmed
+  - machine_permission_confirmed
+  - exact_scope_single_use_approval_present
+
+steps:
+  - id: api_application_client_assignment
+    description: Associate the configured API application with the newly created client.
+    canonical_operation: unresolved
+    execution: blocked_until_bound
+    idempotency: pre_read_required
+    verification: positive_readback_required
+  - id: api_application_product_permissions
+    description: >-
+      Grant every canonical permission required by the workspace policy for each
+      routed and entitled product for this client.
+    canonical_operation: unresolved
+    execution: blocked_until_bound
+    idempotency: pre_read_required
+    conflict_policy: fail_closed
+    verification: positive_readback_required
+
+separation_rules:
+  - api_application_access_is_separate_from_human_user_or_group_access
+  - client_assignment_is_separate_from_product_or_module_permissions
+  - oauth_scope_presence_does_not_prove_product_entitlement
+  - help_content_does_not_create_api_authority
+  - no_universal_copy_permissions_to_all_clients_operation_is_assumed
+
+runtime_gate:
+  downstream_product_execution_allowed_only_if:
+    - api_application_client_assignment_verified
+    - api_application_product_permissions_verified
+    - human_or_group_client_visibility_policy_verified
+
+unresolved_seams:
+  - exact_API_Administration_operation_for_assigning_client_to_api_application
+  - exact_operation_for_reading_current_api_application_client_assignments
+  - exact_product_or_module_permission_catalogue_for_api_application
+  - exact_operation_for_setting_and_reading_back_api_application_client_permissions
+
+failure_policy:
+  undocumented_or_ambiguous_operation: fail_closed
+  incomplete_permission_catalogue: fail_closed
+  conflicting_existing_assignment: fail_closed
+  unknown_write_outcome: require_manual_review
+
+evidence:
+  persist:
+    - workspace_id
+    - workspace_configuration_version
+    - tenant_id
+    - api_application_reference
+    - client_reference
+    - permission_catalogue_reference
+    - approval_reference
+    - sanitized_pre_read
+    - sanitized_post_read
+    - verification_result
+  never_persist:
+    - client_secret
+    - access_token
+    - refresh_token
