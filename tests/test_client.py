@@ -87,6 +87,24 @@ class ClientParsingTests(unittest.TestCase):
         self.assertEqual(len(records), 2)
         self.assertEqual([parse_openapi(record["payload"])["info"]["version"] for record in records], ["1.0", "2.0"])
 
+    def test_current_catalog_reference_uses_slug_transport(self) -> None:
+        class RecordingClient(PublicPortalClient):
+            def __init__(self) -> None:
+                super().__init__(retries=1, delay=0)
+                self.url = None
+
+            def request_json(self, url, **kwargs):
+                self.url = url
+                return []
+
+        client = RecordingClient()
+        client.get_catalog_reference("synthetic-api-slug")
+        self.assertEqual(
+            client.url,
+            "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/"
+            "synthetic-api-slug/api-reference",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

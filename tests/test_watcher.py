@@ -34,6 +34,25 @@ class FakePortalClient:
         }
 
 
+class FakeCurrentPortalClient(FakePortalClient):
+    def get_metadata(self, api_page_id):
+        return {
+            "pages": {
+                "Resources": {
+                    "API Reference": [
+                        {"Type": "link", "Content": "synthetic-api-slug"}
+                    ]
+                }
+            }
+        }
+
+    def get_catalog_reference(self, api_slug):
+        assert api_slug == "synthetic-api-slug"
+        return json.loads(
+            (FIXTURES / "reference_records.json").read_text(encoding="utf-8")
+        )
+
+
 class WatcherTests(unittest.TestCase):
     def test_ingestion_verifies_hash_and_emits_raw_free_baseline(self) -> None:
         spec = (FIXTURES / "openapi_before.json").read_bytes()
@@ -165,6 +184,56 @@ class WatcherTests(unittest.TestCase):
             self.assertTrue(report["meaningfulChanges"])
             manifest = json.loads((root / "state" / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(len(manifest["entries"][0]["specifications"]), 4)
+
+    def test_live_run_retrieves_current_catalog_embedded_reference(self) -> None:
+        baseline = {"schemaVersion": 1, "entries": []}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline_dir = root / "baseline"
+            baseline_dir.mkdir()
+            (baseline_dir / "manifest.json").write_text(
+                json.dumps(baseline), encoding="utf-8"
+            )
+            (baseline_dir / "semantic-signatures.json").write_text(
+                "{}", encoding="utf-8"
+            )
+            discovered = [
+                {
+                    "apiPageId": "synthetic-api",
+                    "catalogTitle": "Synthetic current API",
+                    "products": ["ONESOURCE Administration"],
+                    "apiPageUrl": "https://example.test/catalog",
+                    "metadataUrl": "https://example.test/metadata",
+                }
+            ]
+            run_watch(
+                baseline_dir=baseline_dir,
+                state_dir=root / "state",
+                report_dir=root / "report",
+                client=FakeCurrentPortalClient(),
+                discovered_catalog=discovered,
+            )
+            manifest = json.loads(
+                (root / "state" / "manifest.json").read_text(encoding="utf-8")
+            )
+            entry = manifest["entries"][0]
+            self.assertEqual(entry["referenceIds"], ["synthetic-api-slug"])
+            self.assertEqual(entry["retrievalStatus"], "retrieved")
+            self.assertEqual(len(entry["specifications"]), 2)
+            self.assertTrue(
+                all(
+                    spec["referenceTransport"] == "catalog_embedded"
+                    for spec in entry["specifications"]
+                )
+            )
+            self.assertTrue(
+                all(
+                    spec["specificationSourceUrl"].endswith(
+                        "/strapi/synthetic-api-slug/api-reference"
+                    )
+                    for spec in entry["specifications"]
+                )
+            )
 
     def test_mcp_source_is_hashed_extracted_and_archived_only_in_ignored_state(self) -> None:
         baseline = {"schemaVersion": 1, "entries": [], "mcpSources": []}

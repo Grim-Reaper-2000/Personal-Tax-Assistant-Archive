@@ -540,7 +540,11 @@ def _retrieve_entry(
         return entry
 
     documents = metadata.get("Documents", {}) if isinstance(metadata, dict) else {}
-    reference_ids = collect_reference_ids(documents.get("API Reference"))
+    pages = metadata.get("pages", {}) if isinstance(metadata, dict) else {}
+    resources = pages.get("Resources", {}) if isinstance(pages, dict) else {}
+    legacy_reference_ids = collect_reference_ids(documents.get("API Reference"))
+    catalog_reference_ids = collect_reference_ids(resources.get("API Reference"))
+    reference_ids = sorted(set(legacy_reference_ids + catalog_reference_ids))
     entry["referenceIds"] = reference_ids
     if not reference_ids:
         entry.update(
@@ -550,9 +554,34 @@ def _retrieve_entry(
         return entry
 
     failures: list[str] = []
-    for reference_id in reference_ids:
+    reference_transports = [
+        (reference_id, "legacy_document")
+        for reference_id in legacy_reference_ids
+    ] + [
+        (reference_id, "catalog_embedded")
+        for reference_id in catalog_reference_ids
+        if reference_id not in legacy_reference_ids
+    ]
+    for reference_id, reference_transport in reference_transports:
         try:
-            records = expand_reference_records(client.get_reference(reference_id))
+            if reference_transport == "catalog_embedded":
+                records = expand_reference_records(
+                    client.get_catalog_reference(reference_id)
+                )
+                reference_page_url = (
+                    f"{PORTAL_BASE}/pages/api-catalog/{reference_id}/api-reference"
+                )
+                specification_source_url = (
+                    f"{CONTENT_BASE}/strapi/{reference_id}/api-reference"
+                )
+            else:
+                records = expand_reference_records(client.get_reference(reference_id))
+                reference_page_url = (
+                    f"{PORTAL_BASE}/pages/api-reference/{reference_id}"
+                )
+                specification_source_url = (
+                    f"{CONTENT_BASE}/documents/api-reference/{reference_id}"
+                )
             client.pause()
         except PublicPortalError as error:
             failures.append(f"{reference_id}: Public specification request failed: {error}")
@@ -573,6 +602,9 @@ def _retrieve_entry(
                     spec=spec,
                     sha256=digest,
                     original_file=None,
+                    reference_transport=reference_transport,
+                    reference_page_url=reference_page_url,
+                    specification_source_url=specification_source_url,
                 )
                 archive_path = (
                     state_dir
@@ -685,6 +717,9 @@ def _spec_descriptor(
     spec: dict[str, Any],
     sha256: str,
     original_file: str | None,
+    reference_transport: str = "legacy_document",
+    reference_page_url: str | None = None,
+    specification_source_url: str | None = None,
 ) -> dict[str, Any]:
     info = spec.get("info") or {}
     version = str(info.get("version") or "unknown")
@@ -708,8 +743,11 @@ def _spec_descriptor(
         "specTitle": title,
         "sha256": sha256,
         "originalFile": original_file,
-        "referencePageUrl": f"{PORTAL_BASE}/pages/api-reference/{reference_id}",
-        "specificationSourceUrl": f"{CONTENT_BASE}/documents/api-reference/{reference_id}",
+        "referenceTransport": reference_transport,
+        "referencePageUrl": reference_page_url
+        or f"{PORTAL_BASE}/pages/api-reference/{reference_id}",
+        "specificationSourceUrl": specification_source_url
+        or f"{CONTENT_BASE}/documents/api-reference/{reference_id}",
     }
 
 

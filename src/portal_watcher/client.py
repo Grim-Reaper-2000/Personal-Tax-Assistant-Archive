@@ -250,6 +250,13 @@ class PublicPortalClient:
             f"{CONTENT_BASE}/documents/api-reference/{reference_id}"
         )
 
+    def get_catalog_reference(self, api_slug: str) -> Any:
+        """Retrieve a current catalogue-embedded API Reference by API slug."""
+
+        return self.request_json(
+            f"{CONTENT_BASE}/strapi/{api_slug}/api-reference"
+        )
+
     def get_mcp_metadata(self, source_id: str) -> Any:
         return self.request_json(
             f"{CONTENT_BASE}/strapi/mcp/{source_id}?"

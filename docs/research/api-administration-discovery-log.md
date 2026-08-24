@@ -56,10 +56,58 @@ No recovered path or schema represents client assignments, a product/module
 permission catalogue, permission updates, or permission readback. The PATCH
 request contains only `credentials.status=Renew` and must not be repurposed.
 
+## Current Administration catalogue recovery: 24 August 2026
+
+Branch reconciliation completed before new edits. Commit `1eda7b4` was present
+locally, absent from the refreshed remote branch, and was pushed without a merge
+because the branch was clean and exactly one commit ahead.
+
+The two UUID catalogue records named in GitHub issue #17 are now anonymously
+retrievable from the official published content endpoint:
+
+| Catalogue family | Catalogue UUID | Current API Reference slug | Document id | Paths |
+|---|---|---|---|---:|
+| Users / Groups / Clients | `2468d181-17b9-5a37-9067-585fde0fec3f` | `api-onesource-administration-onesource-administration-users-groups-clients` | `gpbui39vfn4w5id36y30zf54` | 12 |
+| Access Control | `7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41` | `api-onesource-administration-onesource-administration-access-control` | `y6i2nty0oa2e4ap4u9xw1fei` | 40 |
+
+The current portal does not pass those slug identifiers to the older
+`/documents/api-reference/{referenceId}` endpoint; doing so returns HTTP 404.
+Inspection of the portal's own public route implementation proved the supported
+transport to be:
+
+`/developer-experience/content/v1/strapi/{apiSlug}/api-reference`
+
+Both current reference responses return one embedded OpenAPI 3.1.1 record,
+version `v1`. Initial provenance values are:
+
+- Users / Groups / Clients metadata response: 37,141 bytes,
+  SHA-256 `187f2a2bdee5db3d758efcf610c00f13d12a3ae271c28d964e339d35b8938e36`.
+- Users / Groups / Clients reference response: 131,883 bytes,
+  SHA-256 `9c18d07e4358b21b965f9e861707c2334923b49790858f0eacc543bc950bc6ae`.
+- Users / Groups / Clients embedded OpenAPI: 58,070 bytes,
+  SHA-256 `aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef`.
+- Access Control metadata response: 33,391 bytes,
+  SHA-256 `89c219edd58a29b33b5490ee409731b8f0f9c2b16b2ba047dfce023f2f0515b4`.
+- Access Control reference response: 241,113 bytes,
+  SHA-256 `bba1901f23d8b4eb96eeb3af9d422b7f11b08c83f76ed0c02bc909396761135a`.
+- Access Control embedded OpenAPI: 128,603 bytes,
+  SHA-256 `4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4`.
+
+Neither newly published spec is byte-identical after pretty-printing to the
+older source pinned from `tr-knowledge`, so operation and schema reconciliation
+is required before changing bindings.
+
+The portal watcher now understands both the legacy UUID document transport and
+the current catalogue-embedded slug transport. Focused tests cover both paths.
+
 ## Related public Help evidence
 Public ONESOURCE help/configuration material confirms the API Administration product has an Applications area where an existing application can be viewed/edited, and documents product-permission configuration in Administration/API Administration workflows. It also shows API Administration as a separately managed product surface. This supports the observed workflow and prerequisite model, but it is not executable API authority.
 
-A separate catalogue limitation is also relevant: the public portal entries `ONESOURCE Administration - Access Control` and `ONESOURCE Administration - Users / Groups / Clients` are recorded in the archive as having no public API Reference link. Those catalogue gaps must not be filled by guessing routes.
+The 18 August snapshot recorded `ONESOURCE Administration - Access Control` and
+`ONESOURCE Administration - Users / Groups / Clients` as having no public API
+Reference link. That historical observation is now superseded by the current
+published UUID metadata and embedded references above; it remains useful as
+evidence of when the public availability changed.
 
 ## Existing Agent Josh contract
 `specs/agent-josh/adapters/api_application_client_access.yaml` already models the machine-access prerequisite and remains `blocked_pending_canonical_operation_binding`.

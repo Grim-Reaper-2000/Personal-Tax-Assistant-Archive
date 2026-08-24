@@ -26,13 +26,18 @@ The public source chain is:
 ```text
 public catalogue search
   -> /developer-experience/content/v1/strapi/apis/{apiPageId}?status=published
-  -> /developer-experience/content/v1/documents/api-reference/{referenceId}
+  -> legacy: /developer-experience/content/v1/documents/api-reference/{referenceId}
+  -> current embedded reference:
+     /developer-experience/content/v1/strapi/{apiSlug}/api-reference
 
 public MCP search result
   -> /developer-experience/content/v1/strapi/mcp/mcp-highq-highq-mcp?status=published
 ```
 
 An absent reference, public HTTP failure, or HTTP 401 is recorded as unavailable.
+The watcher distinguishes legacy document UUID references from current catalogue-
+embedded slug references and preserves the exact transport and source URL in each
+specification descriptor.
 The watcher does not try credentials, alternate internal hosts, or bypasses. The
 initial baseline therefore retains the Income Tax Return Live HTTP 401 case and
 will report it if that specification later becomes public.
