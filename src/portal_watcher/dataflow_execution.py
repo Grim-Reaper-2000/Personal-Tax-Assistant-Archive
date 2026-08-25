@@ -454,10 +454,9 @@ class GovernedDataFlowRequestProvisioning:
                         "idempotent": idempotent,
                         "readbackPassed": True,
                         "ownershipConfirmed": True,
-                        "historyConfirmed": True,
+                        "positiveReadbackConfirmed": True,
                         "sourceEvidenceIds": list(requirement["source_evidence_ids"]),
                         "readbackCapabilityId": readback.get("capability_id"),
-                        "historyCapabilityId": readback.get("history_capability_id"),
                         "credentialsOrTokensReturned": False,
                     }
                 )
@@ -582,7 +581,7 @@ class GovernedDataFlowRequestProvisioning:
             or readback.get("scenario") != requirement["request_name"]
             or readback.get("owner_login") != prepared.get("owner_login")
             or readback.get("ownership_confirmed") is not True
-            or readback.get("history_confirmed") is not True
+            or readback.get("positive_readback_confirmed") is not True
             or readback.get("credentials_or_tokens_returned") is not False
         ):
             raise DataFlowProvisioningError("DataFlow request readback did not verify completion")

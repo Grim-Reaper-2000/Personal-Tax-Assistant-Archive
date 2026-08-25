@@ -169,9 +169,8 @@ class Capability:
             "scenario": body["scenario"],
             "owner_login": kwargs["prepared"]["owner_login"],
             "ownership_confirmed": True,
-            "history_confirmed": True,
+            "positive_readback_confirmed": True,
             "capability_id": "dataflow.requests.get",
-            "history_capability_id": "dataflow.requests.history.list",
             "credentials_or_tokens_returned": False,
         }
 

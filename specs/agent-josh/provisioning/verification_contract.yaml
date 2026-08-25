@@ -98,7 +98,7 @@ capability_checks:
     - ownership_confirmed
     - exact_template_period_year_and_tax_type_confirmed
     - idempotency_read_completed_before_write
-    - creation_history_confirmed
+    - positive_request_readback_confirmed
     - source_document_or_prior_year_evidence_retained
 
   calendar.obligation.create:

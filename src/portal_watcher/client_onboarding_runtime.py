@@ -384,7 +384,7 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "verification_assertions": [
             "request_detail_matches_approved_scope",
             "request_ownership_confirmed",
-            "creation_history_confirmed",
+            "positive_request_readback_confirmed",
         ],
         "evidence_requirements": ["adapter_receipt", "verification_record"],
     },
@@ -723,9 +723,7 @@ class ClientOnboardingCoordinator:
             or dataflow_handoff.get("execution_time_context_drift_check_required")
             is not True
             or dataflow_handoff.get("idempotency_read_required") is not True
-            or dataflow_handoff.get(
-                "positive_detail_and_history_readback_required"
-            )
+            or dataflow_handoff.get("positive_detail_readback_required")
             is not True
             or dataflow_handoff.get("operations")
             != [
@@ -739,7 +737,6 @@ class ClientOnboardingCoordinator:
                 "dataflow.requests.list",
                 "dataflow.requests.create",
                 "dataflow.requests.get",
-                "dataflow.requests.history.list",
             ]
         ):
             raise ClientOnboardingRuntimeError(

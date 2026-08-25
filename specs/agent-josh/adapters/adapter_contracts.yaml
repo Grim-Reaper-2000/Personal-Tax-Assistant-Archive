@@ -62,7 +62,7 @@ adapters:
       - request_exists
       - ownership_confirmed
       - exact_request_attributes_confirmed
-      - creation_history_confirmed
+      - positive_request_readback_confirmed
       - idempotency_read_performed
       - source_evidence_retained
 

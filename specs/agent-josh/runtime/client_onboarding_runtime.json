@@ -160,7 +160,7 @@
       "server_owned_context_derivation_required": true,
       "execution_time_context_drift_check_required": true,
       "idempotency_read_required": true,
-      "positive_detail_and_history_readback_required": true,
+      "positive_detail_readback_required": true,
       "operations": [
         "dataflow.clients.list",
         "dataflow.entities.list",
@@ -171,8 +171,7 @@
         "dataflow.templates.list",
         "dataflow.requests.list",
         "dataflow.requests.create",
-        "dataflow.requests.get",
-        "dataflow.requests.history.list"
+        "dataflow.requests.get"
       ]
     }
   },

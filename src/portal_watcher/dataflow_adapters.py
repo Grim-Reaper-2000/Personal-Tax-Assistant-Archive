@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .configuration import AppConfig, OneSourceTenant, ProductFamily
-from .firm_onesource_adapters import OAUTH_CLIENT_SCOPE_PREFIX, ScopedTokenProvider
+from .configuration import AppConfig, OneSourceTenant, ProductFamily, Region
+from .firm_onesource_adapters import ScopedTokenProvider
 
 
 DATAFLOW_SCOPE = "urn:tr:onesource:auth:api:nextgendataflow"
@@ -29,7 +29,6 @@ DATAFLOW_TEMPLATES_LIST = "dataflow.templates.list"
 DATAFLOW_REQUESTS_LIST = "dataflow.requests.list"
 DATAFLOW_REQUEST_CREATE = "dataflow.requests.create"
 DATAFLOW_REQUEST_GET = "dataflow.requests.get"
-DATAFLOW_REQUEST_HISTORY = "dataflow.requests.history.list"
 DATAFLOW_CAPABILITIES = frozenset(
     {
         DATAFLOW_CLIENTS_LIST,
@@ -42,7 +41,6 @@ DATAFLOW_CAPABILITIES = frozenset(
         DATAFLOW_REQUESTS_LIST,
         DATAFLOW_REQUEST_CREATE,
         DATAFLOW_REQUEST_GET,
-        DATAFLOW_REQUEST_HISTORY,
     }
 )
 
@@ -51,23 +49,17 @@ REQUEST_TIMEOUT_SECONDS = 15.0
 PAGE_SIZE = 100
 MAX_ITEMS = 10_000
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@+-]{0,255}")
-_ALLOWED_HOSTS = frozenset(
-    {
-        "api.onesourcetax.com",
-        "api-emea.onesourcetax.com",
-        "api-apac.onesourcetax.com",
-        "api-uat.onesourcetax.com",
-    }
-)
+_ALLOWED_HOSTS = frozenset({"api.onesourcetax.com"})
+_APP_BASE_PATH = "/dataflow/app/v1"
 _PATHS = {
-    "clients": "/clients",
-    "entities": "/entities",
-    "periods": "/periods",
-    "years": "/years",
-    "codes": "/codes",
-    "providers": "/dataproviders",
-    "templates": "/templates",
-    "requests": "/requests",
+    "clients": _APP_BASE_PATH + "/clients",
+    "entities": _APP_BASE_PATH + "/entities",
+    "periods": _APP_BASE_PATH + "/periods",
+    "years": _APP_BASE_PATH + "/years",
+    "codes": _APP_BASE_PATH + "/codes",
+    "providers": _APP_BASE_PATH + "/dataproviders",
+    "templates": _APP_BASE_PATH + "/templates",
+    "requests": _APP_BASE_PATH + "/requests",
 }
 
 
@@ -221,6 +213,7 @@ class UrllibDataFlowHttpTransport:
         headers = {
             "Accept": "application/json",
             "Authorization": "Bearer " + token,
+            "api-version": "1.0",
             "User-Agent": "Agent-Josh governed-dataflow/1",
         }
         data = None
@@ -262,9 +255,11 @@ class OneSourceDataFlowRequestCapability:
         blocker = self._policy.blocker(workspace_id=workspace_id, tenant_id=tenant_id)
         if blocker is None:
             try:
-                tenant = self._tenant(workspace_id, tenant_id)
+                tenant = self._current_contract_tenant(workspace_id, tenant_id)
                 if self._token_provider.configured(tenant=tenant) is not True:
                     blocker = "dataflow_oauth_not_configured"
+            except DataFlowAdapterError as error:
+                blocker = str(error)
             except Exception:
                 blocker = "dataflow_configuration_unavailable"
         return {
@@ -296,13 +291,13 @@ class OneSourceDataFlowRequestCapability:
         entity_id = self._identifier(entity.get("entityGUID") or entity.get("id"), "dataflow_entity_id_required")
         template = self._unique(
             self._all(self._transport.list_templates, base + _PATHS["templates"], token, {"$filter": self._eq("templateName", spec["template_name"])}),
-            lambda item: item.get("templateName") == spec["template_name"] and item.get("isArchive") is not True and item.get("notAvailable") is not True,
+            lambda item: item.get("templateName") == spec["template_name"] and item.get("isArchive") is False and item.get("notAvailable") is False,
             "dataflow_template_not_uniquely_discovered",
         )
         template_id = self._identifier(template.get("templateId"), "dataflow_template_id_required")
         provider = self._unique(
             self._all(self._transport.list_providers, base + _PATHS["providers"], token, {"$filter": self._eq("name", spec["assigned_to"])}),
-            lambda item: item.get("name") == spec["assigned_to"] and str(item.get("active") or "true").casefold() not in {"false", "inactive"},
+            lambda item: item.get("name") == spec["assigned_to"] and str(item.get("active") or "").casefold() == "true",
             "dataflow_owner_not_uniquely_discovered",
         )
         owner_login = self._identifier(provider.get("login"), "dataflow_owner_login_required")
@@ -383,8 +378,6 @@ class OneSourceDataFlowRequestCapability:
         if not isinstance(nested, Mapping):
             raise DataFlowAdapterError("dataflow_request_create_contract_mismatch")
         request_id = self._identifier(nested.get("id"), "dataflow_request_id_required")
-        if payload.get("status") is not None and str(payload["status"]).casefold() not in {"success", "succeeded", "created"}:
-            raise DataFlowAdapterError("dataflow_request_create_not_successful")
         return {"request_id": request_id, "capability_id": DATAFLOW_REQUEST_CREATE, "credentials_or_tokens_returned": False}
 
     def read_request(self, *, workspace_id: str, tenant_id: str, client_id: str, prepared: Mapping[str, Any], request_id: str) -> Mapping[str, Any]:
@@ -402,12 +395,6 @@ class OneSourceDataFlowRequestCapability:
         owner_login = self._identifier(prepared.get("owner_login"), "dataflow_owner_login_required")
         if not self._matches(items[0], body, owner_login):
             raise DataFlowAdapterError("dataflow_request_readback_mismatch")
-        history = self._all(
-            self._transport.get_request_history, base + "/history", token, {}
-        )
-        creation = [item for item in history if item.get("updateObjectId") == identifier and str(item.get("actionName") or "").casefold().startswith("creat")]
-        if not creation:
-            raise DataFlowAdapterError("dataflow_request_creation_history_not_verified")
         return {
             "request_id": identifier,
             "entity_id": body["entityId"],
@@ -418,9 +405,8 @@ class OneSourceDataFlowRequestCapability:
             "scenario": body["scenario"],
             "owner_login": owner_login,
             "ownership_confirmed": True,
-            "history_confirmed": True,
+            "positive_readback_confirmed": True,
             "capability_id": DATAFLOW_REQUEST_GET,
-            "history_capability_id": DATAFLOW_REQUEST_HISTORY,
             "credentials_or_tokens_returned": False,
         }
 
@@ -435,11 +421,21 @@ class OneSourceDataFlowRequestCapability:
         blocker = self._policy.blocker(workspace_id=workspace_id, tenant_id=tenant_id)
         if blocker:
             raise DataFlowAdapterError(blocker)
-        return self._tenant(workspace_id, tenant_id)
+        return self._current_contract_tenant(workspace_id, tenant_id)
+
+    def _current_contract_tenant(
+        self, workspace_id: str, tenant_id: str
+    ) -> OneSourceTenant:
+        tenant = self._tenant(workspace_id, tenant_id)
+        if tenant.region is not Region.AMER:
+            raise DataFlowAdapterError("dataflow_current_public_region_unsupported")
+        return tenant
 
     def _token(self, tenant: OneSourceTenant, client_id: str) -> str:
         client = self._identifier(client_id, "dataflow_oauth_client_id_required")
-        token = str(self._token_provider.access_token(tenant=tenant, scopes=(DATAFLOW_SCOPE, OAUTH_CLIENT_SCOPE_PREFIX + client))).strip()
+        token = str(
+            self._token_provider.access_token(tenant=tenant, scopes=(DATAFLOW_SCOPE,))
+        ).strip()
         if not token or len(token) > 16_384:
             raise DataFlowAdapterError("dataflow_access_token_unavailable")
         return token
@@ -504,10 +500,11 @@ class OneSourceDataFlowRequestCapability:
         values = []
         for item in items:
             object_id = item.get("objectId")
-            candidates = [item.get("id"), item.get("listName")]
-            if isinstance(object_id, Mapping):
-                candidates.append(object_id.get("value"))
-            if any(value is not None and str(value) == expected for value in candidates):
+            if (
+                isinstance(object_id, Mapping)
+                and object_id.get("value") is not None
+                and str(object_id["value"]) == expected
+            ):
                 values.append(expected)
         if len(values) != 1:
             raise DataFlowAdapterError(error)

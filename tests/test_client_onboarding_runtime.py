@@ -186,11 +186,10 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     assert dataflow["server_owned_context_derivation_required"] is True
     assert dataflow["execution_time_context_drift_check_required"] is True
     assert dataflow["idempotency_read_required"] is True
-    assert dataflow["operations"][-4:] == [
+    assert dataflow["operations"][-3:] == [
         "dataflow.requests.list",
         "dataflow.requests.create",
         "dataflow.requests.get",
-        "dataflow.requests.history.list",
     ]
 
 
