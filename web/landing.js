@@ -213,10 +213,13 @@ function revealCommanderForm(message = "") {
   commanderNameInput.focus();
 }
 
-function showCommanderWelcome(name) {
+function showCommanderWelcome(name, destination) {
   commanderNameForm.setAttribute("aria-hidden", "true");
   commanderNameForm.inert = true;
-  commanderWelcome.textContent = `Welcome, Commander ${name}. Opening Workspaces.`;
+  const firstRun = destination.startsWith("/app/onboarding");
+  commanderWelcome.textContent = firstRun
+    ? `Welcome, Commander ${name}. Opening configuration.`
+    : `Welcome back, Commander ${name}. Opening Workspaces.`;
   document.body.classList.add("has-agent-name");
 
   const welcomeDelay = reduceMotion.matches ? 250 : 900;
@@ -227,7 +230,7 @@ function showCommanderWelcome(name) {
     window.setTimeout(() => {
       document.body.classList.add("is-scene-fading");
       const exitDelay = reduceMotion.matches ? 80 : 900;
-      window.setTimeout(() => window.location.assign("/app"), exitDelay);
+      window.setTimeout(() => window.location.assign(destination), exitDelay);
     }, sceneDelay);
   }, welcomeDelay);
 }
@@ -252,7 +255,7 @@ async function confirmCommanderName(event) {
   try {
     const confirmedName = await saveCommanderName(name);
     commanderStatus.textContent = "";
-    showCommanderWelcome(confirmedName);
+    showCommanderWelcome(confirmedName, "/app/onboarding?first_run=1");
   } catch (error) {
     submit.disabled = false;
     commanderStatus.textContent = error?.status === 401
@@ -276,7 +279,7 @@ function enterAgentJosh() {
       if (existingName) {
         commanderOnboarding.setAttribute("aria-hidden", "false");
         document.body.classList.add("is-name-ready");
-        showCommanderWelcome(existingName);
+        showCommanderWelcome(existingName, "/app");
         return;
       }
       revealCommanderForm();

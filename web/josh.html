@@ -4,18 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#123015">
-    <title>Josh | Agent Josh | Thomson Reuters&trade;</title>
+    <title>Agent Josh | Thomson Reuters&trade;</title>
     <link rel="stylesheet" href="/product.css">
     <script src="/product.js" defer></script>
   </head>
   <body class="product-page run-not-started" data-surface="josh">
-    <a class="skip-link" href="#josh-content">Skip to Josh</a>
+    <a class="skip-link" href="#josh-content">Skip to Agent Josh</a>
     <div class="shell">
       <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
-        <div class="shell-brand">
+        <a class="shell-brand" href="/" aria-label="Return to Agent Josh landing page">
           <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span><strong>Agent Josh</strong><small>Thomson Reuters&trade;</small></span>
-        </div>
+        </a>
         <nav class="shell-nav" id="shell-nav" aria-label="Primary"></nav>
         <div class="shell-rail-footer"><span id="identity-label">Authenticated workspace</span></div>
       </aside>
@@ -56,7 +56,7 @@
               <div>
                 <p class="eyebrow">Production skill</p>
                 <h2 id="run-launch-heading">Start <code>client.onboarding@1.2.0</code></h2>
-                <p>Josh will resolve the signed engagement, client and entity context, evaluate readiness, and build the governed action and evidence plan. Starting the run performs no external writes.</p>
+                <p>Agent Josh will resolve the signed engagement, client and entity context, evaluate readiness, and build the governed action and evidence plan. Starting the run performs no external writes.</p>
               </div>
               <button class="primary" id="start-onboarding-run" type="button">Start Acme rehearsal</button>
               <div class="notice" id="run-start-notice" hidden aria-live="polite"></div>
@@ -127,7 +127,7 @@
 
               <section class="cockpit-panel provisioning-panel" id="onesource-provisioning-panel" aria-labelledby="onesource-provisioning-heading" hidden>
                 <header><div><p class="eyebrow">Governed execution</p><h2 id="onesource-provisioning-heading">Platform and application readiness</h2></div><span class="status-chip" id="onesource-provisioning-status">Available</span></header>
-                <p class="panel-copy">Josh verifies each layer separately. API-application client assignment and product permissions pause at a governed manual platform-admin checkpoint because ONESOURCE exposes no canonical public change API; downstream execution resumes only after positive product-specific permission-detail evidence is verified. Human user/group access remains a separate automated step.</p>
+                <p class="panel-copy">Agent Josh verifies each layer separately. API-application client assignment and product permissions pause at a governed manual platform-admin checkpoint because ONESOURCE exposes no canonical public change API; downstream execution resumes only after positive product-specific permission-detail evidence is verified. Human user/group access remains a separate automated step.</p>
                 <div class="provisioning-list" id="onesource-stage-list"></div>
                 <label class="approval-confirm" id="onesource-approval-confirm" hidden>
                   <input id="onesource-scope-confirm" type="checkbox">
@@ -142,7 +142,7 @@
 
               <section class="cockpit-panel approval-panel" aria-labelledby="approval-heading">
                 <header><div><p class="eyebrow">Approval required</p><h2 id="approval-heading">Confirm the HighQ client record</h2></div><span class="status-chip" id="approval-status">Loading</span></header>
-                <p class="panel-copy">Josh will show the exact update before anything changes. Approval is single-use and the result is read back for verification.</p>
+                <p class="panel-copy">Agent Josh will show the exact update before anything changes. Approval is single-use and the result is read back for verification.</p>
                 <div class="change-list" id="highq-change-list"></div>
                 <ol class="approval-sequence" id="approval-sequence"></ol>
                 <label class="approval-confirm" id="approval-confirm" hidden>
@@ -157,7 +157,7 @@
               </section>
 
               <section class="cockpit-panel evidence-panel" aria-labelledby="evidence-heading">
-                <header><div><p class="eyebrow">Evidence</p><h2 id="evidence-heading">Why Josh believes this</h2></div><a class="evidence-link" id="evidence-download" href="/api/onboarding/evidence" download="agent-josh-acme-evidence.json">Download audit evidence</a></header>
+                <header><div><p class="eyebrow">Evidence</p><h2 id="evidence-heading">Why Agent Josh believes this</h2></div><a class="evidence-link" id="evidence-download" href="/api/onboarding/evidence" download="agent-josh-acme-evidence.json">Download audit evidence</a></header>
                 <div class="evidence-sources" id="evidence-sources"></div>
                 <div class="evidence-summary" id="evidence-summary"></div>
                 <div class="boundary-callout"><span aria-hidden="true"></span><p><strong>Actions remain controlled.</strong><br>HighQ and ONESOURCE use separate exact-scope approvals. ONESOURCE execution is restricted to the designated demo workspace and fixed canonical capabilities.</p></div>
@@ -165,14 +165,14 @@
             </div>
 
             <section class="ask-josh requires-run" aria-labelledby="ask-josh-heading">
-              <div><p class="eyebrow">Explain the decision</p><h2 id="ask-josh-heading">Ask Josh about the plan</h2></div>
+              <div><p class="eyebrow">Explain the decision</p><h2 id="ask-josh-heading">Ask Agent Josh about the plan</h2></div>
               <div class="messages" id="messages" aria-live="polite"></div>
               <form class="composer" id="composer">
-                <label class="sr-only" for="message-input">Ask Josh</label>
+                <label class="sr-only" for="message-input">Ask Agent Josh</label>
                 <textarea id="message-input" rows="2" maxlength="12000" placeholder="Ask why an action is ready or blocked." required></textarea>
                 <div class="composer-row">
                   <span class="composer-note">Explanations stay plan-only. Approval is accepted only at the exact HighQ gate above.</span>
-                  <button class="primary" id="send-button" type="submit">Ask Josh</button>
+                  <button class="primary" id="send-button" type="submit">Ask Agent Josh</button>
                 </div>
               </form>
             </section>

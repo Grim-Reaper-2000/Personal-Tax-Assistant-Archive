@@ -12,6 +12,7 @@ import mimetypes
 from pathlib import Path
 import secrets
 from typing import Any, Callable, Iterable, Mapping
+from urllib.parse import parse_qs
 
 from .administration import AdministrationService
 from .administrator_group_access import AdministratorGroupApproval
@@ -90,7 +91,6 @@ class WebsiteHost:
         onboarding_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
         firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
-        completed_setup_review: bool = False,
         workspaces: WorkspaceService | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
@@ -112,7 +112,6 @@ class WebsiteHost:
         self.josh_planner = josh_planner
         self.onboarding_cockpit = onboarding_cockpit
         self.firm_onesource_provisioning = firm_onesource_provisioning
-        self.completed_setup_review = completed_setup_review
         self.administration = administration or AdministrationService(
             self.transport,
             authorizer,
@@ -756,13 +755,15 @@ class WebsiteHost:
             setup_complete = bool(readiness.get("setup_complete"))
 
             if path == "/app/onboarding":
-                if setup_complete and not self.completed_setup_review:
+                first_run_review = parse_qs(
+                    str(environ.get("QUERY_STRING") or ""),
+                    keep_blank_values=True,
+                ).get("first_run") == ["1"]
+                if setup_complete and not first_run_review:
                     return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "onboarding.html", html=True)
             if path == "/app":
                 if not setup_complete:
-                    return self._redirect(start_response, "/app/onboarding")
-                if self.completed_setup_review:
                     return self._redirect(start_response, "/app/onboarding")
                 return self._redirect(start_response, "/app/workspaces")
             if path == "/app/josh":

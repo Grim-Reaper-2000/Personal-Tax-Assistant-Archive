@@ -291,11 +291,13 @@ def _request(
     csrf=True,
     origin=ORIGIN,
     contract=True,
+    query="",
 ):
     body = b"" if payload is None else json.dumps(payload).encode("utf-8")
     environ = {
         "REQUEST_METHOD": method,
         "PATH_INFO": path,
+        "QUERY_STRING": query,
         "CONTENT_LENGTH": str(len(body)),
         "CONTENT_TYPE": "application/json" if body else "",
         "wsgi.input": io.BytesIO(body),
@@ -456,6 +458,16 @@ def test_backend_readiness_owns_setup_and_workspace_routing():
     onboarding = _request(complete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "303 See Other"
     assert onboarding["headers"]["Location"] == "/app/workspaces"
+    first_run_review = _request(
+        complete,
+        "/app/onboarding",
+        csrf=False,
+        origin=None,
+        contract=False,
+        query="first_run=1",
+    )
+    assert first_run_review["status"] == "200 OK"
+    assert 'data-surface="onboarding"' in first_run_review["body"].decode()
     josh = _request(complete, "/app/josh", csrf=False, origin=None, contract=False)
     assert josh["status"] == "303 See Other"
     assert josh["headers"]["Location"] == "/app/workspaces"

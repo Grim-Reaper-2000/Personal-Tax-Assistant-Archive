@@ -46,7 +46,9 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert 'jsonFetch("/api/settings/profile.update"' in script
     assert '"X-Agent-Josh-Contract-Version": String(session.contractVersion)' in script
     assert 'body: JSON.stringify({ commander_name: name })' in script
-    assert 'window.location.assign("/app")' in script
+    assert 'showCommanderWelcome(confirmedName, "/app/onboarding?first_run=1")' in script
+    assert 'showCommanderWelcome(existingName, "/app")' in script
+    assert 'window.location.assign(destination)' in script
     assert "welcomeDelay = reduceMotion.matches ? 250 : 900" in script
     assert "localStorage" not in script
     assert "sessionStorage" not in script
@@ -74,5 +76,6 @@ def test_landing_does_not_reintroduce_a_parallel_application_or_identity_store()
     assert "sessionStorage" not in script
     assert 'href="/app"' in html
     assert 'window.location.assign("/app/onboarding")' not in script
+    assert '"/app/onboarding?first_run=1"' in script
     assert "presentation name only" in html
     assert "Permissions remain server-owned" in html

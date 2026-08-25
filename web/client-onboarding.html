@@ -12,10 +12,10 @@
     <a class="skip-link" href="#onboarding-workspace">Skip to client onboarding</a>
     <div class="shell">
       <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
-        <div class="shell-brand">
+        <a class="shell-brand" href="/" aria-label="Return to Agent Josh landing page">
           <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span><strong>Agent Josh</strong><small>Thomson Reuters&trade;</small></span>
-        </div>
+        </a>
         <nav class="shell-nav" id="shell-nav" aria-label="Primary"></nav>
         <div class="shell-rail-footer"><span id="identity-label">Authenticated workspace</span></div>
       </aside>
@@ -34,7 +34,7 @@
               <div>
                 <p class="eyebrow" id="cockpit-eyebrow">Firm engagement · Client onboarding</p>
                 <h1 id="josh-heading">Find the client to begin.</h1>
-                <p class="lede" id="cockpit-lede">Nothing is assumed or preloaded. Enter a Companies House number and Josh will check the live Client Acceptance Register before returning any client context.</p>
+                <p class="lede" id="cockpit-lede">Nothing is assumed or preloaded. Enter a Companies House number and Agent Josh will check the live Client Acceptance Register before returning any client context.</p>
               </div>
               <div class="cockpit-decision" id="cockpit-decision" role="status">
                 <span class="decision-mark" aria-hidden="true"></span>
@@ -46,7 +46,7 @@
               <div>
                 <p class="eyebrow">Companies House &rarr; HighQ</p>
                 <h2 id="client-intake-heading">Find or add a client</h2>
-                <p>The company number is authoritative. Josh searches the configured HighQ Client Acceptance Register and retrieves the current public Companies House profile. Until both reads complete, no client result is displayed.</p>
+                <p>The company number is authoritative. Agent Josh searches the configured HighQ Client Acceptance Register and retrieves the current public Companies House profile. Until both reads complete, no client result is displayed.</p>
               </div>
               <form class="client-intake-form" id="client-intake-form">
                 <label><span>Companies House number</span><input id="company-number" name="companyNumber" autocomplete="off" maxlength="10" placeholder="e.g. 01234567" required></label>
@@ -60,7 +60,7 @@
             <div class="cockpit-grid requires-run">
               <section class="cockpit-panel approval-panel" aria-labelledby="approval-heading">
                 <header><div><p class="eyebrow">Approval required</p><h2 id="approval-heading">Review the Client Acceptance action</h2></div><span class="status-chip" id="approval-status">Awaiting preparation</span></header>
-                <p class="panel-copy">Josh will show the exact HighQ values before anything changes. Approval is single-use and success requires a positive readback.</p>
+                <p class="panel-copy">Agent Josh will show the exact HighQ values before anything changes. Approval is single-use and success requires a positive readback.</p>
                 <div class="change-list" id="highq-change-list"></div>
                 <ol class="approval-sequence" id="approval-sequence"></ol>
                 <label class="approval-confirm" id="approval-confirm" hidden>

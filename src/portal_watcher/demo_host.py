@@ -9,8 +9,10 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime, timedelta
 import hmac
+import socket
+from socketserver import ThreadingMixIn
 from typing import Any, Mapping, Sequence
-from wsgiref.simple_server import make_server
+from wsgiref.simple_server import WSGIServer, make_server
 
 from .administration import AdministrationDependencies, AdministrationService
 from .administration_access_composition import build_administration_access_deployment
@@ -63,6 +65,22 @@ from .workspace_service import (
     WorkspaceScopedSettingsTransport,
     WorkspaceService,
 )
+
+
+class ExclusiveThreadingWSGIServer(ThreadingMixIn, WSGIServer):
+    """Serve browser assets concurrently and reject a second host on the port."""
+
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self) -> None:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(
+                socket.SOL_SOCKET,
+                socket.SO_EXCLUSIVEADDRUSE,
+                1,
+            )
+        super().server_bind()
 
 
 DEFAULT_PORT = 8765
@@ -338,7 +356,7 @@ def _rehearsal_settings() -> tuple[SettingsService, CredentialStoreAdapter]:
         {
             "schema_version": 1,
             "profile": {
-                "commander_name": "Demo",
+                "commander_name": None,
                 "enabled_products": [
                     "corporate_tax",
                     "statutory_reporting",
@@ -612,7 +630,7 @@ def _corporate_rehearsal_config() -> AppConfig:
         {
             "schema_version": 1,
             "profile": {
-                "commander_name": "Demo",
+                "commander_name": None,
                 "enabled_products": [
                     "corporate_tax",
                     "statutory_reporting",
@@ -1025,7 +1043,6 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         onboarding_cockpit=cockpit,
         administration=administration,
         firm_onesource_provisioning=firm_provisioning,
-        completed_setup_review=True,
         workspaces=workspaces,
     )
 
@@ -1039,14 +1056,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     app = build_demo_app(port=args.port)
     url = f"http://127.0.0.1:{args.port}/"
     rehearsal_url = f"http://127.0.0.1:{args.port}/app/rehearsal/acme"
-    print("Agent Josh Acme onboarding rehearsal")
-    print(f"Open {url} to enter through the Agent Josh landing page.")
-    print(f"Direct rehearsal: {rehearsal_url}. This is not live client onboarding.")
-    print("HighQ and governed ONESOURCE operations are simulated; real external writes: 0.")
-    print("Press Ctrl+C to stop.")
     try:
-        with make_server("127.0.0.1", args.port, app) as server:
+        with make_server(
+            "127.0.0.1",
+            args.port,
+            app,
+            server_class=ExclusiveThreadingWSGIServer,
+        ) as server:
+            print("Agent Josh local experience")
+            print(f"Open {url} to begin at the cinematic landing page.")
+            print(f"Direct rehearsal: {rehearsal_url}. This is not live client onboarding.")
+            print("HighQ and governed ONESOURCE operations are simulated; real external writes: 0.")
+            print("Press Ctrl+C to stop.")
             server.serve_forever()
+    except OSError:
+        print(
+            f"Agent Josh could not start because 127.0.0.1:{args.port} "
+            "is already in use. Stop the existing local demo and try again."
+        )
+        return 2
     except KeyboardInterrupt:
         print("Rehearsal stopped.")
     return 0

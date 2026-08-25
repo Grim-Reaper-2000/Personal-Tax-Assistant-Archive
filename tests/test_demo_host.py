@@ -4,18 +4,19 @@ import io
 import json
 from datetime import UTC, datetime
 
-from portal_watcher.demo_host import build_demo_app
+from portal_watcher.demo_host import ExclusiveThreadingWSGIServer, build_demo_app
 
 
 PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 
 
-def _request(app, path, *, method="GET", payload=None, remote="127.0.0.1"):
+def _request(app, path, *, method="GET", payload=None, remote="127.0.0.1", query=""):
     body = b"" if payload is None else json.dumps(payload).encode("utf-8")
     environ = {
         "REQUEST_METHOD": method,
         "PATH_INFO": path,
+        "QUERY_STRING": query,
         "REMOTE_ADDR": remote,
         "HTTP_HOST": f"127.0.0.1:{PORT}",
         "HTTP_ORIGIN": ORIGIN,
@@ -39,8 +40,20 @@ def _json(response):
     return json.loads(response["body"])
 
 
-def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_resets():
+def _configured_app():
     app = build_demo_app(port=PORT)
+    saved = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Demo"},
+    )
+    assert saved["status"] == "200 OK"
+    return app
+
+
+def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_resets():
+    app = _configured_app()
     initial = _request(app, "/api/onboarding/cockpit")
     assert initial["status"] == "200 OK"
     assert _json(initial)["run"]["started"] is False
@@ -81,7 +94,7 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
 
 
 def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
-    app = build_demo_app(port=PORT)
+    app = _configured_app()
     _request(app, "/api/onboarding/start", method="POST", payload={})
 
     rejected = _request(
@@ -272,6 +285,9 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     assert session["canAdminister"] is True
     assert session["settingsWritable"] is True
     assert session["secretsWritable"] is True
+    website = _json(_request(app, "/api/website"))
+    assert website["profile"]["commanderName"] is None
+    assert website["onboarding"]["setupComplete"] is False
 
     saved = _request(
         app,
@@ -283,11 +299,17 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
 
     entry = _request(app, "/app")
     assert entry["status"] == "303 See Other"
-    assert entry["headers"]["Location"] == "/app/onboarding"
+    assert entry["headers"]["Location"] == "/app/workspaces"
     setup = _request(app, "/app/onboarding")
+    assert setup["status"] == "303 See Other"
+    assert setup["headers"]["Location"] == "/app/workspaces"
+    setup = _request(app, "/app/onboarding", query="first_run=1")
     assert setup["status"] == "200 OK"
     assert 'data-surface="onboarding"' in setup["body"].decode()
 
+    returned = _json(_request(app, "/api/website"))
+    assert returned["profile"]["commanderName"] == "Josh"
+    assert returned["onboarding"]["setupComplete"] is True
     administration = _request(app, "/api/administration")
     projection = _json(administration)
     assert administration["status"] == "200 OK"
@@ -651,3 +673,8 @@ def test_local_rehearsal_rejects_non_loopback_requests():
         app, "/api/onboarding/cockpit", remote="192.0.2.10"
     )
     assert response["status"] == "401 Unauthorized"
+
+
+def test_local_host_uses_concurrent_exclusive_listener():
+    assert ExclusiveThreadingWSGIServer.allow_reuse_address is False
+    assert ExclusiveThreadingWSGIServer.daemon_threads is True

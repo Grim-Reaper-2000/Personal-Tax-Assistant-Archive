@@ -112,17 +112,17 @@
 
   function friendlyStep(step) {
     return {
-      configure_profile: ["You", "Start with you.", "Give Josh a name to use for you and select the products Agent Josh may consider."],
-      select_products: ["You", "Choose the working set.", "Select the ONESOURCE products Josh should consider. This affects routing, not your underlying product permissions."],
+      configure_profile: ["You", "Start with you.", "Give Agent Josh a Commander name to use for you and select the products Agent Josh may consider."],
+      select_products: ["You", "Choose the working set.", "Select the ONESOURCE products Agent Josh should consider. This affects routing, not your underlying product permissions."],
       configure_ai_provider: ["Intelligence", "Choose the intelligence layer.", "Configure an approved provider. Credentials are submitted once and remain write-only."],
-      set_default_ai_provider: ["Intelligence", "Choose the default intelligence.", "Josh needs one enabled provider as the default. This does not change safety or execution permissions."],
+      set_default_ai_provider: ["Intelligence", "Choose the default intelligence.", "Agent Josh needs one enabled provider as the default. This does not change safety or execution permissions."],
       configure_ai_provider_secret: ["Intelligence", "Connect the intelligence layer.", "Submit the provider credential. The browser never receives the stored value or secret reference."],
       test_ai_provider: ["Intelligence", "Prove the connection.", "Setup does not call a provider ready until the backend connection test succeeds."],
       configure_onesource_tenant: ["ONESOURCE", "Connect ONESOURCE.", "Add the tenant/environment and region. The API origin remains backend-derived from the region."],
       set_default_onesource_tenant: ["ONESOURCE", "Choose the default tenant.", "Select the default environment. Product routes can still point elsewhere where configured."],
       configure_onesource_secret: ["ONESOURCE", "Authorise the connection.", "Submit the tenant credential through the write-only secret boundary."],
       route_products: ["Products", "Route each product deliberately.", "Map enabled products to an environment. Client Manager remains product-specific and is never inferred from the tenant flag alone."],
-      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration now satisfies the first-run gates. Josh can open Workspaces."],
+      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration now satisfies the first-run gates. Agent Josh can open Workspaces."],
     }[step] || ["Setup", "Continue setup.", "The backend returned a setup step this client does not yet understand."];
   }
 
@@ -163,7 +163,7 @@
     body.innerHTML = `
       <form class="form-grid" id="profile-form">
         <div class="form-row">
-          <label for="commander-name">What should Josh call you?</label>
+          <label for="commander-name">What should Agent Josh call you?</label>
           <input id="commander-name" name="commander_name" maxlength="80" autocomplete="name" value="${escapeHtml(profile.commander_name || "")}" required>
           <small>This is presentation only. It never grants access or permissions.</small>
         </div>
@@ -356,7 +356,7 @@
       <div class="card" data-route="${escapeHtml(product)}">
         <strong>${escapeHtml(schema.product_labels?.[product] || product)}</strong>
         <div class="form-row route-space"><label>Environment</label><select name="tenant:${escapeHtml(product)}">${tenantOptions}</select></div>
-        ${product === "tax_provision_classic" ? `<div class="form-row"><label>Instance ID</label><input name="instance:${escapeHtml(product)}" required><small>Tax Provision Classic requires its explicit instance; Josh will not invent one.</small></div>` : ""}
+        ${product === "tax_provision_classic" ? `<div class="form-row"><label>Instance ID</label><input name="instance:${escapeHtml(product)}" required><small>Tax Provision Classic requires its explicit instance; Agent Josh will not invent one.</small></div>` : ""}
         <details class="route-space"><summary>Routing detail</summary><div class="form-grid route-space">
           <div class="form-row"><label>Client Manager support</label><select name="cm:${escapeHtml(product)}">${optionList(schema.client_manager_support).replace('value="runtime_detect"', 'value="runtime_detect" selected')}</select></div>
           <div class="form-row"><label>Discovery mode</label><select name="discovery:${escapeHtml(product)}">${optionList(schema.discovery_modes).replace('value="runtime_detect"', 'value="runtime_detect" selected')}</select><small>Runtime detection is conservative: tenant enablement alone never proves product support.</small></div>
@@ -462,6 +462,11 @@
     }
     const nav = document.querySelector("#shell-nav");
     nav.replaceChildren();
+    const landingLink = document.createElement("a");
+    landingLink.href = "/";
+    landingLink.textContent = "Return to landing";
+    landingLink.className = "landing-link";
+    nav.append(landingLink);
     shell.navigation.forEach((item) => {
       if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
@@ -528,7 +533,7 @@
     article.className = "message";
     const label = document.createElement("strong");
     const body = document.createElement("p");
-    label.textContent = role === "user" ? commanderLabel : "Josh - deterministic planner";
+    label.textContent = role === "user" ? commanderLabel : "Agent Josh";
     body.textContent = text;
     article.append(label, body);
     if (detail) {
@@ -641,7 +646,7 @@
     const company = intake.company;
     const existing = intake.highq.matched === true;
     const nameWarning = intake.nameCheck.matchesOfficial === false
-      ? `<div class="notice is-error">The supplied name does not match the Companies House legal name. Josh will use the official name and will not silently substitute it.</div>`
+      ? `<div class="notice is-error">The supplied name does not match the Companies House legal name. Agent Josh will use the official name and will not silently substitute it.</div>`
       : "";
     result.hidden = false;
     result.innerHTML = `
@@ -658,8 +663,8 @@
     document.querySelector("#cockpit-eyebrow").textContent = "Verified client intake";
     document.querySelector("#josh-heading").textContent = `${company.companyName} is verified.`;
     document.querySelector("#cockpit-lede").textContent = existing
-      ? "Josh found the Client Acceptance record. Only empty Companies House fields can be enriched."
-      : "Josh found no matching company number in the Client Acceptance Register. A New Prospect draft can now be prepared for approval.";
+      ? "Agent Josh found the Client Acceptance record. Only empty Companies House fields can be enriched."
+      : "Agent Josh found no matching company number in the Client Acceptance Register. A New Prospect draft can now be prepared for approval.";
     const decision = document.querySelector("#cockpit-decision");
     decision.classList.add("is-ready");
     decision.querySelector("strong").textContent = cockpit.approval.state === "verified"
@@ -728,7 +733,7 @@
           : "Find the client to begin.";
         document.querySelector("#cockpit-lede").textContent = rehearsalSurface
           ? "This page contains committed rehearsal evidence and simulated HighQ writes. It is separate from the live firm-engagement Client onboarding flow."
-          : "Nothing is assumed or preloaded. Josh checks live Companies House and HighQ sources before returning any client context.";
+          : "Nothing is assumed or preloaded. Agent Josh checks live Companies House and HighQ sources before returning any client context.";
       }
       const decision = document.querySelector("#cockpit-decision");
       if (!cockpit.intake) {
@@ -758,8 +763,8 @@
     const entityVerified = cockpit.identity.entityVerified === true;
     document.querySelector("#josh-heading").textContent = `${cockpit.client.legalName} is ${ready ? "ready to onboard" : "not yet ready to onboard"}.`;
     document.querySelector("#cockpit-lede").textContent = ready
-      ? `Josh has reconciled ${cockpit.summary.registerCount} HighQ registers, verified the client and entity, and prepared ${cockpit.summary.plannedActionCount} governed actions for review.`
-      : "Josh has assembled the onboarding context and highlighted the decisions that still need attention.";
+      ? `Agent Josh has reconciled ${cockpit.summary.registerCount} HighQ registers, verified the client and entity, and prepared ${cockpit.summary.plannedActionCount} governed actions for review.`
+      : "Agent Josh has assembled the onboarding context and highlighted the decisions that still need attention.";
     const decision = document.querySelector("#cockpit-decision");
     decision.classList.toggle("is-ready", ready);
     decision.querySelector("strong").textContent = verified
@@ -1578,7 +1583,7 @@
         }
         return `<article class="record-card ${item.capabilityExecutable ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</p></div>${chip(item.capabilityExecutable, "Executable", item.blocker || "Blocked")}</header><dl><div><dt>Workspace route</dt><dd>${escapeHtml(titleCase(workspaceRouting.status || "not confirmed"))}</dd></div><div><dt>Tenant entitlement / availability</dt><dd>${escapeHtml(titleCase(tenantAvailability.status || "unknown"))}</dd></div><div><dt>Required OAuth scopes</dt><dd>${escapeHtml(titleCase(oauthScopes.status || "unknown"))}</dd></div><div><dt>Feature readiness</dt><dd>${escapeHtml(titleCase(featureReadiness.status || "unknown"))}</dd></div><div><dt>Connection</dt><dd>${escapeHtml(item.connectionReady ? "Connected and tested" : "Not ready")}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${clientManager.product_support || "unknown"} · ${clientManager.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Entity context</dt><dd>${escapeHtml(entityContext)}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "All four capability dimensions are confirmed independently.")}</p><div class="card-actions"><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Edit route" : "Set route"}</button>${item.configured ? `<button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button>` : ""}</div></article>`;
       }).join("")
-      : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Josh will not infer them from tenant defaults.</p></article>`;
+      : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Agent Josh will not infer them from tenant defaults.</p></article>`;
 
     const toolSummary = administration.platform.summary;
     document.querySelector("#tool-summary").innerHTML = Object.entries(toolSummary).map(([key, value]) => `<div><strong>${escapeHtml(value)}</strong><span>${escapeHtml(titleCase(key))}</span></div>`).join("");
@@ -1592,7 +1597,7 @@
     const skills = activeWorkspace?.skills || [];
     document.querySelector("#workspace-skill-list").innerHTML = skills.length
       ? skills.map((item) => `<article class="record-card ${item.available ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)}</p></div>${chip(item.available, "Compatible", item.blocker || "Unavailable")}</header><dl><div><dt>Declared</dt><dd>${item.declared ? "Yes" : "No"}</dd></div><div><dt>Implemented</dt><dd>${item.implemented ? "Yes" : "No"}</dd></div></dl><p>Compatibility is checked from the active workspace kind before selection. Permissions remain a separate gate.</p></article>`).join("")
-      : `<article class="admin-card"><h3>No corporate business skills are implemented yet</h3><p>This workspace can be fully configured now, but Josh will not reinterpret its organisation as a client or offer firm-only onboarding.</p></article>`;
+      : `<article class="admin-card"><h3>No corporate business skills are implemented yet</h3><p>This workspace can be fully configured now, but Agent Josh will not reinterpret its organisation as a client or offer firm-only onboarding.</p></article>`;
     document.querySelector("#workspace-skill-maturity").innerHTML = `<p>${escapeHtml(activeWorkspace?.skillMaturity?.message || "Skill maturity is unavailable until a workspace is active.")}</p>`;
 
     const profile = administration.preferences.profile || {};
