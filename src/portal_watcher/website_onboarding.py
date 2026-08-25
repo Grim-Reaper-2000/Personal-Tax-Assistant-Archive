@@ -862,6 +862,17 @@ class AcmeOnboardingCockpit:
             "platform_entity": "platform.entity.create_associate",
             "oct_hydration": "oct.edit_entities.hydrate",
         }
+        dependency_blocker_by_stage = {
+            "api_application_client_access": "verified_platform_client_required",
+            "human_client_visibility": "verified_api_application_client_access_required",
+            "platform_entity": "verified_human_client_visibility_required",
+            "osr_readiness": "verified_platform_entity_association_required",
+            "osr_period": "verified_osr_application_readiness_required",
+            "osr_accounts": "positive_osr_financial_period_evidence_required",
+            "oct_hydration": "verified_platform_entity_association_required",
+            "oct_dataset": "verified_oct_application_readiness_required",
+            "dataflow_requests": "approved_data_collection_scope_required",
+        }
         projected_stages: list[dict[str, Any]] = []
         for item in source.get("stages") or []:
             if not isinstance(item, Mapping):
@@ -881,13 +892,22 @@ class AcmeOnboardingCockpit:
             blockers = list(readiness.get("blockers") or [])
 
             if initial_action and handoff_state == "awaiting_exact_scope_approval":
-                readiness_status = (
-                    "ready_for_approval"
-                    if onesource.get("readyToApprove") is True
-                    else "blocked"
-                )
-                approval_status = "awaiting_approval"
-                blockers = list(onesource.get("blockers") or [])
+                if stage_id == "platform_client":
+                    readiness_status = (
+                        "ready_for_approval"
+                        if onesource.get("readyToApprove") is True
+                        else "blocked"
+                    )
+                    approval_status = "awaiting_approval"
+                    blockers = list(onesource.get("blockers") or [])
+                else:
+                    readiness_status = "awaiting_verified_dependencies"
+                    approval_status = (
+                        "not_available_until_client_verified"
+                        if stage_id == "api_application_client_access"
+                        else "not_requested"
+                    )
+                    blockers = [dependency_blocker_by_stage[stage_id]]
             if (
                 stage_id == "api_application_client_access"
                 and handoff_state
@@ -903,6 +923,19 @@ class AcmeOnboardingCockpit:
                 evidence_id = evidence.get("ticketId")
                 blockers = ["manual_platform_admin_step_required"]
             elif (
+                handoff_state
+                in {
+                    "manual_platform_admin_step_required",
+                    "manual_platform_admin_evidence_rejected",
+                }
+                and stage_id not in {"platform_client", "api_application_client_access"}
+            ):
+                readiness_status = "awaiting_verified_dependencies"
+                approval_status = "not_requested"
+                verification_status = "not_started"
+                evidence_status = "planning_evidence_only"
+                blockers = ["verified_api_application_client_access_required"]
+            elif (
                 stage_id == "human_client_visibility"
                 and handoff_state
                 == "awaiting_human_client_visibility_approval"
@@ -913,6 +946,19 @@ class AcmeOnboardingCockpit:
                 evidence_status = "precondition_readback_verified"
                 evidence_id = evidence.get("ticketId")
                 blockers = []
+            elif (
+                handoff_state == "awaiting_human_client_visibility_approval"
+                and stage_id not in {
+                    "platform_client",
+                    "api_application_client_access",
+                    "human_client_visibility",
+                }
+            ):
+                readiness_status = "awaiting_verified_dependencies"
+                approval_status = "not_requested"
+                verification_status = "not_started"
+                evidence_status = "planning_evidence_only"
+                blockers = ["verified_human_client_visibility_required"]
             elif executed_stage and evidence:
                 stage_verified = (
                     executed_stage.get("state") == "verified"
@@ -946,6 +992,7 @@ class AcmeOnboardingCockpit:
                 {
                     "sequence": item.get("sequence"),
                     "id": stage_id,
+                    "phase": item.get("phase"),
                     "label": item.get("label"),
                     "product": item.get("product"),
                     "capability": item.get("capability"),
@@ -990,11 +1037,94 @@ class AcmeOnboardingCockpit:
                             stage_evidence.get("required_artifacts") or []
                         ),
                     },
+                    "operatorGuidance": {
+                        "action": (item.get("operator_guidance") or {}).get("action"),
+                        "whyManual": (item.get("operator_guidance") or {}).get(
+                            "why_manual"
+                        ),
+                        "blockedBy": blockers,
+                        "unblocksWhen": list(
+                            (item.get("operator_guidance") or {}).get(
+                                "unblocks_when"
+                            )
+                            or []
+                        ),
+                        "unlocks": list(
+                            (item.get("operator_guidance") or {}).get("unlocks")
+                            or []
+                        ),
+                        "manualStep": (
+                            {
+                                "instructions": list(
+                                    (onesource.get("manualPlatformAdminStep") or {}).get(
+                                        "operatorInstructions"
+                                    )
+                                    or []
+                                ),
+                                "requiredPermissionTargets": deepcopy(
+                                    (onesource.get("manualPlatformAdminStep") or {}).get(
+                                        "requiredPermissionTargets"
+                                    )
+                                    or []
+                                ),
+                                "evidenceRequirements": deepcopy(
+                                    (onesource.get("manualPlatformAdminStep") or {}).get(
+                                        "evidenceRequirements"
+                                    )
+                                    or {}
+                                ),
+                                "unblockCondition": (
+                                    "Exact-client assignment plus exhaustive positive "
+                                    "product/module permission-detail evidence verified"
+                                ),
+                            }
+                            if stage_id == "api_application_client_access"
+                            and handoff_state
+                            in {
+                                "manual_platform_admin_step_required",
+                                "manual_platform_admin_evidence_rejected",
+                            }
+                            else None
+                        ),
+                    },
+                    "transition": {
+                        "currentState": readiness_status,
+                        "allowedProgression": list(
+                            (item.get("transition") or {}).get(
+                                "allowed_progression"
+                            )
+                            or []
+                        ),
+                        "downstreamBlockedUntilVerified": True,
+                    },
                 }
+            )
+        current_stage = next(
+            (
+                item
+                for item in projected_stages
+                if item["readiness"]["status"] != "verified"
+            ),
+            None,
+        )
+        for item in projected_stages:
+            item["current"] = bool(
+                current_stage is not None and item["id"] == current_stage["id"]
             )
         return {
             "contractVersion": source.get("contract_version"),
             "state": "partially_verified" if evidence else source.get("state"),
+            "phases": deepcopy(source.get("phases") or []),
+            "currentStageId": current_stage["id"] if current_stage else None,
+            "currentPhaseId": current_stage["phase"] if current_stage else None,
+            "nextOperatorAction": (
+                current_stage["operatorGuidance"]["action"] if current_stage else None
+            ),
+            "blockers": (
+                list(current_stage["readiness"]["blockers"])
+                if current_stage
+                else []
+            ),
             "crossProductReadinessInferenceAllowed": source.get(
                 "cross_product_readiness_inference_allowed"
             )

@@ -141,6 +141,12 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         )
         chain = snapshot["provisioning"]["chain"]
         self.assertEqual(chain["state"], "planning_only")
+        self.assertEqual(chain["currentStageId"], "platform_client")
+        self.assertEqual(chain["currentPhaseId"], "client_foundation")
+        self.assertEqual(
+            chain["nextOperatorAction"],
+            "Approve creation of the exact Platform client.",
+        )
         self.assertFalse(chain["crossProductReadinessInferenceAllowed"])
         self.assertFalse(chain["executionAuthorityIssued"])
         self.assertEqual(
@@ -169,13 +175,26 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         )
         self.assertEqual(
             machine_access_stage["readiness"]["blockers"],
-            ["manual_platform_admin_step_required"],
+            [],
         )
         self.assertEqual(
             machine_access_stage["readiness"]["status"],
-            "manual_platform_admin_step_required",
+            "awaiting_verified_dependencies",
         )
         self.assertFalse(machine_access_stage["approval"]["required"])
+        self.assertEqual(
+            machine_access_stage["approval"]["status"],
+            "not_available_until_client_verified",
+        )
+        self.assertEqual(
+            machine_access_stage["operatorGuidance"]["unlocks"],
+            ["human_client_visibility"],
+        )
+        self.assertTrue(
+            next(item for item in chain["stages"] if item["id"] == "platform_client")[
+                "current"
+            ]
+        )
         machine_action = next(
             item
             for item in snapshot["provisioning"]["actions"]

@@ -276,6 +276,17 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     ] == "user_observed_product_flow"
     chain = first["experience_projection"]["onboarding_chain"]
     assert chain["state"] == "planning_only"
+    assert [item["id"] for item in chain["phases"]] == [
+        "client_foundation",
+        "client_access",
+        "entity_foundation",
+        "product_readiness",
+    ]
+    assert chain["current_stage_id"] == "platform_client"
+    assert chain["current_phase_id"] == "client_foundation"
+    assert chain["next_operator_action"] == (
+        "Approve creation of the exact Platform client."
+    )
     assert chain["cross_product_readiness_inference_allowed"] is False
     assert chain["execution_authority_issued"] is False
     assert [item["id"] for item in chain["stages"]] == [
@@ -308,21 +319,37 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         if item["id"] == "api_application_client_access"
     )
     assert machine_access_stage["readiness"] == {
-        "status": "manual_platform_admin_step_required",
+        "status": "awaiting_verified_dependencies",
         "requirements": [
             "verified_platform_client",
             "workspace_configured_api_application_resolved_exactly",
             "routed_and_entitled_products_resolved",
             "manual_platform_admin_checkpoint_available",
         ],
-        "blockers": ["manual_platform_admin_step_required"],
+        "blockers": [],
     }
     assert machine_access_stage["controlled_handoff"]["live_adapter_installed"] is False
     assert machine_access_stage["approval"] == {
         "required": False,
         "kind": None,
-        "status": "operator_completion_and_evidence_required",
+        "status": "not_available_until_client_verified",
         "execution_authority_issued": False,
+    }
+    assert machine_access_stage["operator_guidance"]["unlocks"] == [
+        "human_client_visibility"
+    ]
+    assert "no API-application client-assignment" in (
+        machine_access_stage["operator_guidance"]["why_manual"]
+    )
+    assert machine_access_stage["transition"] == {
+        "current_state": "awaiting_verified_dependencies",
+        "allowed_progression": [
+            "awaiting_verified_dependencies",
+            "manual_platform_admin_step_required",
+            "awaiting_verification",
+            "verified",
+        ],
+        "downstream_blocked_until_verified": True,
     }
     assert all(
         item["approval"] == {

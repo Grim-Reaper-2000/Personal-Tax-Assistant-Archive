@@ -77,6 +77,16 @@
       "live_adapter_installed": false,
       "workspace_designation_allowlist": [],
       "status": "governed_manual_platform_admin_checkpoint",
+      "journey_phase": "client_access",
+      "entry_condition": "verified_platform_client_readback",
+      "unblock_condition": "exact_client_assignment_and_exhaustive_product_module_permission_detail_evidence_verified",
+      "unlocks": [
+        "onesource.firm.client_visibility.provision",
+        "onesource.firm.client_entity.provision",
+        "onesource.firm.product_setup.provision",
+        "onesource.firm.osr.reporting_setup.provision",
+        "onesource.firm.dataflow.request.provision"
+      ],
       "execution_authority_issued": false,
       "automated_assignment_or_permission_change_supported": false,
       "operator_completion_required_for_unsupported_changes": true,

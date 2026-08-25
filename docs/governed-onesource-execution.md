@@ -64,6 +64,15 @@ It is implemented by the separate disabled-by-default coordinator documented in
 `docs/onesource-human-client-visibility.md`; it does not broaden this client/entity
 runner or mix human visibility with API-application permissions.
 
+The experience projection treats these as ordinary ordered stages. Before client
+readback the API-application stage is `awaiting_verified_dependencies`. Positive
+client readback promotes it to `manual_platform_admin_step_required`; accepted
+checkpoint-bound evidence promotes it to `verified` and opens the separately governed
+human access plan. Rejected, stale, partial, cross-client or configuration-drifted
+evidence leaves the checkpoint current and every downstream entity/product stage
+blocked. The checkpoint publishes its exact blockers, unblock condition and unlocked
+stages without exposing the configured application reference or any credential.
+
 The coordinator never accepts a caller-selected HTTP method or path. Platform and OCT
 adapters own vendor transport and payload translation. The exact bindings are recorded
 in `specs/agent-josh/adapters/firm_onesource_capabilities.yaml`. Common Entities is
@@ -161,3 +170,9 @@ The next product-specific slice is documented in
 `docs/governed-product-setup.md`. It adds a separate governed runner for OSR financial
 periods and OCT datasets; it does not broaden this client/entity runner or reuse its
 approval.
+
+The remaining routed-product onboarding assessment is recorded in
+`docs/research/routed-product-onboarding-gap-assessment.md`. The highest-value open
+slice is OSR reporting-entity activation/association. It remains blocked because the
+canonical standalone create schema cannot express or verify association to the
+Platform common entity used by the observed onboarding workflow.

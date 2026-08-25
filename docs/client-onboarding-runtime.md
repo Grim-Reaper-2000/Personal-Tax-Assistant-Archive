@@ -89,11 +89,14 @@ Platform client
   -> DataFlow requests
 ```
 
-Every stage reports readiness requirements and blockers, approval or operator-action
-state, positive-readback assertions, and evidence status separately. The machine
-access row is explicitly `manual_platform_admin_step_required` rather than implying
-an unavailable public API can execute it. Planning sets no stage to approved,
-verified, or complete. The OSR account stage remains
+Every stage reports its phase, current state, readiness requirements and blockers,
+approval or operator action, positive-readback assertions, evidence status, unblock
+conditions and downstream stages. The projection also names one current stage and one
+next operator action. The machine-access row remains
+`awaiting_verified_dependencies` while client creation is pending; it becomes
+`manual_platform_admin_step_required` only after positive client readback rather than
+appearing as an unrelated exception at the start of the journey. Planning sets no
+stage to approved, verified, or complete. The OSR account stage remains
 `awaiting_approved_input` until an explicit account specification and positive
 financial-period evidence exist. All four governed handoffs retain a disabled
 global default and the demo/test workspace designation allowlist.
@@ -148,10 +151,14 @@ runtime returns a bounded `experience_projection` derived from the same mapped
 context, entity intelligence and readiness result used to build the immutable
 artifacts; the cockpit no longer runs a parallel planning path.
 
-The cockpit renders that runtime chain directly and distinguishes **Manual platform
-admin step required** from **Verified**. The machine-access checkpoint accepts only
+The cockpit renders that runtime chain directly, groups it into client foundation,
+client access, entity foundation and product-readiness phases, and highlights the
+current step. After verified client creation it distinguishes **Manual platform admin
+step required** from **Verified** and shows concise operator instructions, the exact
+target count and the unblock condition. The machine-access checkpoint accepts only
 exact-client assignment evidence plus a complete product/module target-set readback;
-OAuth scopes and UI indicators cannot promote the stage. Evidence from the governed
+OAuth scopes and UI indicators cannot promote the stage. Once verified, the current
+step moves to the separate human user/group access approval. Evidence from the governed
 client/entity handoff may advance only its Platform and OCT stages; it cannot
 promote OSR, OCT dataset, or DataFlow stages by cross-product inference. Later
 handoffs therefore remain visibly pending until their own approval, verification,

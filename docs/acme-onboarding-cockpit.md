@@ -128,10 +128,15 @@ exact-client, exhaustive positive permission-detail evidence before the separate
 human user/group access automation or Platform entity work can continue. The
 unresolved Tax Provision Classic action remains blocked and frozen.
 
-The cockpit also shows the complete governed onboarding chain from Platform client
-and entity through OSR readiness, financial period and reporting accounts, OCT
-readiness/hydration and dataset setup, and DataFlow request creation. Each row has
-independent readiness, approval, verification and evidence states. A successful
+The cockpit also shows the complete governed onboarding chain in four natural phases:
+client creation, client access, entity creation/association and routed-product
+readiness/provisioning. It highlights one current step and one next operator action.
+The manual API-application checkpoint is upcoming until positive client readback,
+current while exact evidence is required, and verified before the separate human
+access step opens. OSR readiness, financial period and reporting accounts, OCT
+readiness/hydration and dataset setup, and DataFlow request creation remain independent.
+Each row has readiness, approval/action, verification, evidence, blocker and unblock
+states. A successful
 Platform/OCT rehearsal updates only the stages backed by that handoff's readback;
 the remaining handoffs stay pending and global write defaults remain disabled.
 
@@ -145,7 +150,7 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.demo_host
 ```
 
-Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen four-step
+Then open `http://127.0.0.1:8765/app/rehearsal/acme` and follow the on-screen journey:
 guide:
 
 1. Start `client.onboarding@1.1.0` and explain that context, permissions and
@@ -153,9 +158,12 @@ guide:
 2. Prepare the simulated HighQ update and review the two exact allowlisted
    values derived from Companies House evidence.
 3. Confirm the inline HighQ scope, approve once, and show its positive readback.
-4. Plan the server-owned ONESOURCE scope, give its separate single-use approval, and
-   show the verified client, Platform association, OCT readiness, and OCT hydration
-   stages plus the combined evidence package.
+4. Plan and approve the server-owned ONESOURCE client scope; positive client readback
+   makes the API-application access checkpoint current.
+5. Complete or confirm the exact API-application client assignment and routed
+   product/module permissions, then submit the governed positive detail evidence.
+6. Approve the separate Administrator-group access plan; only then can entity creation,
+   OSR/OCT readiness and downstream DataFlow provisioning advance.
 
 Use **Restart scenario** to return to the opening state. Each rehearsal receives
 a fresh in-memory HighQ record, so the two-field change is always available.

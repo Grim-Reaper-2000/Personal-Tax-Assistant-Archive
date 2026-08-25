@@ -813,28 +813,41 @@
     const onboardingChain = cockpit.provisioning?.chain || { stages: [] };
     const onboardingChainList = document.querySelector("#onboarding-chain-list");
     if (onboardingChainList) {
-      onboardingChainList.innerHTML = onboardingChain.stages.map((item) => {
+      const phaseById = Object.fromEntries((onboardingChain.phases || []).map((item) => [item.id, item]));
+      const journeySummary = onboardingChain.nextOperatorAction
+        ? `<div class="onboarding-chain-summary"><span>Current setup step</span><strong>${escapeHtml(onboardingChain.nextOperatorAction)}</strong>${(onboardingChain.blockers || []).length ? `<small>Unblocks when: ${escapeHtml((onboardingChain.blockers || []).map(titleCase).join(", "))}</small>` : ""}</div>`
+        : "";
+      onboardingChainList.innerHTML = journeySummary + onboardingChain.stages.map((item) => {
         const readiness = item.readiness || {};
         const approval = item.approval || {};
         const verification = item.verification || {};
         const evidenceState = item.evidence || {};
+        const guidance = item.operatorGuidance || {};
+        const phase = phaseById[item.phase] || {};
         const verifiedStage = readiness.status === "verified" && verification.status === "verified" && evidenceState.status === "verified";
         const manualStage = readiness.status === "manual_platform_admin_step_required";
+        const currentStage = item.current === true;
         const blockerDetail = (readiness.blockers || []).length
-          ? ` — ${readiness.blockers.map(titleCase).join(", ")}`
+          ? ` - ${readiness.blockers.map(titleCase).join(", ")}`
           : "";
-        return `<article class="onboarding-chain-stage ${verifiedStage ? "is-verified" : ""}">
+        const manualDetail = manualStage && guidance.manualStep
+          ? `<div class="onboarding-chain-guidance"><strong>What the platform administrator must do</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.manualStep.unblockCondition || "")}</small><span>${(guidance.manualStep.requiredPermissionTargets || []).length} exact routed product/module target${(guidance.manualStep.requiredPermissionTargets || []).length === 1 ? "" : "s"} require positive detail evidence. OAuth scopes and status indicators are not permission proof.</span></div>`
+          : currentStage && guidance.action
+            ? `<div class="onboarding-chain-guidance"><strong>Next operator action</strong><p>${escapeHtml(guidance.action)}</p></div>`
+            : "";
+        return `<article class="onboarding-chain-stage ${verifiedStage ? "is-verified" : ""} ${currentStage ? "is-current" : ""}">
           <header>
             <span class="onboarding-chain-index">${String(item.sequence).padStart(2, "0")}</span>
-            <div><small>${escapeHtml(item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
-            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : readiness.status === "blocked" ? "Blocked" : "Controlled")}
+            <div><small>${escapeHtml(phase.label ? `${phase.label} · ${item.product}` : item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
+            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : currentStage ? "Current" : readiness.status === "blocked" ? "Blocked" : "Controlled")}
           </header>
           <div class="onboarding-chain-controls">
             <div><span>Readiness</span><strong>${escapeHtml(titleCase(readiness.status))}</strong><small>${escapeHtml(`${(readiness.requirements || []).length} gates${blockerDetail}`)}</small></div>
-            <div><span>Approval</span><strong>${escapeHtml(titleCase(approval.status))}</strong><small>${escapeHtml(approval.required ? "Exact scope, single use" : "Not required")}</small></div>
+            <div><span>Approval / action</span><strong>${escapeHtml(titleCase(approval.status))}</strong><small>${escapeHtml(approval.required ? "Exact scope, single use" : manualStage ? "Operator evidence checkpoint" : "Opens after client verification")}</small></div>
             <div><span>Verification</span><strong>${escapeHtml(titleCase(verification.status))}</strong><small>${escapeHtml(`${(verification.assertions || []).length} readback checks`)}</small></div>
             <div><span>Evidence</span><strong>${escapeHtml(titleCase(evidenceState.status))}</strong><small>${escapeHtml(evidenceState.evidenceId || evidenceState.planningEvidenceId || "Pending execution")}</small></div>
           </div>
+          ${manualDetail}
           <footer><span>${escapeHtml(item.capability)}</span><span>Global default ${item.controlledHandoff?.globalDefaultEnabled ? "enabled" : "disabled"}</span></footer>
         </article>`;
       }).join("");

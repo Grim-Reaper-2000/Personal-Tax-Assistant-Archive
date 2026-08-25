@@ -1771,6 +1771,12 @@ class GovernedFirmOneSourceProvisioning:
     ) -> dict[str, Any]:
         return {
             "state": "manual_platform_admin_step_required",
+            "journey": {
+                "phase": "client_access",
+                "sequence": 2,
+                "previousStage": "platform_client",
+                "nextStage": "human_client_visibility",
+            },
             "checkpointId": pending.checkpoint_id,
             "scopeDigest": pending.checkpoint_scope_digest,
             "expiresAt": pending.expires_at.astimezone(UTC)
@@ -1798,15 +1804,57 @@ class GovernedFirmOneSourceProvisioning:
                 "Complete any required assignment or permission changes in the platform administration UI.",
                 "Submit positive assignment and product-specific permission-detail evidence for verified readback.",
             ],
+            "stateTransitions": [
+                {
+                    "from": "awaiting_verified_platform_client",
+                    "to": "manual_platform_admin_step_required",
+                    "condition": "platform_client_positive_readback_verified",
+                },
+                {
+                    "from": "manual_platform_admin_step_required",
+                    "to": "verified",
+                    "condition": (
+                        "exact_client_assignment_and_exhaustive_product_module_"
+                        "permission_detail_evidence_verified"
+                    ),
+                },
+                {
+                    "from": "manual_platform_admin_step_required",
+                    "to": "manual_platform_admin_evidence_rejected",
+                    "condition": "evidence_missing_stale_mismatched_partial_or_non_authoritative",
+                },
+            ],
             "evidenceRequirements": {
                 "method": API_APPLICATION_MANUAL_EVIDENCE_METHOD,
                 "preconditionReadPerformed": True,
+                "freshObservedAtRequired": True,
+                "checkpointAndScopeBindingRequired": True,
+                "configurationUnchangedRequired": True,
+                "exactApplicationIdentityRequired": True,
+                "exactClientAssignmentRequired": True,
                 "assignmentEvidenceReferenceRequired": True,
                 "productPermissionEvidenceReferenceRequired": True,
                 "exactTargetSetRequired": True,
+                "permissionCatalogueCompleteRequired": True,
+                "permissionSetVerifiedRequired": True,
                 "oauthScopesMayProvePermission": False,
                 "uiOrGreenDotIndicatorsMayProvePermission": False,
             },
+            "blockers": [
+                "api_application_assignment_not_yet_verified",
+                "exhaustive_product_module_permission_detail_evidence_not_yet_verified",
+            ],
+            "unblockCondition": (
+                "Exact-client assignment and every required product/module permission "
+                "detail are positively verified against the unchanged checkpoint scope."
+            ),
+            "unblocks": [
+                "human_client_visibility",
+                "platform_entity",
+                "osr_readiness_and_provisioning",
+                "oct_readiness_and_provisioning",
+                "dataflow_readiness_and_provisioning",
+            ],
             "downstreamExecutionBlockedUntilVerified": True,
             "credentialsOrTokensReturned": False,
         }

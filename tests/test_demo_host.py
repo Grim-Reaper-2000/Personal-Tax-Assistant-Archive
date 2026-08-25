@@ -102,6 +102,11 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     assert onesource["planId"]
     assert onesource["blockers"] == []
     assert onesource["browserSuppliedScopeAccepted"] is False
+    chain = planned["provisioning"]["chain"]
+    assert chain["currentStageId"] == "platform_client"
+    assert chain["nextOperatorAction"] == (
+        "Approve creation of the exact Platform client."
+    )
     assert [item["actionId"] for item in onesource["stages"]] == [
         "platform.client.create",
         "onesource.api_application.client_access.ensure",
@@ -129,6 +134,20 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     assert onesource["stages"][0]["state"] == "verified"
     assert onesource["stages"][1]["state"] == "manual_platform_admin_step_required"
     manual_step = onesource["manualPlatformAdminStep"]
+    chain = checkpointed["provisioning"]["chain"]
+    assert chain["currentStageId"] == "api_application_client_access"
+    assert chain["currentPhaseId"] == "client_access"
+    assert chain["blockers"] == ["manual_platform_admin_step_required"]
+    machine_stage = next(
+        item
+        for item in chain["stages"]
+        if item["id"] == "api_application_client_access"
+    )
+    assert machine_stage["current"] is True
+    assert machine_stage["operatorGuidance"]["manualStep"]["unblockCondition"] == (
+        "Exact-client assignment plus exhaustive positive product/module "
+        "permission-detail evidence verified"
+    )
     assert manual_step["assignmentChangeAutomationSupported"] is False
     assert manual_step["permissionChangeAutomationSupported"] is False
     assert manual_step["applicationReferenceConfigured"] is False
@@ -136,6 +155,14 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
         "operator_must_resolve_workspace_configured_application_exactly"
     )
     assert manual_step["downstreamExecutionBlockedUntilVerified"] is True
+    assert manual_step["journey"] == {
+        "phase": "client_access",
+        "sequence": 2,
+        "previousStage": "platform_client",
+        "nextStage": "human_client_visibility",
+    }
+    assert manual_step["unblocks"][0] == "human_client_visibility"
+    assert manual_step["evidenceRequirements"]["exactTargetSetRequired"] is True
     assert {
         item["productId"] for item in manual_step["requiredPermissionTargets"]
     } == {
@@ -198,9 +225,41 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     )
     onesource = continued["provisioning"]["onesource"]
     assert onesource["state"] == "awaiting_human_client_visibility_approval"
+    chain = continued["provisioning"]["chain"]
+    assert chain["currentStageId"] == "human_client_visibility"
+    assert chain["blockers"] == []
     assert onesource["stages"][1]["state"] == "verified"
     assert onesource["stages"][1]["readbackPassed"] is True
     assert onesource["stages"][2]["state"] == "awaiting_exact_scope_approval"
+
+    access = onesource["evidence"]["humanClientVisibilityApproval"]
+    completed = _json(
+        _request(
+            app,
+            "/api/onboarding/onesource/access-approve",
+            method="POST",
+            payload={
+                "ticketId": onesource["evidence"]["ticketId"],
+                "planId": access["planId"],
+                "scopeDigest": access["scopeDigest"],
+                "decision": "approve",
+            },
+        )
+    )
+    onesource = completed["provisioning"]["onesource"]
+    assert onesource["state"] == "verified"
+    chain = completed["provisioning"]["chain"]
+    assert chain["currentStageId"] == "osr_readiness"
+    assert chain["currentPhaseId"] == "product_readiness"
+    assert next(
+        item for item in chain["stages"] if item["id"] == "human_client_visibility"
+    )["verification"]["status"] == "verified"
+    assert next(
+        item for item in chain["stages"] if item["id"] == "platform_entity"
+    )["verification"]["status"] == "verified"
+    assert next(
+        item for item in chain["stages"] if item["id"] == "oct_hydration"
+    )["verification"]["status"] == "verified"
 
 
 def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():

@@ -670,6 +670,15 @@ def test_missing_canonical_binding_pauses_at_governed_manual_checkpoint():
         API_APPLICATION_MANUAL_EVIDENCE_METHOD
     )
     assert step["downstreamExecutionBlockedUntilVerified"] is True
+    assert step["journey"]["previousStage"] == "platform_client"
+    assert step["journey"]["nextStage"] == "human_client_visibility"
+    assert step["blockers"] == [
+        "api_application_assignment_not_yet_verified",
+        "exhaustive_product_module_permission_detail_evidence_not_yet_verified",
+    ]
+    assert step["evidenceRequirements"]["checkpointAndScopeBindingRequired"] is True
+    assert step["evidenceRequirements"]["configurationUnchangedRequired"] is True
+    assert step["stateTransitions"][1]["to"] == "verified"
 
     rejected = service.continue_after_manual_api_application_access(
         principal,

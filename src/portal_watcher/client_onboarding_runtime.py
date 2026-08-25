@@ -416,6 +416,95 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
     },
 )
 
+_ONBOARDING_PHASES: tuple[dict[str, str], ...] = (
+    {
+        "id": "client_foundation",
+        "label": "Create the client",
+        "description": "Create and positively read back the Platform client.",
+    },
+    {
+        "id": "client_access",
+        "label": "Establish client access",
+        "description": (
+            "Verify API-application access, then provision human user/group access "
+            "through its separate governed path."
+        ),
+    },
+    {
+        "id": "entity_foundation",
+        "label": "Create and associate entities",
+        "description": "Create the common entity and verify every requested product association.",
+    },
+    {
+        "id": "product_readiness",
+        "label": "Prepare routed products",
+        "description": (
+            "Verify and provision OSR, OCT and DataFlow independently without "
+            "cross-product readiness inference."
+        ),
+    },
+)
+
+_ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
+    "platform_client": {
+        "phase": "client_foundation",
+        "operator_action": "Approve creation of the exact Platform client.",
+        "unlocks": ["api_application_client_access"],
+    },
+    "api_application_client_access": {
+        "phase": "client_access",
+        "operator_action": (
+            "After client readback, use API Administration to confirm or complete the "
+            "exact API-application assignment and every routed product/module permission."
+        ),
+        "why_manual": (
+            "The public canonical API exposes no API-application client-assignment or "
+            "product/module permission write or authoritative readback operation."
+        ),
+        "unlocks": ["human_client_visibility"],
+    },
+    "human_client_visibility": {
+        "phase": "client_access",
+        "operator_action": "Review and approve the exact Administrator-group client-access plan.",
+        "unlocks": ["platform_entity"],
+    },
+    "platform_entity": {
+        "phase": "entity_foundation",
+        "operator_action": "Create the common entity and verify its routed-product associations.",
+        "unlocks": ["osr_readiness", "oct_hydration"],
+    },
+    "osr_readiness": {
+        "phase": "product_readiness",
+        "operator_action": "Resolve and positively read back the OSR reporting entity.",
+        "unlocks": ["osr_period"],
+    },
+    "osr_period": {
+        "phase": "product_readiness",
+        "operator_action": "Approve the exact OSR financial-period specification.",
+        "unlocks": ["osr_accounts"],
+    },
+    "osr_accounts": {
+        "phase": "product_readiness",
+        "operator_action": "Provide and approve the exact reporting-account specification.",
+        "unlocks": [],
+    },
+    "oct_hydration": {
+        "phase": "product_readiness",
+        "operator_action": "Verify OCT readiness and approve supported field completion if required.",
+        "unlocks": ["oct_dataset"],
+    },
+    "oct_dataset": {
+        "phase": "product_readiness",
+        "operator_action": "Approve the exact OCT dataset purpose, template and period.",
+        "unlocks": [],
+    },
+    "dataflow_requests": {
+        "phase": "product_readiness",
+        "operator_action": "Approve each exact DataFlow collection request after discovery.",
+        "unlocks": [],
+    },
+}
+
 
 def _onboarding_chain_projection(
     *,
@@ -430,6 +519,7 @@ def _onboarding_chain_projection(
     actions = [item for item in plan.get("actions") or [] if isinstance(item, Mapping)]
     stages: list[dict[str, Any]] = []
     for sequence, definition in enumerate(_ONBOARDING_CHAIN_STAGES, start=1):
+        experience = _ONBOARDING_STAGE_EXPERIENCE[definition["id"]]
         matching = [
             item for item in actions if item.get("capability") == definition["capability"]
         ]
@@ -447,7 +537,8 @@ def _onboarding_chain_projection(
             item.get("status") == "manual_platform_admin_step_required"
             for item in matching
         )
-        if manual_platform_admin_required:
+        manual_platform_admin_available = manual_platform_admin_required and not dependencies
+        if manual_platform_admin_available:
             presentation_blockers.append("manual_platform_admin_step_required")
         if any(item.get("status") == "blocked" for item in matching):
             presentation_blockers.append("plan_action_blocked")
@@ -460,7 +551,7 @@ def _onboarding_chain_projection(
         )
         readiness_status = (
             "manual_platform_admin_step_required"
-            if manual_platform_admin_required
+            if manual_platform_admin_available
             else "blocked"
             if "plan_action_blocked" in presentation_blockers
             else "awaiting_approved_input"
@@ -473,6 +564,7 @@ def _onboarding_chain_projection(
             {
                 "sequence": sequence,
                 "id": definition["id"],
+                "phase": experience["phase"],
                 "label": definition["label"],
                 "product": definition["product"],
                 "capability": definition["capability"],
@@ -502,7 +594,11 @@ def _onboarding_chain_projection(
                     {
                         "required": False,
                         "kind": None,
-                        "status": "operator_completion_and_evidence_required",
+                        "status": (
+                            "operator_completion_and_evidence_required"
+                            if manual_platform_admin_available
+                            else "not_available_until_client_verified"
+                        ),
                         "execution_authority_issued": False,
                     }
                     if definition["capability"]
@@ -528,6 +624,27 @@ def _onboarding_chain_projection(
                     "required_artifacts": deepcopy(
                         definition["evidence_requirements"]
                     ),
+                },
+                "operator_guidance": {
+                    "action": experience["operator_action"],
+                    "why_manual": experience.get("why_manual"),
+                    "blocked_by": list(dict.fromkeys(presentation_blockers)),
+                    "unblocks_when": deepcopy(definition["verification_assertions"]),
+                    "unlocks": deepcopy(experience["unlocks"]),
+                },
+                "transition": {
+                    "current_state": readiness_status,
+                    "allowed_progression": [
+                        "awaiting_verified_dependencies",
+                        (
+                            "manual_platform_admin_step_required"
+                            if manual_platform_admin_required
+                            else "ready_for_gate_evaluation"
+                        ),
+                        "awaiting_verification",
+                        "verified",
+                    ],
+                    "downstream_blocked_until_verified": True,
                 },
                 "process_knowledge": (
                     {
@@ -564,9 +681,24 @@ def _onboarding_chain_projection(
                 ),
             }
         )
+    current_stage = next(
+        (
+            item
+            for item in stages
+            if item["readiness"]["status"]
+            not in {"verified", "awaiting_approved_input"}
+        ),
+        stages[0] if stages else None,
+    )
     return {
         "contract_version": "1.0.0",
         "state": "planning_only",
+        "phases": [deepcopy(item) for item in _ONBOARDING_PHASES],
+        "current_stage_id": current_stage["id"] if current_stage else None,
+        "current_phase_id": current_stage["phase"] if current_stage else None,
+        "next_operator_action": (
+            current_stage["operator_guidance"]["action"] if current_stage else None
+        ),
         "cross_product_readiness_inference_allowed": False,
         "execution_authority_issued": False,
         "stages": stages,

@@ -1122,6 +1122,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .onboarding-chain-list { display: grid; gap: 0.55rem; }
 .onboarding-chain-stage { border: 1px solid var(--tr-line); border-left: 3px solid var(--tr-orange); background: var(--tr-white); }
 .onboarding-chain-stage.is-verified { border-left-color: var(--tr-success); }
+.onboarding-chain-stage.is-current { border-color: var(--tr-orange); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tr-orange) 24%, transparent); }
+.onboarding-chain-summary { display: grid; gap: 0.2rem; padding: 0.75rem 0.8rem; border-left: 3px solid var(--tr-orange); background: var(--tr-surface); }
+.onboarding-chain-summary span, .onboarding-chain-summary small { color: var(--tr-muted); font-size: 0.48rem; }
+.onboarding-chain-summary span { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.onboarding-chain-summary strong { color: var(--tr-green); font-size: 0.62rem; }
 .onboarding-chain-stage > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--tr-line); }
 .onboarding-chain-index { display: grid; width: 1.6rem; height: 1.6rem; place-items: center; color: var(--tr-green); background: var(--tr-surface); font-size: 0.52rem; font-weight: 700; }
 .onboarding-chain-stage header small { display: block; color: var(--tr-orange); font-size: 0.48rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
@@ -1132,6 +1137,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .onboarding-chain-controls span { display: block; color: var(--tr-muted); font-size: 0.46rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .onboarding-chain-controls strong { display: block; margin-top: 0.18rem; overflow-wrap: anywhere; color: var(--tr-green); font-size: 0.56rem; }
 .onboarding-chain-controls small { display: block; margin-top: 0.12rem; overflow-wrap: anywhere; color: var(--tr-muted); font-size: 0.48rem; line-height: 1.35; }
+.onboarding-chain-guidance { display: grid; gap: 0.28rem; padding: 0.7rem 0.8rem; border-top: 1px solid var(--tr-line); background: color-mix(in srgb, var(--tr-orange) 5%, var(--tr-white)); }
+.onboarding-chain-guidance strong { color: var(--tr-green); font-size: 0.54rem; }
+.onboarding-chain-guidance p, .onboarding-chain-guidance small, .onboarding-chain-guidance span { margin: 0; color: var(--tr-muted); font-size: 0.49rem; line-height: 1.45; }
 .onboarding-chain-stage > footer { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.48rem 0.8rem; border-top: 1px solid var(--tr-line); color: var(--tr-muted); background: var(--tr-surface); font-size: 0.46rem; }
 
 .cockpit-grid {
