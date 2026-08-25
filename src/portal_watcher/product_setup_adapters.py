@@ -734,6 +734,80 @@ class OneSourceOsrReportingEntityResolver(_ProductSetupBase):
             "next_action": "obtain_authoritative_platform_association_evidence",
         }
 
+    @classmethod
+    def diagnose_platform_association(
+        cls,
+        *,
+        platform_entity_readback: Mapping[str, Any],
+        osr_resolution: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        """Compare both canonical readbacks without promoting equality to proof."""
+
+        if not isinstance(platform_entity_readback, Mapping) or not isinstance(
+            osr_resolution, Mapping
+        ):
+            raise ProductSetupAdapterError("osr_association_diagnostic_contract_mismatch")
+        if platform_entity_readback.get("credentials_or_tokens_returned") is not False:
+            raise ProductSetupAdapterError("osr_association_diagnostic_secret_boundary")
+        platform_id = cls._identifier(
+            platform_entity_readback.get("id"), "platform_entity_id_required"
+        )
+        unit_guid = cls._identifier(
+            platform_entity_readback.get("unit_guid"), "platform_entity_unit_guid_required"
+        )
+        if osr_resolution.get("platform_entity_id") != platform_id:
+            raise ProductSetupAdapterError("osr_association_diagnostic_entity_mismatch")
+        raw_related_apps = platform_entity_readback.get("related_apps")
+        if not isinstance(raw_related_apps, list) or any(
+            not isinstance(item, str) for item in raw_related_apps
+        ):
+            raise ProductSetupAdapterError(
+                "osr_association_diagnostic_related_apps_contract_mismatch"
+            )
+        related_apps = {item.strip().upper() for item in raw_related_apps if item.strip()}
+        resolved = (
+            osr_resolution.get("status") == "resolved_read_only"
+            and osr_resolution.get("detail_readback_confirmed") is True
+            and osr_resolution.get("non_template_entity_confirmed") is True
+            and bool(osr_resolution.get("reporting_entity_id"))
+        )
+        identity_alignment = (
+            platform_entity_readback.get("code") == osr_resolution.get("expected_code")
+            and platform_entity_readback.get("name") == osr_resolution.get("expected_name")
+        )
+        platform_association = "OSR" in related_apps
+        blockers = []
+        if not platform_association:
+            blockers.append("platform_osr_related_app_association_not_verified")
+        if not resolved:
+            blockers.append("exact_non_template_osr_reporting_entity_not_resolved")
+        blockers.append(
+            "platform_to_osr_reporting_entity_shared_identifier_not_exposed"
+        )
+        return {
+            "capability_id": "osr.reporting_entity.platform_association.diagnose",
+            "read_only": True,
+            "platform_entity_id": platform_id,
+            "platform_entity_unit_guid": unit_guid,
+            "reporting_entity_id": osr_resolution.get("reporting_entity_id"),
+            "platform_osr_related_app_association_verified": platform_association,
+            "exact_non_template_osr_reporting_entity_resolved": resolved,
+            "code_and_name_candidate_alignment": identity_alignment,
+            "candidate_alignment_is_association_proof": False,
+            "canonical_shared_identifier_field": None,
+            "platform_identifier_fields_checked": [
+                "id",
+                "unit_guid",
+                "linked_version_guids",
+            ],
+            "osr_identifier_fields_checked": ["id", "workflowId"],
+            "platform_association_verified": False,
+            "application_ready": False,
+            "execution_authority_issued": False,
+            "blockers": blockers,
+            "credentials_or_tokens_returned": False,
+        }
+
     @staticmethod
     def _expected_text(value: Any, error: str) -> str:
         text = str(value or "").strip()

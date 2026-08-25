@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "id": "onesource.help-support.process-knowledge.v1",
   "status": "read_only_provider_contract_no_live_adapter",
   "source_capability_id": "onesource.help_support.search",
@@ -63,9 +63,19 @@
     "supported_products": {
       "osr": {
         "label": "OSR",
-        "query": "OSR reporting entity financial period reporting accounts prerequisites workflow",
+        "query": "OSR recurring lifecycle reporting entity financial period accounts trial balance journals disclosures validation review approval reports roll forward filing prerequisites workflow",
         "api_product_filter": null,
-        "onboarding_stage_ids": ["osr_readiness", "osr_period", "osr_accounts"]
+        "onboarding_stage_ids": ["osr_readiness", "osr_period", "osr_accounts"],
+        "recurring_lifecycle_stage_ids": [
+          "osr_trial_balance",
+          "osr_disclosure_data",
+          "osr_validation",
+          "osr_review_approval",
+          "osr_reports",
+          "osr_roll_forward",
+          "osr_filing_export"
+        ],
+        "product_priority": "primary"
       },
       "oct": {
         "label": "OCT",

@@ -336,6 +336,74 @@ def test_osr_read_only_resolver_searches_exact_identity_and_stops_at_association
     assert "server-held-access-token" not in str(result)
 
 
+def test_osr_platform_association_diagnostic_shows_both_positive_sides_without_link_proof():
+    resolver = OneSourceOsrReportingEntityResolver(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=Tokens(),
+        transport=Transport(),
+    )
+    resolution = resolver.resolve(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        platform_entity_id=PLATFORM_ENTITY,
+        expected_code="UK001",
+        expected_name="Northstar UK",
+    )
+    diagnostic = resolver.diagnose_platform_association(
+        platform_entity_readback={
+            "id": PLATFORM_ENTITY,
+            "unit_guid": "platform-unit-guid-1",
+            "code": "UK001",
+            "name": "Northstar UK",
+            "related_apps": ["OCT", "OSR"],
+            "linked_version_guids": ["platform-version-guid-1"],
+            "credentials_or_tokens_returned": False,
+        },
+        osr_resolution=resolution,
+    )
+
+    assert diagnostic["platform_osr_related_app_association_verified"] is True
+    assert diagnostic["exact_non_template_osr_reporting_entity_resolved"] is True
+    assert diagnostic["code_and_name_candidate_alignment"] is True
+    assert diagnostic["candidate_alignment_is_association_proof"] is False
+    assert diagnostic["canonical_shared_identifier_field"] is None
+    assert diagnostic["platform_association_verified"] is False
+    assert diagnostic["application_ready"] is False
+    assert diagnostic["blockers"] == [
+        "platform_to_osr_reporting_entity_shared_identifier_not_exposed"
+    ]
+
+
+def test_osr_platform_association_diagnostic_requires_platform_osr_readback():
+    resolution = {
+        "platform_entity_id": PLATFORM_ENTITY,
+        "status": "resolved_read_only",
+        "reporting_entity_id": OSR_ENTITY,
+        "expected_code": "UK001",
+        "expected_name": "Northstar UK",
+        "detail_readback_confirmed": True,
+        "non_template_entity_confirmed": True,
+    }
+    diagnostic = OneSourceOsrReportingEntityResolver.diagnose_platform_association(
+        platform_entity_readback={
+            "id": PLATFORM_ENTITY,
+            "unit_guid": "platform-unit-guid-1",
+            "code": "UK001",
+            "name": "Northstar UK",
+            "related_apps": ["OCT"],
+            "credentials_or_tokens_returned": False,
+        },
+        osr_resolution=resolution,
+    )
+    assert diagnostic["platform_osr_related_app_association_verified"] is False
+    assert diagnostic["platform_association_verified"] is False
+    assert diagnostic["blockers"] == [
+        "platform_osr_related_app_association_not_verified",
+        "platform_to_osr_reporting_entity_shared_identifier_not_exposed",
+    ]
+
+
 @pytest.mark.parametrize(
     ("search_results", "expected_status", "expected_blocker"),
     [

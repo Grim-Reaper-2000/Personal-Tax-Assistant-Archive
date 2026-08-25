@@ -1,0 +1,272 @@
+# Canonical recurring OSR lifecycle bindings and governed execution posture.
+
+contract:
+  id: agent-josh.osr-lifecycle-capabilities
+  version: 1
+  product_priority: primary
+  caller_selectable_transport: false
+  global_write_default: disabled
+
+source_policy:
+  openapi_is_authoritative_for_execution: true
+  help_support_is_authoritative_for_user_workflow_context_only: true
+  observed_ui_is_authoritative_for_execution: false
+  unresolved_conflicts_fail_closed: true
+
+canonical_sources:
+  repository: tr-knowledge
+  repository_commit: 2aa32bf5c66a3a8486ee996d3c85901cf3ddc833
+  files:
+    - file: api-specs/osr/reporting-entity-v1.json
+      sha256: 56E326E57BA3C64E98B726E5ED8426208CDD77D656BE6D3398EBB9B240D450F4
+    - file: api-specs/osr/OSR-Operations-API.json
+      sha256: A1CAC7594C71793F83838D2C98CC4DE26C9F7947C774FD80EDA8B12094964DF5
+    - file: api-specs/osr/OSR-Period-Setup-API.json
+      sha256: 0DA8B910B35C0F6B0E44F14D33BA123F40674C0A12433FEA95F4CEF17DDD2499
+    - file: api-specs/osr/OSR-Journals-API.json
+      sha256: 2D51A62C9570BF09377E5DA0F70F453AFBB01C5B7DE1EC837149BC2922FA41D2
+    - file: api-specs/osr/OSR-Data-API.json
+      sha256: 257C582A9C7E2F9BCDFA9D7797325EA36E3A2A6DFD736CCA1AFB71864857648C
+    - file: api-specs/osr/OSR-Entity-Structure-API.json
+      sha256: 54F2C4B48C7242420A39A85890755D8B303E22C87CE0980F21109D7C041C7A70
+    - file: api-specs/osr/OSR-Administration-API.json
+      sha256: C421C90C3448C08B74DE39E955A34CC847C067246A3C3E8372487732D88FB7D1
+    - file: api-specs/osr/OSR-Reports-API.json
+      sha256: 05BB1D16F81105DD5242B56CD4152725F42DFCD7358150675B1A4B5890E63BAF
+    - file: api-specs/osr/OSR-Document-Management-API.json
+      sha256: CC299C06E3A55D70687EE4B5A46ACA03B863FD1831E4C21CDA68CEEDF053A359
+      classification: cross_product_odms_not_osr_specific
+    - file: api-specs/platform/ONESOURCE-Common-Entities-Service-API.json
+      sha256: 0188F746AD732A463B8AC040F681A6A51C0254364D0233AEF3BB9AAD113E58C6
+
+public_registry_evidence:
+  registry: specs/tr-public-portal/capability-registry/registry.json
+  catalogue_entry: ONESOURCE Statutory Reporting Period Setup
+  api_title: Statutory Reporting Period Setup APIs
+  operation_count: 8
+  recovered_sha256: 1502adef0547af8d8d8ea283c7010db8f9a6873206cdb4c97cea7e15ec6beee4
+  tr_knowledge_sha256: 0DA8B910B35C0F6B0E44F14D33BA123F40674C0A12433FEA95F4CEF17DDD2499
+  conflict_disposition: endpoints_and_schemas_verified_against_current_tr_knowledge_raw_spec; public_registry_ids_retained_as_provenance
+  canonical_capability_ids:
+    accounts_list: tr-public:d6ccfcecfc6f5be55c777b9ecdb46cd1a5eec12e1020e88bd01ecab0c5c3cda8
+    accounts_create: tr-public:22a22c7a7e0c12cc299c5e03aac835ef1eec77bc8d76ff96afdb80220e785421
+    accounts_update: tr-public:1a431a46d4a64a2e6772bbe20be758ee3043b6d997c1e40047b35620081975bd
+    accounts_delete: tr-public:1e09af50bbde5a632f237afd44324157d282303035cfae8a24998a45b1389ada
+    categories_list: tr-public:159a54cfa078899b4cf8d9c7dc05aa12d5635278e7e5313808b5447bde3f29ca
+    assignments_list: tr-public:d94c839c1c12172aeb4e609723ac74957f2ccbbb44ae7ba8bcfdbf683fb9cb6a
+    currencies_list: tr-public:08cae6ecadf4365b82b3aee737763919040b3992a9b4ccdc1355dd379ac23801
+    currency_links_list: tr-public:44a036bd95390e1e3fa1710b46a8a257c4b9491d0881b36a76df9b519d5fcad3
+  missing_public_reference_entries:
+    - reporting_entities_and_periods
+    - data
+    - journals
+    - operations
+    - administration
+    - entity_structure
+    - reports
+
+help_support_process_evidence:
+  provider_contract: specs/agent-josh/knowledge/help_support_process_knowledge.json
+  normalized_osr_articles_persisted: false
+  live_adapter_installed: false
+  execution_claims_derived_from_help_support: false
+  planned_query: OSR recurring lifecycle reporting entity financial period accounts trial balance journals disclosures validation review approval reports roll forward filing prerequisites workflow
+
+operations:
+  - id: osr.reporting_entity.platform_association.diagnose
+    posture: runnable_read_only
+    implementation: portal_watcher.product_setup_adapters.OneSourceOsrReportingEntityResolver.diagnose_platform_association
+    purpose: show positive Platform OSR related-app readback and exact OSR resolution together while preserving the missing shared-identifier blocker
+  - id: osr.reporting_entities.search
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities
+    posture: runnable_read_only
+  - id: osr.reporting_entities.get
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}
+    posture: runnable_read_only
+  - id: osr.reporting_entities.create
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities
+    posture: blocked
+    seam: create_request_accepts_only_code_and_name_and_no_response_field_links_the_osr_id_to_platform_unit_guid
+  - id: osr.financial_periods.create
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods
+    posture: runnable_governed_write
+  - id: osr.financial_periods.status.update
+    method: PUT
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}
+    posture: blocked
+    seam: contract_updates_isClosed_but_exposes_no_canonical_target-period_get_for_pre-read_or_independent_status_readback
+  - id: osr.template_versions.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/template-versions
+    posture: read_only_roadmap
+  - id: osr.period.accounts.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    posture: runnable_read_only
+  - id: osr.period.accounts.create
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    posture: runnable_governed_write
+  - id: osr.period.accounts.update
+    method: PUT
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    posture: blocked_pending_workflow_and_field_authority
+  - id: osr.period.accounts.delete
+    method: DELETE
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/accounts
+    posture: blocked_destructive
+  - id: osr.period.categories.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/categories
+    posture: runnable_read_only
+  - id: osr.period.assignments.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/categories/{category-id}/assignments
+    posture: read_only_roadmap
+  - id: osr.period.currencies.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/currencies
+    posture: runnable_read_only
+  - id: osr.period.currency_links.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/currency-links
+    posture: runnable_read_only
+  - id: osr.period.entity_structure.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/entities
+    posture: runnable_read_only
+  - id: osr.period.entity_structure.mutate
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/entities
+    posture: blocked_command_write
+    seam: add_edit_delete_share_one_command_endpoint_and_currency_links_cannot_be_safely_inferred_or_reversed
+  - id: osr.period.regional_settings.get
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/regional-settings
+    posture: runnable_read_only
+  - id: osr.period.regional_settings.update
+    method: PUT
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/regional-settings
+    posture: blocked_pending_exact_business_field_authority
+  - id: osr.period.control_paths.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/data
+    posture: runnable_read_only
+  - id: osr.period.control_paths.update
+    method: PUT
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/bulk/data
+    posture: blocked_pending_disclosure_source_and_review_authority
+  - id: osr.period.non_transactional_data.mutate
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/non-transactional-data
+    posture: blocked_command_write
+  - id: osr.period.journal_classifications.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journal-classifications
+    posture: runnable_read_only
+  - id: osr.period.journals.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals
+    posture: runnable_read_only
+  - id: osr.period.journals.create
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals
+    posture: runnable_governed_write
+    implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.ensure_trial_balance_journal
+  - id: osr.period.journals.update
+    method: PUT
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals/{id}
+    posture: blocked_pending_amendment_workflow
+  - id: osr.period.journals.delete
+    method: DELETE
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals/{id}
+    posture: blocked_destructive
+  - id: osr.period.report_attributes.list
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/report-attributes
+    posture: runnable_read_only
+  - id: osr.period.reports.request
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/reports
+    posture: blocked
+    seam: contract_has_no_request_listing_or_external_idempotency_key_for_retry_safe_report_generation
+  - id: osr.reports.status.get
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/reports/{id}/status
+    posture: read_only_roadmap
+  - id: osr.reports.document.get
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/{entity-id}/reports/{id}
+    posture: read_only_roadmap_binary
+  - id: osr.operations.get
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities/operations/{operation-id}
+    posture: runnable_read_only
+  - id: osr.operations.bulk
+    method: POST
+    path: /statutory-reporting/v1/reporting-entities/bulk/operations
+    posture: mixed
+    commands:
+      osr-get-comparative-periods: read_only_roadmap
+      osr-create-comparative-periods: blocked_pending_roll_forward_authority_and_idempotency
+      osr-edit-comparative-periods: blocked_oldest_period_only_write
+      osr-delete-comparative-periods: blocked_destructive_oldest_period_only
+      osr-template-update: blocked_one_way_upgrade
+      osr-template-update-result: read_only_roadmap
+
+governed_trial_balance_import:
+  action_id: onesource.firm.osr.trial_balance.import
+  implementation: portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance
+  permission: onesource.statutory_reporting.journals.create
+  controls:
+    - explicit_statutory_reporting_workspace_route
+    - connected_tenant
+    - confirmed_entitlement_feature_and_oauth_scope_evidence
+    - separate_human_and_machine_permission
+    - fresh_positive_financial_period_evidence
+    - exact_scope_single_use_approval
+    - consumed_short_lived_execution_ticket
+    - pre_write_entity_structure_account_and_classification_readback
+    - referenceId_unique_idempotency_pre_read
+    - source_Integration_and_full_journal_post_readback
+    - financial_values_omitted_from_plan_outcome_and_activity_evidence
+  deployment:
+    global_default: disabled
+    enabled_designations: [demo, test]
+    exact_workspace_tenant_and_capability_allowlist_required: true
+
+association_gap:
+  platform_common_entity_fields:
+    - id
+    - unit_guid
+    - code
+    - name
+    - related_apps
+    - related_app_status
+    - linked_version_guids
+    - client_name
+    - client_number
+  osr_reporting_entity_fields:
+    - id
+    - code
+    - name
+    - latest_template_metadata
+    - latest_financial_period_metadata
+    - workflowId
+    - isTemplateEntity
+  shared_authoritative_link_field: null
+  code_name_equivalence_is_association_proof: false
+  platform_related_apps_contains_osr_is_specific_osr_record_proof: false
+  activation_status: blocked_insufficient_canonical_association_semantics
+
+preserved_policy:
+  api_application_manual_checkpoint: true
+  human_and_machine_access_separate: true
+  dataflow_region_gate: AMERS_only
+  otp_policy: Tax_Provision_Classic_only
+  oct_and_dataflow_capabilities_weakened: false
+  global_write_defaults_disabled: true

@@ -2,6 +2,10 @@
 
 Status: reviewed against current canonical and business evidence, 25 August 2026.
 
+This document records the onboarding-only checkpoint at `287f392`. The current
+recurring OSR priority, expanded canonical source audit and implemented trial-balance
+runner are documented in `docs/osr-automation-roadmap.md`.
+
 ## Decision and implementation checkpoint
 
 No additional mutation slice is enabled by this assessment. The implemented next

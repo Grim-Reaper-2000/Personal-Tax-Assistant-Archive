@@ -96,16 +96,17 @@ bindings:
     product: OSR
     canonical_capability_source: tr-public-capability-registry
     resolution:
-      status: pending
+      status: blocked_missing_shared_association_identifier_or_readback
       capability_id: null
     requires:
       - ClientContext
       - EntityContext
       - VerifiedPlatformEntityAssociation
     verification:
-      - Confirm reporting entity exists
-      - Confirm Platform entity association
-      - Confirm ready for financial period setup
+      - Confirm Platform related_apps contains OSR by Common Entities readback
+      - Confirm the specific OSR reporting-entity id is linked to the Platform entity id or unit_guid by a canonical shared field or association operation
+      - Do not treat exact code and name equality as association proof
+      - Do not use the code-and-name-only OSR create request while the positive association readback is absent
 
   - id: agent-josh.osr.period.configure
     business_capability: Create statutory reporting financial period
@@ -147,6 +148,70 @@ bindings:
       - Create only approved account codes that are absent
       - Reject an existing code whose name or rounding behavior conflicts with the approved specification
       - Re-read the account collection and confirm every requested account identifier and attribute
+
+  - id: agent-josh.osr.lifecycle.diagnose
+    business_capability: Diagnose recurring statutory reporting period readiness
+    product: OSR
+    product_priority: primary
+    canonical_capability_source: OSR-Period-Setup-API.json, OSR-Entity-Structure-API.json, OSR-Administration-API.json, OSR-Data-API.json, OSR-Journals-API.json and OSR-Reports-API.json
+    resolution:
+      status: documented_fixed_read_only_capability
+      capability_id: osr.lifecycle.diagnose
+      implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.diagnose_period
+    requires:
+      - ClientContext
+      - VerifiedOsrApplicationReadiness
+      - VerifiedReportingEntityId
+      - VerifiedFinancialPeriodId
+    verification:
+      - Re-read the non-template reporting entity
+      - Read categories, currencies, accounts, currency links and entity structure
+      - Read regional settings, control-path availability, journal classifications, journals and report attributes
+      - Return only identifiers, status metadata and counts; do not emit financial values
+      - Never infer business validation, review approval or filing completion from structural counts
+
+  - id: agent-josh.osr.trial-balance.journal.ensure
+    business_capability: Import an approved statutory reporting trial balance journal
+    product: OSR
+    product_priority: primary
+    canonical_capability_source: OSR-Journals-API.json, OSR-Entity-Structure-API.json and OSR-Period-Setup-API.json
+    resolution:
+      status: documented_fixed_capability
+      capability_id: osr.period.journals.create
+      method: POST
+      path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals
+      implementation: portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance
+    requires:
+      - ClientContext
+      - VerifiedOsrApplicationReadiness
+      - FreshPositiveFinancialPeriodEvidence
+      - ExplicitOsrRouteEntitlementScopeAndFeatureReadiness
+      - SeparateHumanAndMachineJournalCreatePermission
+      - ExactScopeSingleUseApproval
+      - ExactUniqueJournalReferenceId
+    verification:
+      - Re-read reporting entity, entity structure, account codes and available journal classification
+      - Treat one existing exact referenceId and full matching journal readback as idempotent success
+      - Reject an ambiguous referenceId or any mismatch in entity, classification, ending date, description or entries
+      - Create at most one journal and require the generated identifier, source Integration and every approved entry by collection readback
+      - Keep financial amounts out of plan, outcome and activity evidence
+
+  - id: agent-josh.osr.reporting-entity.activate
+    business_capability: Associate or create the statutory reporting entity for a Platform common entity
+    product: OSR
+    product_priority: primary
+    canonical_capability_source: reporting-entity-v1.json and ONESOURCE-Common-Entities-Service-API.json
+    resolution:
+      status: blocked_missing_shared_association_identifier_or_readback
+      capability_id: null
+    requires:
+      - VerifiedPlatformCommonEntity
+      - VerifiedPlatformOsrRelatedAppAssociation
+      - CanonicalPlatformToOsrReportingEntityLink
+    verification:
+      - Platform unit_guid or entity id must be positively tied to the OSR reporting-entity id
+      - Exact code and name equality is candidate alignment only and must not be accepted as association proof
+      - Do not use the code-and-name-only OSR create request until a positive association readback exists
 
   - id: agent-josh.dataflow.request.create
     business_capability: Create information request
