@@ -2,7 +2,7 @@
 
 The committed registry is a deterministic, operation-level view of the public
 ONESOURCE and HighQ contracts retained by the portal watcher. The current corpus
-contains 60 distinct OpenAPI/Swagger records and 1,027 operations across 12
+contains 59 distinct OpenAPI/Swagger records and 995 operations across 12
 products. HighQ MCP is deliberately held in a separate registry documented in
 [highq-mcp.md](highq-mcp.md); its groups are not added to these REST operation
 counts.
@@ -18,7 +18,8 @@ counts.
   product and risk.
 
 Raw contracts are inputs only. They remain under `.portal-watcher/state/specs/`,
-which is gitignored.
+which is gitignored, except for the credential-free current DataFlow recovery
+under `specs/tr-public-portal/recovered-2026-08-25/dataflow-current/`.
 
 ## Regenerate
 
@@ -29,6 +30,8 @@ python -m portal_watcher.cli registry `
   --spec-root .portal-watcher/state `
   --output-json specs/tr-public-portal/capability-registry/registry.json `
   --output-report specs/tr-public-portal/capability-registry/report.md
+
+python scripts/migrate_current_dataflow_registry.py
 ```
 
 Generation fails when a source is absent, escapes the supplied source root, has
@@ -52,8 +55,8 @@ deterministic heuristics, not behavioral findings.
 
 ## Review and limitations
 
-The current later-review queue has 194 operations. It includes 142 operations
-without an `operationId`, 51 write-method operations with read-like wording, 20
+The current later-review queue has 186 operations. It includes 139 operations
+without an `operationId`, 46 write-method operations with read-like wording, 18
 read-method operations with write-like wording, and 9 non-DELETE operations with
 destructive wording; an operation can have more than one reason.
 

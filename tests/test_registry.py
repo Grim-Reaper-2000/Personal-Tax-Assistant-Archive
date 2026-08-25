@@ -13,6 +13,7 @@ from portal_watcher.registry import (
     render_registry_report,
     validate_registry,
 )
+from scripts.migrate_current_dataflow_registry import build_migrated_registry
 
 
 REPOSITORY = Path(__file__).parents[1]
@@ -205,8 +206,8 @@ class RegistryCommittedArtifactTests(unittest.TestCase):
     def test_committed_registry_is_self_consistent(self) -> None:
         registry = json.loads(COMMITTED_REGISTRY.read_text(encoding="utf-8"))
         validation = validate_registry(registry)
-        self.assertEqual(validation["specificationsTraced"], 60)
-        self.assertEqual(validation["operationsTraced"], 1027)
+        self.assertEqual(validation["specificationsTraced"], 59)
+        self.assertEqual(validation["operationsTraced"], 995)
         self.assertEqual(registry["summary"]["productCount"], 12)
         self.assertEqual(registry["summary"]["unclassifiedOperationCount"], 0)
         self.assertEqual(COMMITTED_REPORT.read_text(encoding="utf-8"), render_registry_report(registry))
@@ -216,10 +217,10 @@ class RegistryCommittedArtifactTests(unittest.TestCase):
 class RegistryLocalCorpusTests(unittest.TestCase):
     def test_all_current_public_specs_and_operations_are_traced(self) -> None:
         manifest = json.loads((LOCAL_STATE / "manifest.json").read_text(encoding="utf-8"))
-        registry = build_registry(manifest, LOCAL_STATE)
+        registry = build_migrated_registry(build_registry(manifest, LOCAL_STATE))
         validation = validate_registry(registry)
-        self.assertEqual(validation["specificationsTraced"], 60)
-        self.assertEqual(validation["sourceHashesVerified"], 60)
+        self.assertEqual(validation["specificationsTraced"], 59)
+        self.assertEqual(validation["sourceHashesVerified"], 59)
         self.assertEqual(validation["operationsTraced"], registry["summary"]["operationCount"])
         self.assertGreater(validation["operationsTraced"], 100)
         self.assertEqual(registry["summary"]["unclassifiedOperationCount"], 0)

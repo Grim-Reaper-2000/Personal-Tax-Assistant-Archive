@@ -17,6 +17,7 @@ from portal_watcher.semantic_review import (
     render_semantic_review_report,
     validate_semantic_review,
 )
+from scripts.migrate_current_dataflow_registry import build_migrated_registry
 
 
 REPOSITORY = Path(__file__).parents[1]
@@ -248,8 +249,8 @@ class SemanticReviewCommittedArtifactTests(unittest.TestCase):
         registry = json.loads(COMMITTED_REGISTRY.read_text(encoding="utf-8"))
         review = json.loads(COMMITTED_REVIEW.read_text(encoding="utf-8"))
         validation = validate_semantic_review(review, registry)
-        self.assertEqual(validation["flaggedOperationsCovered"], 194)
-        self.assertEqual(review["summary"]["reviewItemCount"], 194)
+        self.assertEqual(validation["flaggedOperationsCovered"], 186)
+        self.assertEqual(review["summary"]["reviewItemCount"], 186)
         self.assertEqual(review, build_semantic_review(registry))
         self.assertEqual(COMMITTED_REPORT.read_text(encoding="utf-8"), render_semantic_review_report(review))
 
@@ -267,10 +268,10 @@ class SemanticReviewCommittedArtifactTests(unittest.TestCase):
 class SemanticReviewLocalCorpusTests(unittest.TestCase):
     def test_current_public_corpus_reproduces_committed_semantic_review(self) -> None:
         manifest = json.loads((LOCAL_STATE / "manifest.json").read_text(encoding="utf-8"))
-        registry = build_registry(manifest, LOCAL_STATE)
+        registry = build_migrated_registry(build_registry(manifest, LOCAL_STATE))
         review = build_semantic_review(registry)
-        self.assertEqual(registry["summary"]["operationCount"], 1027)
-        self.assertEqual(review["summary"]["reviewItemCount"], 194)
+        self.assertEqual(registry["summary"]["operationCount"], 995)
+        self.assertEqual(review["summary"]["reviewItemCount"], 186)
         self.assertEqual(review, json.loads(COMMITTED_REVIEW.read_text(encoding="utf-8")))
 
 

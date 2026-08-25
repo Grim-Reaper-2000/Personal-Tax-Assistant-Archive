@@ -3,7 +3,7 @@
   "derivation": {
     "kind": "deterministic semantic review of the public capability-registry review queue",
     "sourceRegistrySchemaVersion": 1,
-    "sourceRegistryCanonicalSha256": "82e808eec7b794696892e0ce65a88b08f932dfafe0da1a714f3bcb7879a6f4f9",
+    "sourceRegistryCanonicalSha256": "630257745c06728d25bde7472d7cb8beab4607b266bafc27f2f150dccff3d9e1",
     "sourceManifestCanonicalSha256": "709a5bdd4d13d9ddec265491dd6b8c1c4f73e882131c0d4b2d359db1cbf7f500",
     "sourceManifestGeneratedAt": "2026-08-18T11:25:36.116402Z",
     "selection": "operations where review.needed is true",
@@ -67,28 +67,28 @@
     ]
   },
   "summary": {
-    "reviewItemCount": 194,
+    "reviewItemCount": 186,
     "sourceTypeCounts": {
-      "REST": 194,
+      "REST": 186,
       "MCP": 0
     },
     "statusCounts": {
-      "confirmed": 160,
-      "corrected": 26,
+      "confirmed": 156,
+      "corrected": 22,
       "ambiguous": 3,
       "needs_manual_review": 5
     },
     "semanticClassCounts": {
-      "discovery/read": 119,
-      "create": 17,
-      "update": 35,
+      "discovery/read": 112,
+      "create": 15,
+      "update": 36,
       "delete/destructive": 15,
-      "approval-worthy write": 74,
+      "approval-worthy write": 73,
       "bulk/batch": 7,
       "async/job/progressive-key": 22,
-      "binary/file export/import": 47,
+      "binary/file export/import": 45,
       "pagination": 29,
-      "verification/readback candidate": 72,
+      "verification/readback candidate": 71,
       "unknown/ambiguous": 8
     },
     "riskCategoryCounts": [
@@ -103,21 +103,21 @@
         "priority": 2,
         "code": "write_method_read_wording",
         "label": "Write method / read wording conflict",
-        "itemCount": 51,
+        "itemCount": 46,
         "unresolvedItemCount": 2
       },
       {
         "priority": 3,
         "code": "read_method_write_wording",
         "label": "Read method / write wording conflict",
-        "itemCount": 20,
+        "itemCount": 18,
         "unresolvedItemCount": 1
       },
       {
         "priority": 4,
         "code": "missing_operation_id",
         "label": "Missing operationId",
-        "itemCount": 142,
+        "itemCount": 139,
         "unresolvedItemCount": 6
       },
       {
@@ -270,24 +270,24 @@
       },
       {
         "product": "ONESOURCE DataFlow",
-        "itemCount": 18,
+        "itemCount": 10,
         "statusCounts": {
-          "confirmed": 10,
-          "corrected": 8,
+          "confirmed": 6,
+          "corrected": 4,
           "ambiguous": 0,
           "needs_manual_review": 0
         },
         "semanticClassCounts": {
-          "discovery/read": 12,
-          "create": 4,
-          "update": 2,
+          "discovery/read": 5,
+          "create": 2,
+          "update": 3,
           "delete/destructive": 0,
-          "approval-worthy write": 6,
+          "approval-worthy write": 5,
           "bulk/batch": 0,
           "async/job/progressive-key": 0,
-          "binary/file export/import": 4,
+          "binary/file export/import": 2,
           "pagination": 0,
-          "verification/readback candidate": 6,
+          "verification/readback candidate": 5,
           "unknown/ambiguous": 0
         }
       },
@@ -7176,8 +7176,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:911f177c01ce0c721dac6fa7b4604b38d69ea1d8f7ba0c3206f1df7801dee056",
-      "capabilityId": "tr-public:1d5be79c3e0f1f08021ca0b3503587ff5e1a4f2da4fd7a3d75ee9c39d4d8ae2a",
+      "reviewId": "semantic-review:9426e24ee18f426c0655a62240e1f969517673b8379782314d5a1be467133d31",
+      "capabilityId": "tr-public:9a641590ec08038afd008c8cd1708cbceba5b221f999710eb8ce44c67aa0fdc4",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
@@ -7206,14 +7206,14 @@
       "method": "POST",
       "path": "/platform/requests/query",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
+        "recordOrdinal": 1,
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -7337,169 +7337,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:2c655032a7f70d7741e84c420bd9b2ebb0ea1cb14e312e7628f70a4f1bfd02bb",
-      "capabilityId": "tr-public:9621bc30f791d94f05bb1305133b1710b4aa808f58cd5845c067f4a6b47af7dd",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
-        "identifierKind": "internal-canonical-id",
-        "vendorOperationId": null,
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "POST",
-      "path": "/platform/requests/query",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "risk": {
-        "priority": 2,
-        "primaryCategory": "write_method_read_wording",
-        "label": "Write method / read wording conflict",
-        "categories": [
-          "write_method_read_wording",
-          "missing_operation_id"
-        ],
-        "registryReasons": [
-          "missing operationId",
-          "write HTTP method has read-like contract wording"
-        ]
-      },
-      "status": "corrected",
-      "statusReasonCodes": [
-        "read-product-semantics-outweigh-write-method-heuristic"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "write",
-          "readWriteEvidence": [
-            "http-method:POST"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [
-        {
-          "field": "classification.readWrite",
-          "from": "write",
-          "to": "read-semantic",
-          "reason": "Search, query, fetch, retrieve, list, status, or download contract wording describes discovery/read semantics despite the POST method.",
-          "evidenceIds": [
-            "e01",
-            "e02",
-            "e03",
-            "e04",
-            "e05",
-            "e06",
-            "e07",
-            "e08"
-          ]
-        }
-      ],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "POST",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/requests/query",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "summary",
-          "value": "Retrieves a list of metadata Requests that match filtering parameters sent in the body",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e04",
-          "sourceField": "requestBody.present",
-          "value": true,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e05",
-          "sourceField": "requestBody.schemaReferences",
-          "value": [
-            "#/components/schemas/GetListModel"
-          ],
-          "use": "request schema names"
-        },
-        {
-          "id": "e06",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Success",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/ObjectGetAPIResponse"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e08",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "POST"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:f228de9cef90f5b0c8d1f7b4d72a4d1521671f742110b072c117f781a17049c7",
-      "capabilityId": "tr-public:760d60991ac2c156079b46ce64a8a778fbe0b758a0e5c23f9b6dd203c18a4510",
+      "reviewId": "semantic-review:e2913eb86b71de04d40c1cf8b717c1dda2eaea273802d33850b2cfee4d585785",
+      "capabilityId": "tr-public:2dd0b1bb017b4920cde23a16dd4332a12ecc4642e4bb516ba286a9dda238a64d",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
@@ -7528,14 +7367,14 @@
       "method": "POST",
       "path": "/platform/requests/query/data",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -7659,169 +7498,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:1b675750dfbe36ac06c216b00b7729f502798bcc016a35bda9aa75f5b435928d",
-      "capabilityId": "tr-public:c32ee0da1512cb0507e907145f49636a5578ea9fd2ef680445388005c72e930d",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
-        "identifierKind": "internal-canonical-id",
-        "vendorOperationId": null,
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "POST",
-      "path": "/platform/requests/query/data",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 2,
-        "primaryCategory": "write_method_read_wording",
-        "label": "Write method / read wording conflict",
-        "categories": [
-          "write_method_read_wording",
-          "missing_operation_id"
-        ],
-        "registryReasons": [
-          "missing operationId",
-          "write HTTP method has read-like contract wording"
-        ]
-      },
-      "status": "corrected",
-      "statusReasonCodes": [
-        "read-product-semantics-outweigh-write-method-heuristic"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "write",
-          "readWriteEvidence": [
-            "http-method:POST"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [
-        {
-          "field": "classification.readWrite",
-          "from": "write",
-          "to": "read-semantic",
-          "reason": "Search, query, fetch, retrieve, list, status, or download contract wording describes discovery/read semantics despite the POST method.",
-          "evidenceIds": [
-            "e01",
-            "e02",
-            "e03",
-            "e04",
-            "e05",
-            "e06",
-            "e07",
-            "e08"
-          ]
-        }
-      ],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "POST",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/requests/query/data",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "summary",
-          "value": "Returns data of the selected Request",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e04",
-          "sourceField": "requestBody.present",
-          "value": true,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e05",
-          "sourceField": "requestBody.schemaReferences",
-          "value": [
-            "#/components/schemas/GetDataModel"
-          ],
-          "use": "request schema names"
-        },
-        {
-          "id": "e06",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Returns string array",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/ApiResponseModel"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e08",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "POST"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:1d5dd6e2c7f6e6f2b7428c705836abf3debf3d013b5d4754cc69f8caf558e152",
-      "capabilityId": "tr-public:af5357bcf092dd3230590d8a0e30b129773ead4ff43c546ac0c138b296d05c1d",
+      "reviewId": "semantic-review:cec6d99fb5f02144d81e94f46ef2b1d46711d59003b401e504bbce5323c762aa",
+      "capabilityId": "tr-public:32ee85e64a78d0a0a151eb862c4668231571b4a61fc0bddff751d959475bfa22",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
@@ -7850,14 +7528,14 @@
       "method": "POST",
       "path": "/platform/requests/query/dcrange",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -7993,181 +7671,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:98a037435baca1c11c79a253a6eb8beb754f52d1b37a8b825307eb5b51ada28d",
-      "capabilityId": "tr-public:d95b6985845b830e958ab92aa8883d57606302ae0b8557a967b78018d270a503",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
-        "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetDcRange",
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "POST",
-      "path": "/platform/requests/query/dcrange",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 2,
-        "primaryCategory": "write_method_read_wording",
-        "label": "Write method / read wording conflict",
-        "categories": [
-          "write_method_read_wording"
-        ],
-        "registryReasons": [
-          "write HTTP method has read-like contract wording"
-        ]
-      },
-      "status": "corrected",
-      "statusReasonCodes": [
-        "read-product-semantics-outweigh-write-method-heuristic"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "write",
-          "readWriteEvidence": [
-            "http-method:POST"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [
-        {
-          "field": "classification.readWrite",
-          "from": "write",
-          "to": "read-semantic",
-          "reason": "Search, query, fetch, retrieve, list, status, or download contract wording describes discovery/read semantics despite the POST method.",
-          "evidenceIds": [
-            "e01",
-            "e02",
-            "e03",
-            "e04",
-            "e05",
-            "e06",
-            "e07",
-            "e08",
-            "e09",
-            "e10"
-          ]
-        }
-      ],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "POST",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/requests/query/dcrange",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "operationId",
-          "value": "GetDcRange",
-          "use": "vendor operation identifier when present"
-        },
-        {
-          "id": "e04",
-          "sourceField": "summary",
-          "value": "Gets the ranges of a DataFlow request",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e05",
-          "sourceField": "description",
-          "value": "Retrieves all values associated to the provided Range name for one or more Requests. <br><br>Sample request (this request gets the values of the range with name **Test_DCRange** in the request with GUID 39f83e45-a635-3a2c-08a2-c67996dc2ece)   \r\n\r\n    {\r\n        \"requestId\": [\r\n            \"39f83e45-a635-3a2c-08a2-c67996dc2ece\"\r\n        ],\r\n        \"rangeName\": \"Test_DCRange\",\r\n    }",
-          "use": "vendor operation description"
-        },
-        {
-          "id": "e06",
-          "sourceField": "requestBody.present",
-          "value": true,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "requestBody.schemaReferences",
-          "value": [
-            "#/components/schemas/GetRangeModel"
-          ],
-          "use": "request schema names"
-        },
-        {
-          "id": "e08",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Success",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/ObjectPagedResponse"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e09",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e10",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "POST"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:5857bbb017a9cf6fe89d2a67bd20a2b85b0928dcf47c17fea9d7d972347e95cb",
-      "capabilityId": "tr-public:563632195b4de0b717ad901f49c043acda24e1e8f419b8e4f7e8e2702629175a",
+      "reviewId": "semantic-review:1a8597650684bcebf34824123f29818a2b468459519dc3a27ac1e9bd9400fa8e",
+      "capabilityId": "tr-public:cd7dd2fcff7a1588057635a62a1328819da52362acff911e9b1ce1d868e7b427",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
@@ -8196,170 +7701,14 @@
       "method": "POST",
       "path": "/platform/requests/query/table",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 2,
-        "primaryCategory": "write_method_read_wording",
-        "label": "Write method / read wording conflict",
-        "categories": [
-          "write_method_read_wording"
-        ],
-        "registryReasons": [
-          "write HTTP method has read-like contract wording"
-        ]
-      },
-      "status": "confirmed",
-      "statusReasonCodes": [
-        "create-contract-semantics-confirmed"
-      ],
-      "classification": {
-        "primaryClass": "create",
-        "semanticClasses": [
-          "create",
-          "approval-worthy write",
-          "verification/readback candidate"
-        ],
-        "confidence": "medium",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "write",
-          "readWriteEvidence": [
-            "http-method:POST"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "POST",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/requests/query/table",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "operationId",
-          "value": "GetTable",
-          "use": "vendor operation identifier when present"
-        },
-        {
-          "id": "e04",
-          "sourceField": "summary",
-          "value": "Gets the Table Values for a DataFlow request",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e05",
-          "sourceField": "description",
-          "value": "Sample request (this request gets the values of the table with name **Test_Table** including headers in the request with GUID 39f83e45-a635-3a2c-08a2-c67996dc2ece)<br><br>Each response array will represent a row from the Table, starting from top to bottom, including all values that make part of that row from right to left. The first parameter in each array is the requestId in order to identify the source.  \r\n\r\n    {\r\n        \"requestId\": [\r\n            \"39f83e45-a635-3a2c-08a2-c67996dc2ece\"\r\n        ],\r\n        \"tableName\": \"Test_Table\",\r\n        \"IncludeHeaders\": true,\r\n    }",
-          "use": "vendor operation description"
-        },
-        {
-          "id": "e06",
-          "sourceField": "requestBody.present",
-          "value": true,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "requestBody.schemaReferences",
-          "value": [
-            "#/components/schemas/GetTableModel"
-          ],
-          "use": "request schema names"
-        },
-        {
-          "id": "e08",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Success",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/ObjectPagedResponse"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e09",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e10",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "POST"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:60940da154df346fc08f97096a8b5d7a785e8742220967dd4353934df9d5a810",
-      "capabilityId": "tr-public:89f57c0cd238634d2344281bc98267e6486b60732fa6b7dd911dd95808d65847",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
-        "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetTable",
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "POST",
-      "path": "/platform/requests/query/table",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -8478,8 +7827,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:09d434512e3b128f52bf5d07bc6f5605b4888329844a58184558f1843949b352",
-      "capabilityId": "tr-public:2d54f4f5ed8f5609f8f688b532993ec1ddf2edee5adfb36115cbb4323e62b2b1",
+      "reviewId": "semantic-review:942ee1801b1a50ec3a9fd474018f0c2221f2af0466b5790504bc6763ae764596",
+      "capabilityId": "tr-public:9841e06c9cd5edf7627ff2ea8662c5c5ab85b4b72666a30e8acc9fc94d553d71",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
@@ -8508,14 +7857,14 @@
       "method": "POST",
       "path": "/platform/requests/query/values",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
+        "recordOrdinal": 1,
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -8651,13 +8000,13 @@
       ]
     },
     {
-      "reviewId": "semantic-review:4fc04bc512f8d3dff0889e2442e7317b728458b23dffb68d704253ed79c8b579",
-      "capabilityId": "tr-public:8894fc142199207ea3d18af2a727384534cfe092c661689156fd75a829583da1",
+      "reviewId": "semantic-review:896e27b15feeaa09334900f2d9920a75f1698d8a26e2c0c68f3ab0ee822a3275",
+      "capabilityId": "tr-public:c6ffb883e3f4a68bf2a01ea49243f33710304e0b9969151e5c7a73b2a5e1b158",
       "sourceType": "REST",
       "identity": {
-        "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
+        "canonicalId": "public-capability:557da23601dc4bbeb6ab6e7116fb68842ee86eec0e2dfb626363171ce8b337d8",
         "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetValues",
+        "vendorOperationId": "PostCheckin",
         "canonicalIdBasis": [
           "products",
           "api.title",
@@ -8679,16 +8028,16 @@
         "specificationType": "OpenAPI"
       },
       "method": "POST",
-      "path": "/platform/requests/query/values",
+      "path": "/platform/requests/{id}/checkout",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -8701,14 +8050,16 @@
           "write HTTP method has read-like contract wording"
         ]
       },
-      "status": "corrected",
+      "status": "confirmed",
       "statusReasonCodes": [
-        "read-product-semantics-outweigh-write-method-heuristic"
+        "write-action-wording-outweighs-incidental-read-wording"
       ],
       "classification": {
-        "primaryClass": "discovery/read",
+        "primaryClass": "update",
         "semanticClasses": [
-          "discovery/read"
+          "update",
+          "approval-worthy write",
+          "verification/readback candidate"
         ],
         "confidence": "high",
         "ambiguous": false,
@@ -8723,26 +8074,7 @@
           "heuristic": true
         }
       },
-      "corrections": [
-        {
-          "field": "classification.readWrite",
-          "from": "write",
-          "to": "read-semantic",
-          "reason": "Search, query, fetch, retrieve, list, status, or download contract wording describes discovery/read semantics despite the POST method.",
-          "evidenceIds": [
-            "e01",
-            "e02",
-            "e03",
-            "e04",
-            "e05",
-            "e06",
-            "e07",
-            "e08",
-            "e09",
-            "e10"
-          ]
-        }
-      ],
+      "corrections": [],
       "evidence": [
         {
           "id": "e01",
@@ -8753,43 +8085,35 @@
         {
           "id": "e02",
           "sourceField": "path",
-          "value": "/platform/requests/query/values",
+          "value": "/platform/requests/{id}/checkout",
           "use": "public route action and resource wording"
         },
         {
           "id": "e03",
           "sourceField": "operationId",
-          "value": "GetValues",
+          "value": "PostCheckin",
           "use": "vendor operation identifier when present"
         },
         {
           "id": "e04",
           "sourceField": "summary",
-          "value": "Gets the cell values of a DataFlow request",
+          "value": "Check a Request in or out (Platform)",
           "use": "vendor operation summary"
         },
         {
           "id": "e05",
           "sourceField": "description",
-          "value": "Sample request (this request gets the value of the cell **I_0001** in the request with GUID 39f83e45-a635-3a2c-08a2-c67996dc2ece)  \r\n\r\n    {\r\n        \"requestId\": [\r\n            \"39f83e45-a635-3a2c-08a2-c67996dc2ece\"\r\n        ],\r\n        \"names\": [\r\n            [\r\n                \"I_0001\"\r\n            ]\r\n        ]\r\n    }",
+          "value": "This endpoint function is to mark a Request as checked out by the introduced \"login\" parameter, if omitted then it will override the checkout. <br> <br> **Please note:** If you are using DataFlow app along Platform APIs we highly recommend using APP endpoint PATCH – {baseurl}/requests/{id}/checkout instead. Any parameter sent through this endpoint will not adhere DataFlow business rules therefore will not validate Username against DataFlow app and will not flag Requests as checkout or checkin in DataFlow app side.",
           "use": "vendor operation description"
         },
         {
           "id": "e06",
           "sourceField": "requestBody.present",
-          "value": true,
+          "value": false,
           "use": "request shape presence"
         },
         {
           "id": "e07",
-          "sourceField": "requestBody.schemaReferences",
-          "value": [
-            "#/components/schemas/GetValuesDto"
-          ],
-          "use": "request schema names"
-        },
-        {
-          "id": "e08",
           "sourceField": "responses",
           "value": [
             {
@@ -8799,159 +8123,31 @@
                 "application/json"
               ],
               "schemaReferences": [
-                "#/components/schemas/ObjectPagedResponse"
+                "#/components/schemas/APIResponse"
               ],
               "schemaTypes": [],
               "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e09",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e10",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "POST"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:6cb1d078375b69893d10afa62c01ec6d5fcff0bef20bea3a65dd9612cf512de9",
-      "capabilityId": "tr-public:2428c182f52f4d56b08b653cbbfe0934dcd781063e80eecbffa9ba60b44cafa5",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
-        "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetDataCollectionPostTemplate",
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "POST",
-      "path": "/platform/templates",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 2,
-        "primaryCategory": "write_method_read_wording",
-        "label": "Write method / read wording conflict",
-        "categories": [
-          "write_method_read_wording"
-        ],
-        "registryReasons": [
-          "write HTTP method has read-like contract wording"
-        ]
-      },
-      "status": "confirmed",
-      "statusReasonCodes": [
-        "create-contract-semantics-confirmed"
-      ],
-      "classification": {
-        "primaryClass": "create",
-        "semanticClasses": [
-          "create",
-          "approval-worthy write",
-          "binary/file export/import",
-          "verification/readback candidate"
-        ],
-        "confidence": "medium",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "write",
-          "readWriteEvidence": [
-            "http-method:POST"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "POST",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/templates",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "operationId",
-          "value": "GetDataCollectionPostTemplate",
-          "use": "vendor operation identifier when present"
-        },
-        {
-          "id": "e04",
-          "sourceField": "summary",
-          "value": "Uploads a Template file",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e05",
-          "sourceField": "requestBody.present",
-          "value": true,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e06",
-          "sourceField": "requestBody.schemaTypes",
-          "value": [
-            "object",
-            "string"
-          ],
-          "use": "request schema shapes"
-        },
-        {
-          "id": "e07",
-          "sourceField": "responses",
-          "value": [
+            },
             {
-              "statusCode": "202",
-              "description": "Accepted",
+              "statusCode": "400",
+              "description": "Bad Request",
               "contentTypes": [
                 "application/json"
               ],
               "schemaReferences": [
-                "#/components/schemas/APIResponse"
+                "#/components/schemas/ProblemDetails"
+              ],
+              "schemaTypes": [],
+              "schemaFormats": []
+            },
+            {
+              "statusCode": "404",
+              "description": "Not Found",
+              "contentTypes": [
+                "application/json"
+              ],
+              "schemaReferences": [
+                "#/components/schemas/ProblemDetails"
               ],
               "schemaTypes": [],
               "schemaFormats": []
@@ -8969,7 +8165,6 @@
           "id": "e09",
           "sourceField": "nearbySpecStructure.samePathMethods",
           "value": [
-            "GET",
             "POST"
           ],
           "use": "same-spec operations on the same path"
@@ -8977,8 +8172,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:a3120ae9207afbb42a2a9598bcdcd1d6fca3664f640b26c42752d2608083c759",
-      "capabilityId": "tr-public:2aa8d189adcb9f354ec9c7457a0d6c81ab3cbd445d860dfeb5749ad13c3eca20",
+      "reviewId": "semantic-review:55fe4fc446690efc264d667446979210643e10115a2289af2fb686f89be1970d",
+      "capabilityId": "tr-public:04103b0888fe97062743465a5e9340205d565888dca1473c0273141356894c6e",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
@@ -9007,14 +8202,14 @@
       "method": "POST",
       "path": "/platform/templates",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -9130,8 +8325,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:e615a5429b3b63ec5900cc2d3aa38783c93c18478d244db0f21208156c7e693f",
-      "capabilityId": "tr-public:9c934dd01ec7d3768558465a2e4cd56562ffa381882741a78f475175cd300b08",
+      "reviewId": "semantic-review:d5bf1fc369e34eac503bd79680ecdc16ddaf95547f890acfc1944bd2e6f94e81",
+      "capabilityId": "tr-public:7c55bb1c406d76605e4bc90dc2733910fbc965a3d112b744bc1049f9e67eaa76",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
@@ -9160,14 +8355,14 @@
       "method": "PATCH",
       "path": "/requests/{id}/checkout",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
+        "recordOrdinal": 1,
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -9227,17 +8422,23 @@
         {
           "id": "e04",
           "sourceField": "summary",
-          "value": "Checks the Request out if the login is passed in, otherwise it checks the Request in",
+          "value": "Check out/Check in a Request",
           "use": "vendor operation summary"
         },
         {
           "id": "e05",
+          "sourceField": "description",
+          "value": "Checks the Request out to the user in login, locking it for editing. Omit login to check the Request back in (override the checkout). login must be a valid DataFlow username.",
+          "use": "vendor operation description"
+        },
+        {
+          "id": "e06",
           "sourceField": "requestBody.present",
           "value": false,
           "use": "request shape presence"
         },
         {
-          "id": "e06",
+          "id": "e07",
           "sourceField": "responses",
           "value": [
             {
@@ -9256,13 +8457,13 @@
           "use": "response status and shape evidence"
         },
         {
-          "id": "e07",
+          "id": "e08",
           "sourceField": "indicators",
           "value": {},
           "use": "normalized contract indicators"
         },
         {
-          "id": "e08",
+          "id": "e09",
           "sourceField": "nearbySpecStructure.samePathMethods",
           "value": [
             "PATCH"
@@ -9272,13 +8473,13 @@
       ]
     },
     {
-      "reviewId": "semantic-review:76f8eba535695031c84fe76e0c570111dd721408bc52b724298d98bd6b69d5c6",
-      "capabilityId": "tr-public:c06520e6311cbeb92520ca9aafb16fcee73120a69b5c3156bebed0da8882fa80",
+      "reviewId": "semantic-review:d52fbe699a59cd08985abeb70f2f1a0987d37e389709254e0da76adcd3cd0a04",
+      "capabilityId": "tr-public:2ad2554b44fb8f12089d42f4d23069a48ba140c103a6f30d6ae9879f045c44a9",
       "sourceType": "REST",
       "identity": {
-        "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
+        "canonicalId": "public-capability:cf808402188951026c231bc710901c8652589f05ac830f1f83ee6e130fc39227",
         "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "CheckInCheckOutRequest",
+        "vendorOperationId": "PatchStatusTemplate",
         "canonicalIdBasis": [
           "products",
           "api.title",
@@ -9300,16 +8501,16 @@
         "specificationType": "OpenAPI"
       },
       "method": "PATCH",
-      "path": "/requests/{id}/checkout",
+      "path": "/statustemplates/{id}",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 2,
@@ -9357,29 +8558,43 @@
         {
           "id": "e02",
           "sourceField": "path",
-          "value": "/requests/{id}/checkout",
+          "value": "/statustemplates/{id}",
           "use": "public route action and resource wording"
         },
         {
           "id": "e03",
           "sourceField": "operationId",
-          "value": "CheckInCheckOutRequest",
+          "value": "PatchStatusTemplate",
           "use": "vendor operation identifier when present"
         },
         {
           "id": "e04",
           "sourceField": "summary",
-          "value": "Checks the Request out if the login is passed in, otherwise it checks the Request in",
+          "value": "Updates a Status Template.",
           "use": "vendor operation summary"
         },
         {
           "id": "e05",
-          "sourceField": "requestBody.present",
-          "value": false,
-          "use": "request shape presence"
+          "sourceField": "description",
+          "value": "Updates the name and/or archived state of a Status Template. Only fields included in the body are changed.",
+          "use": "vendor operation description"
         },
         {
           "id": "e06",
+          "sourceField": "requestBody.present",
+          "value": true,
+          "use": "request shape presence"
+        },
+        {
+          "id": "e07",
+          "sourceField": "requestBody.schemaReferences",
+          "value": [
+            "#/components/schemas/UpdateStatusTemplateModel"
+          ],
+          "use": "request schema names"
+        },
+        {
+          "id": "e08",
           "sourceField": "responses",
           "value": [
             {
@@ -9389,8 +8604,24 @@
                 "application/json"
               ],
               "schemaReferences": [
-                "#/components/schemas/APIResponse"
+                "#/components/schemas/UpdateStatusTemplateResponseModel"
               ],
+              "schemaTypes": [],
+              "schemaFormats": []
+            },
+            {
+              "statusCode": "401",
+              "description": "Unauthorized",
+              "contentTypes": [],
+              "schemaReferences": [],
+              "schemaTypes": [],
+              "schemaFormats": []
+            },
+            {
+              "statusCode": "403",
+              "description": "Forbidden",
+              "contentTypes": [],
+              "schemaReferences": [],
               "schemaTypes": [],
               "schemaFormats": []
             }
@@ -9398,15 +8629,17 @@
           "use": "response status and shape evidence"
         },
         {
-          "id": "e07",
+          "id": "e09",
           "sourceField": "indicators",
           "value": {},
           "use": "normalized contract indicators"
         },
         {
-          "id": "e08",
+          "id": "e10",
           "sourceField": "nearbySpecStructure.samePathMethods",
           "value": [
+            "DELETE",
+            "GET",
             "PATCH"
           ],
           "use": "same-spec operations on the same path"
@@ -12018,298 +11251,6 @@
               ]
             }
           },
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e09",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "GET"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:c9ba28ab6c71ae273bf1af8f6f823beb4e672a2dc87764e435aa793085dba592",
-      "capabilityId": "tr-public:2cb636d3cdb179107f8bed869332fbb126597fa2f665a3aedc2608e3ea816e40",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
-        "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetDataCollectionTemplateMetadata",
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "GET",
-      "path": "/platform/templates/{id}",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 3,
-        "primaryCategory": "read_method_write_wording",
-        "label": "Read method / write wording conflict",
-        "categories": [
-          "read_method_write_wording"
-        ],
-        "registryReasons": [
-          "read HTTP method has write-like contract wording"
-        ]
-      },
-      "status": "confirmed",
-      "statusReasonCodes": [
-        "write-word-is-contextual-to-read-result"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "read",
-          "readWriteEvidence": [
-            "http-method:GET"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "GET",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/templates/{id}",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "operationId",
-          "value": "GetDataCollectionTemplateMetadata",
-          "use": "vendor operation identifier when present"
-        },
-        {
-          "id": "e04",
-          "sourceField": "summary",
-          "value": "Returns all data (names, ranges, tables, add rows) from the selected Template",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e05",
-          "sourceField": "description",
-          "value": "Gets the metadata for all existing templates",
-          "use": "vendor operation description"
-        },
-        {
-          "id": "e06",
-          "sourceField": "requestBody.present",
-          "value": false,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Success",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/TemplateDataDetailsModelGetAPIResponse"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e08",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e09",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "GET"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:510c1da2457e6471204ae8c9b1b587ae6a75e29e2a676be32a6da0592fd30e3f",
-      "capabilityId": "tr-public:ab0836068f7da204d20a90e7096f57bbf8ddd0e6fa48c62bb48a984d4f754df6",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
-        "identifierKind": "vendor-operation-id",
-        "vendorOperationId": "GetDataCollectionTemplateMetadata",
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "GET",
-      "path": "/platform/templates/{id}",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "risk": {
-        "priority": 3,
-        "primaryCategory": "read_method_write_wording",
-        "label": "Read method / write wording conflict",
-        "categories": [
-          "read_method_write_wording"
-        ],
-        "registryReasons": [
-          "read HTTP method has write-like contract wording"
-        ]
-      },
-      "status": "confirmed",
-      "statusReasonCodes": [
-        "write-word-is-contextual-to-read-result"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "read",
-          "readWriteEvidence": [
-            "http-method:GET"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "GET",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/platform/templates/{id}",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "operationId",
-          "value": "GetDataCollectionTemplateMetadata",
-          "use": "vendor operation identifier when present"
-        },
-        {
-          "id": "e04",
-          "sourceField": "summary",
-          "value": "Returns all data (names, ranges, tables, add rows) from the selected Template",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e05",
-          "sourceField": "description",
-          "value": "Gets the metadata for all existing templates",
-          "use": "vendor operation description"
-        },
-        {
-          "id": "e06",
-          "sourceField": "requestBody.present",
-          "value": false,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e07",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Success",
-              "contentTypes": [
-                "application/json"
-              ],
-              "schemaReferences": [
-                "#/components/schemas/TemplateDataDetailsModelGetAPIResponse"
-              ],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e08",
-          "sourceField": "indicators",
-          "value": {},
           "use": "normalized contract indicators"
         },
         {
@@ -17025,8 +15966,8 @@
       ]
     },
     {
-      "reviewId": "semantic-review:c2933fc8085edf12f17efb86466d047d8b143d27572154aa5d51ccba59f85e91",
-      "capabilityId": "tr-public:240c36694bb9e1100b2c592ff8ad28a532fbb44f0542f16a246ce5c82dbbddec",
+      "reviewId": "semantic-review:6397f2f98ed2ed47cf88211618527768d091ba59bc63074bb3183570ec3aa04c",
+      "capabilityId": "tr-public:4cb00099b6b9328e3a1e1429473704d1234cf598c2174aa29f4d8f2669fc965d",
       "sourceType": "REST",
       "identity": {
         "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
@@ -17055,14 +15996,14 @@
       "method": "GET",
       "path": "/templates/{id}/download",
       "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "specFamilyKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "sourceRecordId": "s57eugh46jla8qqjwufod70k",
         "recordOrdinal": 1,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "risk": {
         "priority": 4,
@@ -17115,138 +16056,7 @@
         {
           "id": "e03",
           "sourceField": "summary",
-          "value": "Returns the Template excel file",
-          "use": "vendor operation summary"
-        },
-        {
-          "id": "e04",
-          "sourceField": "requestBody.present",
-          "value": false,
-          "use": "request shape presence"
-        },
-        {
-          "id": "e05",
-          "sourceField": "responses",
-          "value": [
-            {
-              "statusCode": "200",
-              "description": "Returns the excel file",
-              "contentTypes": [],
-              "schemaReferences": [],
-              "schemaTypes": [],
-              "schemaFormats": []
-            }
-          ],
-          "use": "response status and shape evidence"
-        },
-        {
-          "id": "e06",
-          "sourceField": "indicators",
-          "value": {},
-          "use": "normalized contract indicators"
-        },
-        {
-          "id": "e07",
-          "sourceField": "nearbySpecStructure.samePathMethods",
-          "value": [
-            "GET"
-          ],
-          "use": "same-spec operations on the same path"
-        }
-      ]
-    },
-    {
-      "reviewId": "semantic-review:adc3af6410aa7f43aa0503ef8b5bbdcf4b64f2c8c3c180725233114aa3a616fe",
-      "capabilityId": "tr-public:9b0cb718a723c62e1a6c333daccf4b2d3233c4d8713cc7a7ad80ce1af29ce57d",
-      "sourceType": "REST",
-      "identity": {
-        "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
-        "identifierKind": "internal-canonical-id",
-        "vendorOperationId": null,
-        "canonicalIdBasis": [
-          "products",
-          "api.title",
-          "api.version",
-          "method",
-          "path"
-        ]
-      },
-      "products": [
-        "ONESOURCE DataFlow"
-      ],
-      "productFamilies": [
-        "ONESOURCE"
-      ],
-      "api": {
-        "title": "DataFlow APIs",
-        "version": "1.0",
-        "specificationFormat": "3.0.1",
-        "specificationType": "OpenAPI"
-      },
-      "method": "GET",
-      "path": "/templates/{id}/download",
-      "provenance": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "specFamilyKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sourceRecordId": "6540589f0dbbbeae9b47130f",
-        "recordOrdinal": 2,
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "risk": {
-        "priority": 4,
-        "primaryCategory": "missing_operation_id",
-        "label": "Missing operationId",
-        "categories": [
-          "missing_operation_id"
-        ],
-        "registryReasons": [
-          "missing operationId"
-        ]
-      },
-      "status": "confirmed",
-      "statusReasonCodes": [
-        "read-contract-semantics-confirmed"
-      ],
-      "classification": {
-        "primaryClass": "discovery/read",
-        "semanticClasses": [
-          "discovery/read",
-          "binary/file export/import"
-        ],
-        "confidence": "high",
-        "ambiguous": false,
-        "unresolvedQuestions": [],
-        "rawHttpHeuristic": {
-          "readWrite": "read",
-          "readWriteEvidence": [
-            "http-method:GET"
-          ],
-          "destructive": false,
-          "destructiveEvidence": [],
-          "heuristic": true
-        }
-      },
-      "corrections": [],
-      "evidence": [
-        {
-          "id": "e01",
-          "sourceField": "method",
-          "value": "GET",
-          "use": "HTTP contract method"
-        },
-        {
-          "id": "e02",
-          "sourceField": "path",
-          "value": "/templates/{id}/download",
-          "use": "public route action and resource wording"
-        },
-        {
-          "id": "e03",
-          "sourceField": "summary",
-          "value": "Returns the Template excel file",
+          "value": "Download the Template Excel file",
           "use": "vendor operation summary"
         },
         {
@@ -33974,12 +32784,12 @@
   ],
   "validation": {
     "valid": true,
-    "flaggedOperationsCovered": 194,
-    "provenanceRecordsVerified": 194,
-    "evidenceBackedCorrections": 26,
+    "flaggedOperationsCovered": 186,
+    "provenanceRecordsVerified": 186,
+    "evidenceBackedCorrections": 22,
     "explicitlyUnresolvedItems": 8,
-    "uniqueCanonicalIds": 175,
-    "canonicalIdReuseCount": 19,
+    "uniqueCanonicalIds": 176,
+    "canonicalIdReuseCount": 10,
     "deterministicOrderingVerified": true
   }
 }

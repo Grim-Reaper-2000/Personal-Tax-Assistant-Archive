@@ -1053,7 +1053,16 @@ def _calendar_calculated_due_dates_blocked() -> dict[str, Any]:
 
 
 def _dataflow_create_request() -> dict[str, Any]:
-    create = "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a"
+    clients = "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229"
+    entities = "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
+    periods = "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3"
+    years = "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529"
+    codes = "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9"
+    providers = "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9"
+    templates = "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16"
+    requests = "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d"
+    create = "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca"
+    readback = "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca"
     return _base_workflow(
         workflow_id="dataflow.create_request.v1",
         product="ONESOURCE DataFlow",
@@ -1061,20 +1070,23 @@ def _dataflow_create_request() -> dict[str, Any]:
         business_goal="Discover business context and a template, create one DataFlow request, and verify its persisted metadata.",
         runnable=True,
         discovery_steps=[
-            _step("discover-clients", "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb", "Discover available clients."),
-            _step("discover-entities", "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5", "Discover available entities."),
-            _step("discover-periods", "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178", "Discover available periods."),
-            _step("discover-templates", "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd", "Discover DataFlow templates by business meaning."),
+            _step("discover-clients", clients, "Discover the exact client by number and name."),
+            _step("discover-entities", entities, "Discover the exact entity within the selected Client Manager client."),
+            _step("discover-periods", periods, "Discover the exact configured period."),
+            _step("discover-years", years, "Discover the exact available year."),
+            _step("discover-tax-types", codes, "Discover the exact DataFlow tax type/code value."),
+            _step("discover-owner", providers, "Discover the exact active owner by name and login."),
+            _step("discover-templates", templates, "Discover one active and available DataFlow template by name."),
+            _step("read-idempotency-candidates", requests, "Read exact request identity fields before any write and fail closed on conflicts."),
         ],
-        user_inputs=[_input("business_context", "Selected client, entity, period, and template.", "discovery"), _input("request_properties", "Exact request name, owner/provider, dates, and other intended properties.")],
+        user_inputs=[_input("business_context", "Selected client, entity, period, year, tax type, owner, and template.", "discovery"), _input("request_properties", "Exact request name, dates, and other intended properties.")],
         approval_boundaries=[_approval("approve-request-create", [create], "Create exactly one DataFlow request for the discovered business context and supplied request properties.", ["business_context", "request_properties"])],
         execution_steps=[_step("create-request", create, "Create the approved request.", approval_boundary_id="approve-request-create", on_failure="halt")],
         verification_steps=[
-            _step("readback-request", "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8", "Read the created request by returned identifier.", success_criteria="Persisted request metadata matches the approved business context and properties.", verification_level="final_state"),
-            _step("readback-history", "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3", "Inspect request history for the creation record.", success_criteria="History contains a creation/change record consistent with the approved action.", verification_level="audit_readback"),
+            _step("readback-request", readback, "Read the created request by returned identifier.", success_criteria="Exactly one persisted request matches the returned identifier, approved business context, properties, and owner.", verification_level="final_state"),
         ],
         verification_maturity="final_state_readback",
-        assumptions=["Request creation returns an identifier accepted by the request-detail and history capabilities."],
+        assumptions=["HTTP 201 returns response.id accepted by the current request-detail capability; request history is audit-only and is not treated as canonical creation proof."],
     )
 
 

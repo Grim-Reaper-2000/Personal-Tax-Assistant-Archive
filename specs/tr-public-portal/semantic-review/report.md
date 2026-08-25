@@ -2,10 +2,10 @@
 
 This report reviews the capability registry's flagged operations using public contract evidence only. It does not establish live behavior, access, licensing, or maturity.
 
-- Reviewed operations: **194**
-- Source types: **REST 194**, **MCP 0**
-- Confirmed: **160**
-- Corrected: **26**
+- Reviewed operations: **186**
+- Source types: **REST 186**, **MCP 0**
+- Confirmed: **156**
+- Corrected: **22**
 - Ambiguous: **3**
 - Needs manual review: **5**
 - Risk-sensitive unresolved blockers: **3**
@@ -16,16 +16,16 @@ A correction changes the raw HTTP-method interpretation only when cited contract
 
 | Semantic class | Count |
 |---|---:|
-| discovery/read | 119 |
-| create | 17 |
-| update | 35 |
+| discovery/read | 112 |
+| create | 15 |
+| update | 36 |
 | delete/destructive | 15 |
-| approval-worthy write | 74 |
+| approval-worthy write | 73 |
 | bulk/batch | 7 |
 | async/job/progressive-key | 22 |
-| binary/file export/import | 47 |
+| binary/file export/import | 45 |
 | pagination | 29 |
-| verification/readback candidate | 72 |
+| verification/readback candidate | 71 |
 | unknown/ambiguous | 8 |
 
 ## Counts by risk category
@@ -33,9 +33,9 @@ A correction changes the raw HTTP-method interpretation only when cited contract
 | Priority | Risk category | Items | Unresolved |
 |---:|---|---:|---:|
 | 1 | Non-DELETE destructive wording | 9 | 0 |
-| 2 | Write method / read wording conflict | 51 | 2 |
-| 3 | Read method / write wording conflict | 20 | 1 |
-| 4 | Missing operationId | 142 | 6 |
+| 2 | Write method / read wording conflict | 46 | 2 |
+| 3 | Read method / write wording conflict | 18 | 1 |
+| 4 | Missing operationId | 139 | 6 |
 | 5 | Unclassified HTTP method | 0 | 0 |
 
 ## Counts by product
@@ -48,7 +48,7 @@ A correction changes the raw HTTP-method interpretation only when cited contract
 | ONESOURCE Calendar | 9 | 8 | 0 | 0 | 1 | discovery/read: 5; create: 2; update: 1; approval-worthy write: 4; pagination: 2; verification/readback candidate: 4; unknown/ambiguous: 1 |
 | ONESOURCE Corporate Tax | 8 | 0 | 7 | 1 | 0 | discovery/read: 7; approval-worthy write: 1; async/job/progressive-key: 3; binary/file export/import: 4; pagination: 6; verification/readback candidate: 1; unknown/ambiguous: 1 |
 | ONESOURCE Data Hub | 5 | 3 | 2 | 0 | 0 | discovery/read: 2; create: 3; approval-worthy write: 3; async/job/progressive-key: 1; binary/file export/import: 3; verification/readback candidate: 3 |
-| ONESOURCE DataFlow | 18 | 10 | 8 | 0 | 0 | discovery/read: 12; create: 4; update: 2; approval-worthy write: 6; binary/file export/import: 4; verification/readback candidate: 6 |
+| ONESOURCE DataFlow | 10 | 6 | 4 | 0 | 0 | discovery/read: 5; create: 2; update: 3; approval-worthy write: 5; binary/file export/import: 2; verification/readback candidate: 5 |
 | ONESOURCE General Ledger Manager | 2 | 1 | 1 | 0 | 0 | discovery/read: 1; create: 1; approval-worthy write: 1; binary/file export/import: 1; verification/readback candidate: 1 |
 | ONESOURCE Income Tax | 56 | 56 | 0 | 0 | 0 | discovery/read: 32; update: 17; delete/destructive: 7; approval-worthy write: 24; async/job/progressive-key: 1; binary/file export/import: 11; verification/readback candidate: 24 |
 | ONESOURCE Tax Provision | 21 | 21 | 0 | 0 | 0 | discovery/read: 20; update: 1; approval-worthy write: 1; verification/readback candidate: 1 |
@@ -112,19 +112,14 @@ Do not generate higher-level workflows that depend on these capabilities until t
 | ONESOURCE Data Hub | Datahub Query Service `1.0` | `queryCollections` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
 | ONESOURCE Data Hub | Datahub Query Service `1.0` | `queryCollections` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query/data` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query/data` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDcRange` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDcRange` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetTable` | confirmed | create | medium | create-contract-semantics-confirmed |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetTable` | confirmed | create | medium | create-contract-semantics-confirmed |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetValues` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetValues` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionPostTemplate` | confirmed | create | medium | create-contract-semantics-confirmed |
+| ONESOURCE DataFlow | DataFlow APIs `1.0` | `PostCheckin` | confirmed | update | high | write-action-wording-outweighs-incidental-read-wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionPostTemplate` | confirmed | create | medium | create-contract-semantics-confirmed |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `CheckInCheckOutRequest` | confirmed | update | high | update-contract-semantics-confirmed |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `CheckInCheckOutRequest` | confirmed | update | high | update-contract-semantics-confirmed |
+| ONESOURCE DataFlow | DataFlow APIs `1.0` | `PatchStatusTemplate` | confirmed | update | high | update-contract-semantics-confirmed |
 | ONESOURCE General Ledger Manager | GENERAL LEDGER MANAGER `1.0` | `getCollectionRecordsDownloadUrl` | confirmed | create | medium | create-or-initiation-contract-semantics-confirmed |
 | ONESOURCE General Ledger Manager | GENERAL LEDGER MANAGER `1.0` | `queryCollections` | corrected | discovery/read | high | read-product-semantics-outweigh-write-method-heuristic |
 | ONESOURCE Income Tax | ONESOURCE Income Tax Charts API `v1` | `Updates Exchange Rate Chart Read-Only Status` | confirmed | update | high | update-contract-semantics-confirmed |
@@ -144,8 +139,6 @@ Do not generate higher-level workflows that depend on these capabilities until t
 | HighQ | Monument Collaborate UAT `monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1` | `generateAccessTokenForAdminImpersonation` | ambiguous | unknown/ambiguous | low | read-method-write-action-unresolved |
 | HighQ | Monument Collaborate UAT `monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1` | `generateSheetContractAutomationReport` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
 | HighQ | Monument Collaborate UAT `monumentuat 5.3.1.1 uatapp2a.sg2 t335 uatdb2I1` | `generateSheetDocReport` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionTemplateMetadata` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionTemplateMetadata` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
 | ONESOURCE Income Tax | ONESOURCE Income Tax - Tax Return Import Export APIs `v1` | `GET /v1/binders/{binderId}/processes/{processId}/tax-return` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
 | ONESOURCE Income Tax | ONESOURCE Income Tax - Tax Return Import Export APIs `v1` | `GET /v1/years/{year}/tax-return-statuses` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
 | ONESOURCE Income Tax | ONESOURCE Income Tax API. `v1` | `GET /chart-import-processes/{processId}/import-statuses` | confirmed | discovery/read | high | write-word-is-contextual-to-read-result |
@@ -180,7 +173,6 @@ Do not generate higher-level workflows that depend on these capabilities until t
 | ONESOURCE Calendar | Calendar Due Dates Management API `v1` | `GET /calendar/fields/v1` | confirmed | discovery/read | high | read-contract-semantics-confirmed |
 | ONESOURCE Calendar | Calendar Global Content Management API `v1` | `GET /calendar/obligations/v1` | confirmed | discovery/read | high | read-contract-semantics-confirmed |
 | ONESOURCE Calendar | Calendar Global Content Management API `v1` | `POST /calendar/obligations/v1/{id}/calculated-due-dates` | needs_manual_review | unknown/ambiguous | low | insufficient-product-action-evidence |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GET /templates/{id}/download` | confirmed | discovery/read | high | read-contract-semantics-confirmed |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GET /templates/{id}/download` | confirmed | discovery/read | high | read-contract-semantics-confirmed |
 | ONESOURCE Income Tax | ONESOURCE Income Tax API. `v1` | `POST /federal-account-charts/{fcoaChartId}/adjustment-charts/{adjustmentchartId}/chart-import-processes` | confirmed | update | high | write-action-wording-outweighs-incidental-read-wording |
 | ONESOURCE Income Tax | ONESOURCE Income Tax Charts API `v1` | `GET /v1/account-types` | confirmed | discovery/read | high | read-contract-semantics-confirmed |

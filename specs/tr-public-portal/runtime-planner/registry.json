@@ -84,13 +84,16 @@
       },
       {
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "evaluation_ids": [
           "planner-eval:discovery-id-avoidance",
@@ -241,9 +244,9 @@
     "kind": "deterministic plan-only orchestration over clean-room public workflow metadata",
     "live_execution_enabled": false,
     "llm_required_for_correctness": false,
-    "source_semantic_review_canonical_sha256": "8433eae1764eb7e8af4f6189bc343a05a6a0b9e2f37a02cf42083abfaa601423",
+    "source_semantic_review_canonical_sha256": "374013da545d41661d1712dd9812123dff84998c9bbc99f1cf75575a0763d42b",
     "source_workflow_count": 14,
-    "source_workflow_registry_canonical_sha256": "6ba6d07740c50a29f3ad789dc20ffd49fd4bc38eda942baf0b888074359d845a"
+    "source_workflow_registry_canonical_sha256": "8036b5e2ec0311b8c98a1f4759cb41591a825549e9f00dde0d5ca93d264e1cdc"
   },
   "evaluations": [
     {

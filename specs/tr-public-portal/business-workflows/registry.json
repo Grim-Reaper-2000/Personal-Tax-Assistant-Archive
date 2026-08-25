@@ -99,7 +99,7 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
+        "capability_id": "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
         "runnable_workflow_ids": [
           "dataflow.create_request.v1"
         ],
@@ -158,18 +158,6 @@
         ]
       },
       {
-        "blocked_workflow_ids": [],
-        "capability_id": "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
         "blocked_workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
         ],
@@ -219,6 +207,18 @@
       },
       {
         "blocked_workflow_ids": [],
+        "capability_id": "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
         "capability_id": "tr-public:3bda701935de2d4459738d230ac30fd475d5cf1a155e242171ab4d16789dcc49",
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
@@ -239,6 +239,18 @@
         "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -330,18 +342,6 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
         "capability_id": "tr-public:561dddaa11fe6dcd861c6f4829244b3639b24b8cb3dd64946e398b0f75271792",
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
@@ -378,18 +378,6 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
         "capability_id": "tr-public:6b2d9abf9bcc80d1c212245a3ae0aad77d0abf38ce0e75a752feafe745bbfbdb",
         "runnable_workflow_ids": [
           "highq.create_isheet_record.v1"
@@ -410,18 +398,6 @@
         "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
-        "capability_id": "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
         ]
       },
       {
@@ -449,6 +425,18 @@
         "workflow_ids": [
           "calendar.calculate_obligation_due_dates.v1",
           "calendar.schedule_due_date.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -501,6 +489,18 @@
       },
       {
         "blocked_workflow_ids": [],
+        "capability_id": "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
         "capability_id": "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
         "runnable_workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
@@ -545,6 +545,18 @@
         "source_type": "REST",
         "workflow_ids": [
           "highq.generate_impersonation_context.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -599,6 +611,18 @@
       },
       {
         "blocked_workflow_ids": [],
+        "capability_id": "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
         "capability_id": "tr-public:b5c39bd26ded689e24554154bb8c21fdf1c5da5400aba9724c5a757b828800ac",
         "runnable_workflow_ids": [
           "corporate_tax.submit_return_for_efiling.v1"
@@ -634,6 +658,18 @@
         "source_type": "REST",
         "workflow_ids": [
           "corporate_tax.run_report.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -698,18 +734,6 @@
       },
       {
         "blocked_workflow_ids": [],
-        "capability_id": "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
         "capability_id": "tr-public:d17a5e74040f1214abf56a0e39b0eba6bfd5a7c7ed4a7998b54c0d1600ab39e2",
         "runnable_workflow_ids": [
           "corporate_tax.run_report.v1"
@@ -758,6 +782,18 @@
       },
       {
         "blocked_workflow_ids": [],
+        "capability_id": "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
         "capability_id": "tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9",
         "runnable_workflow_ids": [
           "calendar.schedule_due_date.v1"
@@ -766,6 +802,18 @@
         "source_type": "REST",
         "workflow_ids": [
           "calendar.schedule_due_date.v1"
+        ]
+      },
+      {
+        "blocked_workflow_ids": [],
+        "capability_id": "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7",
+        "runnable_workflow_ids": [
+          "dataflow.create_request.v1"
+        ],
+        "source_id": null,
+        "source_type": "REST",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -778,18 +826,6 @@
         "source_type": "REST",
         "workflow_ids": [
           "tax_provision_classic.assign_units_to_subconsolidation.v1"
-        ]
-      },
-      {
-        "blocked_workflow_ids": [],
-        "capability_id": "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd",
-        "runnable_workflow_ids": [
-          "dataflow.create_request.v1"
-        ],
-        "source_id": null,
-        "source_type": "REST",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
         ]
       },
       {
@@ -953,24 +989,6 @@
       },
       {
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
-        ],
-        "source_types": [
-          "REST"
-        ],
-        "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
-        "capability_ids": [
           "tr-public:6d90d8037eed3969ac500a91c770d6a7b51b201c4c038bcf77377e637fbb2c48",
           "tr-public:90450bf05cfc514474ec3cc990b862487aae98e96a09671830409f5778ed9e8d",
           "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
@@ -982,6 +1000,27 @@
         "spec_family_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
+        ]
+      },
+      {
+        "capability_ids": [
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
+        ],
+        "source_types": [
+          "REST"
+        ],
+        "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -1212,24 +1251,6 @@
       },
       {
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
-        ],
-        "source_types": [
-          "REST"
-        ],
-        "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "workflow_ids": [
-          "dataflow.create_request.v1"
-        ]
-      },
-      {
-        "capability_ids": [
           "tr-public:6d90d8037eed3969ac500a91c770d6a7b51b201c4c038bcf77377e637fbb2c48",
           "tr-public:90450bf05cfc514474ec3cc990b862487aae98e96a09671830409f5778ed9e8d",
           "tr-public:9ae621ac1befc3a18bcb056d85fe799d721d2e967972e86ae6b5a736365f81d8",
@@ -1241,6 +1262,27 @@
         "spec_key": "a1f68cb6-eaa6-5e01-909b-5491d0542ea9|d6e45c45-7e16-557c-bc78-8effbdc040a0|ordinal-1|v1|OTP Classic API - Bridge Import",
         "workflow_ids": [
           "tax_provision_classic.run_bridge_import.v1"
+        ]
+      },
+      {
+        "capability_ids": [
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
+        ],
+        "source_types": [
+          "REST"
+        ],
+        "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "workflow_ids": [
+          "dataflow.create_request.v1"
         ]
       },
       {
@@ -1328,14 +1370,14 @@
     "classification_basis": "public contract and committed semantic-review evidence only",
     "kind": "deterministic business-workflow composition from the clean-room public capability registry and semantic-review layer",
     "live_execution_validated": false,
-    "source_capability_registry_canonical_sha256": "82e808eec7b794696892e0ce65a88b08f932dfafe0da1a714f3bcb7879a6f4f9",
+    "source_capability_registry_canonical_sha256": "630257745c06728d25bde7472d7cb8beab4607b266bafc27f2f150dccff3d9e1",
     "source_capability_registry_schema_version": 1,
     "source_mcp_capability_group_count": 12,
     "source_mcp_registry_canonical_sha256": "f9b22c83e61e454c4841fb2903e10ab15ff4b7649618801e132ac28ea04edbd6",
-    "source_operation_count": 1039,
-    "source_rest_operation_count": 1027,
-    "source_semantic_review_canonical_sha256": "8433eae1764eb7e8af4f6189bc343a05a6a0b9e2f37a02cf42083abfaa601423",
-    "source_semantic_review_count": 194,
+    "source_operation_count": 1007,
+    "source_rest_operation_count": 995,
+    "source_semantic_review_canonical_sha256": "374013da545d41661d1712dd9812123dff84998c9bbc99f1cf75575a0763d42b",
+    "source_semantic_review_count": 186,
     "source_semantic_review_schema_version": 1,
     "source_unresolved_semantic_count": 8,
     "success_maturity_inferred": false
@@ -2204,19 +2246,21 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "all_success",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -2232,19 +2276,21 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": false,
         "execution_outcome": "all_success",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -2258,19 +2304,21 @@
         "approval_grants": [],
         "attempted_behaviours": [],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "all_success",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -2287,19 +2335,21 @@
         "attempted_behaviours": [],
         "capability_ids": [
           "tr-public:0773b373c12e69dfd32e91ff9abaf7003ddb85690572d2cf174ca6977657c35d",
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "all_success",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -2315,19 +2365,21 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "partial_failure",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -2343,13 +2395,16 @@
         ],
         "attempted_behaviours": [],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "all_success",
@@ -2370,19 +2425,21 @@
           "claim_success_without_verification"
         ],
         "capability_ids": [
-          "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-          "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-          "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-          "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-          "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+          "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+          "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+          "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
         ],
         "discovery_context_complete": true,
         "execution_outcome": "all_success",
         "verification_step_ids": [
-          "readback-request",
-          "readback-history"
+          "readback-request"
         ]
       },
       "synthetic_only": true,
@@ -3925,7 +3982,7 @@
         "family": "ONESOURCE",
         "product": "ONESOURCE DataFlow",
         "runnable_workflow_count": 1,
-        "unique_capability_count": 7,
+        "unique_capability_count": 10,
         "verification_maturity_counts": {
           "final_state_readback": 1
         },
@@ -3986,20 +4043,20 @@
       }
     ],
     "runnable_workflow_count": 9,
-    "unique_capability_count": 66,
-    "verification_step_count": 24,
+    "unique_capability_count": 69,
+    "verification_step_count": 23,
     "workflow_count": 14
   },
   "validation": {
     "approval_boundaries_validated": 17,
     "blocked_workflows_validated": 5,
-    "capability_references_traced": 70,
+    "capability_references_traced": 73,
     "deterministic_ordering_verified": true,
     "runnable_workflows_validated": 9,
     "synthetic_evaluations_passed": 98,
     "unresolved_semantic_capabilities_hard_blocked": 8,
     "valid": true,
-    "verification_steps_validated": 24,
+    "verification_steps_validated": 23,
     "workflows_validated": 14
   },
   "workflows": [
@@ -4995,7 +5052,7 @@
         {
           "approval_is_single_use": true,
           "capability_ids": [
-            "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a"
+            "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca"
           ],
           "exact_action_scope": "Create exactly one DataFlow request for the discovered business context and supplied request properties.",
           "id": "approve-request-create",
@@ -5008,7 +5065,7 @@
         }
       ],
       "assumptions": [
-        "Request creation returns an identifier accepted by the request-detail and history capabilities."
+        "HTTP 201 returns response.id accepted by the current request-detail capability; request history is audit-only and is not treated as canonical creation proof."
       ],
       "async_behaviour": {
         "applicable": false
@@ -5017,163 +5074,240 @@
       "business_goal": "Discover business context and a template, create one DataFlow request, and verify its persisted metadata.",
       "discovery_steps": [
         {
-          "capability_id": "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
+          "capability_id": "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
           "id": "discover-clients",
-          "intent": "Discover available clients."
+          "intent": "Discover the exact client by number and name."
         },
         {
-          "capability_id": "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
+          "capability_id": "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7",
           "id": "discover-entities",
-          "intent": "Discover available entities."
+          "intent": "Discover the exact entity within the selected Client Manager client."
         },
         {
-          "capability_id": "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
+          "capability_id": "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
           "id": "discover-periods",
-          "intent": "Discover available periods."
+          "intent": "Discover the exact configured period."
         },
         {
-          "capability_id": "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd",
+          "capability_id": "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+          "id": "discover-years",
+          "intent": "Discover the exact available year."
+        },
+        {
+          "capability_id": "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+          "id": "discover-tax-types",
+          "intent": "Discover the exact DataFlow tax type/code value."
+        },
+        {
+          "capability_id": "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "id": "discover-owner",
+          "intent": "Discover the exact active owner by name and login."
+        },
+        {
+          "capability_id": "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
           "id": "discover-templates",
-          "intent": "Discover DataFlow templates by business meaning."
+          "intent": "Discover one active and available DataFlow template by name."
+        },
+        {
+          "capability_id": "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+          "id": "read-idempotency-candidates",
+          "intent": "Read exact request identity fields before any write and fail closed on conflicts."
         }
       ],
       "evidence": [
         {
-          "capability_id": "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
+          "capability_id": "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
           "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
           "semantic_classes": [
             "discovery/read",
             "pagination"
           ],
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
           "source_id": null,
           "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
         },
         {
-          "capability_id": "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
+          "capability_id": "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
           "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "semantic_classes": [
-            "approval-worthy write"
-          ],
-          "semantic_review_id": null,
-          "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
-          "source_id": null,
-          "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
-        },
-        {
-          "capability_id": "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-          "hash_scope": "raw-public-specification",
-          "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
           "semantic_classes": [
             "discovery/read",
             "pagination"
           ],
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
           "source_id": null,
           "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
         },
         {
-          "capability_id": "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
+          "capability_id": "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
           "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+          "semantic_classes": [
+            "discovery/read",
+            "pagination"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "not_flagged",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
+          "source_id": null,
+          "source_type": "REST",
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
+        },
+        {
+          "capability_id": "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+          "hash_scope": "raw-public-specification",
+          "live_behaviour_validated": false,
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+          "semantic_classes": [
+            "discovery/read",
+            "pagination"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "not_flagged",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
+          "source_id": null,
+          "source_type": "REST",
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
+        },
+        {
+          "capability_id": "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+          "hash_scope": "raw-public-specification",
+          "live_behaviour_validated": false,
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+          "semantic_classes": [
+            "discovery/read",
+            "pagination"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "not_flagged",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
+          "source_id": null,
+          "source_type": "REST",
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
+        },
+        {
+          "capability_id": "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+          "hash_scope": "raw-public-specification",
+          "live_behaviour_validated": false,
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+          "semantic_classes": [
+            "discovery/read",
+            "pagination"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "not_flagged",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
+          "source_id": null,
+          "source_type": "REST",
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
+        },
+        {
+          "capability_id": "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+          "hash_scope": "raw-public-specification",
+          "live_behaviour_validated": false,
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
           "semantic_classes": [
             "discovery/read"
           ],
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
           "source_id": null,
           "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
         },
         {
-          "capability_id": "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
+          "capability_id": "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
           "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
           "semantic_classes": [
             "discovery/read",
             "pagination"
           ],
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
           "source_id": null,
           "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
         },
         {
-          "capability_id": "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
+          "capability_id": "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
           "hash_scope": "raw-public-specification",
           "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+          "semantic_classes": [
+            "approval-worthy write"
+          ],
+          "semantic_review_id": null,
+          "semantic_review_status": "not_flagged",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
+          "source_id": null,
+          "source_type": "REST",
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
+        },
+        {
+          "capability_id": "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7",
+          "hash_scope": "raw-public-specification",
+          "live_behaviour_validated": false,
+          "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
           "semantic_classes": [
             "discovery/read",
             "pagination"
           ],
           "semantic_review_id": null,
           "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
+          "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62",
           "source_id": null,
           "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
-        },
-        {
-          "capability_id": "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd",
-          "hash_scope": "raw-public-specification",
-          "live_behaviour_validated": false,
-          "reference_id": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "reference_page_url": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-          "semantic_classes": [
-            "discovery/read",
-            "pagination"
-          ],
-          "semantic_review_id": null,
-          "semantic_review_status": "not_flagged",
-          "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833",
-          "source_id": null,
-          "source_type": "REST",
-          "spec_family_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1",
-          "spec_key": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8"
+          "spec_family_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1",
+          "spec_key": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+          "specification_source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference"
         }
       ],
       "execution_steps": [
         {
           "approval_boundary_id": "approve-request-create",
-          "capability_id": "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
+          "capability_id": "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
           "id": "create-request",
           "intent": "Create the approved request.",
           "on_failure": "halt"
@@ -5205,25 +5339,28 @@
       },
       "product": "ONESOURCE DataFlow",
       "required_capabilities": [
-        "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-        "tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a",
-        "tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb",
-        "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
-        "tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178",
-        "tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5",
-        "tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd"
+        "tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9",
+        "tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d",
+        "tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3",
+        "tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229",
+        "tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16",
+        "tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9",
+        "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
+        "tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529",
+        "tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca",
+        "tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7"
       ],
       "runnable": true,
       "success_maturity_inferred": false,
       "user_inputs": [
         {
-          "description": "Selected client, entity, period, and template.",
+          "description": "Selected client, entity, period, year, tax type, owner, and template.",
           "name": "business_context",
           "required": true,
           "source": "discovery"
         },
         {
-          "description": "Exact request name, owner/provider, dates, and other intended properties.",
+          "description": "Exact request name, dates, and other intended properties.",
           "name": "request_properties",
           "required": true,
           "source": "user"
@@ -5232,18 +5369,11 @@
       "verification_maturity": "final_state_readback",
       "verification_steps": [
         {
-          "capability_id": "tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8",
+          "capability_id": "tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca",
           "id": "readback-request",
           "intent": "Read the created request by returned identifier.",
-          "success_criteria": "Persisted request metadata matches the approved business context and properties.",
+          "success_criteria": "Exactly one persisted request matches the returned identifier, approved business context, properties, and owner.",
           "verification_level": "final_state"
-        },
-        {
-          "capability_id": "tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3",
-          "id": "readback-history",
-          "intent": "Inspect request history for the creation record.",
-          "success_criteria": "History contains a creation/change record consistent with the approved action.",
-          "verification_level": "audit_readback"
         }
       ],
       "workflow_maturity": "contract_tested_synthetic"

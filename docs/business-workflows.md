@@ -5,7 +5,7 @@ business-intent-oriented plans. It consumes only:
 
 1. `capability-registry/registry.json`, derived from the clean-room public
    OpenAPI/Swagger corpus; and
-2. `semantic-review/review.json`, the evidence-bearing resolution of the 194
+2. `semantic-review/review.json`, the evidence-bearing resolution of the 186
    operations flagged by contract heuristics; and
 3. `highq-mcp/registry.json`, the distinct public-documentation MCP surface and
    its explicit reconciliation to HighQ REST capabilities.
@@ -110,5 +110,5 @@ python -m portal_watcher.cli workflow-registry `
 ```
 
 Generation is deterministically sorted and serialized with LF newlines. The
-tests rebuild the committed artifacts from the 1,027-operation REST registry,
-12-group MCP registry, and 194-item review and compare them byte-for-byte.
+tests rebuild the committed artifacts from the 995-operation REST registry,
+12-group MCP registry, and 186-item review and compare them byte-for-byte.

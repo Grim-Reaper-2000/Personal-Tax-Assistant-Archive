@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Agent Josh reconciliation of public semantic capability reviews",
-  "sourceSemanticReviewSha256": "1f4c0a878b4b7a4c93bf4bdf3ee73fe21ab106aa26a33c4ddbae981e29d83546",
+  "sourceSemanticReviewSha256": "5be2e14be5f9174066eb32c50c14c1747b2744ac31bd0be2be10116f976a4ff0",
   "corporateFieldsPopulated": false,
   "instructions": "Populate corporate status, disposition, recommended action, and test requirement only inside the approved TR environment. Preserve the public capability and source fields.",
   "items": [
@@ -1125,7 +1125,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
         "vendorOperationId": null,
-        "capabilityId": "tr-public:1d5be79c3e0f1f08021ca0b3503587ff5e1a4f2da4fd7a3d75ee9c39d4d8ae2a",
+        "capabilityId": "tr-public:9a641590ec08038afd008c8cd1708cbceba5b221f999710eb8ce44c67aa0fdc4",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1143,41 +1143,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:a5bc8ad6b07d7d5c40c8299c2310d7742fed4f64f5dd55d148a153ccbf6d5225",
-        "vendorOperationId": null,
-        "capabilityId": "tr-public:9621bc30f791d94f05bb1305133b1710b4aa808f58cd5845c067f4a6b47af7dd",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/requests/query",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "corrected"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -1185,7 +1155,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
         "vendorOperationId": null,
-        "capabilityId": "tr-public:760d60991ac2c156079b46ce64a8a778fbe0b758a0e5c23f9b6dd203c18a4510",
+        "capabilityId": "tr-public:2dd0b1bb017b4920cde23a16dd4332a12ecc4642e4bb516ba286a9dda238a64d",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1203,41 +1173,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:bc888192eceb91fe0537c810e9d138ca5f84d37957ed5d26a9336e3c8ccf9dfe",
-        "vendorOperationId": null,
-        "capabilityId": "tr-public:c32ee0da1512cb0507e907145f49636a5578ea9fd2ef680445388005c72e930d",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/requests/query/data",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "corrected"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -1245,7 +1185,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
         "vendorOperationId": "GetDcRange",
-        "capabilityId": "tr-public:af5357bcf092dd3230590d8a0e30b129773ead4ff43c546ac0c138b296d05c1d",
+        "capabilityId": "tr-public:32ee85e64a78d0a0a151eb862c4668231571b4a61fc0bddff751d959475bfa22",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1263,41 +1203,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:c8365eaa09187554122e44a85af65017edbedf2c7171b1f31bc849b1287f6f05",
-        "vendorOperationId": "GetDcRange",
-        "capabilityId": "tr-public:d95b6985845b830e958ab92aa8883d57606302ae0b8557a967b78018d270a503",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/requests/query/dcrange",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "corrected"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -1305,7 +1215,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
         "vendorOperationId": "GetTable",
-        "capabilityId": "tr-public:563632195b4de0b717ad901f49c043acda24e1e8f419b8e4f7e8e2702629175a",
+        "capabilityId": "tr-public:cd7dd2fcff7a1588057635a62a1328819da52362acff911e9b1ce1d868e7b427",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1325,19 +1235,19 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
     {
       "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:0b107cfcbf8e6e13682a45431c363b7e6aee20933c62978780a3848af4c366e4",
-        "vendorOperationId": "GetTable",
-        "capabilityId": "tr-public:89f57c0cd238634d2344281bc98267e6486b60732fa6b7dd911dd95808d65847",
+        "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
+        "vendorOperationId": "GetValues",
+        "capabilityId": "tr-public:9841e06c9cd5edf7627ff2ea8662c5c5ab85b4b72666a30e8acc9fc94d553d71",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1345,9 +1255,39 @@
         "apiTitle": "DataFlow APIs",
         "apiVersion": "1.0",
         "method": "POST",
-        "path": "/platform/requests/query/table",
+        "path": "/platform/requests/query/values",
         "semanticClasses": [
-          "create",
+          "discovery/read"
+        ],
+        "publicReviewStatus": "corrected"
+      },
+      "CURRENT AGENT JOSH STATUS": null,
+      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
+      "RECOMMENDED ACTION": null,
+      "PUBLIC SOURCE": {
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
+      },
+      "TEST REQUIREMENT": null
+    },
+    {
+      "PUBLIC CAPABILITY": {
+        "canonicalId": "public-capability:557da23601dc4bbeb6ab6e7116fb68842ee86eec0e2dfb626363171ce8b337d8",
+        "vendorOperationId": "PostCheckin",
+        "capabilityId": "tr-public:c6ffb883e3f4a68bf2a01ea49243f33710304e0b9969151e5c7a73b2a5e1b158",
+        "sourceType": "REST",
+        "products": [
+          "ONESOURCE DataFlow"
+        ],
+        "apiTitle": "DataFlow APIs",
+        "apiVersion": "1.0",
+        "method": "POST",
+        "path": "/platform/requests/{id}/checkout",
+        "semanticClasses": [
+          "update",
           "approval-worthy write",
           "verification/readback candidate"
         ],
@@ -1357,71 +1297,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
-        "vendorOperationId": "GetValues",
-        "capabilityId": "tr-public:2d54f4f5ed8f5609f8f688b532993ec1ddf2edee5adfb36115cbb4323e62b2b1",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/requests/query/values",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "corrected"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:573fcb156288c71ef7de7aa6b2864620d06f0d9d423895b4ec9762fff1adf21c",
-        "vendorOperationId": "GetValues",
-        "capabilityId": "tr-public:8894fc142199207ea3d18af2a727384534cfe092c661689156fd75a829583da1",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/requests/query/values",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "corrected"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -1429,7 +1309,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
         "vendorOperationId": "GetDataCollectionPostTemplate",
-        "capabilityId": "tr-public:2428c182f52f4d56b08b653cbbfe0934dcd781063e80eecbffa9ba60b44cafa5",
+        "capabilityId": "tr-public:04103b0888fe97062743465a5e9340205d565888dca1473c0273141356894c6e",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1450,44 +1330,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:cf9cd329c2b02798d9bd653137e856ec436f43fa26068f22df020301c5bfa022",
-        "vendorOperationId": "GetDataCollectionPostTemplate",
-        "capabilityId": "tr-public:2aa8d189adcb9f354ec9c7457a0d6c81ab3cbd445d860dfeb5749ad13c3eca20",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "POST",
-        "path": "/platform/templates",
-        "semanticClasses": [
-          "create",
-          "approval-worthy write",
-          "binary/file export/import",
-          "verification/readback candidate"
-        ],
-        "publicReviewStatus": "confirmed"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -1495,7 +1342,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
         "vendorOperationId": "CheckInCheckOutRequest",
-        "capabilityId": "tr-public:9c934dd01ec7d3768558465a2e4cd56562ffa381882741a78f475175cd300b08",
+        "capabilityId": "tr-public:7c55bb1c406d76605e4bc90dc2733910fbc965a3d112b744bc1049f9e67eaa76",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1515,19 +1362,19 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
     {
       "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:35a56c92ebda39ca947e928c102df4366cf7a1901a20dc5ad67174efbd23f778",
-        "vendorOperationId": "CheckInCheckOutRequest",
-        "capabilityId": "tr-public:c06520e6311cbeb92520ca9aafb16fcee73120a69b5c3156bebed0da8882fa80",
+        "canonicalId": "public-capability:cf808402188951026c231bc710901c8652589f05ac830f1f83ee6e130fc39227",
+        "vendorOperationId": "PatchStatusTemplate",
+        "capabilityId": "tr-public:2ad2554b44fb8f12089d42f4d23069a48ba140c103a6f30d6ae9879f045c44a9",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -1535,7 +1382,7 @@
         "apiTitle": "DataFlow APIs",
         "apiVersion": "1.0",
         "method": "PATCH",
-        "path": "/requests/{id}/checkout",
+        "path": "/statustemplates/{id}",
         "semanticClasses": [
           "update",
           "approval-worthy write",
@@ -1547,11 +1394,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },
@@ -2000,66 +1847,6 @@
         "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
         "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/bf5a65d2-7bbd-4164-9596-eb6591c4cb1b",
         "sha256": "f7406d960c0753e96f55272b04e5735368a14ba3d5fcdb1e8dc2e46454e3374d"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
-        "vendorOperationId": "GetDataCollectionTemplateMetadata",
-        "capabilityId": "tr-public:2cb636d3cdb179107f8bed869332fbb126597fa2f665a3aedc2608e3ea816e40",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "GET",
-        "path": "/platform/templates/{id}",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "confirmed"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:aac35228efeea9563b797f1566d45053b7b178636ffb89f051591b893675ad46",
-        "vendorOperationId": "GetDataCollectionTemplateMetadata",
-        "capabilityId": "tr-public:ab0836068f7da204d20a90e7096f57bbf8ddd0e6fa48c62bb48a984d4f754df6",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "GET",
-        "path": "/platform/templates/{id}",
-        "semanticClasses": [
-          "discovery/read"
-        ],
-        "publicReviewStatus": "confirmed"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
       },
       "TEST REQUIREMENT": null
     },
@@ -2970,7 +2757,7 @@
       "PUBLIC CAPABILITY": {
         "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
         "vendorOperationId": null,
-        "capabilityId": "tr-public:240c36694bb9e1100b2c592ff8ad28a532fbb44f0542f16a246ce5c82dbbddec",
+        "capabilityId": "tr-public:4cb00099b6b9328e3a1e1429473704d1234cf598c2174aa29f4d8f2669fc965d",
         "sourceType": "REST",
         "products": [
           "ONESOURCE DataFlow"
@@ -2989,42 +2776,11 @@
       "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
       "RECOMMENDED ACTION": null,
       "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-1|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "396c93cf076707b28f429a779f48d3b1d509dfe167c25b8bb2310ac9cc349833"
-      },
-      "TEST REQUIREMENT": null
-    },
-    {
-      "PUBLIC CAPABILITY": {
-        "canonicalId": "public-capability:48ca8590865ed317dda3e91699e6f56692de037fd47037e2085f3eb8a88cb891",
-        "vendorOperationId": null,
-        "capabilityId": "tr-public:9b0cb718a723c62e1a6c333daccf4b2d3233c4d8713cc7a7ad80ce1af29ce57d",
-        "sourceType": "REST",
-        "products": [
-          "ONESOURCE DataFlow"
-        ],
-        "apiTitle": "DataFlow APIs",
-        "apiVersion": "1.0",
-        "method": "GET",
-        "path": "/templates/{id}/download",
-        "semanticClasses": [
-          "discovery/read",
-          "binary/file export/import"
-        ],
-        "publicReviewStatus": "confirmed"
-      },
-      "CURRENT AGENT JOSH STATUS": null,
-      "MATCH/MISSING/CONFLICT/SUPERSEDED": null,
-      "RECOMMENDED ACTION": null,
-      "PUBLIC SOURCE": {
-        "specKey": "ABB631B6-A022-161F-3C50-EE5BB225865E|47c3282a-f442-4327-a5a1-b031f40ffae8|ordinal-2|1.0|DataFlow APIs",
-        "referenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/47c3282a-f442-4327-a5a1-b031f40ffae8",
-        "sha256": "1e52cae42ee3dd8b87018fb724daa74fd4e14e1fb818513458f07bd5ec532065"
+        "specKey": "api-onesource-dataflow-onesource-dataflow-apis|api-onesource-dataflow-onesource-dataflow-apis|ordinal-1|1.0|DataFlow APIs",
+        "referenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+        "referencePageUrl": "https://developers.thomsonreuters.com/pages/api-catalog/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "specificationSourceUrl": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+        "sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
       },
       "TEST REQUIREMENT": null
     },

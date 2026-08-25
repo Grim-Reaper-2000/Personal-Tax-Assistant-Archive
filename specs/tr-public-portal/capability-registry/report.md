@@ -2,10 +2,10 @@
 
 This report is generated deterministically from the public provenance manifest and the locally retained, gitignored OpenAPI/Swagger files.
 
-- Specifications: **60**
-- Operations: **1027**
+- Specifications: **59**
+- Operations: **995**
 - Products: **12**
-- Operations flagged for later review: **194**
+- Operations flagged for later review: **186**
 
 > Read/write, destructive, pagination, async/job, progressive-key, file, and bulk/batch labels are contract-derived heuristics. They are not evidence of runtime access, live behavior, successful smoke tests, or operational maturity.
 
@@ -19,7 +19,7 @@ This report is generated deterministically from the public provenance manifest a
 | ONESOURCE Calendar | 2 | 9 | 5 | 4 | 0 | 0 | 9 |
 | ONESOURCE Corporate Tax | 7 | 33 | 14 | 19 | 0 | 0 | 8 |
 | ONESOURCE Data Hub | 12 | 182 | 123 | 59 | 0 | 8 | 5 |
-| ONESOURCE DataFlow | 2 | 85 | 46 | 39 | 0 | 0 | 18 |
+| ONESOURCE DataFlow | 1 | 53 | 24 | 29 | 0 | 3 | 10 |
 | ONESOURCE General Ledger Manager | 1 | 86 | 56 | 30 | 0 | 5 | 2 |
 | ONESOURCE Income Tax | 7 | 150 | 75 | 75 | 0 | 14 | 56 |
 | ONESOURCE Tax Provision | 1 | 22 | 21 | 1 | 0 | 0 | 21 |
@@ -69,8 +69,7 @@ This report is generated deterministically from the public provenance manifest a
 | ONESOURCE Data Hub | ONESOURCE Data Hub Schematic/Template API | Schematic  Service | `1.0` | `3.0.1` | 6 | `62e3581c58e3...` |
 | ONESOURCE Data Hub | ONESOURCE Data Hub Schematic/Template API | Template Service | `1.0` | `3.0.1` | 6 | `e966ecc3a052...` |
 | ONESOURCE Data Hub | ONESOURCE Data Hub Topic API | Topic Service | `1.0` | `3.0.1` | 10 | `db777a3f458f...` |
-| ONESOURCE DataFlow | ONESOURCE DATA FLOW API | DataFlow APIs | `1.0` | `3.0.1` | 41 | `396c93cf0767...` |
-| ONESOURCE DataFlow | ONESOURCE DATA FLOW API | DataFlow APIs | `1.0` | `3.0.1` | 44 | `1e52cae42ee3...` |
+| ONESOURCE DataFlow | ONESOURCE DataFlow APIs | DataFlow APIs | `1.0` | `3.0.1` | 53 | `943fd60630aa...` |
 | ONESOURCE General Ledger Manager | ONESOURCE General Ledger Manager APIs | GENERAL LEDGER MANAGER | `1.0` | `3.0.1` | 86 | `5ec9135230e5...` |
 | ONESOURCE Income Tax | ONESOURCE Income Tax Chart API | ONESOURCE Income Tax Charts API | `v1` | `3.0.1` | 107 | `61bfae0421bf...` |
 | ONESOURCE Income Tax | ONESOURCE Income Tax E file API | ONESOURCE Income Tax E-file API | `v1` | `3.0.1` | 15 | `d9149624cc43...` |
@@ -148,18 +147,10 @@ These operations remain usable as normalized contract records, but their heurist
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDcRange` | write HTTP method has read-like contract wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetTable` | write HTTP method has read-like contract wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetValues` | write HTTP method has read-like contract wording |
+| ONESOURCE DataFlow | DataFlow APIs `1.0` | `PostCheckin` | write HTTP method has read-like contract wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionPostTemplate` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionTemplateMetadata` | read HTTP method has write-like contract wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `CheckInCheckOutRequest` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GET /templates/{id}/download` | missing operationId |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query` | missing operationId; write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `POST /platform/requests/query/data` | missing operationId; write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDcRange` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetTable` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetValues` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionPostTemplate` | write HTTP method has read-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `GetDataCollectionTemplateMetadata` | read HTTP method has write-like contract wording |
-| ONESOURCE DataFlow | DataFlow APIs `1.0` | `CheckInCheckOutRequest` | write HTTP method has read-like contract wording |
+| ONESOURCE DataFlow | DataFlow APIs `1.0` | `PatchStatusTemplate` | write HTTP method has read-like contract wording |
 | ONESOURCE DataFlow | DataFlow APIs `1.0` | `GET /templates/{id}/download` | missing operationId |
 | ONESOURCE General Ledger Manager | GENERAL LEDGER MANAGER `1.0` | `getCollectionRecordsDownloadUrl` | write HTTP method has read-like contract wording |
 | ONESOURCE General Ledger Manager | GENERAL LEDGER MANAGER `1.0` | `queryCollections` | write HTTP method has read-like contract wording |

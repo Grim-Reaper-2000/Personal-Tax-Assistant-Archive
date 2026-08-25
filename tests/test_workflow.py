@@ -34,15 +34,15 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         cls.mcp_registry = json.loads(MCP_REGISTRY.read_text(encoding="utf-8"))
         cls.workflow_registry = json.loads(WORKFLOWS.read_text(encoding="utf-8"))
 
-    def test_committed_registry_rebuilds_from_1027_operations_and_194_reviews(self) -> None:
+    def test_committed_registry_rebuilds_from_995_operations_and_186_reviews(self) -> None:
         validation = validate_workflow_registry(
             self.workflow_registry,
             self.capability_registry,
             self.semantic_review,
             mcp_registry=self.mcp_registry,
         )
-        self.assertEqual(self.capability_registry["summary"]["operationCount"], 1027)
-        self.assertEqual(self.semantic_review["summary"]["reviewItemCount"], 194)
+        self.assertEqual(self.capability_registry["summary"]["operationCount"], 995)
+        self.assertEqual(self.semantic_review["summary"]["reviewItemCount"], 186)
         self.assertEqual(
             self.semantic_review["validation"]["explicitlyUnresolvedItems"], 8
         )
@@ -193,6 +193,30 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
             target["id"],
             {item["workflow_id"] for item in impact["impacted_workflows"]},
         )
+
+    def test_current_dataflow_source_removal_fails_closed(self) -> None:
+        invalid_capabilities = copy.deepcopy(self.capability_registry)
+        workflow = next(
+            item
+            for item in self.workflow_registry["workflows"]
+            if item["id"] == "dataflow.create_request.v1"
+        )
+        removed_id = workflow["required_capabilities"][0]
+        invalid_capabilities["operations"] = [
+            item
+            for item in invalid_capabilities["operations"]
+            if item["capabilityId"] != removed_id
+        ]
+        with self.assertRaisesRegex(
+            WorkflowValidationError,
+            "source capability hash mismatch|unknown capability",
+        ):
+            validate_workflow_registry(
+                self.workflow_registry,
+                invalid_capabilities,
+                self.semantic_review,
+                mcp_registry=self.mcp_registry,
+            )
 
     def test_highq_mcp_watcher_change_invalidates_highq_workflow(self) -> None:
         impact = assess_watcher_impact(

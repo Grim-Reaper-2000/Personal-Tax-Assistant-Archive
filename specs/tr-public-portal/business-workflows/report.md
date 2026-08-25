@@ -5,7 +5,7 @@ The workflows are deterministic plans derived only from the clean-room public ca
 - Workflows: **14**
 - Runnable contract-tested/synthetic plans: **9**
 - Blocked by unresolved public semantics: **5**
-- Referenced public capabilities: **66**
+- Referenced public capabilities: **69**
 - Explicit approval boundaries: **17**
 
 ## By product
@@ -15,7 +15,7 @@ The workflows are deterministic plans derived only from the clean-room public ca
 | HighQ | HighQ | 2 | 1 | 1 | 11 | 2 | contract_state_observation: 1, final_state_readback: 1 |
 | ONESOURCE Calendar | ONESOURCE | 2 | 1 | 1 | 6 | 2 | contract_state_observation: 1, final_state_readback: 1 |
 | ONESOURCE Corporate Tax | ONESOURCE | 3 | 2 | 1 | 13 | 3 | contract_state_observation: 1, terminal_result_readback: 2 |
-| ONESOURCE DataFlow | ONESOURCE | 1 | 1 | 0 | 7 | 1 | final_state_readback: 1 |
+| ONESOURCE DataFlow | ONESOURCE | 1 | 1 | 0 | 10 | 1 | final_state_readback: 1 |
 | ONESOURCE General Ledger Manager | ONESOURCE | 1 | 1 | 0 | 7 | 2 | final_state_readback: 1 |
 | ONESOURCE Income Tax | ONESOURCE | 1 | 1 | 0 | 4 | 1 | terminal_result_readback: 1 |
 | ONESOURCE Tax Provision Classic | ONESOURCE | 4 | 2 | 2 | 18 | 6 | contract_state_observation: 1, final_state_readback: 1, terminal_result_readback: 2 |
@@ -95,9 +95,9 @@ Discover a submission, submit exactly one tax return for e-filing, and verify fi
 
 Discover business context and a template, create one DataFlow request, and verify its persisted metadata.
 
-- Required capabilities (7): `tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3`, `tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a`, `tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb`, `tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8`, `tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178`, `tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5`, `tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd`
+- Required capabilities (10): `tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9`, `tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d`, `tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3`, `tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229`, `tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16`, `tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9`, `tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca`, `tr-public:bd4e533f385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529`, `tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca`, `tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7`
 - Approval points: `approve-request-create` — Create exactly one DataFlow request for the discovered business context and supplied request properties.
-- Verification: `final_state_readback` via `tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8`, `tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3`
+- Verification: `final_state_readback` via `tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca`
 
 ## ONESOURCE General Ledger Manager
 
