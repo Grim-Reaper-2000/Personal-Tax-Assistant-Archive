@@ -319,6 +319,12 @@ class AcmeOnboardingCockpit:
                 "blockedActionCount": sum(
                     1 for item in plan.get("actions") or [] if item.get("status") == "blocked"
                 ),
+                "manualPlatformAdminActionCount": sum(
+                    1
+                    for item in plan.get("actions") or []
+                    if item.get("status")
+                    == "manual_platform_admin_step_required"
+                ),
                 "externalWriteCount": (
                     int((execution.get("externalWrites") or {}).get("highq") or 0)
                     if execution
@@ -388,8 +394,13 @@ class AcmeOnboardingCockpit:
                         "subject": (item.get("subject") or {}).get("key"),
                         "status": item.get("status"),
                         "approvalStatus": (item.get("approval") or {}).get("status"),
+                        "operatorActionRequired": item.get("status")
+                        == "manual_platform_admin_step_required",
                         "blocker": (
-                            None
+                            "Manual platform admin step required"
+                            if item.get("status")
+                            == "manual_platform_admin_step_required"
+                            else None
                             if (item.get("resolution") or {}).get("status") == "resolved"
                             else "Canonical capability unresolved"
                         ),
@@ -734,10 +745,6 @@ class AcmeOnboardingCockpit:
         else:
             state = "available" if enabled else "disabled"
         plan_blockers = list(((plan or {}).get("gates") or {}).get("blockers") or [])
-        machine_access_blocked = (
-            "api_application_client_access:canonical_operation_binding_unavailable"
-            in plan_blockers
-        )
         stages = []
         for action_id, label, readiness_gate in (
             ("platform.client.create", "ONESOURCE client", None),
@@ -777,15 +784,6 @@ class AcmeOnboardingCockpit:
             fallback_state = "not_started"
             if plan:
                 fallback_state = "awaiting_approval"
-                if machine_access_blocked:
-                    fallback_state = (
-                        "blocked_canonical_operation_binding_unavailable"
-                        if action_id
-                        == "onesource.api_application.client_access.ensure"
-                        else "blocked_before_execution"
-                        if action_id == "platform.client.create"
-                        else "blocked_by_api_application_client_access"
-                    )
             stages.append(
                 {
                     "actionId": action_id,
@@ -820,6 +818,9 @@ class AcmeOnboardingCockpit:
             "stages": stages,
             "readinessGates": readiness_gates,
             "evidence": deepcopy(evidence),
+            "manualPlatformAdminStep": deepcopy(
+                (evidence or {}).get("manualPlatformAdminStep")
+            ),
             "nextAction": (
                 "Create OCT dataset"
                 if (
@@ -888,6 +889,20 @@ class AcmeOnboardingCockpit:
                 approval_status = "awaiting_approval"
                 blockers = list(onesource.get("blockers") or [])
             if (
+                stage_id == "api_application_client_access"
+                and handoff_state
+                in {
+                    "manual_platform_admin_step_required",
+                    "manual_platform_admin_evidence_rejected",
+                }
+            ):
+                readiness_status = "manual_platform_admin_step_required"
+                approval_status = "operator_action_required"
+                verification_status = "awaiting_positive_permission_detail_readback"
+                evidence_status = "awaiting_operator_evidence"
+                evidence_id = evidence.get("ticketId")
+                blockers = ["manual_platform_admin_step_required"]
+            elif (
                 stage_id == "human_client_visibility"
                 and handoff_state
                 == "awaiting_human_client_visibility_approval"

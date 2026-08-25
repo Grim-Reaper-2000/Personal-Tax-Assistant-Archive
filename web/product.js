@@ -819,6 +819,7 @@
         const verification = item.verification || {};
         const evidenceState = item.evidence || {};
         const verifiedStage = readiness.status === "verified" && verification.status === "verified" && evidenceState.status === "verified";
+        const manualStage = readiness.status === "manual_platform_admin_step_required";
         const blockerDetail = (readiness.blockers || []).length
           ? ` — ${readiness.blockers.map(titleCase).join(", ")}`
           : "";
@@ -826,7 +827,7 @@
           <header>
             <span class="onboarding-chain-index">${String(item.sequence).padStart(2, "0")}</span>
             <div><small>${escapeHtml(item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
-            ${chip(verifiedStage, "Verified", readiness.status === "blocked" ? "Blocked" : "Controlled")}
+            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : readiness.status === "blocked" ? "Blocked" : "Controlled")}
           </header>
           <div class="onboarding-chain-controls">
             <div><span>Readiness</span><strong>${escapeHtml(titleCase(readiness.status))}</strong><small>${escapeHtml(`${(readiness.requirements || []).length} gates${blockerDetail}`)}</small></div>
@@ -894,16 +895,22 @@
     document.querySelector("#service-grid").innerHTML = scope.services.map((item) => `<div class="service-item ${item.selected ? "is-selected" : ""}">${escapeHtml(titleCase(item.name))}</div>`).join("");
 
     const actions = cockpit.provisioning.actions;
+    const manualActionRequired = actions.some((item) => item.operatorActionRequired === true);
     document.querySelector("#provisioning-heading").textContent = `${actions.length} recommended onboarding actions`;
     document.querySelector("#provisioning-list").innerHTML = actions.map((item, index) => {
-      const actionReady = item.status !== "blocked";
-      const statusLabel = String(item.approvalStatus || "").toLowerCase().includes("required") ? "Approval" : "Planned";
-      return `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(actionReady, statusLabel, "Blocked")}</article>`;
+      const actionReady = item.status !== "blocked" && item.operatorActionRequired !== true;
+      const statusLabel = item.operatorActionRequired === true
+        ? "Manual admin step"
+        : String(item.approvalStatus || "").toLowerCase().includes("required") ? "Approval" : "Planned";
+      return `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(actionReady, statusLabel, item.operatorActionRequired === true ? "Manual admin step" : "Blocked")}</article>`;
     }).join("");
-    cockpitStatus(document.querySelector("#provisioning-status"), planReady, "Plan ready", "Blocked");
+    cockpitStatus(document.querySelector("#provisioning-status"), planReady, "Plan ready", manualActionRequired ? "Manual admin step" : "Blocked");
 
     const onesource = cockpit.provisioning?.onesource || { enabled: false, state: "disabled", stages: [] };
     const onesourceVerified = onesource.state === "verified";
+    const manualPlatformAdminStep = onesource.manualPlatformAdminStep || {};
+    const manualPlatformAdminRequired = onesource.state === "manual_platform_admin_step_required"
+      || onesource.state === "manual_platform_admin_evidence_rejected";
     const onesourcePanel = document.querySelector("#onesource-provisioning-panel");
     if (onesourcePanel) {
       onesourcePanel.hidden = !onesource.enabled;
@@ -915,7 +922,11 @@
       document.querySelector("#onesource-stage-list").innerHTML = onesource.stages.map((item, index) => {
         const complete = item.state === "verified" && item.readbackPassed === true;
         const missing = item.missingRequiredFields || [];
-        const detail = missing.length
+        const detail = item.state === "manual_platform_admin_step_required"
+          ? "Manual platform admin step required; downstream execution remains blocked until positive product-specific permission-detail evidence is verified"
+          : item.state === "manual_platform_admin_evidence_rejected"
+            ? "Submitted manual evidence did not prove the exact client and complete product/module target set"
+          : missing.length
           ? `Read back; missing ${missing.join(", ")}`
           : complete && item.readinessGate === "platform"
             ? "Common entity and requested product associations read back"
@@ -932,7 +943,7 @@
         document.querySelector("#onesource-provisioning-status"),
         onesourceVerified,
         "Execution verified",
-        osPlanReady ? "Approval ready" : onesource.state === "available" ? "Available" : "Blocked",
+        manualPlatformAdminRequired ? "Manual admin step" : osPlanReady ? "Approval ready" : onesource.state === "available" ? "Available" : "Blocked",
       );
       const confirm = document.querySelector("#onesource-approval-confirm");
       const checkbox = document.querySelector("#onesource-scope-confirm");
@@ -940,13 +951,16 @@
       const approveButton = document.querySelector("#approve-onesource-action");
       confirm.hidden = !exactApprovalReady;
       if (!exactApprovalReady) checkbox.checked = false;
-      planButton.disabled = onesourceVerified || osPlanReady || accessApprovalReady;
+      planButton.disabled = onesourceVerified || osPlanReady || accessApprovalReady || manualPlatformAdminRequired;
       approveButton.disabled = !exactApprovalReady || !checkbox.checked;
       approveButton.dataset.planId = accessApprovalReady ? accessApproval.planId || "" : onesource.planId || "";
       approveButton.dataset.scopeDigest = accessApprovalReady ? accessApproval.scopeDigest || "" : onesource.scopeDigest || "";
       approveButton.dataset.ticketId = accessApprovalReady ? onesource.evidence?.ticketId || "" : "";
       approveButton.textContent = accessApprovalReady ? "Approve human visibility" : "Approve ONESOURCE action";
-      if (onesourceVerified && onesource.nextAction) {
+      if (manualPlatformAdminRequired) {
+        const targetCount = (manualPlatformAdminStep.requiredPermissionTargets || []).length;
+        setOneSourceNotice(`Manual platform admin step required. Verify the exact API application client assignment and ${targetCount} routed product/module permission target${targetCount === 1 ? "" : "s"}, then submit positive permission-detail evidence through the governed deployment checkpoint. Human user/group automation and all downstream execution remain blocked.`, "error");
+      } else if (onesourceVerified && onesource.nextAction) {
         const gates = onesource.readinessGates || {};
         const readiness = gates.overallReady === true
           ? "Platform and application readiness gates passed."
@@ -1012,7 +1026,7 @@
       onesourceEvidenceRow.querySelector("span").textContent = "ONESOURCE operations";
       onesourceEvidenceRow.querySelector("strong").textContent = onesourceVerified
         ? `${cockpit.summary.onesourceExternalWriteCount} · all readbacks verified`
-        : onesource.enabled ? "Pending separate approval" : "Disabled";
+        : manualPlatformAdminRequired ? "Manual platform admin evidence required" : onesource.enabled ? "Pending separate approval" : "Disabled";
     }
 
     document.querySelector("#cockpit-context-list").innerHTML = [
@@ -1215,6 +1229,10 @@
               },
         );
         renderCockpit();
+        if (cockpit?.provisioning?.onesource?.state === "manual_platform_admin_step_required") {
+          setOneSourceNotice("The Platform client readback passed. A platform administrator must now complete or confirm API-application client assignment and product permissions. Downstream execution stays blocked until the governed checkpoint verifies positive permission-detail evidence.", "success");
+          return;
+        }
         if (cockpit?.provisioning?.onesource?.state === "awaiting_human_client_visibility_approval") {
           setOneSourceNotice("The Platform client readback passed. Review and separately approve the exact Administrator group visibility scope before Platform Entity creation.", "success");
           return;

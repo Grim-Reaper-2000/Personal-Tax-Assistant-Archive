@@ -29,6 +29,7 @@ from .client_visibility import (
 )
 from .configuration import (
     EXPECTED_OAUTH_SCOPES_BY_PRODUCT,
+    PRODUCT_DEFINITIONS,
     AppConfig,
     EntityCompletionMode,
     ProductFamily,
@@ -46,9 +47,11 @@ API_APPLICATION_CLIENT_ACCESS_ACTION_ID = (
 API_APPLICATION_PERMISSION_MODE = (
     "all_available_permissions_for_routed_and_entitled_products"
 )
-API_APPLICATION_CANONICAL_BINDING_BLOCKER = (
-    "api_application_client_access:"
-    "canonical_operation_binding_unavailable"
+API_APPLICATION_MANUAL_STEP_REQUIRED = (
+    "api_application_client_access:manual_platform_admin_step_required"
+)
+API_APPLICATION_MANUAL_EVIDENCE_METHOD = (
+    "governed_manual_platform_admin_permission_detail_readback"
 )
 API_APPLICATION_REQUIRED_OPERATION_ROLES = frozenset(
     {
@@ -271,6 +274,20 @@ class _PendingApiApplicationAccess:
     access_scope_digest: str
 
 
+@dataclass(frozen=True)
+class _PendingManualApiApplicationAccess:
+    ticket: _Ticket
+    gates: Mapping[str, Any]
+    stages: tuple[Mapping[str, Any], ...]
+    writes: int
+    client: Mapping[str, Any]
+    checkpoint_id: str
+    checkpoint_scope_digest: str
+    required_permission_targets: tuple[Mapping[str, Any], ...]
+    application_reference_hash: str | None
+    expires_at: datetime
+
+
 def firm_provisioning_scope_digest(
     *,
     workspace_id: str,
@@ -315,12 +332,17 @@ class GovernedFirmOneSourceProvisioning:
             [AuthenticatedPrincipal, str], ClientVisibilityRoute
         ]
         | None = None,
+        api_application_reference_for_workspace: Callable[[str], str | None]
+        | None = None,
         activity_sink: ProvisioningActivitySink | None = None,
         clock: Callable[[], datetime] | None = None,
         ticket_ttl: timedelta = timedelta(minutes=5),
+        manual_checkpoint_ttl: timedelta = timedelta(days=7),
     ) -> None:
         if ticket_ttl <= timedelta(0):
             raise ValueError("firm provisioning ticket TTL must be positive")
+        if manual_checkpoint_ttl <= timedelta(0):
+            raise ValueError("manual machine-access checkpoint TTL must be positive")
         self.config_for_workspace = config_for_workspace
         self.authorizer = authorizer
         self.readiness_provider = readiness
@@ -329,9 +351,13 @@ class GovernedFirmOneSourceProvisioning:
         self.api_application_client_access = api_application_client_access
         self.administrator_group_access = administrator_group_access
         self.access_route_for = access_route_for
+        self.api_application_reference_for_workspace = (
+            api_application_reference_for_workspace
+        )
         self.activity_sink = activity_sink
         self.clock = clock or (lambda: datetime.now(UTC))
         self.ticket_ttl = ticket_ttl
+        self.manual_checkpoint_ttl = manual_checkpoint_ttl
         self._plans: dict[str, _Plan] = {}
         self._tickets: dict[str, _Ticket] = {}
         self._used_plans: set[str] = set()
@@ -342,6 +368,10 @@ class GovernedFirmOneSourceProvisioning:
         ] = {}
         self._used_api_application_access_continuations: set[str] = set()
         self._used_api_application_access_approvals: set[str] = set()
+        self._pending_manual_api_application_access: dict[
+            str, _PendingManualApiApplicationAccess
+        ] = {}
+        self._used_manual_api_application_access_checkpoints: set[str] = set()
         self._pending_human_access: dict[str, _PendingHumanAccess] = {}
         self._used_human_access_continuations: set[str] = set()
 
@@ -537,16 +567,12 @@ class GovernedFirmOneSourceProvisioning:
     ) -> dict[str, Any]:
         capability = self.api_application_client_access
         if capability is None:
-            stages.append(
-                self._api_application_access_stage({}, state="verification_failed")
-            )
-            return self._outcome(
+            return self._await_manual_api_application_access(
                 ticket,
-                "blocked_after_client_machine_access_unresolved",
-                False,
                 current_gates,
                 stages,
                 writes,
+                client,
             )
         plan = self._plans[ticket.plan_id]
         config = self.config_for_workspace(plan.workspace_id)
@@ -635,6 +661,113 @@ class GovernedFirmOneSourceProvisioning:
             stages,
             writes,
         )
+
+    def _await_manual_api_application_access(
+        self,
+        ticket: _Ticket,
+        current_gates: Mapping[str, Any],
+        stages: list[dict[str, Any]],
+        writes: int,
+        client: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        plan = self._plans[ticket.plan_id]
+        config = self.config_for_workspace(plan.workspace_id)
+        platform_route = config.product_routes[ProductFamily.PLATFORM]
+        targets = self._manual_permission_targets(config, platform_route.tenant_id)
+        if not targets:
+            stages.append(
+                self._api_application_access_stage(
+                    {"blockers": ["required_permission_targets_unresolved"]},
+                    state="verification_failed",
+                )
+            )
+            return self._outcome(
+                ticket,
+                "blocked_after_client_machine_access_unresolved",
+                False,
+                current_gates,
+                stages,
+                writes,
+            )
+        client_id = str(client.get("id") or "")
+        try:
+            application_reference = str(
+                self.api_application_reference_for_workspace(plan.workspace_id)
+                or ""
+                if self.api_application_reference_for_workspace is not None
+                else ""
+            ).strip()
+        except Exception:
+            application_reference = ""
+        application_reference_hash = (
+            hashlib.sha256(application_reference.encode("utf-8")).hexdigest()
+            if application_reference
+            else None
+        )
+        checkpoint_scope = {
+            "actionId": API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
+            "workspaceId": plan.workspace_id,
+            "tenantId": platform_route.tenant_id,
+            "clientId": client_id,
+            "applicationReferenceHash": application_reference_hash,
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "requiredPermissionTargets": targets,
+        }
+        checkpoint_scope_digest = hashlib.sha256(
+            json.dumps(
+                checkpoint_scope,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=True,
+            ).encode("utf-8")
+        ).hexdigest()
+        checkpoint_id = secrets.token_urlsafe(24)
+        stage_result = {
+            "clientId": client_id,
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "evidence": {
+                "requiredPermissionTargets": targets,
+                "permissionDetailReadbackAuthority": (
+                    API_APPLICATION_MANUAL_EVIDENCE_METHOD
+                ),
+                "targetApplicationReferenceConfigured": bool(
+                    application_reference_hash
+                ),
+                "automatedAssignmentOrPermissionChangeSupported": False,
+                "credentialsOrTokensReturned": False,
+            },
+            "blockers": [API_APPLICATION_MANUAL_STEP_REQUIRED],
+        }
+        stages.append(
+            self._api_application_access_stage(
+                stage_result, state="manual_platform_admin_step_required"
+            )
+        )
+        pending = _PendingManualApiApplicationAccess(
+            ticket=ticket,
+            gates=dict(current_gates),
+            stages=tuple(stages),
+            writes=writes,
+            client=dict(client),
+            checkpoint_id=checkpoint_id,
+            checkpoint_scope_digest=checkpoint_scope_digest,
+            required_permission_targets=tuple(dict(item) for item in targets),
+            application_reference_hash=application_reference_hash,
+            expires_at=self.clock() + self.manual_checkpoint_ttl,
+        )
+        self._pending_manual_api_application_access[ticket.ticket_id] = pending
+        outcome = self._outcome(
+            ticket,
+            "manual_platform_admin_step_required",
+            False,
+            current_gates,
+            stages,
+            writes,
+        )
+        outcome["manualPlatformAdminStep"] = self._manual_platform_admin_step(
+            pending
+        )
+        return outcome
 
     def continue_after_api_application_client_access(
         self,
@@ -752,6 +885,91 @@ class GovernedFirmOneSourceProvisioning:
             current_gates,
             stages,
             writes,
+            pending.client,
+        )
+
+    def continue_after_manual_api_application_access(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        ticket_id: str,
+        evidence: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Verify operator evidence for the unsupported platform-admin seam.
+
+        This method never changes API-application assignment or permissions.  It
+        accepts only evidence bound to the server-created client and exhaustive
+        routed-product target set, then rechecks every downstream gate before
+        human user/group automation may begin.
+        """
+
+        pending = self._pending_manual_api_application_access.get(ticket_id)
+        if (
+            pending is None
+            or ticket_id in self._used_manual_api_application_access_checkpoints
+        ):
+            raise FirmProvisioningError(
+                "manual API application access checkpoint is unknown or consumed"
+            )
+        if pending.expires_at <= self.clock():
+            self._used_manual_api_application_access_checkpoints.add(ticket_id)
+            raise FirmProvisioningError(
+                "manual API application access checkpoint expired"
+            )
+        if principal.subject != pending.ticket.principal_subject:
+            raise FirmProvisioningError(
+                "manual API application access checkpoint principal mismatch"
+            )
+        result = self._manual_machine_access_result(pending, evidence)
+        verified = self._manual_machine_access_verified(result)
+        stages = [dict(item) for item in pending.stages[:-1]]
+        stages.append(
+            self._api_application_access_stage(
+                result,
+                state=(
+                    "verified"
+                    if verified
+                    else "manual_platform_admin_evidence_rejected"
+                ),
+            )
+        )
+        if not verified:
+            outcome = self._outcome(
+                pending.ticket,
+                "manual_platform_admin_evidence_rejected",
+                False,
+                pending.gates,
+                stages,
+                pending.writes,
+            )
+            outcome["manualPlatformAdminStep"] = self._manual_platform_admin_step(
+                pending
+            )
+            return outcome
+
+        plan = self._plans[pending.ticket.plan_id]
+        current_gates = self._gates(
+            principal,
+            plan.workspace_id,
+            plan.workspace_kind,
+            refresh_live=True,
+        )
+        if current_gates["blockers"]:
+            return self._outcome(
+                pending.ticket,
+                "blocked_after_api_application_client_access",
+                False,
+                current_gates,
+                stages,
+                pending.writes,
+            )
+        self._used_manual_api_application_access_checkpoints.add(ticket_id)
+        return self._plan_human_access(
+            principal,
+            pending.ticket,
+            current_gates,
+            stages,
+            pending.writes,
             pending.client,
         )
 
@@ -1116,15 +1334,23 @@ class GovernedFirmOneSourceProvisioning:
             if not oct_ready["ready"]:
                 blockers.append(str(oct_ready["blocker"] or "oct_edit_entities_capability_not_ready"))
         machine_access = {
-            "configured": False,
+            "configured": True,
             "canonicalOperationsBound": False,
+            "workflow": "governed_manual_platform_admin_checkpoint",
+            "state": "manual_platform_admin_step_required_after_client_readback",
+            "automatedAssignmentOrPermissionChangeSupported": False,
+            "positiveProductPermissionEvidenceRequired": True,
+            "downstreamExecutionBlockedUntilVerified": True,
+            "separateFromHumanUserOrGroupAccess": True,
             "permissionMode": API_APPLICATION_PERMISSION_MODE,
             "readiness": {},
             "canonicalCapabilityIds": {},
+            "credentialsOrTokensReturned": False,
         }
-        if self.api_application_client_access is None or platform_route is None:
-            blockers.append(API_APPLICATION_CANONICAL_BINDING_BLOCKER)
-        else:
+        if platform_route is None:
+            blockers.append("api_application_client_access:platform_route_required")
+            machine_access["configured"] = False
+        elif self.api_application_client_access is not None:
             try:
                 raw_machine_readiness = dict(
                     self.api_application_client_access.readiness(
@@ -1166,6 +1392,12 @@ class GovernedFirmOneSourceProvisioning:
                     "canonicalOperationsBound": machine_readiness[
                         "canonicalOperationsBound"
                     ],
+                    "workflow": "canonical_registered_adapter",
+                    "state": "automated_verification_available",
+                    "automatedAssignmentOrPermissionChangeSupported": True,
+                    "positiveProductPermissionEvidenceRequired": True,
+                    "downstreamExecutionBlockedUntilVerified": True,
+                    "separateFromHumanUserOrGroupAccess": True,
                     "permissionMode": API_APPLICATION_PERMISSION_MODE,
                     "readiness": machine_readiness,
                     "canonicalCapabilityIds": canonical_capability_ids or {},
@@ -1520,6 +1752,336 @@ class GovernedFirmOneSourceProvisioning:
         }
 
     @staticmethod
+    def _manual_permission_targets(
+        config: AppConfig, tenant_id: str
+    ) -> list[dict[str, Any]]:
+        return [
+            {"productId": family.value, "moduleId": None}
+            for family, route in sorted(
+                config.product_routes.items(), key=lambda item: item[0].value
+            )
+            if family is not ProductFamily.PLATFORM
+            and route.tenant_id == tenant_id
+            and PRODUCT_DEFINITIONS[family].agent_josh_enabled
+        ]
+
+    @staticmethod
+    def _manual_platform_admin_step(
+        pending: _PendingManualApiApplicationAccess,
+    ) -> dict[str, Any]:
+        return {
+            "state": "manual_platform_admin_step_required",
+            "checkpointId": pending.checkpoint_id,
+            "scopeDigest": pending.checkpoint_scope_digest,
+            "expiresAt": pending.expires_at.astimezone(UTC)
+            .isoformat()
+            .replace("+00:00", "Z"),
+            "clientId": str(pending.client.get("id") or ""),
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "requiredPermissionTargets": [
+                dict(item) for item in pending.required_permission_targets
+            ],
+            "applicationReferenceConfigured": bool(
+                pending.application_reference_hash
+            ),
+            "applicationIdentityDetection": (
+                "configured_reference_available_for_exact_match"
+                if pending.application_reference_hash
+                else "operator_must_resolve_workspace_configured_application_exactly"
+            ),
+            "assignmentChangeAutomationSupported": False,
+            "permissionChangeAutomationSupported": False,
+            "humanUserOrGroupAccessInScope": False,
+            "operatorInstructions": [
+                "Resolve the workspace-configured API application exactly in ONESOURCE API Administration.",
+                "Inspect the exact client assignment and every listed product/module permission detail.",
+                "Complete any required assignment or permission changes in the platform administration UI.",
+                "Submit positive assignment and product-specific permission-detail evidence for verified readback.",
+            ],
+            "evidenceRequirements": {
+                "method": API_APPLICATION_MANUAL_EVIDENCE_METHOD,
+                "preconditionReadPerformed": True,
+                "assignmentEvidenceReferenceRequired": True,
+                "productPermissionEvidenceReferenceRequired": True,
+                "exactTargetSetRequired": True,
+                "oauthScopesMayProvePermission": False,
+                "uiOrGreenDotIndicatorsMayProvePermission": False,
+            },
+            "downstreamExecutionBlockedUntilVerified": True,
+            "credentialsOrTokensReturned": False,
+        }
+
+    def _manual_machine_access_result(
+        self,
+        pending: _PendingManualApiApplicationAccess,
+        supplied: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        evidence = dict(supplied)
+        expected_evidence_keys = {
+            "checkpointId",
+            "scopeDigest",
+            "applicationReference",
+            "observedAt",
+            "preconditionReadPerformed",
+            "targetApplicationResolvedExactly",
+            "clientAssignmentVerified",
+            "assignmentEvidenceReference",
+            "permissionCatalogueComplete",
+            "permissionSetVerified",
+            "positiveReadbackVerified",
+            "changeDisposition",
+            "operatorCompletedRequiredChanges",
+            "productPermissionDetailReadbacks",
+            "oauthScopesUsedAsPermissionProof",
+            "uiIndicatorsUsedAsPermissionProof",
+            "greenDotIndicatorsUsedAsPermissionProof",
+        }
+        input_shape_valid = set(evidence) == expected_evidence_keys
+        checkpoint_scope_bound = bool(
+            evidence.get("checkpointId") == pending.checkpoint_id
+            and evidence.get("scopeDigest") == pending.checkpoint_scope_digest
+        )
+        plan = self._plans[pending.ticket.plan_id]
+        try:
+            current_config = self.config_for_workspace(plan.workspace_id)
+            current_platform_route = current_config.product_routes[
+                ProductFamily.PLATFORM
+            ]
+            current_targets = self._manual_permission_targets(
+                current_config, current_platform_route.tenant_id
+            )
+            current_application_reference = str(
+                self.api_application_reference_for_workspace(plan.workspace_id)
+                or ""
+                if self.api_application_reference_for_workspace is not None
+                else ""
+            ).strip()
+            current_application_reference_hash = (
+                hashlib.sha256(
+                    current_application_reference.encode("utf-8")
+                ).hexdigest()
+                if current_application_reference
+                else None
+            )
+            checkpoint_configuration_unchanged = bool(
+                tuple(current_targets) == pending.required_permission_targets
+                and current_application_reference_hash
+                == pending.application_reference_hash
+            )
+        except Exception:
+            checkpoint_configuration_unchanged = False
+        application_reference = str(evidence.get("applicationReference") or "")
+        observed_at = str(evidence.get("observedAt") or "")
+        try:
+            parsed_observed_at = datetime.fromisoformat(
+                observed_at.replace("Z", "+00:00")
+            )
+            observed_at_valid = (
+                parsed_observed_at.tzinfo is not None
+                and parsed_observed_at.utcoffset() is not None
+                and parsed_observed_at <= self.clock()
+            )
+        except ValueError:
+            observed_at_valid = False
+        reference_hash_matches = bool(
+            application_reference
+            and (
+                pending.application_reference_hash is None
+                or hashlib.sha256(application_reference.encode("utf-8")).hexdigest()
+                == pending.application_reference_hash
+            )
+        )
+        result_evidence = {
+            "registeredAdapter": False,
+            "canonicalOperationsBound": False,
+            "canonicalCapabilityIds": {},
+            "inputShapeValid": input_shape_valid,
+            "checkpointScopeBound": checkpoint_scope_bound,
+            "checkpointConfigurationUnchanged": (
+                checkpoint_configuration_unchanged
+            ),
+            "idempotentPreReadPassed": evidence.get("preconditionReadPerformed")
+            is True,
+            "targetApplicationResolvedExactly": evidence.get(
+                "targetApplicationResolvedExactly"
+            )
+            is True
+            and reference_hash_matches,
+            "routedAndEntitledProductsResolved": True,
+            "clientAssignmentVerified": evidence.get("clientAssignmentVerified")
+            is True,
+            "permissionCatalogueComplete": evidence.get(
+                "permissionCatalogueComplete"
+            )
+            is True,
+            "permissionSetVerified": evidence.get("permissionSetVerified") is True,
+            "positiveReadbackVerified": evidence.get("positiveReadbackVerified")
+            is True,
+            "requiredPermissionTargets": [
+                dict(item) for item in pending.required_permission_targets
+            ],
+            "productPermissionDetailReadbacks": list(
+                evidence.get("productPermissionDetailReadbacks") or []
+            ),
+            "permissionDetailReadbackAuthority": (
+                API_APPLICATION_MANUAL_EVIDENCE_METHOD
+            ),
+            "changeDisposition": evidence.get("changeDisposition"),
+            "operatorCompletedRequiredChanges": evidence.get(
+                "operatorCompletedRequiredChanges"
+            )
+            is True,
+            "assignmentEvidenceReference": evidence.get(
+                "assignmentEvidenceReference"
+            ),
+            "observedAt": observed_at if observed_at_valid else None,
+            "oauthScopesUsedAsPermissionProof": evidence.get(
+                "oauthScopesUsedAsPermissionProof"
+            ),
+            "uiIndicatorsUsedAsPermissionProof": evidence.get(
+                "uiIndicatorsUsedAsPermissionProof"
+            ),
+            "greenDotIndicatorsUsedAsPermissionProof": evidence.get(
+                "greenDotIndicatorsUsedAsPermissionProof"
+            ),
+            "externalWritesPerformed": 0,
+            "credentialsOrTokensReturned": False,
+        }
+        evidence_digest = hashlib.sha256(
+            json.dumps(
+                result_evidence,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=True,
+                default=str,
+            ).encode("utf-8")
+        ).hexdigest()
+        result_evidence["evidenceDigest"] = evidence_digest
+        return {
+            "state": "verified",
+            "clientId": str(pending.client.get("id") or ""),
+            "applicationReference": (
+                "sha256:" + hashlib.sha256(
+                    application_reference.encode("utf-8")
+                ).hexdigest()
+                if application_reference
+                else None
+            ),
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "scopeDigest": pending.checkpoint_scope_digest,
+            "planId": pending.checkpoint_id,
+            "evidence": result_evidence,
+            "blockers": [],
+        }
+
+    @staticmethod
+    def _manual_machine_access_verified(result: Mapping[str, Any]) -> bool:
+        evidence = result.get("evidence") or {}
+        disposition = evidence.get("changeDisposition")
+        change_completed = (
+            disposition == "verified_no_change"
+            or (
+                disposition == "manual_changes_completed"
+                and evidence.get("operatorCompletedRequiredChanges") is True
+            )
+        )
+        assignment_reference = str(
+            evidence.get("assignmentEvidenceReference") or ""
+        )
+        return bool(
+            result.get("state") == "verified"
+            and result.get("permissionMode") == API_APPLICATION_PERMISSION_MODE
+            and evidence.get("registeredAdapter") is False
+            and evidence.get("canonicalOperationsBound") is False
+            and evidence.get("inputShapeValid") is True
+            and evidence.get("checkpointScopeBound") is True
+            and evidence.get("checkpointConfigurationUnchanged") is True
+            and evidence.get("idempotentPreReadPassed") is True
+            and evidence.get("targetApplicationResolvedExactly") is True
+            and evidence.get("routedAndEntitledProductsResolved") is True
+            and evidence.get("clientAssignmentVerified") is True
+            and evidence.get("permissionCatalogueComplete") is True
+            and evidence.get("permissionSetVerified") is True
+            and evidence.get("positiveReadbackVerified") is True
+            and change_completed
+            and 0 < len(assignment_reference) <= 512
+            and evidence.get("observedAt") is not None
+            and GovernedFirmOneSourceProvisioning._manual_permission_detail_readbacks_verified(
+                result
+            )
+            and evidence.get("credentialsOrTokensReturned") is False
+        )
+
+    @staticmethod
+    def _manual_permission_detail_readbacks_verified(
+        result: Mapping[str, Any],
+    ) -> bool:
+        evidence = result.get("evidence") or {}
+        required = evidence.get("requiredPermissionTargets")
+        readbacks = evidence.get("productPermissionDetailReadbacks")
+        client_id = str(result.get("clientId") or "")
+        if (
+            not client_id
+            or not isinstance(required, Sequence)
+            or isinstance(required, (str, bytes))
+            or not required
+            or not isinstance(readbacks, Sequence)
+            or isinstance(readbacks, (str, bytes))
+            or evidence.get("permissionDetailReadbackAuthority")
+            != API_APPLICATION_MANUAL_EVIDENCE_METHOD
+            or evidence.get("oauthScopesUsedAsPermissionProof") is not False
+            or evidence.get("uiIndicatorsUsedAsPermissionProof") is not False
+            or evidence.get("greenDotIndicatorsUsedAsPermissionProof") is not False
+        ):
+            return False
+
+        def target(item: Any) -> tuple[str, str] | None:
+            if not isinstance(item, Mapping) or "moduleId" not in item:
+                return None
+            product_id = str(item.get("productId") or "")
+            module_value = item.get("moduleId")
+            module_id = "" if module_value is None else str(module_value)
+            if not product_id or len(product_id) > 128 or len(module_id) > 128:
+                return None
+            return product_id, module_id
+
+        required_targets = [target(item) for item in required]
+        readback_targets: list[tuple[str, str] | None] = []
+        if any(item is None for item in required_targets) or len(
+            set(required_targets)
+        ) != len(required_targets):
+            return False
+        for item in readbacks:
+            item_target = target(item)
+            readback_targets.append(item_target)
+            reference = str(
+                item.get("evidenceReference") if isinstance(item, Mapping) else ""
+            )
+            if (
+                not isinstance(item, Mapping)
+                or set(item)
+                != {
+                    "productId",
+                    "moduleId",
+                    "clientId",
+                    "permissionCatalogueComplete",
+                    "permissionSetVerified",
+                    "positiveReadbackVerified",
+                    "evidenceReference",
+                }
+                or item_target is None
+                or str(item.get("clientId") or "") != client_id
+                or item.get("permissionCatalogueComplete") is not True
+                or item.get("permissionSetVerified") is not True
+                or item.get("positiveReadbackVerified") is not True
+                or not 0 < len(reference) <= 512
+            ):
+                return False
+        return len(set(readback_targets)) == len(readback_targets) and set(
+            readback_targets
+        ) == set(required_targets)
+
+    @staticmethod
     def _machine_access_verified(result: Mapping[str, Any]) -> bool:
         evidence = result.get("evidence") or {}
         canonical_ids = GovernedFirmOneSourceProvisioning._canonical_machine_operation_ids(
@@ -1612,8 +2174,16 @@ class GovernedFirmOneSourceProvisioning:
         canonical_ids = GovernedFirmOneSourceProvisioning._canonical_machine_operation_ids(
             evidence.get("canonicalCapabilityIds")
         )
+        manual_evidence = (
+            evidence.get("permissionDetailReadbackAuthority")
+            == API_APPLICATION_MANUAL_EVIDENCE_METHOD
+        )
         product_readback_passed = (
-            GovernedFirmOneSourceProvisioning._product_permission_detail_readbacks_verified(
+            GovernedFirmOneSourceProvisioning._manual_permission_detail_readbacks_verified(
+                result
+            )
+            if manual_evidence
+            else GovernedFirmOneSourceProvisioning._product_permission_detail_readbacks_verified(
                 result, canonical_ids
             )
         )
@@ -1626,7 +2196,11 @@ class GovernedFirmOneSourceProvisioning:
             "applicationReference": result.get("applicationReference"),
             "permissionMode": API_APPLICATION_PERMISSION_MODE,
             "readbackPassed": (
-                evidence.get("positiveReadbackVerified") is True
+                GovernedFirmOneSourceProvisioning._manual_machine_access_verified(
+                    result
+                )
+                if manual_evidence
+                else evidence.get("positiveReadbackVerified") is True
                 and product_readback_passed
             ),
             "idempotentPreReadPassed": evidence.get("idempotentPreReadPassed")
@@ -1658,6 +2232,22 @@ class GovernedFirmOneSourceProvisioning:
             "uiIndicatorsUsedAsPermissionProof": evidence.get(
                 "uiIndicatorsUsedAsPermissionProof"
             ),
+            "greenDotIndicatorsUsedAsPermissionProof": evidence.get(
+                "greenDotIndicatorsUsedAsPermissionProof"
+            ),
+            "verificationMethod": evidence.get(
+                "permissionDetailReadbackAuthority"
+            ),
+            "manualPlatformAdminStepRequired": state
+            in {
+                "manual_platform_admin_step_required",
+                "manual_platform_admin_evidence_rejected",
+            },
+            "automatedAssignmentOrPermissionChangeSupported": evidence.get(
+                "automatedAssignmentOrPermissionChangeSupported"
+            )
+            is True,
+            "evidenceDigest": evidence.get("evidenceDigest"),
             "registeredAdapter": evidence.get("registeredAdapter") is True,
             "canonicalOperationsBound": evidence.get("canonicalOperationsBound")
             is True,

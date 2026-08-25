@@ -221,12 +221,12 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
                 "agent-josh.onesource.firm-client-entity.provision.v1"
             ),
             "api_application_client_access_handoff_id": (
-                "agent-josh.onesource.api-application-client-access.unresolved.v1"
+                "agent-josh.onesource.api-application-client-access.manual-checkpoint.v1"
             ),
             "api_application_client_access_live_adapter_installed": False,
             "api_application_client_access_execution_authority_issued": False,
             "api_application_client_access_status": (
-                "blocked_canonical_reference_does_not_document_required_operations"
+                "governed_manual_platform_admin_checkpoint"
             ),
             "controlled_client_visibility_handoff_id": (
                 "agent-josh.onesource.firm-client-visibility.provision.v2"
@@ -308,20 +308,20 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         if item["id"] == "api_application_client_access"
     )
     assert machine_access_stage["readiness"] == {
-        "status": "blocked",
+        "status": "manual_platform_admin_step_required",
         "requirements": [
             "verified_platform_client",
             "workspace_configured_api_application_resolved_exactly",
             "routed_and_entitled_products_resolved",
-            "canonical_assignment_and_permission_operations_bound",
+            "manual_platform_admin_checkpoint_available",
         ],
-        "blockers": ["plan_action_blocked"],
+        "blockers": ["manual_platform_admin_step_required"],
     }
     assert machine_access_stage["controlled_handoff"]["live_adapter_installed"] is False
     assert machine_access_stage["approval"] == {
         "required": False,
         "kind": None,
-        "status": "unavailable_until_canonical_operations_are_bound",
+        "status": "operator_completion_and_evidence_required",
         "execution_authority_issued": False,
     }
     assert all(
@@ -426,7 +426,7 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
             == "onesource.api_application.client_access.ensure"
         ):
             assert resolution["resolution_status"] == (
-                "blocked_canonical_operation_binding_unavailable"
+                "manual_platform_admin_step_required"
             )
             assert resolution["binding_id"] is None
         else:

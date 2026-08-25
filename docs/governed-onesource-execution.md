@@ -37,18 +37,28 @@ supported fixed-capability probe remains `not_supported` / unknown.
 
 1. create a Platform client, resolve its identifier by an exact-number collection
    query (the documented 201 response has no body), and read it back by identifier;
-2. create and associate a Platform Common Entity in that verified client context,
+2. pause for the unsupported API-application client assignment and product/module
+   permission steps; require an authenticated platform administrator to complete or
+   confirm them and verify exact-client, exhaustive permission-detail evidence;
+3. independently plan and verify human user/group client access through the canonical
+   Administration and Access Control operations;
+4. create and associate a Platform Common Entity in that verified client context,
    then read back both the entity and every requested `related_apps` association
    through `platform.entities.get`;
-3. record that result as the Platform-readiness gate only, then read the existing OCT
+5. record that result as the Platform-readiness gate only, then read the existing OCT
    entity using the Platform `unit_guid`;
-4. if required fields are incomplete, update that same entity through the documented
+6. if required fields are incomplete, update that same entity through the documented
    OCT Edit Entities operation; and
-5. read it back and verify product-specific completion.
+7. read it back and verify product-specific completion.
 
-Between steps 1 and 2, the broader onboarding chain has a distinct governed human
-client-visibility gate. It resolves the existing `Administrator` group, assigns the
-new client, ensures all purchased products and returned client-scoped product
+Between client readback and entity creation, the broader onboarding chain has two
+distinct access gates. Machine access uses a governed manual platform-admin
+checkpoint because no canonical public API exposes API-application assignment or
+permission management. That checkpoint performs no Agent Josh write and advances
+only after positive assignment evidence and one permission-detail readback for every
+exact routed product/module target. Human access then resolves the existing
+`Administrator` group, assigns the new client, ensures all purchased products and
+returned client-scoped product
 permissions, and positively reads each layer back. Existing group users are preserved.
 It is implemented by the separate disabled-by-default coordinator documented in
 `docs/onesource-human-client-visibility.md`; it does not broaden this client/entity
@@ -115,6 +125,10 @@ retained for deployment integration. All require the session CSRF and
 active firm workspace. The host derives workspace identity/kind, issues the expiring
 human-bound approval only after an explicit `approve` decision, and never accepts a
 tenant, route, method, path, permission claim or approval grant from the browser.
+After verified client creation, the host may accept manual machine-access evidence at
+`POST /api/onboarding/onesource/machine-access-verify`. The server-created checkpoint
+binds the client and exhaustive product/module target set; invalid, partial, stale,
+cross-client, OAuth-scope, or UI-indicator evidence cannot advance the run.
 
 ## Verification and evidence
 

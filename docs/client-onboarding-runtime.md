@@ -79,15 +79,21 @@ The runtime also emits one ordered, presentation-safe onboarding-chain projectio
 
 ```text
 Platform client
+  -> API application client access
+       -> manual platform-admin step when assignment/permissions need confirmation or change
+       -> exact-client, exhaustive product/module permission-detail evidence
+  -> separately governed human user/group client access
   -> Platform entity and product association
   -> OSR readiness -> OSR financial period -> OSR reporting accounts
   -> OCT readiness/hydration -> OCT dataset
   -> DataFlow requests
 ```
 
-Every stage reports readiness requirements and blockers, exact-scope approval
-state, positive-readback assertions, and evidence status separately. Planning
-sets no stage to approved, verified, or complete. The OSR account stage remains
+Every stage reports readiness requirements and blockers, approval or operator-action
+state, positive-readback assertions, and evidence status separately. The machine
+access row is explicitly `manual_platform_admin_step_required` rather than implying
+an unavailable public API can execute it. Planning sets no stage to approved,
+verified, or complete. The OSR account stage remains
 `awaiting_approved_input` until an explicit account specification and positive
 financial-period evidence exist. All four governed handoffs retain a disabled
 global default and the demo/test workspace designation allowlist.
@@ -142,7 +148,10 @@ runtime returns a bounded `experience_projection` derived from the same mapped
 context, entity intelligence and readiness result used to build the immutable
 artifacts; the cockpit no longer runs a parallel planning path.
 
-The cockpit renders that runtime chain directly. Evidence from the governed
+The cockpit renders that runtime chain directly and distinguishes **Manual platform
+admin step required** from **Verified**. The machine-access checkpoint accepts only
+exact-client assignment evidence plus a complete product/module target-set readback;
+OAuth scopes and UI indicators cannot promote the stage. Evidence from the governed
 client/entity handoff may advance only its Platform and OCT stages; it cannot
 promote OSR, OCT dataset, or DataFlow stages by cross-product inference. Later
 handoffs therefore remain visibly pending until their own approval, verification,

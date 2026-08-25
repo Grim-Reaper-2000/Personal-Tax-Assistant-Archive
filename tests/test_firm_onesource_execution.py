@@ -26,8 +26,9 @@ from portal_watcher.client_visibility import (
     ClientVisibilityRoute,
 )
 from portal_watcher.firm_onesource_execution import (
-    API_APPLICATION_CANONICAL_BINDING_BLOCKER,
     API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
+    API_APPLICATION_MANUAL_EVIDENCE_METHOD,
+    API_APPLICATION_MANUAL_STEP_REQUIRED,
     API_APPLICATION_PERMISSION_MODE,
     FIRM_PROVISIONING_ACTION_ID,
     OCT_EDIT_ENTITIES_PERMISSION,
@@ -425,6 +426,7 @@ def _service(
     human_access_capability=None,
     machine_access_capability=None,
     machine_access_installed=True,
+    api_application_reference=None,
 ):
     current = config or _config()
     activity = Activity()
@@ -453,6 +455,11 @@ def _service(
         ),
         administrator_group_access=human_access,
         access_route_for=_access_route,
+        api_application_reference_for_workspace=(
+            (lambda workspace_id: api_application_reference)
+            if api_application_reference is not None
+            else None
+        ),
         activity_sink=activity,
         clock=lambda: NOW,
     ), activity, human_capability
@@ -481,6 +488,46 @@ def _approval(plan, *, digest=None):
         SUBJECT,
         NOW + timedelta(minutes=5),
     )
+
+
+def _manual_machine_access_evidence(step, *, targets=None):
+    selected_targets = list(
+        step["requiredPermissionTargets"] if targets is None else targets
+    )
+    return {
+        "checkpointId": step["checkpointId"],
+        "scopeDigest": step["scopeDigest"],
+        "applicationReference": "workspace-configured-agent-josh",
+        "observedAt": NOW.isoformat().replace("+00:00", "Z"),
+        "preconditionReadPerformed": True,
+        "targetApplicationResolvedExactly": True,
+        "clientAssignmentVerified": True,
+        "assignmentEvidenceReference": "evidence:assignment:client-1",
+        "permissionCatalogueComplete": True,
+        "permissionSetVerified": True,
+        "positiveReadbackVerified": True,
+        "changeDisposition": "manual_changes_completed",
+        "operatorCompletedRequiredChanges": True,
+        "productPermissionDetailReadbacks": [
+            {
+                **target,
+                "clientId": step["clientId"],
+                "permissionCatalogueComplete": True,
+                "permissionSetVerified": True,
+                "positiveReadbackVerified": True,
+                "evidenceReference": (
+                    "evidence:permission:"
+                    + str(target["productId"])
+                    + ":"
+                    + str(target["moduleId"] or "root")
+                ),
+            }
+            for target in selected_targets
+        ],
+        "oauthScopesUsedAsPermissionProof": False,
+        "uiIndicatorsUsedAsPermissionProof": False,
+        "greenDotIndicatorsUsedAsPermissionProof": False,
+    }
 
 
 def _execute_all(service, plan):
@@ -575,31 +622,82 @@ def test_platform_entity_waits_for_separate_human_visibility_approval_and_member
     assert pending["stages"][-2]["readbackPassed"] is True
 
 
-def test_missing_canonical_machine_access_binding_blocks_before_any_write():
+def test_missing_canonical_binding_pauses_at_governed_manual_checkpoint():
     platform = PlatformCapability()
     service, _, _ = _service(
         platform=platform,
         machine_access_installed=False,
+        api_application_reference="workspace-configured-agent-josh",
     )
 
     plan = _plan(service)
 
-    assert plan["state"] == "blocked"
-    assert plan["planId"] is None
-    assert API_APPLICATION_CANONICAL_BINDING_BLOCKER in plan["gates"]["blockers"]
+    assert plan["state"] == "awaiting_exact_scope_approval"
+    assert plan["planId"]
     assert plan["gates"]["apiApplicationClientAccess"] == {
-        "configured": False,
+        "configured": True,
         "canonicalOperationsBound": False,
+        "workflow": "governed_manual_platform_admin_checkpoint",
+        "state": "manual_platform_admin_step_required_after_client_readback",
+        "automatedAssignmentOrPermissionChangeSupported": False,
+        "positiveProductPermissionEvidenceRequired": True,
+        "downstreamExecutionBlockedUntilVerified": True,
+        "separateFromHumanUserOrGroupAccess": True,
         "permissionMode": API_APPLICATION_PERMISSION_MODE,
         "readiness": {},
         "canonicalCapabilityIds": {},
+        "credentialsOrTokensReturned": False,
     }
     assert platform.calls == []
 
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+    pending = service.execute(principal, ticket["ticketId"])
+    assert pending["state"] == "manual_platform_admin_step_required"
+    assert platform.calls == ["create_client", "read_client"]
+    assert pending["stages"][-1]["blockers"] == [
+        API_APPLICATION_MANUAL_STEP_REQUIRED
+    ]
+    step = pending["manualPlatformAdminStep"]
+    assert step["assignmentChangeAutomationSupported"] is False
+    assert step["permissionChangeAutomationSupported"] is False
+    assert step["applicationReferenceConfigured"] is True
+    assert step["applicationIdentityDetection"] == (
+        "configured_reference_available_for_exact_match"
+    )
+    assert step["humanUserOrGroupAccessInScope"] is False
+    assert step["evidenceRequirements"]["method"] == (
+        API_APPLICATION_MANUAL_EVIDENCE_METHOD
+    )
+    assert step["downstreamExecutionBlockedUntilVerified"] is True
+
+    rejected = service.continue_after_manual_api_application_access(
+        principal,
+        ticket_id=ticket["ticketId"],
+        evidence=_manual_machine_access_evidence(
+            step, targets=step["requiredPermissionTargets"][:-1]
+        ),
+    )
+    assert rejected["state"] == "manual_platform_admin_evidence_rejected"
+    assert rejected["stages"][-1]["readbackPassed"] is False
+
+    pending_human = service.continue_after_manual_api_application_access(
+        principal,
+        ticket_id=ticket["ticketId"],
+        evidence=_manual_machine_access_evidence(step),
+    )
+    assert pending_human["state"] == "awaiting_human_client_visibility_approval"
+    assert pending_human["stages"][-2]["state"] == "verified"
+    assert pending_human["stages"][-2]["readbackPassed"] is True
+    assert pending_human["stages"][-2]["registeredAdapter"] is False
+    assert pending_human["stages"][-2]["canonicalOperationsBound"] is False
+    assert pending_human["externalWritesAttempted"] == 1
+
     incomplete = MachineAccessCapability()
     incomplete.canonical_capability_ids.pop("permissionWrite")
+    incomplete_platform = PlatformCapability()
     incomplete_service, _, _ = _service(
-        platform=platform,
+        platform=incomplete_platform,
         machine_access_capability=incomplete,
     )
     incomplete_plan = _plan(incomplete_service)
@@ -608,7 +706,7 @@ def test_missing_canonical_machine_access_binding_blocks_before_any_write():
         "api_application_client_access:canonicalCapabilityIds"
         in incomplete_plan["gates"]["blockers"]
     )
-    assert platform.calls == []
+    assert incomplete_platform.calls == []
 
 
 def test_machine_access_change_has_separate_exact_scope_approval_and_readback():
@@ -652,6 +750,35 @@ def test_machine_access_change_has_separate_exact_scope_approval_and_readback():
     assert pending_human["stages"][-2]["state"] == "verified"
     assert pending_human["stages"][-2]["readbackPassed"] is True
     assert pending_human["externalWritesAttempted"] == 2
+
+
+def test_manual_machine_access_checkpoint_rejects_route_scope_drift():
+    config = _config()
+    service, _, human = _service(
+        config=config,
+        machine_access_installed=False,
+    )
+    plan = _plan(service)
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+    pending = service.execute(principal, ticket["ticketId"])
+    step = pending["manualPlatformAdminStep"]
+
+    config.product_routes[ProductFamily.DATA_HUB] = ProductRoute(
+        ProductFamily.DATA_HUB,
+        "gxj",
+        client_manager_support=ClientManagerSupport.SUPPORTED,
+        discovery_mode=DiscoveryMode.CLIENT_MANAGER,
+    )
+    rejected = service.continue_after_manual_api_application_access(
+        principal,
+        ticket_id=ticket["ticketId"],
+        evidence=_manual_machine_access_evidence(step),
+    )
+
+    assert rejected["state"] == "manual_platform_admin_evidence_rejected"
+    assert rejected["stages"][-1]["readbackPassed"] is False
+    assert human.writes == []
 
 
 def test_machine_access_unknown_or_negative_readback_stops_before_human_layer():

@@ -88,7 +88,8 @@
     "approval_policy": {
       "highq_client_acceptance_enrichment": "exact_scope_single_use",
       "production_client_creation": "required_before_execution",
-      "api_application_client_access_change": "exact_scope_single_use",
+      "api_application_client_access_change": "operator_platform_admin_outside_agent_execution",
+      "api_application_client_access_evidence": "exact_checkpoint_scope",
       "human_client_visibility_change": "exact_scope_single_use",
       "external_changes": "required_before_execution",
       "approval_is_permission": false,
@@ -119,7 +120,7 @@
       "selected_capabilities",
       "help_support_process_knowledge_provenance_if_retrieved",
       "approval_disposition",
-      "api_application_client_access_precondition_catalogue_and_readback",
+      "api_application_client_access_manual_checkpoint_precondition_catalogue_and_product_permission_detail_readback",
       "human_client_visibility_precondition_and_readback",
       "execution_receipt_if_executed",
       "verification_record_if_executed"

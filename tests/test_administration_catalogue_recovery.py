@@ -148,7 +148,8 @@ def test_machine_application_and_event_authority_remain_absent():
     machine_contract = (
         ROOT / "specs/agent-josh/adapters/api_application_client_access.yaml"
     ).read_text(encoding="utf-8")
-    assert "blocked_canonical_reference_does_not_document_required_operations" in machine_contract
+    assert "status: governed_manual_platform_admin_checkpoint" in machine_contract
+    assert "automated_assignment_or_permission_change_supported: false" in machine_contract
     assert "classification: help-supported_but_API-unproven" in machine_contract
     assert "event_or_subscription_operations_in_recovered_contracts: []" in machine_contract
     human_contract = (

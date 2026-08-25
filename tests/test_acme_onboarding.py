@@ -108,9 +108,9 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         )
 
         plan = first["provisioning_plan"]
-        self.assertEqual(plan["status"], "blocked")
+        self.assertEqual(plan["status"], "manual_platform_admin_step_required")
         self.assertIn(
-            "api_application_client_access:canonical_operation_binding_unavailable",
+            "api_application_client_access:manual_platform_admin_step_required",
             plan["blockers"],
         )
         self.assertEqual(plan["entities"][0]["financial_period"], {
@@ -123,8 +123,19 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "onesource.api_application.client_access.ensure"
         ]
         self.assertEqual(machine_access["dependencies"], ["create-client"])
-        self.assertEqual(machine_access["status"], "blocked")
+        self.assertEqual(
+            machine_access["status"], "manual_platform_admin_step_required"
+        )
         self.assertEqual(machine_access["resolution"]["canonical_operations"], [])
+        self.assertEqual(
+            machine_access["resolution"]["status"],
+            "governed_manual_platform_admin_checkpoint",
+        )
+        self.assertFalse(
+            machine_access["resolution"][
+                "automated_assignment_or_permission_change_supported"
+            ]
+        )
         self.assertEqual(
             machine_access["inputs"]["permission_scope"],
             "all_available_permissions_for_routed_and_entitled_products",

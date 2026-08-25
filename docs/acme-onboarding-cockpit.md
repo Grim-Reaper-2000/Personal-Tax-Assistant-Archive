@@ -120,10 +120,13 @@ artifact IDs. It does not claim the overall skill is complete.
 
 The pinned rehearsal now exposes a separate ONESOURCE plan and approval boundary.
 The server derives the exact client, entity, OCT context, workspace and tenant from
-the pinned run; browser-supplied scope is rejected. After single-use approval, the
-cockpit shows positive readback for the ONESOURCE client, Platform entity association,
-and OCT Edit Entities completion, then identifies OCT dataset creation as the next
-action. The unresolved Tax Provision Classic action remains blocked and frozen.
+the pinned run; browser-supplied scope is rejected. After single-use approval and
+positive client readback, the cockpit shows **Manual platform admin step required**
+for API-application client assignment and product/module permissions. It does not
+offer an automated change button. The governed deployment checkpoint must receive
+exact-client, exhaustive positive permission-detail evidence before the separate
+human user/group access automation or Platform entity work can continue. The
+unresolved Tax Provision Classic action remains blocked and frozen.
 
 The cockpit also shows the complete governed onboarding chain from Platform client
 and entity through OSR readiness, financial period and reporting accounts, OCT

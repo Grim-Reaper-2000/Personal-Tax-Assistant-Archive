@@ -525,6 +525,7 @@ class WebsiteHost:
         if path in {
             "/api/onboarding/onesource/plan",
             "/api/onboarding/onesource/approve",
+            "/api/onboarding/onesource/machine-access-verify",
             "/api/onboarding/onesource/access-approve",
         }:
             if method != "POST":
@@ -561,6 +562,19 @@ class WebsiteHost:
                         oct_spec=specs["oct_spec"],
                     )
                     cockpit.record_onesource_plan(principal.subject, result)
+                elif path.endswith("/machine-access-verify"):
+                    if set(payload) != {"ticketId", "evidence"} or not isinstance(
+                        payload.get("evidence"), Mapping
+                    ):
+                        raise FirmProvisioningError(
+                            "invalid manual API application access evidence"
+                        )
+                    result = coordinator.continue_after_manual_api_application_access(
+                        principal,
+                        ticket_id=str(payload.get("ticketId") or ""),
+                        evidence=dict(payload["evidence"]),
+                    )
+                    cockpit.record_onesource_outcome(principal.subject, result)
                 elif path.endswith("/access-approve"):
                     if set(payload) != {
                         "ticketId",
@@ -622,6 +636,7 @@ class WebsiteHost:
         if path in {
             "/api/onesource/firm-provisioning/plan",
             "/api/onesource/firm-provisioning/approve",
+            "/api/onesource/firm-provisioning/machine-access-verify",
             "/api/onesource/firm-provisioning/access-approve",
         }:
             if method != "POST":
@@ -654,6 +669,23 @@ class WebsiteHost:
                     record_plan = getattr(self._cockpit(), "record_onesource_plan", None)
                     if callable(record_plan):
                         record_plan(principal.subject, result)
+                elif path.endswith("/machine-access-verify"):
+                    if set(payload) != {"ticketId", "evidence"} or not isinstance(
+                        payload.get("evidence"), Mapping
+                    ):
+                        raise FirmProvisioningError(
+                            "invalid manual API application access evidence"
+                        )
+                    result = coordinator.continue_after_manual_api_application_access(
+                        principal,
+                        ticket_id=str(payload.get("ticketId") or ""),
+                        evidence=dict(payload["evidence"]),
+                    )
+                    record_outcome = getattr(
+                        self._cockpit(), "record_onesource_outcome", None
+                    )
+                    if callable(record_outcome):
+                        record_outcome(principal.subject, result)
                 elif path.endswith("/access-approve"):
                     if set(payload) != {
                         "ticketId",

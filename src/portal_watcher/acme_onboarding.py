@@ -434,17 +434,19 @@ def build_provisioning_plan(
     )
     machine_access_action.update(
         {
-            "status": "blocked",
+            "status": "manual_platform_admin_step_required",
             "approval": {
                 "required": False,
-                "status": "unavailable_until_canonical_operations_are_bound",
+                "status": "operator_completion_and_evidence_required",
             },
             "resolution": {
-                "status": (
-                    "blocked_canonical_reference_does_not_document_required_operations"
-                ),
+                "status": "governed_manual_platform_admin_checkpoint",
                 "canonical_operations": [],
-                "manual_approval_cannot_create_execution_authority": True,
+                "automated_assignment_or_permission_change_supported": False,
+                "operator_completion_required_for_unsupported_changes": True,
+                "positive_product_permission_detail_evidence_required": True,
+                "downstream_execution_blocked_until_verified": True,
+                "human_user_or_group_access_in_scope": False,
             },
         }
     )
@@ -802,15 +804,16 @@ def build_provisioning_plan(
                 "operational_controls_exist",
             ],
         },
-        "status": "blocked",
+        "status": (
+            "blocked"
+            if readiness.get("blockers")
+            else "manual_platform_admin_step_required"
+        ),
         "blockers": list(
             dict.fromkeys(
                 [
                     *(readiness.get("blockers") or []),
-                    (
-                        "api_application_client_access:"
-                        "canonical_operation_binding_unavailable"
-                    ),
+                    "api_application_client_access:manual_platform_admin_step_required",
                 ]
             )
         ),

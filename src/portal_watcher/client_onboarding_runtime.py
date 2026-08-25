@@ -238,7 +238,7 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
             "verified_platform_client",
             "workspace_configured_api_application_resolved_exactly",
             "routed_and_entitled_products_resolved",
-            "canonical_assignment_and_permission_operations_bound",
+            "manual_platform_admin_checkpoint_available",
         ],
         "verification_assertions": [
             "api_application_has_new_client_assignment",
@@ -248,8 +248,8 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "evidence_requirements": [
             "idempotent_precondition_readback",
             "permission_catalogue",
-            "exact_scope_approval_disposition",
-            "adapter_receipt_if_executed",
+            "operator_change_disposition",
+            "manual_evidence_checkpoint_receipt",
             "positive_assignment_and_permission_readback",
         ],
     },
@@ -443,6 +443,12 @@ def _onboarding_chain_projection(
             }
         )
         presentation_blockers = list(definition.get("presentation_blockers") or [])
+        manual_platform_admin_required = any(
+            item.get("status") == "manual_platform_admin_step_required"
+            for item in matching
+        )
+        if manual_platform_admin_required:
+            presentation_blockers.append("manual_platform_admin_step_required")
         if any(item.get("status") == "blocked" for item in matching):
             presentation_blockers.append("plan_action_blocked")
         handoff = handoffs[definition["handoff"]]
@@ -453,7 +459,9 @@ def _onboarding_chain_projection(
             process_knowledge, str(definition["product"])
         )
         readiness_status = (
-            "blocked"
+            "manual_platform_admin_step_required"
+            if manual_platform_admin_required
+            else "blocked"
             if "plan_action_blocked" in presentation_blockers
             else "awaiting_approved_input"
             if presentation_blockers
@@ -494,9 +502,7 @@ def _onboarding_chain_projection(
                     {
                         "required": False,
                         "kind": None,
-                        "status": (
-                            "unavailable_until_canonical_operations_are_bound"
-                        ),
+                        "status": "operator_completion_and_evidence_required",
                         "execution_authority_issued": False,
                     }
                     if definition["capability"]
@@ -653,19 +659,38 @@ class ClientOnboardingCoordinator:
             machine_access_handoff.get("global_default_enabled") is not False
             or machine_access_handoff.get("live_adapter_installed") is not False
             or machine_access_handoff.get("workspace_designation_allowlist") != []
-            or machine_access_handoff.get("implementation") is not None
+            or machine_access_handoff.get("implementation")
+            != "portal_watcher.firm_onesource_execution.GovernedFirmOneSourceProvisioning.continue_after_manual_api_application_access"
             or machine_access_handoff.get("execution_authority_issued") is not False
             or machine_access_handoff.get("status")
-            != "blocked_canonical_reference_does_not_document_required_operations"
+            != "governed_manual_platform_admin_checkpoint"
+            or machine_access_handoff.get(
+                "automated_assignment_or_permission_change_supported"
+            )
+            is not False
+            or machine_access_handoff.get(
+                "operator_completion_required_for_unsupported_changes"
+            )
+            is not True
+            or machine_access_handoff.get("manual_evidence_intake_installed")
+            is not True
             or machine_access_handoff.get("permission_mode")
             != "all_available_permissions_for_routed_and_entitled_products"
             or machine_access_handoff.get("idempotent_pre_read_required") is not True
             or machine_access_handoff.get(
                 "exact_scope_single_use_approval_required"
             )
-            is not True
+            is not False
             or machine_access_handoff.get(
                 "positive_assignment_and_permission_readback_required"
+            )
+            is not True
+            or machine_access_handoff.get(
+                "exact_product_or_module_target_set_required"
+            )
+            is not True
+            or machine_access_handoff.get(
+                "downstream_execution_blocked_until_verified"
             )
             is not True
             or machine_access_handoff.get(
@@ -1219,7 +1244,7 @@ class ClientOnboardingCoordinator:
                     "action_id": action["id"],
                     "business_capability_id": action["capability"],
                     "resolution_status": (
-                        "blocked_canonical_operation_binding_unavailable"
+                        "manual_platform_admin_step_required"
                         if action["capability"]
                         == "onesource.api_application.client_access.ensure"
                         else "blocked_controlled_deployment_seam_uninstalled"

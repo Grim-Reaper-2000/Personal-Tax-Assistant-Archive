@@ -75,9 +75,10 @@ client assignments, product assignments, permissions and readback. They contain
 no API-application subject or application assignment/permission operation, so
 they do not fill this machine-access seam.
 
-## Current deployment seam
+## Governed manual deployment seam
 
-The following operations must be resolved from the canonical API Administration / Access Control specifications before live execution is enabled:
+The following operations are confirmed absent from the canonical API
+Administration / Access Control specifications:
 
 - read API applications and resolve exactly one configured application;
 - read its current client assignments;
@@ -92,20 +93,29 @@ readback for the exact client and every target. Each target readback must prove
 that its catalogue/matrix is complete and that the required permission set is
 present. Aggregate application state is insufficient.
 
-The recovered reference does not document those operations. The capability is
-therefore `blocked_canonical_reference_does_not_document_required_operations`,
-and downstream live product execution must fail closed when machine access is
-unverified. Another canonical Thomson Reuters OpenAPI reference is required to
-bind the missing capabilities; no path may be inferred from the UI or Help.
+The recovered reference does not document those operations. Agent Josh therefore
+does not create a synthetic adapter or reinterpret the human user/group APIs. The
+governed firm coordinator may create and positively read back the Platform client,
+then pauses in `manual_platform_admin_step_required`. It emits a checkpoint bound
+to the exact workspace, tenant, client, configured application reference hash when
+available, permission mode, and exhaustive routed `(productId, moduleId?)` targets.
 
-The governed firm provisioning coordinator now enforces that conclusion at
-runtime. With no registered machine-access binding, planning is blocked by
-`api_application_client_access:canonical_operation_binding_unavailable` before
-any external write. A future canonical binding must independently prove exact
-application resolution, routed-and-entitled product resolution, idempotent
-pre-read, complete permission catalogue, exact-scope single-use approval for a
-change, and positive assignment/permission readback. Only then may the separate
-human user/group visibility gate run, followed by entity/product provisioning.
+An authenticated platform administrator must inspect the exact client assignment
+and every product/module permission-detail matrix, complete any required changes in
+ONESOURCE Administration, and submit evidence to the governed checkpoint. Accepted
+evidence must record the pre-read, exact application resolution, client assignment,
+change disposition, observation time, assignment evidence reference, and one
+positive permission-detail evidence reference for every exact target. Partial,
+duplicate, cross-client, expired, scope-based, green-dot, or aggregate status
+evidence is rejected. The checkpoint performs no assignment or permission write.
+
+Only verified evidence advances the machine-access stage. The coordinator then
+rechecks route, entitlement, scope, feature, permission, and deployment-policy
+gates before it offers the separately governed human user/group access action.
+Entity and product provisioning remain fail-closed until both layers are verified.
+The authenticated host exposes the deployment seam as
+`POST /api/onboarding/onesource/machine-access-verify`; its lower-level equivalent
+is `POST /api/onesource/firm-provisioning/machine-access-verify`.
 
 The runtime also requires the binding to attest explicitly that OAuth scopes were
 used only as an independent readiness gate and that UI indicators (including the
@@ -114,7 +124,11 @@ permission evidence; only the product/module permission-detail readbacks do.
 
 ## Governance
 
-All writes require pinned workspace/tenant context, route + entitlement + scope + feature readiness, human and machine permissions, exact-scope single-use approval, idempotent pre-read, positive readback, sanitized evidence, and execution-time drift checks.
+Automated writes require pinned workspace/tenant context, route + entitlement +
+scope + feature readiness, human and machine permissions, exact-scope single-use
+approval, idempotent pre-read, positive readback, sanitized evidence, and
+execution-time drift checks. The manual machine-access checkpoint grants no Agent
+Josh write authority; it records and verifies operator evidence only.
 
 No generic "copy permissions to all clients" endpoint is assumed. No API path may be inferred from the UI workflow or Help Support content.
 

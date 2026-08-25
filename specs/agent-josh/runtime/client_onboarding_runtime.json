@@ -71,17 +71,22 @@
   },
   "controlled_execution_handoffs": {
     "onesource.firm.api_application_client_access.provision": {
-      "binding_id": "agent-josh.onesource.api-application-client-access.unresolved.v1",
-      "implementation": null,
+      "binding_id": "agent-josh.onesource.api-application-client-access.manual-checkpoint.v1",
+      "implementation": "portal_watcher.firm_onesource_execution.GovernedFirmOneSourceProvisioning.continue_after_manual_api_application_access",
       "global_default_enabled": false,
       "live_adapter_installed": false,
       "workspace_designation_allowlist": [],
-      "status": "blocked_canonical_reference_does_not_document_required_operations",
+      "status": "governed_manual_platform_admin_checkpoint",
       "execution_authority_issued": false,
+      "automated_assignment_or_permission_change_supported": false,
+      "operator_completion_required_for_unsupported_changes": true,
+      "manual_evidence_intake_installed": true,
       "permission_mode": "all_available_permissions_for_routed_and_entitled_products",
       "idempotent_pre_read_required": true,
-      "exact_scope_single_use_approval_required": true,
+      "exact_scope_single_use_approval_required": false,
       "positive_assignment_and_permission_readback_required": true,
+      "exact_product_or_module_target_set_required": true,
+      "downstream_execution_blocked_until_verified": true,
       "separate_from_human_user_or_group_visibility": true,
       "operations": []
     },
@@ -218,7 +223,7 @@
     "A plan, policy decision, approval, or adapter receipt cannot complete the run.",
     "Human user/group client visibility is a distinct post-client-creation gate and cannot be satisfied by API-application permissions.",
     "API-application client assignment and product/module permissions are a distinct post-client-creation gate that must be positively verified before human visibility or downstream product provisioning.",
-    "The API-application client-access handoff has no live adapter and issues no execution authority until canonical assignment, catalogue, write, and readback operations are registered.",
+    "The API-application client-access handoff has no change adapter and issues no execution authority; it pauses after verified client creation for operator completion and accepts only exact-client, exhaustive product/module permission-detail evidence before continuing.",
     "Client visibility uses only canonical Administration and Access Control bindings; OTP Classic Access Management remains out of scope.",
     "Credentials, tokens, raw HighQ responses, and hidden reasoning are excluded from artifacts."
   ]

@@ -138,14 +138,16 @@ published UUID metadata and embedded references above; it remains useful as
 evidence of when the public availability changed.
 
 ## Existing Agent Josh contract
-`specs/agent-josh/adapters/api_application_client_access.yaml` already models the machine-access prerequisite and remains `blocked_pending_canonical_operation_binding`.
+`specs/agent-josh/adapters/api_application_client_access.yaml` models the
+machine-access prerequisite as a governed manual platform-admin checkpoint.
 
 It explicitly separates:
 - API application client assignment
 - API application product/module permissions
 - human user/group client visibility
 
-and fails closed until exact canonical operations are bound.
+and fails closed until exact-client assignment and exhaustive product/module
+permission-detail evidence are verified. It exposes no automated change binding.
 
 ## Current conclusion
 
@@ -155,9 +157,9 @@ document any of the operations required for application-to-client assignment or
 client product/module permission management.
 
 `specs/agent-josh/adapters/api_application_client_access.yaml` therefore remains
-fail-closed, now with the stronger status
-`blocked_canonical_reference_does_not_document_required_operations`. No
-machine-access write or readback endpoint is bound.
+fail-closed for automated assignment and permission changes. Its runtime status is
+`governed_manual_platform_admin_checkpoint`: no machine-access write or readback
+endpoint is bound, and operator evidence cannot create Agent Josh write authority.
 
 ## Required next evidence
 
@@ -190,20 +192,23 @@ Runtime review found that the declarative contract was fail-closed but the
 governed firm provisioning coordinator had not yet made machine application
 access a required stage. That gap is now closed:
 
-1. Planning requires a registered, canonically bound API-application
-   client-access capability and otherwise blocks before any external write.
-2. After verified client creation, the machine-access layer runs before the
-   human visibility layer.
-3. A change requires a separate exact-scope, single-use approval.
-4. The coordinator accepts success only with idempotent pre-read, exact
+1. Planning may authorize the governed client creation path without inventing a
+   machine-access adapter.
+2. After verified client creation, the run pauses at a server-scoped manual
+   platform-admin checkpoint before the human visibility layer.
+3. An operator completes or confirms unsupported changes outside Agent Josh and
+   submits exact-client evidence bound to the checkpoint.
+4. The coordinator accepts the machine-access stage only with pre-read, exact
    application resolution, routed-and-entitled product resolution, complete
-   catalogue evidence, verified assignment, verified permission set, and
-   positive readback.
+   catalogue evidence, verified assignment, verified permission set, and one
+   positive permission-detail evidence reference for every exact product/module
+   target.
 5. Human user/group client visibility remains a separate later gate; neither
    layer can satisfy the other.
 
-No live binding was created. The default runtime blocker is
-`api_application_client_access:canonical_operation_binding_unavailable`.
+No live assignment or permission binding was created. The checkpoint state is
+`api_application_client_access:manual_platform_admin_step_required`, and downstream
+execution remains fail-closed until its evidence is verified.
 
 ## Progress discipline
 This file is updated incrementally as each material finding is confirmed, specifically so a session timeout does not require repeating the investigation from the beginning.

@@ -127,7 +127,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
         self.assertEqual(snapshot["summary"]["plannedActionCount"], 12)
-        self.assertEqual(snapshot["summary"]["blockedActionCount"], 2)
+        self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
+        self.assertEqual(snapshot["summary"]["manualPlatformAdminActionCount"], 1)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
         product_readiness = snapshot["provisioning"]["productReadiness"]
         self.assertFalse(product_readiness["crossProductInferenceAllowed"])
@@ -168,9 +169,23 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         )
         self.assertEqual(
             machine_access_stage["readiness"]["blockers"],
-            ["plan_action_blocked"],
+            ["manual_platform_admin_step_required"],
+        )
+        self.assertEqual(
+            machine_access_stage["readiness"]["status"],
+            "manual_platform_admin_step_required",
         )
         self.assertFalse(machine_access_stage["approval"]["required"])
+        machine_action = next(
+            item
+            for item in snapshot["provisioning"]["actions"]
+            if item["capability"]
+            == "onesource.api_application.client_access.ensure"
+        )
+        self.assertTrue(machine_action["operatorActionRequired"])
+        self.assertEqual(
+            machine_action["blocker"], "Manual platform admin step required"
+        )
         self.assertTrue(
             all(
                 item["approval"]["required"]

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import UTC, datetime
 
 from portal_watcher.demo_host import build_demo_app
 
@@ -79,7 +80,7 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
     assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is True
 
 
-def test_designated_demo_workspace_fails_closed_without_canonical_machine_access_binding():
+def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     app = build_demo_app(port=PORT)
     _request(app, "/api/onboarding/start", method="POST", payload={})
 
@@ -96,12 +97,10 @@ def test_designated_demo_workspace_fails_closed_without_canonical_machine_access
     )
     onesource = planned["provisioning"]["onesource"]
     assert onesource["enabled"] is True
-    assert onesource["state"] == "blocked"
-    assert onesource["readyToApprove"] is False
-    assert onesource["planId"] is None
-    assert onesource["blockers"] == [
-        "api_application_client_access:canonical_operation_binding_unavailable"
-    ]
+    assert onesource["state"] == "awaiting_exact_scope_approval"
+    assert onesource["readyToApprove"] is True
+    assert onesource["planId"]
+    assert onesource["blockers"] == []
     assert onesource["browserSuppliedScopeAccepted"] is False
     assert [item["actionId"] for item in onesource["stages"]] == [
         "platform.client.create",
@@ -111,17 +110,97 @@ def test_designated_demo_workspace_fails_closed_without_canonical_machine_access
         "oct.entity.readiness.initial",
         "oct.edit_entities.hydrate",
     ]
-    assert onesource["stages"][0]["state"] == "blocked_before_execution"
-    assert onesource["stages"][1]["state"] == (
-        "blocked_canonical_operation_binding_unavailable"
+    assert all(item["state"] == "awaiting_approval" for item in onesource["stages"])
+
+    checkpointed = _json(
+        _request(
+            app,
+            "/api/onboarding/onesource/approve",
+            method="POST",
+            payload={
+                "planId": onesource["planId"],
+                "scopeDigest": onesource["scopeDigest"],
+                "decision": "approve",
+            },
+        )
     )
+    onesource = checkpointed["provisioning"]["onesource"]
+    assert onesource["state"] == "manual_platform_admin_step_required"
+    assert onesource["stages"][0]["state"] == "verified"
+    assert onesource["stages"][1]["state"] == "manual_platform_admin_step_required"
+    manual_step = onesource["manualPlatformAdminStep"]
+    assert manual_step["assignmentChangeAutomationSupported"] is False
+    assert manual_step["permissionChangeAutomationSupported"] is False
+    assert manual_step["applicationReferenceConfigured"] is False
+    assert manual_step["applicationIdentityDetection"] == (
+        "operator_must_resolve_workspace_configured_application_exactly"
+    )
+    assert manual_step["downstreamExecutionBlockedUntilVerified"] is True
+    assert {
+        item["productId"] for item in manual_step["requiredPermissionTargets"]
+    } == {
+        "calendar",
+        "corporate_tax",
+        "data_hub",
+        "dataflow",
+        "general_ledger_manager",
+        "statutory_reporting",
+        "workflow",
+    }
     assert all(
-        item["state"] == "blocked_by_api_application_client_access"
-        for item in onesource["stages"][2:]
+        item["moduleId"] is None
+        for item in manual_step["requiredPermissionTargets"]
     )
-    assert planned["summary"]["onesourceExternalWriteCount"] == 0
-    assert planned["summary"]["externalWriteCount"] == 0
-    assert planned["safety"]["browserSuppliedValuesAccepted"] is False
+    assert checkpointed["summary"]["onesourceExternalWriteCount"] == 1
+    assert checkpointed["safety"]["browserSuppliedValuesAccepted"] is False
+
+    evidence = {
+        "checkpointId": manual_step["checkpointId"],
+        "scopeDigest": manual_step["scopeDigest"],
+        "applicationReference": "rehearsal-gxj-machine-app",
+        "observedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "preconditionReadPerformed": True,
+        "targetApplicationResolvedExactly": True,
+        "clientAssignmentVerified": True,
+        "assignmentEvidenceReference": "rehearsal:assignment-readback",
+        "permissionCatalogueComplete": True,
+        "permissionSetVerified": True,
+        "positiveReadbackVerified": True,
+        "changeDisposition": "verified_no_change",
+        "operatorCompletedRequiredChanges": False,
+        "productPermissionDetailReadbacks": [
+            {
+                **target,
+                "clientId": manual_step["clientId"],
+                "permissionCatalogueComplete": True,
+                "permissionSetVerified": True,
+                "positiveReadbackVerified": True,
+                "evidenceReference": (
+                    "rehearsal:permission-readback:" + target["productId"]
+                ),
+            }
+            for target in manual_step["requiredPermissionTargets"]
+        ],
+        "oauthScopesUsedAsPermissionProof": False,
+        "uiIndicatorsUsedAsPermissionProof": False,
+        "greenDotIndicatorsUsedAsPermissionProof": False,
+    }
+    continued = _json(
+        _request(
+            app,
+            "/api/onboarding/onesource/machine-access-verify",
+            method="POST",
+            payload={
+                "ticketId": onesource["evidence"]["ticketId"],
+                "evidence": evidence,
+            },
+        )
+    )
+    onesource = continued["provisioning"]["onesource"]
+    assert onesource["state"] == "awaiting_human_client_visibility_approval"
+    assert onesource["stages"][1]["state"] == "verified"
+    assert onesource["stages"][1]["readbackPassed"] is True
+    assert onesource["stages"][2]["state"] == "awaiting_exact_scope_approval"
 
 
 def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
