@@ -111,3 +111,71 @@ The API Administration Group Setup/SOURCE inheritance hypothesis is classified
 as help-supported but API-unproven. It cannot satisfy the runtime gate. Help-
 documented Administration Events remain potential drift/synchronization signals
 only; no event subscription operation was found in the recovered contracts.
+
+## Observed internal Administration UI seam (non-canonical)
+
+On 25 August 2026, a user-supplied authenticated browser trace and the loaded
+Administration JavaScript established the following internal UI behavior. This
+is discovery evidence only. It is not a registered execution authority and does
+not unblock the runtime gate above.
+
+The application-scoped client pre-read observed on the wire is:
+
+```text
+POST /emea1/useradmin-service/api/ClientManagerUser/GetClientsOfUser
+```
+
+Its request body is:
+
+```text
+{
+  availableItemsOptions: {
+    pageIndex, pageSize, search, sortDirection, sortField, transferredIds
+  },
+  selectedItemsOptions: {
+    pageIndex, pageSize, search, sortDirection, sortField, transferredIds
+  },
+  universalId
+}
+```
+
+`universalId` was the API application's configured universal name. The response
+has `availableItems` and `selectedItems`, each containing `data` and
+`totalRecords`; client rows use `ClientId`, `ClientNumber`, `ClientName`, and
+`ClientSource`. The transfer widget binds identity to `ClientId`. This makes the
+read application-scoped despite the `ClientManagerUser` route name.
+
+The loaded UI source exposes two immediate POST mutations through unresolved
+endpoint constants:
+
+- `SaveSelectedClients` with `{ universalId, cmcidlist: ClientId[] }`;
+- `UnassignClientsForUser` with `{ universalId, cmcidlist: ClientId[] }`.
+
+Moving rows between the grids invokes the corresponding mutation immediately;
+wizard navigation is not the commit boundary. The removal path filters the
+selection to rows whose `ClientSource` is absent or contains `individual`
+(case-insensitive), and warns when other sources cannot be removed. Exact URLs,
+response contracts, status semantics, authentication requirements, and
+positive readback behavior for both writes remain unobserved and must not be
+guessed from the constant names.
+
+The same source exposes an API Administration permission route,
+`api-admin/permission-setup/:universalId/:mode`. It loads products through the
+logical `GetTenantProductsListByUniversalId` operation with `{ uid: universalId
+}`, obtains product/client context through `getClientsOfUserByProductId`, and
+passes permission changes to `saveUserProductPermissions(universalId,
+currentProductSSOId, permissions)`. The imported service implementations and
+their concrete URLs/schemas were not present in the supplied module, so the
+product/module permission catalogue, mutation, and readback seams remain
+unresolved.
+
+Separately, Users Setup issued:
+
+```text
+GET /emea1/app-admin/v1/assignments/applications/{applicationName}
+```
+
+Its response items contain `tenantId`, assignment `id`, `applicationName`, and
+`userUniversalId`. Those UUIDs are human-user assignment record IDs, not API
+application IDs or Client Manager client IDs. This endpoint is retained only as
+evidence for the independent human visibility layer.
