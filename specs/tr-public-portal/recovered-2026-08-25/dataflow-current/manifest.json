@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-08-25T06:37:04.851186Z",
+  "authority": "official_public_thomson_reuters_developer_portal",
+  "credentials_used": false,
+  "catalogue": {
+    "catalogue_slug": "api-onesource-dataflow-onesource-dataflow-apis",
+    "api_id": "ftsty5q9uxn5rcevhs9634w9",
+    "api_name": "ONESOURCE DataFlow APIs",
+    "product": "ONESOURCE DataFlow",
+    "last_updated": "2026-08-21T16:12:47.921Z",
+    "metadata": {
+      "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-dataflow-onesource-dataflow-apis?status=published",
+      "file": "api-onesource-dataflow-onesource-dataflow-apis.metadata.raw.json",
+      "bytes": 19233,
+      "sha256": "257957807e9d5449f3c2aeacf365a0e63d278a57e81927bf1ccb7d8ec02fb463"
+    },
+    "reference": {
+      "reference_id": "api-onesource-dataflow-onesource-dataflow-apis",
+      "transport": "catalog_embedded",
+      "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-dataflow-onesource-dataflow-apis/api-reference",
+      "file": "api-onesource-dataflow-onesource-dataflow-apis.reference.raw.json",
+      "bytes": 272202,
+      "sha256": "1c924d264526e9ae1297900db26e000f7c8d32d5bf307fce9775fc8a724c699f"
+    },
+    "documents": [
+      {
+        "ordinal": 1,
+        "document_id": "s57eugh46jla8qqjwufod70k",
+        "title": "DataFlow APIs",
+        "version": "1.0",
+        "default": true,
+        "openapi_version": "3.0.1",
+        "api_title": "DataFlow APIs",
+        "api_version": "1.0",
+        "servers": [
+          {
+            "url": "https://api.onesourcetax.com/dataflow/app/v1",
+            "variables": {},
+            "description": "For APP endpoints."
+          },
+          {
+            "url": "https://api.onesourcetax.com/dataflow/datacollection/v1",
+            "variables": {},
+            "description": "For Platform endpoints."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "security_schemes": {
+          "bearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT"
+          }
+        },
+        "path_count": 41,
+        "operation_count": 53,
+        "operation_id_present_count": 50,
+        "operation_id_absent_count": 3,
+        "component_schema_count": 88,
+        "raw_openapi_file": "api-onesource-dataflow-onesource-dataflow-apis__1.0__s57eugh46jla8qqjwufod70k.openapi.raw.json",
+        "raw_openapi_bytes": 128624,
+        "raw_openapi_sha256": "e4869d8f85e16ec48f9e1d1d566d06242f12f7d219277215a72366346ff959d9",
+        "canonical_pretty_bytes": 224042,
+        "canonical_pretty_sha256": "943fd60630aa8321499a02cf37e9b540619b9500d425f8013640d712239dba62"
+      }
+    ]
+  }
+}
