@@ -54,6 +54,9 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert "sessionStorage" not in script
     assert 'document.body.classList.add("is-text-fading")' in script
     assert 'document.body.classList.add("is-scene-fading")' in script
+    naming_transition = css.split(".is-naming .portal-title,", 1)[1].split("{", 1)[0]
+    assert ".is-naming .portal-promise" in naming_transition
+    assert ".is-naming .portal-flow" in naming_transition
     enter_hover = css.split(".portal:hover .portal-action,", 1)[1].split("}", 1)[0]
     assert "background: transparent" in enter_hover
     assert "color: var(--tr-orange)" in enter_hover

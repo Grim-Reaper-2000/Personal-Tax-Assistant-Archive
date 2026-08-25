@@ -876,6 +876,8 @@ a {
 .is-naming .portal-title,
 .is-naming .portal-action,
 .is-naming .portal-kicker,
+.is-naming .portal-promise,
+.is-naming .portal-flow,
 .is-naming .interaction-hint {
   opacity: 0;
   filter: blur(12px);
