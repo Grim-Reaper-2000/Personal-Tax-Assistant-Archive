@@ -238,32 +238,38 @@ Corporate Tax, Statutory Reporting, Tax Provision Classic, and the observed
 Administration scopes. Scope selection is a separate layer from product/client
 permission assignment.
 
-Permission Setup exposed twelve product tabs. Its top-level permission
-indicators were present for Administration, Calendar, Corporate Tax, Data
-Machine, DataFlow, Documents, Statutory Reporting, Tax Provision, and
-Workpapers. No indicator was present for Data Hub, Document Preview, or Entity.
-Administration displayed Full Access and all visible Administration controls
-checked.
+Permission Setup exposed twelve product tabs. The green dots rendered beside
+some product and client rows are not reliable permission-state indicators. In
+particular, Data Hub had no green dot, while its selected `SYS_FIRM` client
+displayed `All Permissions (select all)` checked, checked Read/Write/Delete
+controls, and checked visible API permission controls. Absence or presence of a
+green dot must therefore be treated only as UI decoration and must never be
+used as authorization evidence.
 
-The per-client read-only indicators further showed:
+The reliable read-only observations were:
 
-- Corporate Tax: all four selected clients had permission indicators;
-- Statutory Reporting: all four selected clients had permission indicators;
-- Data Hub: all four clients were listed, but none had a permission indicator;
-- Entity: all four clients were listed, but none had a permission indicator;
-- Workpapers: only `SYS_FIRM` was listed and had a permission indicator;
-- DataFlow: the tab advertised custom settings and a top-level permission
-  indicator, but its detail view ended with `An error has occurred`;
-- Tax Provision: its detail view also ended with `An error has occurred`.
+- Administration displayed Full Access and all visible Administration controls
+  checked;
+- Data Hub displayed positive permission-detail readback for the selected
+  `SYS_FIRM` client, including `All Permissions` and the visible permission
+  matrix. The other listed clients were not individually selected and read
+  back, so their exact Data Hub state remains unverified;
+- Corporate Tax, Statutory Reporting, Entity, and Workpapers exposed product or
+  client lists, but their green-dot state supports no permission conclusion;
+- DataFlow advertised custom settings, but its detail view ended with `An error
+  has occurred`;
+- Tax Provision's detail view also ended with `An error has occurred`.
 
 Calendar and Documents advertised custom settings without a client list;
 Data Machine likewise had no client list. Those may be non-client-scoped product
 models and are not treated as missing client assignments solely on that basis.
 
-This snapshot does not satisfy the workspace policy of all available
-permissions for routed and entitled products. In particular, a checked OAuth
-scope must not mask missing product/client permissions, and a top-level product
-indicator must not mask failed detail readback. Data Hub, Entity, DataFlow, Tax
-Provision, and incomplete Workpapers client coverage therefore remain
-fail-closed seams until routing applicability and positive product-specific
-readback are established.
+This snapshot does not yet prove the workspace policy of all available
+permissions for every routed and entitled client/product pair. A checked OAuth
+scope is separate from product/client permission state, and neither presence
+nor absence of a green dot is a readback. Data Hub is not a demonstrated gap:
+it has positive permission-detail evidence for `SYS_FIRM`. Entity cannot be
+classified either way from its missing dot. Only client/product pairs lacking
+an actual permission-detail or API readback remain fail-closed, including the
+unread Data Hub clients and the DataFlow and Tax Provision detail views that
+failed to load.
