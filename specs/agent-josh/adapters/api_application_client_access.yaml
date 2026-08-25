@@ -1,5 +1,5 @@
 schema_version: 1
-contract_version: 1.3.0
+contract_version: 1.4.0
 id: onesource.api_application.client_access
 status: blocked_canonical_reference_does_not_document_required_operations
 purpose: >-
@@ -201,6 +201,9 @@ separation_rules:
   - api_application_access_is_separate_from_human_user_or_group_access
   - client_assignment_is_separate_from_product_or_module_permissions
   - oauth_scope_presence_does_not_prove_product_entitlement
+  - oauth_scope_presence_does_not_prove_product_or_module_permissions
+  - green_dot_or_other_UI_indicators_are_never_permission_evidence
+  - every_required_product_or_module_target_requires_permission_detail_readback_for_the_exact_client
   - help_content_does_not_create_api_authority
   - no_universal_copy_permissions_to_all_clients_operation_is_assumed
 
@@ -232,7 +235,33 @@ runtime_integration:
     - idempotent_pre_read
     - exact_scope_single_use_approval_for_changes
     - positive_assignment_and_permission_readback
+    - exhaustive_required_product_and_module_targets
+    - positive_permission_detail_readback_for_each_exact_client_product_or_module_target
+    - explicit_confirmation_that_oauth_scopes_are_readiness_only_not_permission_proof
+    - explicit_confirmation_that_UI_indicators_are_ignored_as_permission_proof
     - sanitized_evidence
+
+future_runtime_evidence_contract:
+  required_permission_targets:
+    type: array
+    item_identity: [productId, moduleId]
+    exhaustive: true
+  product_permission_detail_readbacks:
+    type: array
+    exact_set_match: required_permission_targets
+    required_fields:
+      - productId
+      - moduleId
+      - clientId
+      - permissionCatalogueComplete
+      - permissionSetVerified
+      - positiveReadbackVerified
+      - canonicalCapabilityId
+  proof_source_rules:
+    canonical_openapi_registered_adapter_required: true
+    oauth_scopes_used_as_permission_proof: false
+    UI_indicators_used_as_permission_proof: false
+    green_dot_indicator_authoritative: false
 
 unresolved_seams:
   - exact_API_Administration_operation_for_assigning_client_to_api_application

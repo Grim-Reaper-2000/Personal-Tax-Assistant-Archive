@@ -104,6 +104,31 @@ Administration reference `b47ce9de-326e-4dbe-a8e5-40bd8caf51f0`, which only
 lists/reads applications and renews credentials, machine application provisioning
 remains fail-closed.
 
+### Exact requested-operation reconciliation
+
+The requested machine subject is an API application. The exact result for each
+required role is:
+
+| Required API-application role | Canonical API Administration operation/schema | Canonical Access Control comparison | Execution result |
+|---|---|---|---|
+| Resolve the configured application | `GET /applications` -> `ExternalApiApplicationResponseList`; `GET /applications/{applicationName}` -> `ExternalApiApplicationDetails` | None required | Read-only discovery is documented; the detail response is sensitive and is not assignment evidence. |
+| Read application client assignments | None | Human-only `GET /groups/{id}/assigned-clients` -> `MappedClientCollectionResponse`, and `GET /users/{id or universalId}/assigned-clients` -> `UserClientAssignmentsCollectionResponse` | Blocked: the human subject cannot be replaced with an application name/universal name. |
+| Assign or remove an application client | None | Human-only `PATCH /groups/{id}/clients` and `PATCH /users/{id or universalId}/clients`, each accepting `MapClientOperation[]` (`op`, `clientId`) | Blocked: no API-application request schema or operation exists. |
+| Read the per-client product/module permission catalogue or matrix | None | Human-only `GET /products` -> `Product[]`, then `GET /groups/{id}/permissions` -> `GroupPermissionCollectionResponse` or `GET /users/{id or universalId}/permissions` -> `UserPermissionCollectionResponse`; permission GETs require `productId` and optionally accept `clientId` | Blocked: these schemas describe group/user permissions, not application permissions, and do not define product-specific API Administration modules. |
+| Grant, update, or revoke application permissions | None | Human-only `PATCH /groups/{id}/permissions` and `PATCH /users/{id or universalId}/permissions`, accepting `PatchPermissionOperation[]` (`op`, `path`) | Blocked: the canonical PATCH target is a group or user only. |
+| Positive application/client/product permission readback | None | Repeat the corresponding human assigned-client/product/permission GET | Blocked: application discovery/detail contains no assignment or permission fields, so it cannot serve as positive readback. |
+
+The local generated capability registry has only the three API Administration
+entries already listed above. Its application-detail schemas contain no client,
+product, module, permission, assignment, or matrix field. The recovered current
+Access Control operations are bound in the separate human-access adapter with
+explicit `onesource.access_control.*` IDs; they are intentionally not registered
+as machine-application capabilities.
+
+`PATCH /applications/{applicationName}` is excluded: its only documented request
+is `PatchApplicationRequest`, whose credential status supports `Renew`, and a
+successful `204` proves credential rotation only.
+
 ## Group inheritance hypothesis
 
 Classification: **help-supported but API-unproven**.

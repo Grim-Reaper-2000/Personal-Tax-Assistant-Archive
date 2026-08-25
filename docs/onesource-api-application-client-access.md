@@ -86,6 +86,12 @@ The following operations must be resolved from the canonical API Administration 
 - set the approved permission set;
 - positively read back and verify the assignments.
 
+For permission verification, a future binding must return an exhaustive set of
+required `(productId, moduleId?)` targets and a positive permission-detail
+readback for the exact client and every target. Each target readback must prove
+that its catalogue/matrix is complete and that the required permission set is
+present. Aggregate application state is insufficient.
+
 The recovered reference does not document those operations. The capability is
 therefore `blocked_canonical_reference_does_not_document_required_operations`,
 and downstream live product execution must fail closed when machine access is
@@ -100,6 +106,11 @@ application resolution, routed-and-entitled product resolution, idempotent
 pre-read, complete permission catalogue, exact-scope single-use approval for a
 change, and positive assignment/permission readback. Only then may the separate
 human user/group visibility gate run, followed by entity/product provisioning.
+
+The runtime also requires the binding to attest explicitly that OAuth scopes were
+used only as an independent readiness gate and that UI indicators (including the
+green dots) were not used as permission proof. Neither attestation supplies
+permission evidence; only the product/module permission-detail readbacks do.
 
 ## Governance
 
