@@ -28,8 +28,14 @@ def test_onboarding_surface_is_backend_driven_and_secret_safe():
     assert 'settings("providers.test"' in script
     assert 'settings("tenants.upsert"' in script
     assert 'settings("product_routes.set"' in script
-    assert "localStorage" not in script
-    assert "sessionStorage" not in script
+    storage_lines = [line for line in script.splitlines() if "localStorage" in line]
+    role_storage_lines = [line for line in script.splitlines() if "sessionStorage" in line]
+    assert storage_lines
+    assert len(storage_lines) == 3
+    assert "agent-josh-tool-order" in script
+    assert "localStorage.setItem(key, JSON.stringify(order))" in script
+    assert role_storage_lines
+    assert all("agent-josh-persona" in line or "personaKey" in line for line in role_storage_lines)
     assert "indexedDB" not in script
     assert 'type="password"' in script
     assert "secret_ref" not in script
@@ -156,8 +162,8 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert 'id="application-section-body"' in html
     for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
         assert f"{surface}:" in script
-    assert "Actions and statuses that need your attention." in script
-    assert "Only connected or explicitly saved items" in script
+    assert "The work, health and controls relevant to you." in script
+    assert "Work sources not connected" in script
     assert "Favourite to My Work" in script
     assert "Search tools" in script
     assert "Search skills" in script
@@ -165,7 +171,8 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert "registered ·" in script
     assert "evidenced candidates" in script
     assert "Candidate process families" in script
-    assert "What remains to prove" in script
+    assert "Exact gap" in script
+    assert "Execution truth" in script
     assert "Candidates are never presented as runnable" in script
     assert "Model chat is not installed in this demo runtime" in script
     assert "Tools" not in html
@@ -182,7 +189,7 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert 'jsonFetch("/api/library"' in script
     assert ".application-flow" in css
     assert ".application-tool-grid" in css
-    assert "localStorage" not in script
+    assert "agent-josh-tool-order" in script
 
 
 def test_real_committed_planner_can_answer_without_live_api_calls():

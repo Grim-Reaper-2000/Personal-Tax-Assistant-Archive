@@ -9,14 +9,29 @@ const commanderNameForm = document.querySelector("#commander-name-form");
 const commanderNameInput = document.querySelector("#commander-name");
 const commanderStatus = document.querySelector("#commander-status");
 const commanderWelcome = document.querySelector("#commander-welcome");
+const landingWorkspaceChooser = document.querySelector("#landing-workspace-chooser");
+const landingWorkspaceHeading = document.querySelector("#landing-workspace-heading");
+const landingWorkspaceList = document.querySelector("#landing-workspace-list");
+const landingWorkspaceStatus = document.querySelector("#landing-workspace-status");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isEntering = false;
 let session = null;
 let website = null;
+let workspaceIndex = null;
 let audioContext = null;
 let oceanMaster = null;
 let soundEnabled = true;
 let oceanNodes = [];
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>'"]/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "'": "&#39;",
+    '"': "&quot;",
+  }[character]));
+}
 
 function createBrownNoiseBuffer(context, seconds = 14) {
   const frameCount = context.sampleRate * seconds;
@@ -161,7 +176,10 @@ async function jsonFetch(url, options = {}) {
 
 async function loadAuthenticatedCommander() {
   session = await jsonFetch("/api/session/bootstrap");
-  website = await jsonFetch("/api/website");
+  [website, workspaceIndex] = await Promise.all([
+    jsonFetch("/api/website"),
+    jsonFetch("/api/workspaces"),
+  ]);
   return website?.profile?.commanderName || null;
 }
 
@@ -239,6 +257,47 @@ function showCommanderWelcome(name, destination, formWasVisible = true) {
   }, formExitDelay);
 }
 
+function revealWorkspaceChooser(name) {
+  const workspaces = workspaceIndex?.workspaces || [];
+  commanderOnboarding.setAttribute("aria-hidden", "false");
+  commanderNameForm.setAttribute("aria-hidden", "true");
+  commanderNameForm.inert = true;
+  commanderNameForm.hidden = true;
+  commanderWelcome.textContent = "";
+  landingWorkspaceHeading.textContent = `Welcome back, Commander ${name}.`;
+  landingWorkspaceList.innerHTML = workspaces.map((workspace) => `<button class="landing-workspace-option" type="button" data-landing-workspace="${escapeHtml(workspace.workspaceId)}"><strong>${escapeHtml(workspace.displayName)}</strong><span>${workspace.active ? "Current workspace" : "Configured workspace"}</span></button>`).join("");
+  landingWorkspaceStatus.textContent = workspaces.length ? "" : "No configured workspace is available. Continue to setup to create one.";
+  if (!workspaces.length) {
+    landingWorkspaceList.innerHTML = '<a class="landing-workspace-option" href="/app/onboarding"><strong>Continue to setup</strong><span>Create your first workspace</span></a>';
+  }
+  landingWorkspaceChooser.hidden = false;
+  document.body.classList.add("is-name-ready", "has-workspace-choices");
+}
+
+async function selectLandingWorkspace(event) {
+  const button = event.target.closest("[data-landing-workspace]");
+  if (!button) return;
+  landingWorkspaceList.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+  landingWorkspaceStatus.textContent = "Opening this workspace…";
+  try {
+    await jsonFetch("/api/workspaces/select", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": session.csrfToken,
+        "X-Agent-Josh-Contract-Version": String(session.contractVersion),
+      },
+      body: JSON.stringify({ workspaceId: button.dataset.landingWorkspace }),
+    });
+    landingWorkspaceChooser.hidden = true;
+    document.body.classList.remove("has-workspace-choices");
+    showCommanderWelcome(website.profile.commanderName, "/app/my-work", false);
+  } catch (error) {
+    landingWorkspaceList.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+    landingWorkspaceStatus.textContent = `That workspace could not be opened (${error.code || "request_failed"}).`;
+  }
+}
+
 function cleanCommanderName(value) {
   return value.trim().replace(/\s+/g, " ").slice(0, 80);
 }
@@ -281,9 +340,7 @@ function enterAgentJosh() {
     try {
       const existingName = await loadAuthenticatedCommander();
       if (existingName) {
-        commanderOnboarding.setAttribute("aria-hidden", "false");
-        document.body.classList.add("is-name-ready");
-        showCommanderWelcome(existingName, "/app/my-work", false);
+        revealWorkspaceChooser(existingName);
         return;
       }
       revealCommanderForm();
@@ -299,6 +356,7 @@ window.addEventListener("keydown", unlockOceanSound, { capture: true });
 enterButton.addEventListener("click", enterAgentJosh);
 commanderNameInput.addEventListener("input", () => commanderNameInput.setCustomValidity(""));
 commanderNameForm.addEventListener("submit", confirmCommanderName);
+landingWorkspaceList.addEventListener("click", selectLandingWorkspace);
 soundToggle.addEventListener("click", toggleOceanSound);
 video.addEventListener("playing", () => document.body.classList.add("has-video"));
 video.addEventListener("error", () => document.body.classList.remove("has-video"));

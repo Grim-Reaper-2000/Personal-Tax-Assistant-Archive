@@ -491,8 +491,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .agent-panel-message .actions { gap: 0.35rem; margin-top: 0.2rem; }
 .agent-panel-message .actions a,
 .agent-panel-message .actions button { padding: 0.45rem 0.55rem; font-size: 0.52rem; text-decoration: none; }
-.agent-panel-feedback { display: flex; align-items: center; gap: 0.3rem; padding-top: 0.35rem; border-top: 1px solid var(--tr-line); }
+.agent-panel-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding-top: 0.35rem; border-top: 1px solid var(--tr-line); }
+.agent-panel-feedback input { min-width: 9rem; flex: 1 1 9rem; padding: 0.35rem 0.45rem; border: 1px solid var(--tr-line); font: inherit; font-size: 0.52rem; }
 .agent-panel-feedback button { padding: 0.35rem 0.45rem; border: 1px solid var(--tr-line); background: var(--tr-white); font-size: 0.52rem; }
+.agent-panel-feedback small { flex-basis: 100%; color: var(--tr-muted); }
 .agent-panel-composer { display: grid; gap: 0.45rem; padding: 0.8rem; border-top: 1px solid var(--tr-line); }
 .agent-panel-composer textarea { min-height: 4.5rem; resize: vertical; padding: 0.6rem; border: 1px solid var(--tr-line-strong); font: inherit; font-size: 0.6rem; }
 .agent-panel-composer button { width: 100%; }

@@ -129,7 +129,7 @@
       set_default_onesource_tenant: ["ONESOURCE", "Choose the default tenant.", "Select the default environment. Product routes can still point elsewhere where configured."],
       configure_onesource_secret: ["ONESOURCE", "Authorise the connection.", "Submit the tenant credential through the write-only secret boundary."],
       route_products: ["Products", "Route each product deliberately.", "Map enabled products to an environment. Client Manager remains product-specific and is never inferred from the tenant flag alone."],
-      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration now satisfies the first-run gates. Agent Josh can open Workspaces."],
+      complete: ["Ready", "The foundation is ready.", "Your persisted backend configuration satisfies the first-run gates. Enter the active workspace Home; workspace management remains in Settings."],
     }[step] || ["Setup", "Continue setup.", "The backend returned a setup step this client does not yet understand."];
   }
 
@@ -392,16 +392,16 @@
     const body = document.querySelector("#stage-body");
     const onboarding = website.onboarding;
     const connections = [
-      ["Intelligence", onboarding.intelligence.ready, onboarding.intelligence.ready ? "Connected and tested" : "Needs attention"],
-      ["ONESOURCE", onboarding.onesource.ready, `${onboarding.onesource.tenantCount} environment${onboarding.onesource.tenantCount === 1 ? "" : "s"}`],
-      ["Product routes", onboarding.products.complete, `${onboarding.products.configuredCount} of ${onboarding.products.requiredCount} ready`],
-      ["HighQ", onboarding.optionalConnections.highqReady, onboarding.optionalConnections.highqReady ? "Connected" : "Optional connection needs attention"],
+      ["Intelligence", onboarding.intelligence.ready, onboarding.intelligence.ready ? "Configuration evidence present · verify live model status in Settings" : "Needs attention"],
+      ["ONESOURCE", onboarding.onesource.ready, `${onboarding.onesource.tenantCount} configured environment${onboarding.onesource.tenantCount === 1 ? "" : "s"}`],
+      ["Product routes", onboarding.products.complete, `${onboarding.products.configuredCount} of ${onboarding.products.requiredCount} explicitly configured`],
+      ["HighQ", onboarding.optionalConnections.highqReady, onboarding.optionalConnections.highqReady ? "Configuration evidence present · live API health shown in Settings" : "Optional connection needs attention"],
     ];
     const settingsLink = session?.canAdminister
       ? `<a class="secondary ready-link" href="/app/administration">Review settings &amp; connections</a>`
       : "";
     body.innerHTML = `<div class="form-grid">
-      <div class="notice is-success"><strong>Core setup is complete.</strong><br>The connected environment satisfies the server-owned readiness contract.</div>
+      <div class="notice is-success"><strong>Core setup is complete.</strong><br>The configuration satisfies the server-owned setup contract. This does not by itself prove that every external connection or product action is live.</div>
       <div class="setup-summary-grid">${connections.map(([label, ready, detail]) => `<article class="setup-summary-item ${ready ? "is-ready" : "is-attention"}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></div></article>`).join("")}</div>
       <div class="notice"><strong>Configuration remains accessible.</strong><br>Review connection evidence, product-specific routing and permissions in Settings &amp; connections at any time.</div>
       <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/my-work">Enter Agent Josh</a></div>
@@ -571,6 +571,21 @@
     };
   }
 
+  function assistantScreenLabel(context) {
+    const value = context.section || context.page || "loading";
+    const labels = {
+      my_work: "Home",
+      activity: "Audit Trail",
+      administration: "Settings",
+    };
+    return labels[value] || titleCase(value);
+  }
+
+  function feedbackMarkup(activityId, label) {
+    if (!activityId) return "";
+    return `<div class="agent-panel-feedback" data-feedback-panel><span>${escapeHtml(label)}</span><input type="text" maxlength="1000" data-feedback-comment aria-label="Optional feedback comment" placeholder="Optional comment"><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(activityId)}" aria-label="Thumbs up">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(activityId)}" aria-label="Thumbs down">👎</button><small data-feedback-status aria-live="polite"></small></div>`;
+  }
+
   function ensureJoshPanel() {
     const shell = document.querySelector(".shell");
     if (!shell) return;
@@ -611,7 +626,7 @@
     const roleControl = roleSwitching
       ? `<select id="agent-persona" aria-label="Demo role">${personas.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === role?.id ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select>`
       : escapeHtml(role?.label || "Authenticated role");
-    target.innerHTML = `<dl><div><dt>Workspace</dt><dd>${escapeHtml(context.workspace || "Not selected")}</dd></div>${context.workspaceKind === "firm_engagement" ? `<div><dt>Client</dt><dd>${escapeHtml(context.client || "Not selected")}</dd></div>` : `<div><dt>Organisation</dt><dd>${escapeHtml(workspaceIndex?.activeWorkspace?.owningOrganisation || "Not selected")}</dd></div>`}<div><dt>Role</dt><dd>${roleControl}</dd></div><div><dt>Screen</dt><dd>${escapeHtml(titleCase(context.section || context.page || "Loading"))}</dd></div></dl>`;
+    target.innerHTML = `<dl><div><dt>Workspace</dt><dd>${escapeHtml(context.workspace || "Not selected")}</dd></div>${context.workspaceKind === "firm_engagement" ? `<div><dt>Client</dt><dd>${escapeHtml(context.client || "Not selected")}</dd></div>` : `<div><dt>Organisation</dt><dd>${escapeHtml(workspaceIndex?.activeWorkspace?.owningOrganisation || "Not selected")}</dd></div>`}<div><dt>Role</dt><dd>${roleControl}</dd></div><div><dt>Screen</dt><dd>${escapeHtml(assistantScreenLabel(context))}</dd></div></dl>`;
     const selector = target.querySelector("#agent-persona");
     if (selector) selector.addEventListener("change", () => {
       sessionStorage.setItem(`agent-josh-persona:${context.workspaceId}`, selector.value);
@@ -637,7 +652,7 @@
         body: JSON.stringify({ message, context: currentAssistantContext() }),
       });
       const actions = (result.actions || []).map((item) => `<a class="secondary" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("");
-      const feedback = result.activityId ? `<div class="agent-panel-feedback"><span>Helpful?</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(result.activityId)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(result.activityId)}">👎</button></div>` : "";
+      const feedback = feedbackMarkup(result.activityId, "Helpful?");
       list.insertAdjacentHTML("beforeend", `<article class="agent-panel-message is-josh"><strong>Agent Josh</strong><p>${escapeHtml(result.message)}</p>${result.detail ? `<small>${escapeHtml(result.detail)}</small>` : ""}${actions ? `<div class="actions">${actions}</div>` : ""}${feedback}</article>`);
       input.value = "";
       list.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => {
@@ -655,16 +670,21 @@
 
   async function sendPanelFeedback(event) {
     const button = event.currentTarget;
-    const comment = window.prompt("Optional comment (leave blank for none):", "");
+    const panel = button.closest("[data-feedback-panel]");
+    const comment = panel?.querySelector("[data-feedback-comment]")?.value.trim() || null;
+    const status = panel?.querySelector("[data-feedback-status]");
+    panel?.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+    if (status) status.textContent = "Recording…";
     try {
       await jsonFetch(`/api/activity/${encodeURIComponent(button.dataset.activityId)}/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
         body: JSON.stringify({ sentiment: button.dataset.panelFeedback, comment: comment || null }),
       });
-      button.parentElement.innerHTML = "<span>Feedback recorded with the execution trace.</span>";
+      panel.innerHTML = "<span>Feedback recorded with the execution trace.</span>";
     } catch (error) {
-      window.alert(`Feedback was not recorded (${error.code || "request_failed"}).`);
+      panel?.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+      if (status) status.textContent = `Not recorded (${error.code || "request_failed"}).`;
     }
   }
 
@@ -1788,7 +1808,7 @@
     const summary = platform.summary || {};
     const domains = platform.domains || [];
     const countFor = (pattern) => domains.filter((item) => pattern.test(String(item.label || ""))).reduce((total, item) => total + Number(item.liveValidated || 0), 0);
-    target.innerHTML = `<div class="application-library-heading"><div><p class="eyebrow">Corporate environment</p><h2>Organisation and product health</h2></div><span>No client concepts</span></div><div class="application-metric-grid"><article><strong>${escapeHtml(countFor(/entit/i) || "—")}</strong><span>Live-validated entity tools</span></article><article><strong>${escapeHtml(countFor(/user/i) || "—")}</strong><span>Live-validated user tools</span></article><article><strong>${escapeHtml(countFor(/group/i) || "—")}</strong><span>Live-validated group tools</span></article><article><strong>${escapeHtml(config.productRouteCount || 0)}</strong><span>Connected product routes</span></article></div><article class="admin-card"><h3>Environment truth</h3><p>${escapeHtml(summary.liveValidated ? "Live Platform read validations are present for this deployment." : "No live organisation summary provider is installed; catalogue tool counts are not presented as entity, user, group or obligation counts.")}</p>${summary.liveValidated ? "" : "<p>Blocker: corporate_environment_summary_provider_not_installed.</p>"}</article>`;
+    target.innerHTML = `<div class="application-library-heading"><div><p class="eyebrow">Corporate environment</p><h2>Organisation and product health</h2></div><span>Tax function scope</span></div><div class="application-metric-grid"><article><strong>${escapeHtml(countFor(/entit/i) || "—")}</strong><span>Live-validated entity tools</span></article><article><strong>${escapeHtml(countFor(/user/i) || "—")}</strong><span>Live-validated user tools</span></article><article><strong>${escapeHtml(countFor(/group/i) || "—")}</strong><span>Live-validated group tools</span></article><article><strong>${escapeHtml(config.productRouteCount || 0)}</strong><span>Connected product routes</span></article></div><article class="admin-card"><h3>Environment truth</h3><p>${escapeHtml(summary.liveValidated ? "Live Platform read validations are present for this deployment." : "No live organisation summary provider is installed; catalogue tool counts are not presented as entity, user, group or obligation counts.")}</p>${summary.liveValidated ? "" : "<p>Blocker: corporate_environment_summary_provider_not_installed.</p>"}</article>`;
   }
 
   function renderAdministration() {
@@ -2354,7 +2374,7 @@
     const sources = unavailableSources.length ? `<article class="application-work-card is-unavailable"><p class="eyebrow">Work sources not connected</p><h3>${escapeHtml(unavailableSources.length)} status feeds are unavailable</h3><p>${escapeHtml(unavailableSources.map((item) => item.label).join(" · "))}.</p><small>Configured products and connections are not treated as work items. Each feed will appear here only when a real status provider is installed.</small></article>` : "";
     const audience = workspace.workspaceKind === "firm_engagement"
       ? `<article class="application-work-card"><p class="eyebrow">Client work</p><h3>Client dashboard</h3><p>${context.client ? `Current client: ${escapeHtml(context.client)}.` : "Choose a client inside a client-scoped skill before running client work."}</p><a class="secondary" href="/app/dashboards">Client dashboards</a></article><article class="application-work-card"><p class="eyebrow">Across the firm</p><h3>Cross-client tools and skills</h3><p>Use unscoped reads and portfolio workflows without pretending a client is selected.</p><a class="secondary" href="/app/tools">Cross-client library</a></article>`
-      : `<article class="application-work-card"><p class="eyebrow">Organisation</p><h3>Entity dashboard</h3><p>Entity and organisation work stays separate from firm-only client concepts.</p><a class="secondary" href="/app/dashboards">Organisation dashboards</a></article><article class="application-work-card"><p class="eyebrow">Tax function</p><h3>Cross-entity tools and skills</h3><p>Review organisation-wide capabilities and workflows for ${escapeHtml(workspace.owningOrganisation)}.</p><a class="secondary" href="/app/tools">Cross-entity library</a></article>`;
+      : `<article class="application-work-card"><p class="eyebrow">Organisation</p><h3>Entity dashboard</h3><p>Entity and organisation work stays focused on the active tax function.</p><a class="secondary" href="/app/dashboards">Organisation dashboards</a></article><article class="application-work-card"><p class="eyebrow">Tax function</p><h3>Cross-entity tools and skills</h3><p>Review organisation-wide capabilities and workflows for ${escapeHtml(workspace.owningOrganisation)}.</p><a class="secondary" href="/app/tools">Cross-entity library</a></article>`;
     const recentCards = recent.map((item) => `<article class="application-work-card"><p class="eyebrow">Recent activity</p><h3>${escapeHtml(titleCase(item.eventType || "Recorded event"))}</h3><p>${escapeHtml(item.target?.label || item.target?.id || item.operation || item.outcome || "Recorded")}</p><a class="secondary" href="/app/activity">View audit trace</a></article>`).join("");
     return `<div class="home-health"><article><strong>${escapeHtml(persona?.label || "Role")}</strong><span>Active configured role</span></article><article><strong>${escapeHtml(routeHealth)}</strong><span>Products explicitly routed</span></article><article><strong>${escapeHtml(`${setupStages.filter(Boolean).length}/${setupStages.length}`)}</strong><span>Environment health gates</span></article><article><strong>${escapeHtml(recent.length)}</strong><span>Recent audit records</span></article></div>${onboarding}<div class="application-work-grid">${audience}${saved}${recentCards}</div>${!onboarding && !saved && !recentCards ? `<article class="application-empty"><h3>No current assigned work</h3><p>Use the libraries or the Agent Josh panel to start a governed tool, skill or workflow.</p><a class="secondary" href="/app/skills">Browse skills</a></article>` : ""}${sources ? `<div class="application-source-grid">${sources}</div>` : ""}`;
   }
@@ -2415,7 +2435,7 @@
     const cardsFor = (items, candidate = false) => items.map((item) => {
       const domain = domainFor(item);
       const blockers = (item.blockers || []).map((value) => value.message || value.code).filter(Boolean);
-      return `<article class="application-workflow-card ${candidate ? "is-candidate" : ""}" data-search="${escapeHtml([item.id, item.label, item.category, item.product, ...(item.products || []), item.businessGoal, item.gap, domain].join(" "))}" data-workflow-id="${escapeHtml(item.id)}"><header><div><p class="eyebrow">${escapeHtml(domain)} · ${escapeHtml(item.product || (item.products || []).join(" + "))}</p><h3>${escapeHtml(item.label)}</h3></div>${candidate ? chip(false, "", "Evidenced candidate") : chip(item.runnable, "Contract-runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Live execution validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd><div><dt>Canonical operations</dt><dd>${escapeHtml(item.evidenceOperationCount || item.capabilityCount || 0)}</dd></div></dl>${candidate ? `<div class="application-workflow-gap"><strong>Exact gap</strong><span>${escapeHtml(item.gap)}</span></div>` : blockers.length ? `<div class="application-workflow-gap"><strong>Exact blocker</strong><span>${escapeHtml(blockers.join(" · "))}</span></div>` : `<div class="application-workflow-gap"><strong>Execution truth</strong><span>${item.liveExecutionValidated ? "Live validation is recorded." : "Contract-runnable does not mean this deployment has a live execution adapter."}</span></div>`}<small>${escapeHtml(item.id)}</small></article>`;
+      return `<article class="application-workflow-card ${candidate ? "is-candidate" : ""}" data-search="${escapeHtml([item.id, item.label, item.category, item.product, ...(item.products || []), item.businessGoal, item.gap, domain].join(" "))}" data-workflow-id="${escapeHtml(item.id)}"><header><div><p class="eyebrow">${escapeHtml(domain)} · ${escapeHtml(item.product || (item.products || []).join(" + "))}</p><h3>${escapeHtml(item.label)}</h3></div>${candidate ? chip(false, "", "Evidenced candidate") : chip(item.runnable, "Contract-runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Live execution validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd></div><div><dt>Canonical operations</dt><dd>${escapeHtml(item.evidenceOperationCount || item.capabilityCount || 0)}</dd></div></dl>${candidate ? `<div class="application-workflow-gap"><strong>Exact gap</strong><span>${escapeHtml(item.gap)}</span></div>` : blockers.length ? `<div class="application-workflow-gap"><strong>Exact blocker</strong><span>${escapeHtml(blockers.join(" · "))}</span></div>` : `<div class="application-workflow-gap"><strong>Execution truth</strong><span>${item.liveExecutionValidated ? "Live validation is recorded." : "Contract-runnable does not mean this deployment has a live execution adapter."}</span></div>`}<small>${escapeHtml(item.id)}</small></article>`;
     }).join("");
     const domainSections = domainOrder.map((domain) => {
       const items = [...registered, ...candidates].filter((item) => domainFor(item) === domain);
@@ -2543,7 +2563,11 @@
         button.disabled = false;
       }
     });
-    document.querySelectorAll("[data-panel-feedback]").forEach((button) => button.addEventListener("click", sendPanelFeedback));
+    document.querySelectorAll("[data-panel-feedback]").forEach((button) => {
+      if (button.dataset.bound === "true") return;
+      button.dataset.bound = "true";
+      button.addEventListener("click", sendPanelFeedback);
+    });
     const chatForm = document.querySelector("#chat-composer");
     if (chatForm) chatForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -2582,9 +2606,9 @@
             body: JSON.stringify({ capabilityId: button.dataset.resolveTool, context: currentAssistantContext() }),
           });
           const missing = result.missingContext?.length ? `<p><strong>Choices still required:</strong> ${escapeHtml(result.missingContext.join(", "))}</p>` : "";
-          const options = result.availableOptions?.length ? `<p><strong>Resolved context:</strong> ${escapeHtml(result.availableOptions.map((item) => `${item.kind}: ${item.value}`).join(" · "))}</p>` : "";
+          const options = result.availableOptions?.length ? `<p><strong>Known context:</strong> ${escapeHtml(result.availableOptions.map((item) => `${item.kind}: ${typeof item.value === "object" ? JSON.stringify(item.value) : item.value}`).join(" · "))}</p>` : "";
           const setup = result.setupAction ? `<a class="secondary" href="${escapeHtml(result.setupAction.href)}">${escapeHtml(result.setupAction.label)}</a>` : "";
-          const feedback = result.activityId ? `<div class="agent-panel-feedback"><span>Rate resolution</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(result.activityId)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(result.activityId)}">👎</button></div>` : "";
+          const feedback = feedbackMarkup(result.activityId, "Rate resolution");
           target.innerHTML = `<strong>${escapeHtml(titleCase(result.state))}</strong><p>${escapeHtml(result.message)}</p>${missing}${options}<p><strong>Exact blocker:</strong> ${escapeHtml(result.blocker?.replaceAll("_", " ") || "None")}</p>${setup}${feedback}`;
           target.hidden = false;
           target.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => feedbackButton.addEventListener("click", sendPanelFeedback));
@@ -2603,7 +2627,7 @@
     const items = activityLedger?.items || [];
     const retention = activityLedger?.durable ? "Deployment-managed durable store" : activityLedger?.blocker ? "Provider unavailable" : "Process-lifetime local ledger";
     if (!items.length) return `<article class="application-empty is-attention"><h3>No audit records for this workspace yet</h3><p>${escapeHtml(activityLedger?.blocker ? "The canonical activity provider is unavailable." : "Run a tool context check, ask Agent Josh, save a workflow, or perform a governed action to create the first record.")}</p><dl><div><dt>Retention</dt><dd>${escapeHtml(retention)}</dd></div><div><dt>Secrets</dt><dd>Removed before capture</dd></div></dl></article>`;
-    return `<div class="application-workflow-summary"><article><strong>${escapeHtml(items.length)}</strong><span>Workspace records</span></article><article><strong>${escapeHtml(items.filter((item) => item.outcome === "failed").length)}</strong><span>Failures</span></article><article><strong>${escapeHtml(items.filter((item) => (item.feedback || []).length).length)}</strong><span>With feedback</span></article><article><strong>${activityLedger?.durable ? "Yes" : "No"}</strong><span>Durable across restart</span></article></div><p class="application-provenance">${escapeHtml(retention)}. Records are append-only in this runtime. Request, context, response, action, outcome, failure diagnostics and feedback are sanitized before storage.</p><div class="application-activity-grid">${items.map((item) => `<article class="application-evidence-card audit-event ${item.outcome === "failed" ? "is-attention" : "is-ready"}"><header><div><p class="eyebrow">${escapeHtml(item.eventType)}</p><h3>${escapeHtml(item.target?.label || item.target?.id || item.operation || titleCase(item.outcome || "Recorded"))}</h3></div>${chip(item.outcome !== "failed", titleCase(item.outcome || "Recorded"), "Failed")}</header><dl><div><dt>Initiator</dt><dd>${escapeHtml(item.actor?.subject || "Unknown")}</dd></div><div><dt>Recorded</dt><dd>${escapeHtml(item.recordedAt || item.completedAt || "Unknown")}</dd></div><div><dt>Feedback</dt><dd>${escapeHtml((item.feedback || []).length)}</dd></div></dl><details><summary>Execution details</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>${item.id ? `<div class="agent-panel-feedback"><span>Rate this outcome</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(item.id)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(item.id)}">👎</button></div>` : ""}</article>`).join("")}</div>`;
+    return `<div class="application-workflow-summary"><article><strong>${escapeHtml(items.length)}</strong><span>Workspace records</span></article><article><strong>${escapeHtml(items.filter((item) => item.outcome === "failed").length)}</strong><span>Failures</span></article><article><strong>${escapeHtml(items.filter((item) => (item.feedback || []).length).length)}</strong><span>With feedback</span></article><article><strong>${activityLedger?.durable ? "Yes" : "No"}</strong><span>Durable across restart</span></article></div><p class="application-provenance">${escapeHtml(retention)}. Records are append-only in this runtime. Request, context, response, action, outcome, failure diagnostics and feedback are sanitized before storage.</p><div class="application-activity-grid">${items.map((item) => `<article class="application-evidence-card audit-event ${item.outcome === "failed" ? "is-attention" : "is-ready"}"><header><div><p class="eyebrow">${escapeHtml(item.eventType)}</p><h3>${escapeHtml(item.target?.label || item.target?.id || item.operation || titleCase(item.outcome || "Recorded"))}</h3></div>${chip(item.outcome !== "failed", titleCase(item.outcome || "Recorded"), "Failed")}</header><dl><div><dt>Initiator</dt><dd>${escapeHtml(item.actor?.subject || "Unknown")}</dd></div><div><dt>Recorded</dt><dd>${escapeHtml(item.recordedAt || item.completedAt || "Unknown")}</dd></div><div><dt>Feedback</dt><dd>${escapeHtml((item.feedback || []).length)}</dd></div></dl><details><summary>Execution details</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>${feedbackMarkup(item.id, "Rate this outcome")}</article>`).join("")}</div>`;
   }
 
   function renderApplication() {

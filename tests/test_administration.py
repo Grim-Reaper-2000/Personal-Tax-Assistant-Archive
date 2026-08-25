@@ -310,6 +310,7 @@ def test_activity_event_uses_safe_canonical_metadata_and_never_payload_values():
         "operation": "tenants.upsert",
         "outcome": "succeeded",
         "resource": {"type": "settings", "id": "gxj"},
+        "workspace": {"workspaceId": None, "configurationVersion": None},
         "safeSummary": "A governed configuration operation completed through SettingsTransport.",
         "containsCredentialValues": False,
         "personaOrCommanderAuthorityUsed": False,

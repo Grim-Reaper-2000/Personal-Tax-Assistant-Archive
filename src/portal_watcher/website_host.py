@@ -1359,7 +1359,8 @@ class WebsiteHost:
             "missingContext": missing,
             "availableOptions": [
                 {"kind": str(key), "value": value, "source": "active_context"}
-                for key, value in context.items() if value not in (None, "")
+                for key, value in context.items()
+                if value not in (None, "") and isinstance(value, (str, int, float, bool))
             ],
             "setupAction": {"label": "Find a setup skill", "href": "/app/skills"} if missing else None,
             "canonicalApiCall": {
