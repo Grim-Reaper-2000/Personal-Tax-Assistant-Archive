@@ -41,13 +41,13 @@ def test_client_onboarding_is_preserved_as_firm_only_implementation():
     contract = _load(CONTRACT_PATH)
     skill = _load(SKILL_PATH)["skill"]
     assert skill["id"] == "client.onboarding"
-    assert skill["version"] == "1.1.0"
+    assert skill["version"] == "1.2.0"
     assert skill["supported_workspace_kinds"] == ["firm_engagement"]
     assert skill["context_scope"]["primary_subject_role"] == "client_organisation"
     assert skill["context_scope"]["workspace_configuration_required"] is True
     assert contract["workspace"]["kinds"]["firm_engagement"]["onboarding"][
         "implemented_skill"
-    ] == "client.onboarding@1.1.0"
+    ] == "client.onboarding@1.2.0"
     assert contract["workspace"]["kinds"]["corporate_tax_function"]["onboarding"][
         "implemented_skill"
     ] is None
@@ -157,5 +157,5 @@ def test_normative_document_covers_both_modes_and_runtime_boundary():
         "## Product experience",
     ):
         assert heading in document
-    assert "client.onboarding@1.1.0" in document
+    assert "client.onboarding@1.2.0" in document
     assert "(workspace_id, product_id)" in document

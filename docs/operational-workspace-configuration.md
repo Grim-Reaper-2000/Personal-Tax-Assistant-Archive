@@ -176,5 +176,5 @@ tenant registration, explicit route completion and connection evidence. The
 website can continue this setup through Workspace Settings.
 
 Entity discovery, process mapping, source-data onboarding and corporate workflow
-execution remain unimplemented. `client.onboarding@1.1.0` remains unavailable in
+execution remain unimplemented. `client.onboarding@1.2.0` remains unavailable in
 corporate workspaces, and workspace selection continues to grant no authority.

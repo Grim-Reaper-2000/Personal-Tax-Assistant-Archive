@@ -26,11 +26,18 @@ canonical_sources:
     sha256: 3C68D5A77867D6512F9799DCAFF6C2502ECBD74A69971FDCC78CEF187DCF5FC9
 
 bindings:
+  - capability_id: osr.reporting_entities.search
+    operation_id: Get Reporting Entities
+    method: GET
+    path: /statutory-reporting/v1/reporting-entities
+    query_parameters: [page, pagesize, search]
+    purpose: bounded exact code-and-name discovery for an existing reporting entity
   - capability_id: osr.reporting_entities.get
     operation_id: Get ReportingEntity by Id
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}
-    purpose: fresh application-readiness and reporting-entity existence check
+    purpose: fresh reporting-entity existence check; application readiness requires separate authoritative association evidence
+
   - capability_id: osr.financial_periods.create
     operation_id: Create a Financial Period
     method: POST
@@ -95,6 +102,22 @@ bindings:
     path: /corporate-tax/v1/datasets/{id}
     response_schema: TRTA.Athena.Models.Api.V4.Datasets.DatasetDetail
 
+read_only_composites:
+  - capability_id: osr.reporting_entity.resolve
+    implementation: portal_watcher.product_setup_adapters.OneSourceOsrReportingEntityResolver
+    operations:
+      - osr.reporting_entities.search
+      - osr.reporting_entities.get
+    requires_operator_approved_inputs:
+      - exact_reporting_entity_code
+      - exact_reporting_entity_name
+    writes_enabled: false
+    exact_unique_match_required: true
+    non_template_entity_required: true
+    platform_association_verifiable: false
+    application_readiness_issued: false
+    execution_authority_issued: false
+
 deployment_policy:
   global_default: disabled
   enabled_designations: [demo, test]
@@ -105,6 +128,8 @@ deployment_policy:
   no_external_demo_enablement_added: true
 
 invariants:
+  - Exact OSR search plus identifier readback proves only reporting-entity identity and explicit non-template status; it never proves Platform common-entity association.
+  - A missing OSR reporting entity retains the blocked activation seam because the code-and-name-only create request has no common-entity association field.
   - Product association or Platform readiness never substitutes for OSR or OCT application readiness.
   - Readiness evidence is product-specific, time-bounded and re-read immediately before each write.
   - OAuth tokens include the product scope and the server-held client context scope; they are never returned.

@@ -1,6 +1,6 @@
 # `client.onboarding` production runtime
 
-Status: production skill implementation, version 1.1.0. It conforms to
+Status: production skill implementation, version 1.2.0. It conforms to
 the workspace-aware platform constitution and Skill Runtime contract, version
 1.1.0. It does not enable a generic executor or live ONESOURCE execution.
 
@@ -25,7 +25,7 @@ the existing deterministic Acme journey into the Skill Runtime protocol:
 ```text
 validated engagement.signed event
   -> minimum selection-context snapshot
-  -> pinned client.onboarding@1.1.0 definition
+  -> pinned client.onboarding@1.2.0 definition
   -> optional normalized Help Support process-knowledge retrieval
   -> HighQ mapping + Companies House execution-context snapshot
   -> deterministic provisioning capability plan
@@ -54,17 +54,22 @@ Missing permission denies the controlled action; permission does not satisfy
 approval. A prepared change stops at `awaiting_approval`. The planning result
 contains no execution authority, adapter receipt or verification record.
 
-All client, entity, OCT, OSR, Tax Provision Classic, DataFlow, Calendar and Workflow
-actions are emitted with `blocked_plan_only` capability resolutions. No route,
-binding or credential reference is fabricated for them. The unresolved Tax
-Provision Classic action remains visible in the plan. A production run cannot become
+All mutation actions outside the registered HighQ seam remain plan-only or governed
+handoffs with no execution authority. OSR reporting-entity readiness is the one new
+read-only exception: `osr.reporting_entity.resolve` has a fixed canonical search-plus-
+detail adapter and requires an exact operator-approved code and name. It emits no
+approval or write authority and cannot mark Platform association or application
+readiness. The unresolved Tax Provision Classic action remains visible in the plan. A production run cannot become
 `completed` until future governed execution, independent verification and
 durable evidence components emit the remaining runtime artifacts.
 
 Platform and application readiness are modelled separately. The supplied OSR flow
 evidence shows client selection followed by direct addition of a reporting entity
-from the Platform common entity. Positive addition/readback moves OSR to
-`ready_for_financial_period_setup`; no equivalent OSR hydration step was observed.
+from the Platform common entity. That observed workflow can describe the ready state,
+but the canonical reporting-entity API cannot prove the association. The runtime
+therefore resolves only an existing exact non-template entity and retains the
+association blocker before `ready_for_financial_period_setup`; no equivalent OSR
+hydration step was observed.
 OCT does not inherit that result: Platform association can move OCT only to
 `needs_product_specific_completion`, and the documented
 `oct.master_data.entities.get` readiness read, fixed
@@ -84,7 +89,7 @@ Platform client
        -> exact-client, exhaustive product/module permission-detail evidence
   -> separately governed human user/group client access
   -> Platform entity and product association
-  -> OSR readiness -> OSR financial period -> OSR reporting accounts
+  -> OSR exact read-only resolution -> association evidence -> OSR financial period -> OSR reporting accounts
   -> OCT readiness/hydration -> OCT dataset
   -> DataFlow requests
 ```
@@ -115,7 +120,10 @@ limitations. The cockpit projects the current Platform, OSR and OCT states from 
 same runtime result; it never derives application readiness from Platform readiness
 or from another product's behaviour.
 
-Version 1.1.0 adds ONESOURCE Help and Support Search as an optional read-only
+Version 1.2.0 adds the exact read-only OSR resolver and explicit activation/
+association diagnostics without changing write authority or the four-phase journey.
+
+Version 1.1.0 added ONESOURCE Help and Support Search as an optional read-only
 process-knowledge provider. The initial extraction path queries for OSR, OCT and
 DataFlow onboarding guidance and extracts only exact list items under documented
 `Prerequisites`, `Workflow`/`Steps` and `Terminology` sections. The public API does

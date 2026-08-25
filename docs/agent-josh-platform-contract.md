@@ -276,7 +276,7 @@ normative component protocol is defined in `docs/skill-runtime-contract.md` and
 `specs/agent-josh/skill_runtime_contract.json`.
 
 The first mechanical implementation is now present for
-`client.onboarding@1.1.0`: a typed immutable artifact envelope, deterministic
+`client.onboarding@1.2.0`: a typed immutable artifact envelope, deterministic
 skill/context/capability coordination, pinned route and policy digests, and a
 hand-off to the existing controlled HighQ runner. See
 `docs/client-onboarding-runtime.md`. This implementation does not change the

@@ -25,7 +25,7 @@ expected:
   capabilities:
     - oct.client.setup
     - oct.dataset.create
-    - osr.organisation.create
+    - osr.reporting_entity.resolve
     - dataflow.requirements.create
     - calendar.create
     - workflow.create

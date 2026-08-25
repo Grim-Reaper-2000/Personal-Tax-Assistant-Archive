@@ -255,7 +255,11 @@ def assess_product_application_readiness(
                 ),
                 "ready": osr_ready,
                 "product_specific_completion_required": False,
-                "next_action": "osr.period.configure" if osr_ready else "osr.organisation.create",
+                "next_action": (
+                    "osr.period.configure"
+                    if osr_ready
+                    else "osr.reporting_entity.resolve"
+                ),
                 "readiness_basis": [
                     "platform_common_entity_association_verified",
                     "osr_reporting_entity_addition_verified",
@@ -626,29 +630,54 @@ def build_provisioning_plan(
             )
         if _truthy(scope.get("statutory_accounts")):
             product_associations.append("OSR")
-            osr_entity_action_id = f"create-osr-organisation-{suffix}"
-            actions.append(
-                _plan_action(
-                    plan_id=plan_id,
-                    action_id=osr_entity_action_id,
-                    capability="osr.organisation.create",
-                    subject_type="product_configuration",
-                    subject_key=entity_key,
-                    reason=(
-                        "After client selection, add the reporting entity directly from the "
-                        "verified Platform common entity; no equivalent hydration step was observed."
+            osr_entity_action_id = f"resolve-osr-reporting-entity-{suffix}"
+            osr_resolution = _plan_action(
+                plan_id=plan_id,
+                action_id=osr_entity_action_id,
+                capability="osr.reporting_entity.resolve",
+                subject_type="product_configuration",
+                subject_key=entity_key,
+                reason=(
+                    "Resolve an existing non-template OSR reporting entity by an exact, "
+                    "operator-approved code and name, then read it back by identifier. "
+                    "If it is absent, activation and Platform association remain blocked."
+                ),
+                inputs={
+                    "client_erp_unit_code": unit_code,
+                    "expected_reporting_entity_identity": (
+                        "operator_approved_exact_code_and_name_required"
                     ),
-                    inputs={
-                        "client_erp_unit_code": unit_code,
-                    },
-                    dependencies=[entity_action_id],
-                    readiness_effect={
-                        "product": "OSR",
-                        "verified_transition": "ready_for_financial_period_setup",
-                        "requires_positive_readback": True,
-                    },
-                )
+                    "canonical_search_capability": (
+                        "osr.reporting_entities.search"
+                    ),
+                    "canonical_detail_capability": "osr.reporting_entities.get",
+                    "platform_association_inference_allowed": False,
+                },
+                dependencies=[entity_action_id],
+                readiness_effect={
+                    "product": "OSR",
+                    "verified_transition": "existing_reporting_entity_resolved",
+                    "requires_positive_readback": True,
+                    "does_not_prove_platform_association": True,
+                    "does_not_unlock_financial_period_setup": True,
+                },
             )
+            osr_resolution.update(
+                {
+                    "approval": {"required": False, "status": "not_required"},
+                    "resolution": {
+                        "status": "resolved",
+                        "canonical_capability_id": "osr.reporting_entity.resolve",
+                        "canonical_operations": [
+                            "osr.reporting_entities.search",
+                            "osr.reporting_entities.get",
+                        ],
+                        "execution_mode": "read_only_exact_resolution",
+                        "platform_association_verifiable": False,
+                    },
+                }
+            )
+            actions.append(osr_resolution)
             actions.append(
                 _plan_action(
                     plan_id=plan_id,
@@ -658,12 +687,14 @@ def build_provisioning_plan(
                     subject_key=entity_key,
                     reason=(
                         "Statutory Accounts is approved; create the financial period only "
-                        "after OSR reporting-entity readiness is positively read back."
+                        "after the exact OSR reporting entity is resolved and its Platform "
+                        "association is proven by authoritative evidence."
                     ),
                     inputs={
                         "financial_period": period,
                         "client_erp_unit_code": unit_code,
                         "requires_reporting_entity_id_output": True,
+                        "requires_authoritative_platform_association_evidence": True,
                     },
                     dependencies=[osr_entity_action_id],
                     readiness_effect={

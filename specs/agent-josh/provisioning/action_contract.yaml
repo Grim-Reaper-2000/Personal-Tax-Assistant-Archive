@@ -28,7 +28,7 @@ fields:
       - entity.create
       - oct.master_data.entities.update
       - oct.dataset.create
-      - osr.organisation.create
+      - osr.reporting_entity.resolve
       - osr.period.configure
       - osr.reporting_setup.accounts.ensure
       - dataflow.request.create
@@ -120,3 +120,4 @@ invariants:
   - Every action is attributable to source evidence and a business reason.
   - Entity and product actions cannot execute without verified client and entity context.
   - Execution never follows directly from plan creation.
+  - Read-only OSR resolution never proves Platform common-entity association or grants downstream write authority.

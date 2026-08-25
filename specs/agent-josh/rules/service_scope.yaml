@@ -19,6 +19,6 @@ rules:
         contains: Statutory Reporting
     then:
       capabilities:
-        - osr.organisation.create
+        - osr.reporting_entity.resolve
         - osr.template.apply
         - calendar.reporting_obligation.create

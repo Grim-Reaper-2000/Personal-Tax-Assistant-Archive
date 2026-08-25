@@ -1,6 +1,7 @@
 # Governed OSR financial-period and OCT dataset setup
 
-Status: fixed canonical adapters implemented; global writes disabled, 24 August 2026.
+Status: fixed canonical adapters and read-only OSR resolver implemented; global writes
+disabled, 25 August 2026.
 
 This slice begins only after the relevant application entity is positively ready. It
 does not treat Platform association, another product's readiness, or an accepted API
@@ -14,16 +15,26 @@ retained in `specs/agent-josh/adapters/product_setup_capabilities.yaml`.
 
 OSR uses only:
 
-1. `GET /statutory-reporting/v1/reporting-entities/{entity-id}` to re-confirm that
+1. `GET /statutory-reporting/v1/reporting-entities` for bounded search by an explicit,
+   operator-approved code;
+2. `GET /statutory-reporting/v1/reporting-entities/{entity-id}` to re-confirm that
    the reporting entity exists and is not a template entity;
-2. `POST /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods`
+3. `POST /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods`
    with the documented `CreateFinancialPeriodRequest`; and
-3. `GET /statutory-reporting/v1/reporting-entities/operations/{operation-id}` until
+4. `GET /statutory-reporting/v1/reporting-entities/operations/{operation-id}` until
    the operation reaches a terminal state;
-4. `GET .../{financial-period-id}/categories` to require at least one root reporting
+5. `GET .../{financial-period-id}/categories` to require at least one root reporting
    category; and
-5. `GET .../{financial-period-id}/currencies` to validate the period's reporting
+6. `GET .../{financial-period-id}/currencies` to validate the period's reporting
    currency collection contract.
+
+`OneSourceOsrReportingEntityResolver` is a separate read-only preflight. It exhausts
+bounded search pages, requires exactly one exact code-and-name match, repeats the
+identity by identifier GET and requires `isTemplateEntity: false`. Neither canonical
+response exposes a Platform common-entity association, so the result explicitly keeps
+application readiness and financial-period readiness false and issues no execution
+authority. A missing entity retains the blocked activation/association seam; the
+standalone code/name-only create is not called.
 
 OCT uses only:
 
@@ -56,9 +67,10 @@ ticket. All gates and adapter policies are rechecked at execution. The product e
 is read again immediately before its write. OSR and OCT can be planned independently;
 readiness from one is never accepted for the other.
 
-Writes are globally disabled. `ProductSetupDeploymentPolicy` can enable the fixed eleven
-capabilities only for one exact `demo` or `test` workspace and tenant. This change adds
-no production or externally-writing allowlist entry.
+Writes are globally disabled. `ProductSetupDeploymentPolicy` can enable the fixed
+mutation-runner capability set only for one exact `demo` or `test` workspace and tenant.
+The read-only resolver bypasses no route or OAuth checks and never uses that write
+allowlist. This change adds no production or externally-writing allowlist entry.
 
 ## Verification and exact unresolved seam
 

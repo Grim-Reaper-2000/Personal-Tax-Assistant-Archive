@@ -105,6 +105,7 @@ def test_live_client_onboarding_surface_starts_empty_and_has_no_acme_fixture():
     assert "Approval required" in html
     assert "Acme" not in html
     assert "client.onboarding@1.1.0" not in html
+    assert "client.onboarding@1.2.0" not in html
     assert "Nothing is assumed or preloaded" in html
     assert ".cockpit-grid" in css
     assert ".approval-panel" in css

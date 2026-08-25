@@ -588,6 +588,7 @@
     "relationship.create": "Link client and entity",
     "financial_period.create": "Create financial period",
     "osr.reporting_setup.accounts.ensure": "Set up reporting accounts",
+    "osr.reporting_entity.resolve": "Resolve Statutory Reporting entity",
     "oct.master_data.entities.update": "Hydrate Corporate Tax entity",
     "oct.dataset.create": "Create Corporate Tax dataset",
     "oct.configure": "Configure Corporate Tax",
@@ -735,7 +736,7 @@
       const startButton = document.querySelector("#start-onboarding-run");
       if (startButton) startButton.disabled = session?.canStartClientOnboarding !== true;
       if (startButton?.disabled) {
-        setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.1.0.", "error");
+        setRunStartNotice("Your authenticated role can view this demo but cannot start client.onboarding@1.2.0.", "error");
       }
       return;
     }
@@ -827,10 +828,13 @@
         const verifiedStage = readiness.status === "verified" && verification.status === "verified" && evidenceState.status === "verified";
         const manualStage = readiness.status === "manual_platform_admin_step_required";
         const currentStage = item.current === true;
+        const blockedSeam = guidance.blockedSeam || null;
         const blockerDetail = (readiness.blockers || []).length
           ? ` - ${readiness.blockers.map(titleCase).join(", ")}`
           : "";
-        const manualDetail = manualStage && guidance.manualStep
+        const manualDetail = blockedSeam
+          ? `<div class="onboarding-chain-guidance"><strong>Safe boundary</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.whyManual || "")}</small><span>Read-only resolution can prove exact identity and non-template status. It cannot prove ${escapeHtml((blockedSeam.notProvedByReadback || []).map(titleCase).join(", "))}; downstream writes stay blocked.</span></div>`
+          : manualStage && guidance.manualStep
           ? `<div class="onboarding-chain-guidance"><strong>What the platform administrator must do</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.manualStep.unblockCondition || "")}</small><span>${(guidance.manualStep.requiredPermissionTargets || []).length} exact routed product/module target${(guidance.manualStep.requiredPermissionTargets || []).length === 1 ? "" : "s"} require positive detail evidence. OAuth scopes and status indicators are not permission proof.</span></div>`
           : currentStage && guidance.action
             ? `<div class="onboarding-chain-guidance"><strong>Next operator action</strong><p>${escapeHtml(guidance.action)}</p></div>`
@@ -839,11 +843,11 @@
           <header>
             <span class="onboarding-chain-index">${String(item.sequence).padStart(2, "0")}</span>
             <div><small>${escapeHtml(phase.label ? `${phase.label} · ${item.product}` : item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
-            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : currentStage ? "Current" : readiness.status === "blocked" ? "Blocked" : "Controlled")}
+            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : currentStage ? "Current" : readiness.status === "blocked" ? "Blocked" : blockedSeam ? "Read-only" : "Controlled")}
           </header>
           <div class="onboarding-chain-controls">
             <div><span>Readiness</span><strong>${escapeHtml(titleCase(readiness.status))}</strong><small>${escapeHtml(`${(readiness.requirements || []).length} gates${blockerDetail}`)}</small></div>
-            <div><span>Approval / action</span><strong>${escapeHtml(titleCase(approval.status))}</strong><small>${escapeHtml(approval.required ? "Exact scope, single use" : manualStage ? "Operator evidence checkpoint" : "Opens after client verification")}</small></div>
+            <div><span>Approval / action</span><strong>${escapeHtml(titleCase(approval.status))}</strong><small>${escapeHtml(approval.required ? "Exact scope, single use" : manualStage ? "Operator evidence checkpoint" : blockedSeam ? "Read-only; no mutation approval" : "Opens after client verification")}</small></div>
             <div><span>Verification</span><strong>${escapeHtml(titleCase(verification.status))}</strong><small>${escapeHtml(`${(verification.assertions || []).length} readback checks`)}</small></div>
             <div><span>Evidence</span><strong>${escapeHtml(titleCase(evidenceState.status))}</strong><small>${escapeHtml(evidenceState.evidenceId || evidenceState.planningEvidenceId || "Pending execution")}</small></div>
           </div>
@@ -914,7 +918,9 @@
       const actionReady = item.status !== "blocked" && item.operatorActionRequired !== true;
       const statusLabel = item.operatorActionRequired === true
         ? "Manual admin step"
-        : String(item.approvalStatus || "").toLowerCase().includes("required") ? "Approval" : "Planned";
+        : item.approvalStatus === "not_required"
+          ? "Read-only"
+          : String(item.approvalStatus || "").toLowerCase().includes("required") ? "Approval" : "Planned";
       return `<article class="provisioning-item"><span class="provisioning-index">${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(capabilityLabels[item.capability] || titleCase(item.capability))}</strong><small>${escapeHtml(item.subject)}</small></div>${chip(actionReady, statusLabel, item.operatorActionRequired === true ? "Manual admin step" : "Blocked")}</article>`;
     }).join("");
     cockpitStatus(document.querySelector("#provisioning-status"), planReady, "Plan ready", manualActionRequired ? "Manual admin step" : "Blocked");

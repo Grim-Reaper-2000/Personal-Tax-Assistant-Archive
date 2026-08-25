@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from portal_watcher.configuration import (
@@ -11,10 +13,12 @@ from portal_watcher.firm_onesource_adapters import OCT_SCOPE, OAUTH_CLIENT_SCOPE
 from portal_watcher.product_setup_adapters import (
     OCT_DATASET_CREATE_CAPABILITY,
     OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
+    OSR_REPORTING_ENTITY_RESOLVE_CAPABILITY,
     OSR_SCOPE,
     PRODUCT_SETUP_CAPABILITIES,
     OneSourceOctDatasetCapability,
     OneSourceOsrFinancialPeriodCapability,
+    OneSourceOsrReportingEntityResolver,
     OneSourceOsrReportingSetupCapability,
     ProductSetupAdapterError,
     ProductSetupDeploymentPolicy,
@@ -89,6 +93,14 @@ class Transport:
             "financialPeriodId": OSR_PERIOD,
             "reportingEntityId": OSR_ENTITY,
         }
+        self.osr_search_results = [
+            {
+                "id": OSR_ENTITY,
+                "code": "UK001",
+                "name": "Northstar UK",
+                "isTemplateEntity": False,
+            }
+        ]
         self.oct_entity = {
             "id": OCT_ENTITY,
             "name": "Northstar UK",
@@ -106,6 +118,12 @@ class Transport:
             "items": [{"id": OCT_TEMPLATE, "name": "UK 2025", "year": 2025}]
         }
 
+    def search_osr_reporting_entities(self, **kwargs):
+        self.calls.append(("search_osr_reporting_entities", kwargs))
+        return ProductSetupHttpResponse(
+            200, "application/json", list(self.osr_search_results)
+        )
+
     def get_osr_reporting_entity(self, **kwargs):
         self.calls.append(("get_osr_reporting_entity", kwargs))
         return ProductSetupHttpResponse(
@@ -113,6 +131,7 @@ class Transport:
             "application/json",
             {
                 "id": OSR_ENTITY,
+                "code": "UK001",
                 "name": "Northstar UK",
                 "isTemplateEntity": False,
                 "latestFinancialPeriodEndDate": "2025-12-31T00:00:00",
@@ -259,6 +278,171 @@ def test_policy_is_globally_disabled_and_exact_allowlist_only():
             workspace_id=WORKSPACE,
             tenant_id=TENANT,
             capability_ids=frozenset({OCT_DATASET_CREATE_CAPABILITY}),
+        )
+
+
+def test_osr_read_only_resolver_searches_exact_identity_and_stops_at_association_seam():
+    tokens = Tokens()
+    transport = Transport()
+    resolver = OneSourceOsrReportingEntityResolver(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=tokens,
+        transport=transport,
+        clock=lambda: datetime(2026, 8, 25, 10, 30, tzinfo=UTC),
+    )
+
+    readiness = resolver.readiness(workspace_id=WORKSPACE, tenant_id=TENANT)
+    result = resolver.resolve(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        platform_entity_id=PLATFORM_ENTITY,
+        expected_code="UK001",
+        expected_name="Northstar UK",
+    )
+
+    assert readiness == {
+        "ready": True,
+        "blocker": None,
+        "capability_id": OSR_REPORTING_ENTITY_RESOLVE_CAPABILITY,
+        "capability_ids": [
+            "osr.reporting_entities.search",
+            "osr.reporting_entities.get",
+        ],
+        "read_only": True,
+        "writes_enabled": False,
+        "execution_authority_issued": False,
+    }
+    assert result["status"] == "resolved_read_only"
+    assert result["reporting_entity_id"] == OSR_ENTITY
+    assert result["detail_readback_confirmed"] is True
+    assert result["non_template_entity_confirmed"] is True
+    assert result["platform_association_verified"] is False
+    assert result["application_ready"] is False
+    assert result["financial_period_setup_ready"] is False
+    assert result["write_performed"] is False
+    assert result["blockers"] == [
+        "osr_platform_common_entity_association_not_provable_from_canonical_contract"
+    ]
+    assert result["observed_at"] == "2026-08-25T10:30:00+00:00"
+    assert [item[0] for item in transport.calls] == [
+        "search_osr_reporting_entities",
+        "get_osr_reporting_entity",
+    ]
+    assert "page=0&pagesize=10&search=UK001" in transport.calls[0][1]["url"]
+    assert tokens.calls == [
+        (TENANT, (OSR_SCOPE, OAUTH_CLIENT_SCOPE_PREFIX + CLIENT))
+    ]
+    assert "server-held-access-token" not in str(result)
+
+
+@pytest.mark.parametrize(
+    ("search_results", "expected_status", "expected_blocker"),
+    [
+        (
+            [],
+            "not_found",
+            "osr_reporting_entity_activation_and_platform_association_unresolved",
+        ),
+        (
+            [
+                {
+                    "id": OSR_ENTITY,
+                    "code": "UK001",
+                    "name": "Northstar UK",
+                    "isTemplateEntity": False,
+                },
+                {
+                    "id": "99999999-9999-4999-8999-999999999999",
+                    "code": "UK001",
+                    "name": "Northstar UK",
+                    "isTemplateEntity": False,
+                },
+            ],
+            "ambiguous",
+            "osr_reporting_entity_exact_identity_ambiguous",
+        ),
+    ],
+)
+def test_osr_read_only_resolver_fails_closed_for_absent_or_ambiguous_identity(
+    search_results, expected_status, expected_blocker
+):
+    transport = Transport()
+    transport.osr_search_results = search_results
+    resolver = OneSourceOsrReportingEntityResolver(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=Tokens(),
+        transport=transport,
+    )
+
+    result = resolver.resolve(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        platform_entity_id=PLATFORM_ENTITY,
+        expected_code="UK001",
+        expected_name="Northstar UK",
+    )
+
+    assert result["status"] == expected_status
+    assert result["blockers"] == [expected_blocker]
+    assert result["reporting_entity_id"] is None
+    assert result["application_ready"] is False
+    assert result["write_performed"] is False
+    assert not any(call[0] == "get_osr_reporting_entity" for call in transport.calls)
+
+
+def test_osr_read_only_resolver_rejects_template_and_detail_identity_drift():
+    transport = Transport()
+    original_get = transport.get_osr_reporting_entity
+
+    def template_detail(**kwargs):
+        response = original_get(**kwargs)
+        return ProductSetupHttpResponse(
+            response.status,
+            response.content_type,
+            {**response.body, "isTemplateEntity": True},
+        )
+
+    transport.get_osr_reporting_entity = template_detail
+    resolver = OneSourceOsrReportingEntityResolver(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=Tokens(),
+        transport=transport,
+    )
+    result = resolver.resolve(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        platform_entity_id=PLATFORM_ENTITY,
+        expected_code="UK001",
+        expected_name="Northstar UK",
+    )
+    assert result["status"] == "template_entity_rejected"
+    assert result["blockers"] == ["osr_non_template_reporting_entity_required"]
+
+    def drifted_detail(**kwargs):
+        original_get(**kwargs)
+        return ProductSetupHttpResponse(
+            200,
+            "application/json",
+            {
+                "id": OSR_ENTITY,
+                "code": "OTHER",
+                "name": "Northstar UK",
+                "isTemplateEntity": False,
+            },
+        )
+
+    transport.get_osr_reporting_entity = drifted_detail
+    with pytest.raises(ProductSetupAdapterError, match="detail_mismatch"):
+        resolver.resolve(
+            workspace_id=WORKSPACE,
+            tenant_id=TENANT,
+            client_id=CLIENT,
+            platform_entity_id=PLATFORM_ENTITY,
+            expected_code="UK001",
+            expected_name="Northstar UK",
         )
 
 

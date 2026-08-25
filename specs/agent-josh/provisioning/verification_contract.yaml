@@ -64,6 +64,14 @@ capability_checks:
     - platform_entity_association_confirmed
     - ready_for_financial_period_setup
 
+  osr.reporting_entity.resolve:
+    - exact_code_and_name_search_completed
+    - exact_unique_reporting_entity_resolved
+    - reporting_entity_identifier_readback_matches
+    - non_template_reporting_entity_confirmed
+    - platform_common_entity_association_not_inferred
+    - application_readiness_not_issued
+
   osr.period.configure:
     - positive_osr_application_readiness_reverified
     - financial_period_operation_succeeded

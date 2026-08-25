@@ -33,7 +33,7 @@
         ],
         "onboarding": {
           "mode": "firm_client_onboarding",
-          "implemented_skill": "client.onboarding@1.1.0"
+          "implemented_skill": "client.onboarding@1.2.0"
         }
       },
       "corporate_tax_function": {

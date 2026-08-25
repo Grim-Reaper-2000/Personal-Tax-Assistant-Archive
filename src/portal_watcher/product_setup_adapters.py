@@ -5,9 +5,10 @@ import json
 import re
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Callable, Mapping, Protocol, Sequence
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .configuration import AppConfig, OneSourceTenant, ProductFamily
@@ -24,6 +25,8 @@ OCT_MASTER_DATA_PATH = "/corporate-tax/v1/master-data"
 OCT_DATASETS_PATH = "/corporate-tax/v1/datasets"
 
 OSR_REPORTING_ENTITY_GET_CAPABILITY = "osr.reporting_entities.get"
+OSR_REPORTING_ENTITY_SEARCH_CAPABILITY = "osr.reporting_entities.search"
+OSR_REPORTING_ENTITY_RESOLVE_CAPABILITY = "osr.reporting_entity.resolve"
 OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY = "osr.financial_periods.create"
 OSR_OPERATION_GET_CAPABILITY = "osr.operations.get"
 OSR_PERIOD_CATEGORIES_GET_CAPABILITY = "osr.period.categories.list"
@@ -143,6 +146,10 @@ class ProductSetupHttpResponse:
 
 
 class ProductSetupHttpTransport(Protocol):
+    def search_osr_reporting_entities(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse: ...
+
     def get_osr_reporting_entity(
         self, *, url: str, token: str
     ) -> ProductSetupHttpResponse: ...
@@ -198,10 +205,29 @@ class _RejectRedirects(HTTPRedirectHandler):
 
 
 class UrllibProductSetupHttpTransport:
-    """Production transport restricted to the eleven canonical operations."""
+    """Production transport restricted to fixed canonical operations."""
 
     def __init__(self) -> None:
         self._opener = build_opener(_RejectRedirects())
+
+    def search_osr_reporting_entities(
+        self, *, url: str, token: str
+    ) -> ProductSetupHttpResponse:
+        parsed = urlsplit(url)
+        query = parse_qs(parsed.query, keep_blank_values=True)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _ALLOWED_HOSTS
+            or parsed.path != OSR_REPORTING_ENTITIES_PATH
+            or parsed.fragment
+            or set(query) != {"page", "pagesize", "search"}
+            or any(len(values) != 1 for values in query.values())
+            or not query["page"][0].isdigit()
+            or query["pagesize"] != ["10"]
+            or not query["search"][0]
+        ):
+            raise ProductSetupAdapterError("unsupported_osr_reporting_entity_search_url")
+        return self._request("GET", url, token)
 
     def get_osr_reporting_entity(self, *, url: str, token: str) -> ProductSetupHttpResponse:
         self._uuid_item(url, OSR_REPORTING_ENTITIES_PATH)
@@ -529,6 +555,191 @@ class _ProductSetupBase:
         ):
             raise ProductSetupAdapterError(f"{operation}_contract_mismatch")
         return list(response.body)
+
+
+class OneSourceOsrReportingEntityResolver(_ProductSetupBase):
+    """Resolve an exact existing OSR entity without claiming Platform association."""
+
+    _PAGE_SIZE = 10
+    _MAX_PAGES = 100
+
+    def __init__(
+        self,
+        *,
+        config_for_workspace: Callable[[str], AppConfig],
+        token_provider: ScopedTokenProvider,
+        transport: ProductSetupHttpTransport | None = None,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        super().__init__(
+            config_for_workspace=config_for_workspace,
+            token_provider=token_provider,
+            policy=None,
+            transport=transport,
+        )
+        self._clock = clock or (lambda: datetime.now(UTC))
+
+    def readiness(self, *, workspace_id: str, tenant_id: str) -> Mapping[str, Any]:
+        blocker = None
+        try:
+            tenant = self._tenant(
+                workspace_id, tenant_id, ProductFamily.STATUTORY_REPORTING
+            )
+            if self._token_provider.configured(tenant=tenant) is not True:
+                blocker = "osr_reporting_entity_resolver_oauth_not_configured"
+        except Exception:
+            blocker = "osr_reporting_entity_resolver_configuration_unavailable"
+        return {
+            "ready": blocker is None,
+            "blocker": blocker,
+            "capability_id": OSR_REPORTING_ENTITY_RESOLVE_CAPABILITY,
+            "capability_ids": [
+                OSR_REPORTING_ENTITY_SEARCH_CAPABILITY,
+                OSR_REPORTING_ENTITY_GET_CAPABILITY,
+            ],
+            "read_only": True,
+            "writes_enabled": False,
+            "execution_authority_issued": False,
+        }
+
+    def resolve(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        platform_entity_id: str,
+        expected_code: str,
+        expected_name: str,
+    ) -> Mapping[str, Any]:
+        """Search by explicit identity, then positively read back one exact match."""
+
+        tenant = self._tenant(
+            workspace_id, tenant_id, ProductFamily.STATUTORY_REPORTING
+        )
+        platform_id = self._identifier(
+            platform_entity_id, "platform_entity_id_required"
+        )
+        code = self._expected_text(expected_code, "osr_expected_code_required")
+        name = self._expected_text(expected_name, "osr_expected_name_required")
+        token = self._token(tenant, OSR_SCOPE, client_id)
+        base = tenant.api_base_url.rstrip("/") + OSR_REPORTING_ENTITIES_PATH
+        candidates: list[Mapping[str, Any]] = []
+        for page in range(self._MAX_PAGES):
+            query = urlencode(
+                {"page": page, "pagesize": self._PAGE_SIZE, "search": code}
+            )
+            batch = self._json_list(
+                self._transport.search_osr_reporting_entities(
+                    url=base + "?" + query,
+                    token=token,
+                ),
+                {200},
+                "osr_reporting_entity_search",
+            )
+            candidates.extend(batch)
+            if len(batch) < self._PAGE_SIZE:
+                break
+        else:
+            raise ProductSetupAdapterError("osr_reporting_entity_search_bound_exceeded")
+
+        exact = [
+            item
+            for item in candidates
+            if item.get("code") == code and item.get("name") == name
+        ]
+        observed_at = self._clock()
+        if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+            raise ProductSetupAdapterError("osr_reporting_entity_observed_at_invalid")
+        base_result = {
+            "capability_id": OSR_REPORTING_ENTITY_RESOLVE_CAPABILITY,
+            "source_capability_ids": [
+                OSR_REPORTING_ENTITY_SEARCH_CAPABILITY,
+                OSR_REPORTING_ENTITY_GET_CAPABILITY,
+            ],
+            "platform_entity_id": platform_id,
+            "expected_code": code,
+            "expected_name": name,
+            "candidate_count": len(candidates),
+            "exact_match_count": len(exact),
+            "observed_at": observed_at.astimezone(UTC).isoformat(),
+            "read_only": True,
+            "write_performed": False,
+            "platform_association_verifiable_from_canonical_contract": False,
+            "platform_association_verified": False,
+            "application_ready": False,
+            "financial_period_setup_ready": False,
+            "execution_authority_issued": False,
+            "credentials_or_tokens_returned": False,
+        }
+        if not exact:
+            return {
+                **base_result,
+                "status": "not_found",
+                "reporting_entity_id": None,
+                "detail_readback_confirmed": False,
+                "blockers": [
+                    "osr_reporting_entity_activation_and_platform_association_unresolved"
+                ],
+                "next_action": "retain_blocked_activation_seam",
+            }
+        if len(exact) != 1:
+            return {
+                **base_result,
+                "status": "ambiguous",
+                "reporting_entity_id": None,
+                "detail_readback_confirmed": False,
+                "blockers": ["osr_reporting_entity_exact_identity_ambiguous"],
+                "next_action": "operator_must_supply_unique_exact_identity",
+            }
+
+        entity_id = self._uuid(
+            exact[0].get("id"), "osr_reporting_entity_contract_mismatch"
+        )
+        detail = self._json(
+            self._transport.get_osr_reporting_entity(
+                url=base + "/" + quote(entity_id, safe=""), token=token
+            ),
+            {200},
+            "osr_reporting_entity_get",
+        )
+        if (
+            self._uuid(
+                detail.get("id"), "osr_reporting_entity_contract_mismatch"
+            )
+            != entity_id
+            or detail.get("code") != code
+            or detail.get("name") != name
+        ):
+            raise ProductSetupAdapterError("osr_reporting_entity_detail_mismatch")
+        if detail.get("isTemplateEntity") is not False:
+            return {
+                **base_result,
+                "status": "template_entity_rejected",
+                "reporting_entity_id": entity_id,
+                "detail_readback_confirmed": True,
+                "non_template_entity_confirmed": False,
+                "blockers": ["osr_non_template_reporting_entity_required"],
+                "next_action": "operator_must_resolve_non_template_reporting_entity",
+            }
+        return {
+            **base_result,
+            "status": "resolved_read_only",
+            "reporting_entity_id": entity_id,
+            "detail_readback_confirmed": True,
+            "non_template_entity_confirmed": True,
+            "blockers": [
+                "osr_platform_common_entity_association_not_provable_from_canonical_contract"
+            ],
+            "next_action": "obtain_authoritative_platform_association_evidence",
+        }
+
+    @staticmethod
+    def _expected_text(value: Any, error: str) -> str:
+        text = str(value or "").strip()
+        if not text or len(text) > 256 or any(ord(character) < 32 for character in text):
+            raise ProductSetupAdapterError(error)
+        return text
 
 
 class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):

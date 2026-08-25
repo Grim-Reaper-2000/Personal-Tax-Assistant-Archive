@@ -140,15 +140,18 @@ expected_plan:
           end_date: '2026-03-31'
       expected_status: pending
 
-    - id: create-osr-organisation-uk001
-      capability: osr.organisation.create
+    - id: resolve-osr-reporting-entity-uk001
+      capability: osr.reporting_entity.resolve
       subject:
         type: product_configuration
         key: acme-uk-limited
       dependencies:
         - create-entity-uk001
       inputs_include:
-        accounting_framework: FRS102
+        expected_reporting_entity_identity: operator_approved_exact_code_and_name_required
+        canonical_search_capability: osr.reporting_entities.search
+        canonical_detail_capability: osr.reporting_entities.get
+        platform_association_inference_allowed: false
       expected_status: pending
 
     - id: create-osr-financial-period-uk001
@@ -157,12 +160,13 @@ expected_plan:
         type: product_configuration
         key: acme-uk-limited
       dependencies:
-        - create-osr-organisation-uk001
+        - resolve-osr-reporting-entity-uk001
       inputs_include:
         financial_period:
           start_date: '2025-04-01'
           end_date: '2026-03-31'
         requires_reporting_entity_id_output: true
+        requires_authoritative_platform_association_evidence: true
       expected_status: pending
 
     - id: configure-tax-provision-uk001

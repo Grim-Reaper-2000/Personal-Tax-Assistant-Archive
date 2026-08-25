@@ -5,7 +5,7 @@
   "skills": [
     {
       "id": "client.onboarding",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "status": "enabled_controlled_runtime",
       "definition": "client_onboarding.yaml",
       "supported_workspace_kinds": ["firm_engagement"],

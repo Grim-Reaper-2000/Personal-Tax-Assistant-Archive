@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "status": "enabled_controlled_runtime",
   "skill": {
     "id": "client.onboarding",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "owner": "Agent Josh Platform",
     "outcome": "Convert an accepted, signed engagement into a verified operational-client provisioning plan and prepare only explicitly controlled mutations.",
     "supported_workspace_kinds": ["firm_engagement"],
@@ -55,7 +55,7 @@
       "oct.master_data.entities.get",
       "oct.master_data.entities.update",
       "oct.dataset.create",
-      "osr.organisation.create",
+      "osr.reporting_entity.resolve",
       "osr.period.configure",
       "tax_provision_classic.entity.configure",
       "dataflow.request.create",

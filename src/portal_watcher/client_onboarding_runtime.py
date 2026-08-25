@@ -305,19 +305,27 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "id": "osr_readiness",
         "label": "OSR reporting-entity readiness",
         "product": "OSR",
-        "capability": "osr.organisation.create",
+        "capability": "osr.reporting_entity.resolve",
         "handoff": "onesource.firm.product_setup.provision",
         "readiness_requirements": [
             "verified_platform_entity_association",
+            "operator_approved_exact_reporting_entity_code_and_name",
+            "canonical_reporting_entity_search_route_ready",
             "fresh_osr_reporting_entity_readback",
             "exact_reporting_entity_id_resolved",
         ],
         "verification_assertions": [
-            "reporting_entity_exists",
-            "reporting_entity_platform_association_confirmed",
-            "ready_for_financial_period_setup",
+            "exact_unique_reporting_entity_exists",
+            "reporting_entity_identifier_detail_readback_matches",
+            "non_template_reporting_entity_confirmed",
+            "platform_association_not_inferred_from_search_or_detail_readback",
         ],
-        "evidence_requirements": ["product_readiness_evidence", "verification_record"],
+        "evidence_requirements": [
+            "operator_approved_exact_identity",
+            "canonical_search_and_detail_readback",
+            "blocked_seam_diagnostic",
+            "authoritative_platform_association_evidence_before_downstream_write",
+        ],
     },
     {
         "id": "osr_period",
@@ -475,7 +483,34 @@ _ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
     },
     "osr_readiness": {
         "phase": "product_readiness",
-        "operator_action": "Resolve and positively read back the OSR reporting entity.",
+        "operator_action": (
+            "Supply the exact OSR reporting-entity code and name for read-only resolution; "
+            "if found, provide authoritative Platform-association evidence before period setup."
+        ),
+        "why_manual": (
+            "Canonical OSR search and detail readback prove exact identity and non-template "
+            "status, but expose no Platform common-entity association. The code/name-only "
+            "create contract is therefore not used."
+        ),
+        "blocked_seam": {
+            "id": "osr_reporting_entity_activation_association",
+            "status": "blocked_insufficient_canonical_association_semantics",
+            "automated_activation_available": False,
+            "safe_read_only_capability": "osr.reporting_entity.resolve",
+            "canonical_operations": [
+                "GET /statutory-reporting/v1/reporting-entities",
+                "GET /statutory-reporting/v1/reporting-entities/{entity-id}",
+            ],
+            "not_proved_by_readback": [
+                "platform_common_entity_association",
+                "client_association",
+                "application_readiness",
+            ],
+            "unblock_evidence": [
+                "canonical_common_entity_association_operation_or_field",
+                "authoritative_supported-equivalence_guidance_plus_unique_pre-read_and_positive_association_readback",
+            ],
+        },
         "unlocks": ["osr_period"],
     },
     "osr_period": {
@@ -604,6 +639,13 @@ def _onboarding_chain_projection(
                     if definition["capability"]
                     == "onesource.api_application.client_access.ensure"
                     else {
+                        "required": False,
+                        "kind": None,
+                        "status": "not_required_for_read_only_resolution",
+                        "execution_authority_issued": False,
+                    }
+                    if definition["capability"] == "osr.reporting_entity.resolve"
+                    else {
                         "required": True,
                         "kind": "exact_scope_single_use",
                         "status": "not_requested",
@@ -628,6 +670,7 @@ def _onboarding_chain_projection(
                 "operator_guidance": {
                     "action": experience["operator_action"],
                     "why_manual": experience.get("why_manual"),
+                    "blocked_seam": deepcopy(experience.get("blocked_seam")),
                     "blocked_by": list(dict.fromkeys(presentation_blockers)),
                     "unblocks_when": deepcopy(definition["verification_assertions"]),
                     "unlocks": deepcopy(experience["unlocks"]),
@@ -898,8 +941,17 @@ class ClientOnboardingCoordinator:
             != ["osr_application", "oct_application"]
             or product_setup_handoff.get("fresh_application_readback_required")
             is not True
+            or product_setup_handoff.get("read_only_preflight_capability")
+            != "osr.reporting_entity.resolve"
+            or product_setup_handoff.get("read_only_preflight_implementation")
+            != "portal_watcher.product_setup_adapters.OneSourceOsrReportingEntityResolver"
+            or product_setup_handoff.get("read_only_preflight_writes_enabled")
+            is not False
+            or product_setup_handoff.get("platform_association_inference_allowed")
+            is not False
             or product_setup_handoff.get("operations")
             != [
+                "osr.reporting_entities.search",
                 "osr.reporting_entities.get",
                 "osr.financial_periods.create",
                 "osr.operations.get",
@@ -1379,13 +1431,23 @@ class ClientOnboardingCoordinator:
                         "manual_platform_admin_step_required"
                         if action["capability"]
                         == "onesource.api_application.client_access.ensure"
+                        else "resolved_read_only_exact_resolution"
+                        if action["capability"] == "osr.reporting_entity.resolve"
                         else "blocked_controlled_deployment_seam_uninstalled"
                         if action["capability"]
                         == "onesource.human_client_visibility.ensure"
                         else "blocked_plan_only"
                     ),
-                    "binding_id": None,
-                    "binding_digest": None,
+                    "binding_id": (
+                        product_setup_handoff["binding_id"]
+                        if action["capability"] == "osr.reporting_entity.resolve"
+                        else None
+                    ),
+                    "binding_digest": (
+                        _digest(product_setup_handoff)
+                        if action["capability"] == "osr.reporting_entity.resolve"
+                        else None
+                    ),
                     "route_decision_id": None,
                     "route_digest": None,
                     "source_evidence_ids": source_evidence_ids,

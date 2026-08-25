@@ -64,7 +64,7 @@ entity_intelligence:
       examples:
         - oct.client.setup
         - oct.dataset.create
-        - osr.organisation.create
+        - osr.reporting_entity.resolve
         - dataflow.requirements.create
 
   rules:

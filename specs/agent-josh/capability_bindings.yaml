@@ -65,6 +65,32 @@ bindings:
       - Confirm entity association
       - Confirm period, purpose and template match by identifier readback
 
+  - id: agent-josh.osr.reporting-entity.resolve
+    business_capability: Resolve an existing statutory reporting entity
+    product: OSR
+    canonical_capability_source: reporting-entity-v1.json
+    resolution:
+      status: documented_fixed_read_only_capability
+      capability_id: osr.reporting_entity.resolve
+      operations:
+        - capability_id: osr.reporting_entities.search
+          method: GET
+          path: /statutory-reporting/v1/reporting-entities
+        - capability_id: osr.reporting_entities.get
+          method: GET
+          path: /statutory-reporting/v1/reporting-entities/{entity-id}
+    requires:
+      - ClientContext
+      - EntityContext
+      - VerifiedPlatformEntityAssociation
+      - OperatorApprovedExactReportingEntityCodeAndName
+    verification:
+      - Search every bounded page and require one exact code-and-name match
+      - Read the resolved identifier and require the exact code and name again
+      - Require isTemplateEntity to be explicitly false
+      - Record that the canonical responses do not prove Platform common-entity association
+      - Do not issue application-readiness or downstream-write authority
+
   - id: agent-josh.osr.organisation.create
     business_capability: Create statutory reporting organisation
     product: OSR

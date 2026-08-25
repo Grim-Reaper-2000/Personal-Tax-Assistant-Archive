@@ -38,7 +38,7 @@ from .client_onboarding_runtime import (
 
 COCKPIT_CONTRACT = "agent_josh_onboarding_cockpit_v1"
 SKILL_ID = "client.onboarding"
-SKILL_VERSION = "1.1.0"
+SKILL_VERSION = "1.2.0"
 
 
 class OnboardingCockpitError(RuntimeError):
@@ -1041,6 +1041,37 @@ class AcmeOnboardingCockpit:
                         "action": (item.get("operator_guidance") or {}).get("action"),
                         "whyManual": (item.get("operator_guidance") or {}).get(
                             "why_manual"
+                        ),
+                        "blockedSeam": (
+                            {
+                                "id": seam.get("id"),
+                                "status": seam.get("status"),
+                                "automatedActivationAvailable": seam.get(
+                                    "automated_activation_available"
+                                )
+                                is True,
+                                "safeReadOnlyCapability": seam.get(
+                                    "safe_read_only_capability"
+                                ),
+                                "canonicalOperations": list(
+                                    seam.get("canonical_operations") or []
+                                ),
+                                "notProvedByReadback": list(
+                                    seam.get("not_proved_by_readback") or []
+                                ),
+                                "unblockEvidence": list(
+                                    seam.get("unblock_evidence") or []
+                                ),
+                            }
+                            if (
+                                seam := (
+                                    (item.get("operator_guidance") or {}).get(
+                                        "blocked_seam"
+                                    )
+                                    or {}
+                                )
+                            )
+                            else None
                         ),
                         "blockedBy": blockers,
                         "unblocksWhen": list(

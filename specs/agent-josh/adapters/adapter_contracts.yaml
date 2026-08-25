@@ -38,7 +38,7 @@ adapters:
   osr:
     purpose: Statutory reporting operations
     capabilities:
-      - osr.organisation.create
+      - osr.reporting_entity.resolve
       - osr.template.apply
       - osr.period.configure
       - osr.reporting_setup.accounts.ensure

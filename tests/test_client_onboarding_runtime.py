@@ -64,7 +64,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     assert document["status"] == "enabled_controlled_runtime"
     assert set(constitution["skill_contract"]["required_fields"]) <= set(skill)
     assert skill["id"] == "client.onboarding"
-    assert skill["version"] == "1.1.0"
+    assert skill["version"] == "1.2.0"
     assert skill["supported_workspace_kinds"] == ["firm_engagement"]
     assert skill["context_scope"]["client_context_required"] is True
     assert skill["context_scope"]["workspace_configuration_required"] is True
@@ -82,7 +82,7 @@ def test_definition_is_machine_loadable_and_satisfies_frozen_constitution():
     by_id = {item["id"]: item for item in registry["skills"]}
     assert by_id["client.onboarding"] == {
         "id": "client.onboarding",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "status": "enabled_controlled_runtime",
         "definition": "client_onboarding.yaml",
         "supported_workspace_kinds": ["firm_engagement"],
@@ -156,9 +156,19 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "onesource.firm.product_setup.provision"
     ]
     assert product_setup["global_default_enabled"] is False
+    assert product_setup["live_adapter_installed"] is True
     assert product_setup["workspace_designation_allowlist"] == ["demo", "test"]
     assert product_setup["fresh_application_readback_required"] is True
-    assert product_setup["operations"][3:5] == [
+    assert product_setup["read_only_preflight_capability"] == (
+        "osr.reporting_entity.resolve"
+    )
+    assert product_setup["read_only_preflight_writes_enabled"] is False
+    assert product_setup["platform_association_inference_allowed"] is False
+    assert product_setup["operations"][:2] == [
+        "osr.reporting_entities.search",
+        "osr.reporting_entities.get",
+    ]
+    assert product_setup["operations"][4:6] == [
         "osr.period.categories.list",
         "osr.period.currencies.list",
     ]
@@ -202,7 +212,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     constitution = _load(CONSTITUTION_PATH)
     assert set(constitution["runtime"]["run_envelope_required_fields"]) <= set(envelope)
     assert envelope["skill_id"] == "client.onboarding"
-    assert envelope["skill_version"] == "1.1.0"
+    assert envelope["skill_version"] == "1.2.0"
     assert envelope["workspace_id"] == "workspace:acme-firm-engagement"
     assert envelope["workspace_kind"] == "firm_engagement"
     assert envelope["workspace_configuration_version"] == "acme-firm-config-v1"
@@ -351,6 +361,25 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         ],
         "downstream_blocked_until_verified": True,
     }
+    osr_readiness_stage = next(
+        item for item in chain["stages"] if item["id"] == "osr_readiness"
+    )
+    assert osr_readiness_stage["capability"] == "osr.reporting_entity.resolve"
+    assert osr_readiness_stage["approval"] == {
+        "required": False,
+        "kind": None,
+        "status": "not_required_for_read_only_resolution",
+        "execution_authority_issued": False,
+    }
+    assert osr_readiness_stage["operator_guidance"]["blocked_seam"]["status"] == (
+        "blocked_insufficient_canonical_association_semantics"
+    )
+    assert osr_readiness_stage["operator_guidance"]["blocked_seam"][
+        "automated_activation_available"
+    ] is False
+    assert "code/name-only create contract is therefore not used" in (
+        osr_readiness_stage["operator_guidance"]["why_manual"]
+    )
     assert all(
         item["approval"] == {
             "required": True,
@@ -359,7 +388,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "execution_authority_issued": False,
         }
         for item in chain["stages"]
-        if item["id"] != "api_application_client_access"
+        if item["id"] not in {"api_application_client_access", "osr_readiness"}
     )
     assert all(item["verification"]["status"] == "not_started" for item in chain["stages"])
     assert all(
@@ -456,6 +485,14 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
                 "manual_platform_admin_step_required"
             )
             assert resolution["binding_id"] is None
+        elif resolution["business_capability_id"] == "osr.reporting_entity.resolve":
+            assert resolution["resolution_status"] == (
+                "resolved_read_only_exact_resolution"
+            )
+            assert resolution["binding_id"] == (
+                "agent-josh.onesource.firm-product-setup.provision.v1"
+            )
+            assert resolution["route_decision_id"] is None
         else:
             assert resolution["resolution_status"] == "blocked_plan_only"
             assert resolution["binding_id"] is None

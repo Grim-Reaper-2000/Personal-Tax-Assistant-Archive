@@ -35,7 +35,7 @@ steps:
     capabilities:
       - oct.client.setup
       - oct.dataset.create
-      - osr.organisation.create
+      - osr.reporting_entity.resolve
     reason: Configure products required by engagement scope
 
   - id: create_operational_controls

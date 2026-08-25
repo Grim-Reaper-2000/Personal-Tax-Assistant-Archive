@@ -166,18 +166,34 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             ],
             "ready_for_dataset_setup",
         )
-        self.assertNotIn(
-            "accounting_framework", actions["osr.organisation.create"]["inputs"]
+        osr_resolution = actions["osr.reporting_entity.resolve"]
+        self.assertNotIn("accounting_framework", osr_resolution["inputs"])
+        self.assertEqual(
+            osr_resolution["inputs"]["expected_reporting_entity_identity"],
+            "operator_approved_exact_code_and_name_required",
+        )
+        self.assertFalse(
+            osr_resolution["inputs"]["platform_association_inference_allowed"]
+        )
+        self.assertFalse(osr_resolution["approval"]["required"])
+        self.assertEqual(
+            osr_resolution["resolution"]["canonical_operations"],
+            ["osr.reporting_entities.search", "osr.reporting_entities.get"],
         )
         self.assertEqual(
-            actions["osr.organisation.create"]["readiness_effect"][
+            osr_resolution["readiness_effect"][
                 "verified_transition"
             ],
-            "ready_for_financial_period_setup",
+            "existing_reporting_entity_resolved",
+        )
+        self.assertTrue(
+            osr_resolution["readiness_effect"][
+                "does_not_unlock_financial_period_setup"
+            ]
         )
         self.assertEqual(
             actions["osr.period.configure"]["dependencies"],
-            ["create-osr-organisation-uk001"],
+            ["resolve-osr-reporting-entity-uk001"],
         )
         self.assertEqual(
             actions["osr.period.configure"]["inputs"]["financial_period"],

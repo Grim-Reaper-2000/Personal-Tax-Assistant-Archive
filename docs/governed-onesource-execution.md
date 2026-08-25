@@ -127,7 +127,7 @@ specifications. Only a matching, human-bound, expiring, single-use approval can 
 a short-lived single-use execution ticket. Commander/persona labels provide no
 authority. All gates are recomputed immediately before the first write.
 
-When the coordinator is installed in the authenticated host, `client.onboarding@1.1.0`
+When the coordinator is installed in the authenticated host, `client.onboarding@1.2.0`
 uses `POST /api/onboarding/onesource/plan` and
 `POST /api/onboarding/onesource/approve`; the lower-level governed host endpoints are
 retained for deployment integration. All require the session CSRF and
@@ -175,4 +175,8 @@ The remaining routed-product onboarding assessment is recorded in
 `docs/research/routed-product-onboarding-gap-assessment.md`. The highest-value open
 slice is OSR reporting-entity activation/association. It remains blocked because the
 canonical standalone create schema cannot express or verify association to the
-Platform common entity used by the observed onboarding workflow.
+Platform common entity used by the observed onboarding workflow. The implemented
+`osr.reporting_entity.resolve` preflight now makes the safe subset useful: exact
+code-and-name search, identifier readback and explicit non-template verification. Its
+diagnostic result cannot mark association or application readiness and performs no
+write.

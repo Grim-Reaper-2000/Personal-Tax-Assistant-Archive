@@ -55,7 +55,7 @@ Firm engagement workspace
   -> legal entities / services / tax processes / products
 ```
 
-This is where `client.onboarding@1.1.0` belongs. The existing skill is retained
+This is where `client.onboarding@1.2.0` belongs. The existing skill is retained
 as a controlled firm-mode implementation. It may require `ClientContext` because
 its declared workspace compatibility is `firm_engagement`; that requirement
 must not leak into other workspace kinds.

@@ -111,7 +111,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         started = self.start()
         self.assertTrue(started["run"]["started"])
         self.assertEqual(started["run"]["skillId"], "client.onboarding")
-        self.assertEqual(started["run"]["skillVersion"], "1.1.0")
+        self.assertEqual(started["run"]["skillVersion"], "1.2.0")
         self.assertEqual(started["run"]["state"], "awaiting_approval")
         self.assertGreater(started["run"]["runtimeArtifactCount"], 0)
 
@@ -190,6 +190,21 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             machine_access_stage["operatorGuidance"]["unlocks"],
             ["human_client_visibility"],
         )
+        osr_readiness_stage = next(
+            item for item in chain["stages"] if item["id"] == "osr_readiness"
+        )
+        self.assertEqual(
+            osr_readiness_stage["capability"], "osr.reporting_entity.resolve"
+        )
+        self.assertFalse(osr_readiness_stage["approval"]["required"])
+        self.assertEqual(
+            osr_readiness_stage["approval"]["status"],
+            "not_required_for_read_only_resolution",
+        )
+        self.assertEqual(
+            osr_readiness_stage["operatorGuidance"]["blockedSeam"]["status"],
+            "blocked_insufficient_canonical_association_semantics",
+        )
         self.assertTrue(
             next(item for item in chain["stages"] if item["id"] == "platform_client")[
                 "current"
@@ -209,7 +224,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             all(
                 item["approval"]["required"]
                 for item in chain["stages"]
-                if item["id"] != "api_application_client_access"
+                if item["id"]
+                not in {"api_application_client_access", "osr_readiness"}
             )
         )
         self.assertTrue(
@@ -280,7 +296,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(evidence["externalWrites"], {"highq": 0, "onesource": 0})
         self.assertEqual(evidence["simulatedWrites"], {"highq": 1, "onesource": 0})
         self.assertEqual(evidence["runtime"]["skillId"], "client.onboarding")
-        self.assertEqual(evidence["runtime"]["skillVersion"], "1.1.0")
+        self.assertEqual(evidence["runtime"]["skillVersion"], "1.2.0")
         self.assertFalse(evidence["runtime"]["overallCompletionEligible"])
         self.assertTrue(evidence["controls"]["singleUseApproval"])
         self.assertFalse(evidence["controls"]["credentialsPersistedInEvidence"])
