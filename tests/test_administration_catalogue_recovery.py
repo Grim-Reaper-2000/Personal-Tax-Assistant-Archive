@@ -15,6 +15,16 @@ RECOVERY = (
     / "recovered-2026-08-24"
     / "administration-current"
 )
+API_ADMINISTRATION = (
+    ROOT
+    / "specs"
+    / "tr-public-portal"
+    / "recovered-2026-08-24"
+    / "onesource-api-administration__1__b47ce9de.json"
+)
+CAPABILITY_REGISTRY = (
+    ROOT / "specs" / "tr-public-portal" / "capability-registry" / "registry.json"
+)
 
 
 def _load(path: Path):
@@ -146,3 +156,97 @@ def test_machine_application_and_event_authority_remain_absent():
     ).read_text(encoding="utf-8")
     assert "live_adapter_installed: true" in human_contract
     assert "global_write_default: disabled" in human_contract
+
+
+def test_complete_registered_administration_surface_has_only_three_api_application_operations():
+    registry = _load(CAPABILITY_REGISTRY)
+    administration = [
+        item
+        for item in registry["operations"]
+        if "ONESOURCE Administration" in item.get("products", [])
+    ]
+    assert len(administration) == 101
+    assert len(
+        {
+            (item["catalogue"]["title"], item["api"]["title"])
+            for item in administration
+        }
+    ) == 14
+    api_administration = [
+        item
+        for item in administration
+        if item["catalogue"]["title"] == "ONESOURCE API Administration"
+    ]
+    assert {
+        (item["method"], item["path"], item["capabilityId"])
+        for item in api_administration
+    } == {
+        (
+            "GET",
+            "/applications",
+            "tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da",
+        ),
+        (
+            "GET",
+            "/applications/{applicationName}",
+            "tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04",
+        ),
+        (
+            "PATCH",
+            "/applications/{applicationName}",
+            "tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38",
+        ),
+    }
+    other_application_paths = {
+        (item["catalogue"]["title"], item["method"], item["path"])
+        for item in administration
+        if "application" in item["path"].lower()
+        and item["catalogue"]["title"] != "ONESOURCE API Administration"
+    }
+    assert other_application_paths == {
+        (
+            "Accounts API",
+            method,
+            "/{chart_of_accounts_id}/associations/applications",
+        )
+        for method in ("GET", "PATCH", "POST")
+    }
+
+
+def test_api_administration_identifiers_and_schemas_do_not_imply_client_permissions():
+    specification = _load(API_ADMINISTRATION)
+    operations = _operations(specification)
+    detail = operations[("GET", "/applications/{applicationName}")]
+    renewal = operations[("PATCH", "/applications/{applicationName}")]
+    assert detail["parameters"] == [
+        {
+            "name": "applicationName",
+            "in": "path",
+            "description": "Application name.",
+            "required": True,
+            "schema": {
+                "maxLength": 100,
+                "minLength": 0,
+                "type": "string",
+            },
+        }
+    ]
+    assert renewal["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/PatchApplicationRequest"
+    }
+    schemas = specification["components"]["schemas"]
+    assert schemas["PatchApplicationCredentialsStatus"]["enum"] == ["Renew"]
+    assert set(schemas["ExternalApiApplicationDetails"]["properties"]) == {
+        "credentials",
+        "applicationName",
+        "applicationType",
+        "authenticationType",
+        "flowTypes",
+    }
+    assert not {
+        "clientId",
+        "clientNumber",
+        "productId",
+        "moduleId",
+        "permissionId",
+    } & set(schemas["ExternalApiApplicationDetails"]["properties"])

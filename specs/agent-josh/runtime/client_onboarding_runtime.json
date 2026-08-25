@@ -21,6 +21,7 @@
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
+    "api_application_client_access": "../adapters/api_application_client_access.yaml",
     "client_visibility_capabilities": "../adapters/client_visibility_capabilities.yaml",
     "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
     "help_support_process_knowledge": "../knowledge/help_support_process_knowledge.json",
@@ -69,6 +70,21 @@
     }
   },
   "controlled_execution_handoffs": {
+    "onesource.firm.api_application_client_access.provision": {
+      "binding_id": "agent-josh.onesource.api-application-client-access.unresolved.v1",
+      "implementation": null,
+      "global_default_enabled": false,
+      "live_adapter_installed": false,
+      "workspace_designation_allowlist": [],
+      "status": "blocked_canonical_reference_does_not_document_required_operations",
+      "execution_authority_issued": false,
+      "permission_mode": "all_available_permissions_for_routed_and_entitled_products",
+      "idempotent_pre_read_required": true,
+      "exact_scope_single_use_approval_required": true,
+      "positive_assignment_and_permission_readback_required": true,
+      "separate_from_human_user_or_group_visibility": true,
+      "operations": []
+    },
     "onesource.firm.client_entity.provision": {
       "binding_id": "agent-josh.onesource.firm-client-entity.provision.v1",
       "implementation": "portal_watcher.firm_onesource_execution.GovernedFirmOneSourceProvisioning",
@@ -201,6 +217,8 @@
     "The generic skill planner never executes ONESOURCE; it may hand off only to the separately installed, workspace-allowlisted governed coordinator.",
     "A plan, policy decision, approval, or adapter receipt cannot complete the run.",
     "Human user/group client visibility is a distinct post-client-creation gate and cannot be satisfied by API-application permissions.",
+    "API-application client assignment and product/module permissions are a distinct post-client-creation gate that must be positively verified before human visibility or downstream product provisioning.",
+    "The API-application client-access handoff has no live adapter and issues no execution authority until canonical assignment, catalogue, write, and readback operations are registered.",
     "Client visibility uses only canonical Administration and Access Control bindings; OTP Classic Access Management remains out of scope.",
     "Credentials, tokens, raw HighQ responses, and hidden reasoning are excluded from artifacts."
   ]

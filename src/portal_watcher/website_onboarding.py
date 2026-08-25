@@ -733,9 +733,19 @@ class AcmeOnboardingCockpit:
             state = str(plan.get("state") or "planned")
         else:
             state = "available" if enabled else "disabled"
+        plan_blockers = list(((plan or {}).get("gates") or {}).get("blockers") or [])
+        machine_access_blocked = (
+            "api_application_client_access:canonical_operation_binding_unavailable"
+            in plan_blockers
+        )
         stages = []
         for action_id, label, readiness_gate in (
             ("platform.client.create", "ONESOURCE client", None),
+            (
+                "onesource.api_application.client_access.ensure",
+                "ONESOURCE API application client access",
+                "api_application_client_access",
+            ),
             (
                 "onesource.human_client_visibility.ensure",
                 "Administrator human client visibility",
@@ -764,11 +774,23 @@ class AcmeOnboardingCockpit:
                 and not stage
             ):
                 continue
+            fallback_state = "not_started"
+            if plan:
+                fallback_state = "awaiting_approval"
+                if machine_access_blocked:
+                    fallback_state = (
+                        "blocked_canonical_operation_binding_unavailable"
+                        if action_id
+                        == "onesource.api_application.client_access.ensure"
+                        else "blocked_before_execution"
+                        if action_id == "platform.client.create"
+                        else "blocked_by_api_application_client_access"
+                    )
             stages.append(
                 {
                     "actionId": action_id,
                     "label": label,
-                    "state": stage.get("state") or ("awaiting_approval" if plan else "not_started"),
+                    "state": stage.get("state") or fallback_state,
                     "readbackPassed": stage.get("readbackPassed") is True,
                     "objectId": stage.get("objectId"),
                     "readbackCapabilityId": stage.get("readbackCapabilityId"),
@@ -832,6 +854,9 @@ class AcmeOnboardingCockpit:
         handoff_state = str(onesource.get("state") or "disabled")
         initial_action_by_stage = {
             "platform_client": "platform.client.create",
+            "api_application_client_access": (
+                "onesource.api_application.client_access.ensure"
+            ),
             "human_client_visibility": "onesource.human_client_visibility.ensure",
             "platform_entity": "platform.entity.create_associate",
             "oct_hydration": "oct.edit_entities.hydrate",

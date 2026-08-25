@@ -108,15 +108,32 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         )
 
         plan = first["provisioning_plan"]
-        self.assertEqual(plan["status"], "ready_for_review")
+        self.assertEqual(plan["status"], "blocked")
+        self.assertIn(
+            "api_application_client_access:canonical_operation_binding_unavailable",
+            plan["blockers"],
+        )
         self.assertEqual(plan["entities"][0]["financial_period"], {
             "start_date": "2025-04-01",
             "end_date": "2026-03-31",
         })
         actions = {item["capability"]: item for item in plan["actions"]}
-        self.assertEqual(len(plan["actions"]), 11)
+        self.assertEqual(len(plan["actions"]), 12)
+        machine_access = actions[
+            "onesource.api_application.client_access.ensure"
+        ]
+        self.assertEqual(machine_access["dependencies"], ["create-client"])
+        self.assertEqual(machine_access["status"], "blocked")
+        self.assertEqual(machine_access["resolution"]["canonical_operations"], [])
+        self.assertEqual(
+            machine_access["inputs"]["permission_scope"],
+            "all_available_permissions_for_routed_and_entitled_products",
+        )
         visibility = actions["onesource.human_client_visibility.ensure"]
-        self.assertEqual(visibility["dependencies"], ["create-client"])
+        self.assertEqual(
+            visibility["dependencies"],
+            ["ensure-api-application-client-access"],
+        )
         self.assertEqual(visibility["inputs"]["group_name"], "Administrator")
         self.assertEqual(visibility["inputs"]["group_resolution"], "exact_unique_name")
         self.assertEqual(visibility["inputs"]["product_scope"], "all_purchased_products")
@@ -220,7 +237,10 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         self.assertEqual(evidence["sources"]["highq"]["mapped_value_count"], 116)
         self.assertEqual(
             evidence["decisions"]["unresolved_action_ids"],
-            ["configure-tax-provision-uk001"],
+            [
+                "ensure-api-application-client-access",
+                "configure-tax-provision-uk001",
+            ],
         )
         self.assertEqual(evidence["execution"]["external_write_count"], 0)
         self.assertFalse(evidence["execution"]["highq_write_performed"])

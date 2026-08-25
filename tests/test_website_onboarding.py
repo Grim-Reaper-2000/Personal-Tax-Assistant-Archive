@@ -126,8 +126,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["controls"]["sanctions"], "Clear")
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
-        self.assertEqual(snapshot["summary"]["plannedActionCount"], 11)
-        self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
+        self.assertEqual(snapshot["summary"]["plannedActionCount"], 12)
+        self.assertEqual(snapshot["summary"]["blockedActionCount"], 2)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
         product_readiness = snapshot["provisioning"]["productReadiness"]
         self.assertFalse(product_readiness["crossProductInferenceAllowed"])
@@ -146,6 +146,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             [item["id"] for item in chain["stages"]],
             [
                 "platform_client",
+                "api_application_client_access",
                 "human_client_visibility",
                 "platform_entity",
                 "osr_readiness",
@@ -160,7 +161,23 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
             item for item in chain["stages"] if item["id"] == "human_client_visibility"
         )
         self.assertEqual(visibility_stage["readiness"]["blockers"], [])
-        self.assertTrue(all(item["approval"]["required"] for item in chain["stages"]))
+        machine_access_stage = next(
+            item
+            for item in chain["stages"]
+            if item["id"] == "api_application_client_access"
+        )
+        self.assertEqual(
+            machine_access_stage["readiness"]["blockers"],
+            ["plan_action_blocked"],
+        )
+        self.assertFalse(machine_access_stage["approval"]["required"])
+        self.assertTrue(
+            all(
+                item["approval"]["required"]
+                for item in chain["stages"]
+                if item["id"] != "api_application_client_access"
+            )
+        )
         self.assertTrue(
             all(item["verification"]["status"] == "not_started" for item in chain["stages"])
         )

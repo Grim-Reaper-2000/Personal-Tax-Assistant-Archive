@@ -79,7 +79,7 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
     assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is True
 
 
-def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_evidence_path():
+def test_designated_demo_workspace_fails_closed_without_canonical_machine_access_binding():
     app = build_demo_app(port=PORT)
     _request(app, "/api/onboarding/start", method="POST", payload={})
 
@@ -96,84 +96,32 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
     )
     onesource = planned["provisioning"]["onesource"]
     assert onesource["enabled"] is True
-    assert onesource["state"] == "awaiting_exact_scope_approval"
-    assert onesource["readyToApprove"] is True
-    assert onesource["browserSuppliedScopeAccepted"] is False
-    assert all(item["state"] == "awaiting_approval" for item in onesource["stages"])
-
-    first_approval = _json(
-        _request(
-            app,
-            "/api/onboarding/onesource/approve",
-            method="POST",
-            payload={
-                "planId": onesource["planId"],
-                "scopeDigest": onesource["scopeDigest"],
-                "decision": "approve",
-            },
-        )
-    )
-    pending = first_approval["provisioning"]["onesource"]
-    assert pending["state"] == "awaiting_human_client_visibility_approval"
-    assert [item["actionId"] for item in pending["stages"]] == [
-        "platform.client.create",
-        "onesource.human_client_visibility.ensure",
-        "platform.entity.create_associate",
-        "oct.entity.readiness.initial",
+    assert onesource["state"] == "blocked"
+    assert onesource["readyToApprove"] is False
+    assert onesource["planId"] is None
+    assert onesource["blockers"] == [
+        "api_application_client_access:canonical_operation_binding_unavailable"
     ]
-    assert pending["stages"][1]["state"] == "awaiting_exact_scope_approval"
-    access = pending["evidence"]["humanClientVisibilityApproval"]
-    approved = _json(
-        _request(
-            app,
-            "/api/onboarding/onesource/access-approve",
-            method="POST",
-            payload={
-                "ticketId": pending["evidence"]["ticketId"],
-                "planId": access["planId"],
-                "scopeDigest": access["scopeDigest"],
-                "decision": "approve",
-            },
-        )
-    )
-    result = approved["provisioning"]["onesource"]
-    assert result["state"] == "verified"
-    assert result["nextAction"] == "Create OCT dataset"
-    assert [item["actionId"] for item in result["stages"]] == [
+    assert onesource["browserSuppliedScopeAccepted"] is False
+    assert [item["actionId"] for item in onesource["stages"]] == [
         "platform.client.create",
+        "onesource.api_application.client_access.ensure",
         "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",
         "oct.edit_entities.hydrate",
     ]
-    assert result["stages"][3]["state"] == "needs_hydration"
-    assert result["stages"][4]["state"] == "verified"
-    assert all(item["readbackPassed"] is True for item in result["stages"])
-    assert result["readinessGates"]["platformReady"] is True
-    assert result["readinessGates"]["applications"]["oct"]["ready"] is True
-    assert result["readinessGates"]["applications"]["osr"]["state"] == (
-        "readback_required"
+    assert onesource["stages"][0]["state"] == "blocked_before_execution"
+    assert onesource["stages"][1]["state"] == (
+        "blocked_canonical_operation_binding_unavailable"
     )
-    assert result["readinessGates"]["overallReady"] is False
-    chain = {item["id"]: item for item in approved["provisioning"]["chain"]["stages"]}
-    assert chain["platform_client"]["readiness"]["status"] == "verified"
-    assert chain["platform_entity"]["verification"]["status"] == "verified"
-    assert chain["oct_hydration"]["evidence"]["status"] == "verified"
-    assert chain["osr_readiness"]["readiness"]["status"] == "readback_required"
-    assert chain["osr_period"]["approval"]["status"] == "not_requested"
-    assert chain["osr_accounts"]["readiness"]["status"] == "awaiting_approved_input"
-    assert chain["dataflow_requests"]["verification"]["status"] == "not_started"
-    assert approved["summary"]["onesourceExternalWriteCount"] == 4
-    assert approved["safety"]["onesourceWritesEnabled"] is True
-    assert approved["safety"]["browserSuppliedValuesAccepted"] is False
-
-    evidence = _json(_request(app, "/api/onboarding/evidence"))
-    assert evidence["kind"] == "client_onboarding_combined_evidence"
-    assert evidence["skillId"] == "client.onboarding"
-    assert evidence["skillVersion"] == "1.1.0"
-    assert evidence["onesource"]["success"] is True
-    assert evidence["onesource"]["allReadbacksPassed"] is True
-    assert evidence["credentialsOrTokensReturned"] is False
+    assert all(
+        item["state"] == "blocked_by_api_application_client_access"
+        for item in onesource["stages"][2:]
+    )
+    assert planned["summary"]["onesourceExternalWriteCount"] == 0
+    assert planned["summary"]["externalWriteCount"] == 0
+    assert planned["safety"]["browserSuppliedValuesAccepted"] is False
 
 
 def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():

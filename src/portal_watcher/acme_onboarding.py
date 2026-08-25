@@ -399,6 +399,56 @@ def build_provisioning_plan(
             dependencies=[],
         )
     ]
+    machine_access_action_id = "ensure-api-application-client-access"
+    machine_access_action = _plan_action(
+        plan_id=plan_id,
+        action_id=machine_access_action_id,
+        capability="onesource.api_application.client_access.ensure",
+        subject_type="machine_application_client_access",
+        subject_key=client_key,
+        reason=(
+            "After Platform client creation, associate the workspace-configured "
+            "ONESOURCE API application and verify all available permissions for "
+            "routed and entitled products."
+        ),
+        inputs={
+            "target_application": "workspace_configured_agent_josh_api_application",
+            "assign_new_client": True,
+            "product_scope": "routed_and_entitled_products",
+            "permission_scope": (
+                "all_available_permissions_for_routed_and_entitled_products"
+            ),
+            "idempotent_pre_read_required": True,
+            "exact_scope_single_use_approval_required": True,
+            "positive_assignment_and_permission_readback_required": True,
+            "human_user_or_group_visibility_in_scope": False,
+        },
+        dependencies=[client_action_id],
+        readiness_effect={
+            "product": "ONESOURCE API Administration",
+            "verified_transition": (
+                "api_application_client_and_permission_access_verified"
+            ),
+            "requires_positive_readback": True,
+        },
+    )
+    machine_access_action.update(
+        {
+            "status": "blocked",
+            "approval": {
+                "required": False,
+                "status": "unavailable_until_canonical_operations_are_bound",
+            },
+            "resolution": {
+                "status": (
+                    "blocked_canonical_reference_does_not_document_required_operations"
+                ),
+                "canonical_operations": [],
+                "manual_approval_cannot_create_execution_authority": True,
+            },
+        }
+    )
+    actions.append(machine_access_action)
     visibility_action_id = "ensure-human-client-visibility"
     actions.append(
         _plan_action(
@@ -424,7 +474,7 @@ def build_provisioning_plan(
                 "precondition_readback_required": True,
                 "post_change_readback_required": True,
             },
-            dependencies=[client_action_id],
+            dependencies=[machine_access_action_id],
             readiness_effect={
                 "product": "Platform Access Control",
                 "verified_transition": "Administrator_group_has_full_new_client_access",
@@ -742,6 +792,9 @@ def build_provisioning_plan(
             "required": True,
             "checks": [
                 "client_exists",
+                "api_application_client_assignment_verified",
+                "api_application_product_permissions_verified",
+                "human_client_visibility_verified_separately",
                 "entity_exists",
                 "client_relationship_confirmed",
                 "client_erp_unit_code_matches",
@@ -749,8 +802,18 @@ def build_provisioning_plan(
                 "operational_controls_exist",
             ],
         },
-        "status": "ready_for_review" if readiness.get("ready_for_provisioning") else "blocked",
-        "blockers": list(readiness.get("blockers") or []),
+        "status": "blocked",
+        "blockers": list(
+            dict.fromkeys(
+                [
+                    *(readiness.get("blockers") or []),
+                    (
+                        "api_application_client_access:"
+                        "canonical_operation_binding_unavailable"
+                    ),
+                ]
+            )
+        ),
     }
 
 

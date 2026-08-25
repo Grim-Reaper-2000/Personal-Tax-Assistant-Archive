@@ -229,6 +229,31 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "evidence_requirements": ["adapter_receipt", "verification_record"],
     },
     {
+        "id": "api_application_client_access",
+        "label": "ONESOURCE API application client access",
+        "product": "ONESOURCE API Administration",
+        "capability": "onesource.api_application.client_access.ensure",
+        "handoff": "onesource.firm.api_application_client_access.provision",
+        "readiness_requirements": [
+            "verified_platform_client",
+            "workspace_configured_api_application_resolved_exactly",
+            "routed_and_entitled_products_resolved",
+            "canonical_assignment_and_permission_operations_bound",
+        ],
+        "verification_assertions": [
+            "api_application_has_new_client_assignment",
+            "all_available_permissions_for_routed_and_entitled_products_are_enabled",
+            "assignment_and_permission_readback_matches_approved_scope",
+        ],
+        "evidence_requirements": [
+            "idempotent_precondition_readback",
+            "permission_catalogue",
+            "exact_scope_approval_disposition",
+            "adapter_receipt_if_executed",
+            "positive_assignment_and_permission_readback",
+        ],
+    },
+    {
         "id": "human_client_visibility",
         "label": "Administrator group client access",
         "product": "Platform Access Control",
@@ -236,6 +261,7 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "handoff": "onesource.firm.client_visibility.provision",
         "readiness_requirements": [
             "verified_platform_client",
+            "verified_api_application_client_access",
             "exact_unique_Administrator_group_resolved",
             "administration_and_access_control_route_ready",
             "tenant_entitlement_scope_and_feature_ready",
@@ -451,18 +477,37 @@ def _onboarding_chain_projection(
                     "workspace_designation_allowlist": deepcopy(
                         handoff["workspace_designation_allowlist"]
                     ),
+                    "live_adapter_installed": handoff.get(
+                        "live_adapter_installed"
+                    ),
+                    "status": handoff.get("status"),
+                    "execution_authority_issued": handoff.get(
+                        "execution_authority_issued", False
+                    ),
                 },
                 "readiness": {
                     "status": readiness_status,
                     "requirements": deepcopy(definition["readiness_requirements"]),
                     "blockers": list(dict.fromkeys(presentation_blockers)),
                 },
-                "approval": {
-                    "required": True,
-                    "kind": "exact_scope_single_use",
-                    "status": "not_requested",
-                    "execution_authority_issued": False,
-                },
+                "approval": (
+                    {
+                        "required": False,
+                        "kind": None,
+                        "status": (
+                            "unavailable_until_canonical_operations_are_bound"
+                        ),
+                        "execution_authority_issued": False,
+                    }
+                    if definition["capability"]
+                    == "onesource.api_application.client_access.ensure"
+                    else {
+                        "required": True,
+                        "kind": "exact_scope_single_use",
+                        "status": "not_requested",
+                        "execution_authority_issued": False,
+                    }
+                ),
                 "verification": {
                     "required": True,
                     "status": "not_started",
@@ -591,6 +636,7 @@ class ClientOnboardingCoordinator:
             )
         handoffs = self.wiring.get("controlled_execution_handoffs") or {}
         if set(handoffs) != {
+            "onesource.firm.api_application_client_access.provision",
             "onesource.firm.client_entity.provision",
             "onesource.firm.client_visibility.provision",
             "onesource.firm.product_setup.provision",
@@ -599,6 +645,37 @@ class ClientOnboardingCoordinator:
         }:
             raise ClientOnboardingRuntimeError(
                 "runtime wiring contains an unapproved controlled handoff"
+            )
+        machine_access_handoff = handoffs[
+            "onesource.firm.api_application_client_access.provision"
+        ]
+        if (
+            machine_access_handoff.get("global_default_enabled") is not False
+            or machine_access_handoff.get("live_adapter_installed") is not False
+            or machine_access_handoff.get("workspace_designation_allowlist") != []
+            or machine_access_handoff.get("implementation") is not None
+            or machine_access_handoff.get("execution_authority_issued") is not False
+            or machine_access_handoff.get("status")
+            != "blocked_canonical_reference_does_not_document_required_operations"
+            or machine_access_handoff.get("permission_mode")
+            != "all_available_permissions_for_routed_and_entitled_products"
+            or machine_access_handoff.get("idempotent_pre_read_required") is not True
+            or machine_access_handoff.get(
+                "exact_scope_single_use_approval_required"
+            )
+            is not True
+            or machine_access_handoff.get(
+                "positive_assignment_and_permission_readback_required"
+            )
+            is not True
+            or machine_access_handoff.get(
+                "separate_from_human_user_or_group_visibility"
+            )
+            is not True
+            or machine_access_handoff.get("operations") != []
+        ):
+            raise ClientOnboardingRuntimeError(
+                "API application client-access handoff authority drifted"
             )
         onesource_handoff = handoffs["onesource.firm.client_entity.provision"]
         if (
@@ -1069,6 +1146,9 @@ class ClientOnboardingCoordinator:
         onesource_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.client_entity.provision"
         ]
+        api_application_access_handoff = self.wiring[
+            "controlled_execution_handoffs"
+        ]["onesource.firm.api_application_client_access.provision"]
         client_visibility_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.client_visibility.provision"
         ]
@@ -1139,7 +1219,10 @@ class ClientOnboardingCoordinator:
                     "action_id": action["id"],
                     "business_capability_id": action["capability"],
                     "resolution_status": (
-                        "blocked_controlled_deployment_seam_uninstalled"
+                        "blocked_canonical_operation_binding_unavailable"
+                        if action["capability"]
+                        == "onesource.api_application.client_access.ensure"
+                        else "blocked_controlled_deployment_seam_uninstalled"
                         if action["capability"]
                         == "onesource.human_client_visibility.ensure"
                         else "blocked_plan_only"
@@ -1408,6 +1491,14 @@ class ClientOnboardingCoordinator:
                 "execution_authority_issued": False,
                 "controlled_binding_id": highq_binding["binding_id"],
                 "controlled_onesource_handoff_id": onesource_handoff["binding_id"],
+                "api_application_client_access_handoff_id": (
+                    api_application_access_handoff["binding_id"]
+                ),
+                "api_application_client_access_live_adapter_installed": False,
+                "api_application_client_access_execution_authority_issued": False,
+                "api_application_client_access_status": (
+                    api_application_access_handoff["status"]
+                ),
                 "controlled_client_visibility_handoff_id": client_visibility_handoff[
                     "binding_id"
                 ],

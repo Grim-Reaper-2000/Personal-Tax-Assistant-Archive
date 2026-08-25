@@ -26,10 +26,14 @@ from portal_watcher.client_visibility import (
     ClientVisibilityRoute,
 )
 from portal_watcher.firm_onesource_execution import (
+    API_APPLICATION_CANONICAL_BINDING_BLOCKER,
+    API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
+    API_APPLICATION_PERMISSION_MODE,
     FIRM_PROVISIONING_ACTION_ID,
     OCT_EDIT_ENTITIES_PERMISSION,
     PLATFORM_CLIENT_PERMISSION,
     PLATFORM_ENTITY_PERMISSION,
+    ApiApplicationClientAccessApproval,
     FirmProvisioningApproval,
     FirmProvisioningError,
     GovernedFirmOneSourceProvisioning,
@@ -278,6 +282,76 @@ class HumanAccessCapability:
         return {"httpStatus": 204}
 
 
+class MachineAccessCapability:
+    def __init__(self, *, requires_change=False, readback_verified=True):
+        self.requires_change = requires_change
+        self.readback_verified = readback_verified
+        self.calls = []
+        self.scope_digest = "a" * 64
+        self.canonical_capability_ids = {
+            "clientAssignmentRead": "tr-public:" + "1" * 64,
+            "clientAssignmentWrite": "tr-public:" + "2" * 64,
+            "permissionCatalogueRead": "tr-public:" + "3" * 64,
+            "permissionWrite": "tr-public:" + "4" * 64,
+            "positiveReadback": "tr-public:" + "5" * 64,
+        }
+
+    def readiness(self, **kwargs):
+        self.calls.append(("readiness", dict(kwargs)))
+        return {
+            "configured": True,
+            "registeredAdapter": True,
+            "canonicalOperationsBound": True,
+            "targetApplicationResolvedExactly": True,
+            "routedAndEntitledProductsResolved": True,
+            "clientAssignmentReadReady": True,
+            "clientAssignmentWriteReady": True,
+            "permissionCatalogueReady": True,
+            "permissionWriteReady": True,
+            "positiveReadbackReady": True,
+            "workspacePolicyReady": True,
+            "canonicalCapabilityIds": dict(self.canonical_capability_ids),
+        }
+
+    def _result(self, state, client_id="client-1"):
+        return {
+            "state": state,
+            "planId": "machine-access-plan",
+            "scopeDigest": self.scope_digest,
+            "clientId": client_id,
+            "applicationReference": "workspace-configured:agent-josh",
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "evidence": {
+                "registeredAdapter": True,
+                "canonicalOperationsBound": True,
+                "canonicalCapabilityIds": dict(self.canonical_capability_ids),
+                "idempotentPreReadPassed": True,
+                "targetApplicationResolvedExactly": True,
+                "routedAndEntitledProductsResolved": True,
+                "clientAssignmentVerified": self.readback_verified,
+                "permissionCatalogueComplete": True,
+                "permissionSetVerified": self.readback_verified,
+                "positiveReadbackVerified": self.readback_verified,
+                "externalWritesPerformed": 1 if state == "verified" else 0,
+                "credentialsOrTokensReturned": False,
+            },
+        }
+
+    def plan(self, principal, **kwargs):
+        self.calls.append(("plan", dict(kwargs)))
+        if self.requires_change:
+            return self._result(
+                "awaiting_exact_scope_approval", kwargs["client"]["id"]
+            )
+        return self._result("verified_no_change", kwargs["client"]["id"])
+
+    def execute(self, principal, *, plan_id, approval):
+        self.calls.append(("execute", {"plan_id": plan_id}))
+        assert plan_id == "machine-access-plan"
+        assert approval.scope_digest == self.scope_digest
+        return self._result("verified")
+
+
 def _access_route(principal, workspace_id):
     assert workspace_id == WORKSPACE
     return ClientVisibilityRoute(
@@ -299,6 +373,8 @@ def _service(
     platform=None,
     oct_capability=None,
     human_access_capability=None,
+    machine_access_capability=None,
+    machine_access_installed=True,
 ):
     current = config or _config()
     activity = Activity()
@@ -320,6 +396,11 @@ def _service(
         readiness=readiness or Readiness(),
         platform=platform or PlatformCapability(),
         oct_edit_entities=oct_capability or OctCapability(),
+        api_application_client_access=(
+            machine_access_capability or MachineAccessCapability()
+            if machine_access_installed
+            else None
+        ),
         administrator_group_access=human_access,
         access_route_for=_access_route,
         activity_sink=activity,
@@ -393,6 +474,7 @@ def test_full_platform_client_entity_then_oct_path_requires_approval_and_positiv
     assert outcome["allReadbacksPassed"] is True
     assert [item["actionId"] for item in outcome["stages"]] == [
         "platform.client.create",
+        API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
         "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",
@@ -437,6 +519,123 @@ def test_platform_entity_waits_for_separate_human_visibility_approval_and_member
         "onesource.human_client_visibility.ensure"
     )
     assert pending["stages"][-1]["apiApplicationPermissionsChanged"] is False
+    assert pending["stages"][-2]["actionId"] == (
+        API_APPLICATION_CLIENT_ACCESS_ACTION_ID
+    )
+    assert pending["stages"][-2]["readbackPassed"] is True
+
+
+def test_missing_canonical_machine_access_binding_blocks_before_any_write():
+    platform = PlatformCapability()
+    service, _, _ = _service(
+        platform=platform,
+        machine_access_installed=False,
+    )
+
+    plan = _plan(service)
+
+    assert plan["state"] == "blocked"
+    assert plan["planId"] is None
+    assert API_APPLICATION_CANONICAL_BINDING_BLOCKER in plan["gates"]["blockers"]
+    assert plan["gates"]["apiApplicationClientAccess"] == {
+        "configured": False,
+        "canonicalOperationsBound": False,
+        "permissionMode": API_APPLICATION_PERMISSION_MODE,
+        "readiness": {},
+        "canonicalCapabilityIds": {},
+    }
+    assert platform.calls == []
+
+    incomplete = MachineAccessCapability()
+    incomplete.canonical_capability_ids.pop("permissionWrite")
+    incomplete_service, _, _ = _service(
+        platform=platform,
+        machine_access_capability=incomplete,
+    )
+    incomplete_plan = _plan(incomplete_service)
+    assert incomplete_plan["state"] == "blocked"
+    assert (
+        "api_application_client_access:canonicalCapabilityIds"
+        in incomplete_plan["gates"]["blockers"]
+    )
+    assert platform.calls == []
+
+
+def test_machine_access_change_has_separate_exact_scope_approval_and_readback():
+    platform = PlatformCapability()
+    machine = MachineAccessCapability(requires_change=True)
+    service, _, _ = _service(
+        platform=platform,
+        machine_access_capability=machine,
+    )
+    plan = _plan(service)
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+
+    pending_machine = service.execute(principal, ticket["ticketId"])
+
+    assert pending_machine["state"] == (
+        "awaiting_api_application_client_access_approval"
+    )
+    assert platform.calls == ["create_client", "read_client"]
+    assert pending_machine["stages"][-1]["actionId"] == (
+        API_APPLICATION_CLIENT_ACCESS_ACTION_ID
+    )
+    assert not any(
+        item["actionId"] == "onesource.human_client_visibility.ensure"
+        for item in pending_machine["stages"]
+    )
+    access = pending_machine["apiApplicationClientAccessApproval"]
+    pending_human = service.continue_after_api_application_client_access(
+        principal,
+        ticket_id=ticket["ticketId"],
+        plan_id=access["planId"],
+        approval=ApiApplicationClientAccessApproval(
+            grant_id="machine-access-approval",
+            scope_digest=access["scopeDigest"],
+            principal_subject=SUBJECT,
+            expires_at=NOW + timedelta(minutes=5),
+        ),
+    )
+
+    assert pending_human["state"] == "awaiting_human_client_visibility_approval"
+    assert pending_human["stages"][-2]["state"] == "verified"
+    assert pending_human["stages"][-2]["readbackPassed"] is True
+    assert pending_human["externalWritesAttempted"] == 2
+
+
+def test_machine_access_unknown_or_negative_readback_stops_before_human_layer():
+    machine = MachineAccessCapability(
+        requires_change=True,
+        readback_verified=False,
+    )
+    service, _, human = _service(machine_access_capability=machine)
+    plan = _plan(service)
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+    pending = service.execute(principal, ticket["ticketId"])
+    access = pending["apiApplicationClientAccessApproval"]
+
+    result = service.continue_after_api_application_client_access(
+        principal,
+        ticket_id=ticket["ticketId"],
+        plan_id=access["planId"],
+        approval=ApiApplicationClientAccessApproval(
+            grant_id="machine-access-negative-readback",
+            scope_digest=access["scopeDigest"],
+            principal_subject=SUBJECT,
+            expires_at=NOW + timedelta(minutes=5),
+        ),
+    )
+
+    assert result["state"] == "verification_failed"
+    assert result["success"] is False
+    assert result["stages"][-1]["readbackPassed"] is False
+    assert not any(
+        item["actionId"] == "onesource.human_client_visibility.ensure"
+        for item in result["stages"]
+    )
+    assert human.writes == []
 
 
 def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed():
@@ -530,6 +729,7 @@ def test_oct_entity_already_ready_is_read_only_and_skips_hydration():
     assert oct_capability.calls == ["read_entity_readiness"]
     assert [item["actionId"] for item in outcome["stages"]] == [
         "platform.client.create",
+        API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
         "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",

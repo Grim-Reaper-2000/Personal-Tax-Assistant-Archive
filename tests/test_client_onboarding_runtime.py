@@ -220,6 +220,14 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "controlled_onesource_handoff_id": (
                 "agent-josh.onesource.firm-client-entity.provision.v1"
             ),
+            "api_application_client_access_handoff_id": (
+                "agent-josh.onesource.api-application-client-access.unresolved.v1"
+            ),
+            "api_application_client_access_live_adapter_installed": False,
+            "api_application_client_access_execution_authority_issued": False,
+            "api_application_client_access_status": (
+                "blocked_canonical_reference_does_not_document_required_operations"
+            ),
             "controlled_client_visibility_handoff_id": (
                 "agent-josh.onesource.firm-client-visibility.provision.v2"
             ),
@@ -272,6 +280,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     assert chain["execution_authority_issued"] is False
     assert [item["id"] for item in chain["stages"]] == [
         "platform_client",
+        "api_application_client_access",
         "human_client_visibility",
         "platform_entity",
         "osr_readiness",
@@ -284,13 +293,37 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     visibility_stage = next(
         item for item in chain["stages"] if item["id"] == "human_client_visibility"
     )
-    assert visibility_stage["dependencies"] == ["create-client"]
+    assert visibility_stage["dependencies"] == [
+        "ensure-api-application-client-access"
+    ]
     assert visibility_stage["readiness"]["blockers"] == []
     assert visibility_stage["controlled_handoff"]["global_default_enabled"] is False
     assert all(
         item["controlled_handoff"]["global_default_enabled"] is False
         for item in chain["stages"]
     )
+    machine_access_stage = next(
+        item
+        for item in chain["stages"]
+        if item["id"] == "api_application_client_access"
+    )
+    assert machine_access_stage["readiness"] == {
+        "status": "blocked",
+        "requirements": [
+            "verified_platform_client",
+            "workspace_configured_api_application_resolved_exactly",
+            "routed_and_entitled_products_resolved",
+            "canonical_assignment_and_permission_operations_bound",
+        ],
+        "blockers": ["plan_action_blocked"],
+    }
+    assert machine_access_stage["controlled_handoff"]["live_adapter_installed"] is False
+    assert machine_access_stage["approval"] == {
+        "required": False,
+        "kind": None,
+        "status": "unavailable_until_canonical_operations_are_bound",
+        "execution_authority_issued": False,
+    }
     assert all(
         item["approval"] == {
             "required": True,
@@ -299,6 +332,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "execution_authority_issued": False,
         }
         for item in chain["stages"]
+        if item["id"] != "api_application_client_access"
     )
     assert all(item["verification"]["status"] == "not_started" for item in chain["stages"])
     assert all(
@@ -385,6 +419,14 @@ def test_skill_capabilities_cover_plan_and_controlled_action_without_invention()
         ):
             assert resolution["resolution_status"] == (
                 "blocked_controlled_deployment_seam_uninstalled"
+            )
+            assert resolution["binding_id"] is None
+        elif (
+            resolution["business_capability_id"]
+            == "onesource.api_application.client_access.ensure"
+        ):
+            assert resolution["resolution_status"] == (
+                "blocked_canonical_operation_binding_unavailable"
             )
             assert resolution["binding_id"] is None
         else:

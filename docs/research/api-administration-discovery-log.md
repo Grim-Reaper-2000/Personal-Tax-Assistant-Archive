@@ -166,5 +166,44 @@ canonical Thomson Reuters OpenAPI reference that explicitly documents those
 operations. Until then, use manual Administration workflow handling and retain
 the runtime gate.
 
+## End-to-end runtime reconciliation: 25 August 2026
+
+The committed generated capability registry was audited exhaustively rather
+than searching only the recovered API Administration document. It contains 101
+ONESOURCE Administration operations across 14 catalogue/spec pairs. Exactly
+three belong to `ONESOURCE API Administration`, with capability IDs:
+
+- `tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da`
+  — `GET /applications`;
+- `tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04`
+  — `GET /applications/{applicationName}`;
+- `tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38`
+  — credential-renewal-only `PATCH /applications/{applicationName}`.
+
+The only other Administration registry paths containing the word
+`applications` are the Accounts API chart-of-accounts association operations.
+They are unrelated subjects and do not fill the seam. No client-assignment,
+product/module catalogue, permission write, or positive-readback operation was
+found in any registered Administration specification.
+
+Runtime review found that the declarative contract was fail-closed but the
+governed firm provisioning coordinator had not yet made machine application
+access a required stage. That gap is now closed:
+
+1. Planning requires a registered, canonically bound API-application
+   client-access capability and otherwise blocks before any external write.
+2. After verified client creation, the machine-access layer runs before the
+   human visibility layer.
+3. A change requires a separate exact-scope, single-use approval.
+4. The coordinator accepts success only with idempotent pre-read, exact
+   application resolution, routed-and-entitled product resolution, complete
+   catalogue evidence, verified assignment, verified permission set, and
+   positive readback.
+5. Human user/group client visibility remains a separate later gate; neither
+   layer can satisfy the other.
+
+No live binding was created. The default runtime blocker is
+`api_application_client_access:canonical_operation_binding_unavailable`.
+
 ## Progress discipline
 This file is updated incrementally as each material finding is confirmed, specifically so a session timeout does not require repeating the investigation from the beginning.

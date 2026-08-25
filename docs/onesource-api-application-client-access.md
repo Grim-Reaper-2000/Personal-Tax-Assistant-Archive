@@ -45,6 +45,26 @@ The vendor supplies no `operationId` for any operation. Security is an
 `Authorization`-header `apiKey` scheme named `Bearer` with no documented OAuth
 scopes. The detail response can contain `consumerSecret` and must be sanitized.
 
+The generated registry identifiers for those exact operations are:
+
+| Method and path | Capability ID | Request / response contract |
+|---|---|---|
+| `GET /applications` | `tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da` | No request parameters; `ExternalApiApplicationResponseList.items[]` exposes application name/type, authentication type, and flow types. |
+| `GET /applications/{applicationName}` | `tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04` | The only identifier is the path `applicationName` string (maximum 100 characters); `ExternalApiApplicationDetails` adds credentials, which require redaction. |
+| `PATCH /applications/{applicationName}` | `tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38` | `PatchApplicationRequest.credentials.status` accepts only `Renew`; success is `204`. |
+
+None of these schemas exposes a client ID/number, product ID, module ID,
+permission identifier, assignment collection, or assignment/permission
+readback. The PATCH summary mentions a tenant ID, but the operation declares no
+tenant parameter or request field; one is not inferred.
+
+An exhaustive audit of the committed generated registry covered all 101
+ONESOURCE Administration operations across 14 catalogue/spec pairs. The only
+other paths whose wording includes `applications` are three Accounts API
+`/{chart_of_accounts_id}/associations/applications` operations. Their subject is
+a chart-of-accounts association, not an API application, so they cannot be
+reused for this workflow.
+
 The specification has no client-assignment operation or fields, no
 product/module permission catalogue, and no permission update or readback
 operation. Credential renewal is not permission management.
@@ -71,6 +91,15 @@ therefore `blocked_canonical_reference_does_not_document_required_operations`,
 and downstream live product execution must fail closed when machine access is
 unverified. Another canonical Thomson Reuters OpenAPI reference is required to
 bind the missing capabilities; no path may be inferred from the UI or Help.
+
+The governed firm provisioning coordinator now enforces that conclusion at
+runtime. With no registered machine-access binding, planning is blocked by
+`api_application_client_access:canonical_operation_binding_unavailable` before
+any external write. A future canonical binding must independently prove exact
+application resolution, routed-and-entitled product resolution, idempotent
+pre-read, complete permission catalogue, exact-scope single-use approval for a
+change, and positive assignment/permission readback. Only then may the separate
+human user/group visibility gate run, followed by entity/product provisioning.
 
 ## Governance
 

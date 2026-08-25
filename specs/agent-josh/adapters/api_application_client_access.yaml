@@ -1,5 +1,5 @@
 schema_version: 1
-contract_version: 1.2.0
+contract_version: 1.3.0
 id: onesource.api_application.client_access
 status: blocked_canonical_reference_does_not_document_required_operations
 purpose: >-
@@ -43,11 +43,13 @@ canonical_spec_reconciliation:
     - method: GET
       path: /applications
       operation_id: null
+      capability_id: tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da
       mapped_capability: api_application_discovery
       execution_class: read
     - method: GET
       path: /applications/{applicationName}
       operation_id: null
+      capability_id: tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04
       mapped_capability: api_application_detail_read
       execution_class: read_sensitive_response
       redaction_required:
@@ -55,6 +57,7 @@ canonical_spec_reconciliation:
     - method: PATCH
       path: /applications/{applicationName}
       operation_id: null
+      capability_id: tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38
       mapped_capability: api_application_credential_renewal_only
       execution_class: credential_rotation_write
       excluded_from_this_adapter_execution: true
@@ -78,6 +81,31 @@ canonical_spec_reconciliation:
     This reference authorizes application discovery, detail read and credential
     renewal only. It does not authorize client assignment or product/module
     permission catalogue, update or readback semantics.
+
+complete_registered_administration_audit:
+  source: ../../tr-public-portal/capability-registry/registry.json
+  audited_checkpoint: 1ceeed0
+  product: ONESOURCE Administration
+  specification_pair_count: 14
+  operation_count: 101
+  api_administration_operation_count: 3
+  api_administration_capability_ids:
+    - tr-public:f361c9f04c6e8081f3e6674cdd1f009d874af5bd2319dfc19a4ff19a6eb0b2da
+    - tr-public:dcd3c3c2ef46f2b35f8d42f78140cc596782172c28c649e054a74e80c90e8f04
+    - tr-public:f8bd268aa4b24644d856588cb613583b6804dbfb1a4b2ee38bda19eb14fc9a38
+  unrelated_application_term_matches:
+    - catalogue: Accounts API
+      subject: chart_of_accounts_application_association
+      paths:
+        - GET /{chart_of_accounts_id}/associations/applications
+        - PATCH /{chart_of_accounts_id}/associations/applications
+        - POST /{chart_of_accounts_id}/associations/applications
+      excluded_reason: not_an_API_application_or_client_access_subject
+  required_machine_subject_matches: []
+  conclusion: >-
+    Exhaustive review of every registered ONESOURCE Administration operation
+    found no additional API-application client assignment, product/module
+    catalogue, permission write, or positive-readback operation.
 
 separate_human_administration_api_reconciliation:
   reconciliation_contract: administration_access_api_reconciliation.yaml
@@ -181,6 +209,30 @@ runtime_gate:
     - api_application_client_assignment_verified
     - api_application_product_permissions_verified
     - human_or_group_client_visibility_policy_verified
+
+runtime_integration:
+  coordinator: portal_watcher.firm_onesource_execution.GovernedFirmOneSourceProvisioning
+  business_capability: onesource.api_application.client_access.ensure
+  default_binding: null
+  planning_without_binding: blocked_before_any_external_write
+  blocker: api_application_client_access:canonical_operation_binding_unavailable
+  sequence:
+    - verified_client_creation_and_readback
+    - verified_api_application_client_assignment_and_permissions
+    - separately_verified_human_or_group_client_visibility
+    - downstream_entity_and_product_provisioning
+  future_binding_requirements:
+    - registered_adapter
+    - canonical_operations_bound
+    - exact_registered_capability_ids_for_each_required_operation_role
+    - target_application_resolved_exactly
+    - routed_and_entitled_products_resolved
+    - client_assignment_read_and_write_ready
+    - permission_catalogue_and_write_ready
+    - idempotent_pre_read
+    - exact_scope_single_use_approval_for_changes
+    - positive_assignment_and_permission_readback
+    - sanitized_evidence
 
 unresolved_seams:
   - exact_API_Administration_operation_for_assigning_client_to_api_application

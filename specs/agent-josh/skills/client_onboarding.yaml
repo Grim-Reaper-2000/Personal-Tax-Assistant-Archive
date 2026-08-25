@@ -49,6 +49,7 @@
     "capability_refs": [
       "highq.client_acceptance.enrich",
       "client.create",
+      "onesource.api_application.client_access.ensure",
       "onesource.human_client_visibility.ensure",
       "entity.create",
       "oct.master_data.entities.get",
@@ -87,6 +88,7 @@
     "approval_policy": {
       "highq_client_acceptance_enrichment": "exact_scope_single_use",
       "production_client_creation": "required_before_execution",
+      "api_application_client_access_change": "exact_scope_single_use",
       "human_client_visibility_change": "exact_scope_single_use",
       "external_changes": "required_before_execution",
       "approval_is_permission": false,
@@ -94,6 +96,9 @@
     },
     "verification_assertions": [
       "client_exists",
+      "configured_api_application_is_assigned_to_the_new_client",
+      "api_application_has_all_available_permissions_for_routed_and_entitled_products",
+      "api_application_assignment_and_permissions_have_positive_readback",
       "Administrator_group_can_view_new_client",
       "Administrator_group_has_all_purchased_products_and_client_permissions",
       "Administrator_group_user_assignments_are_preserved",
@@ -114,6 +119,7 @@
       "selected_capabilities",
       "help_support_process_knowledge_provenance_if_retrieved",
       "approval_disposition",
+      "api_application_client_access_precondition_catalogue_and_readback",
       "human_client_visibility_precondition_and_readback",
       "execution_receipt_if_executed",
       "verification_record_if_executed"

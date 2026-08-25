@@ -40,6 +40,25 @@ from .website_security import AuthenticatedPrincipal, HostAuthorizer, Permission
 
 FIRM_PROVISIONING_SCHEMA_VERSION = 1
 FIRM_PROVISIONING_ACTION_ID = "onesource.firm.client_entity.provision"
+API_APPLICATION_CLIENT_ACCESS_ACTION_ID = (
+    "onesource.api_application.client_access.ensure"
+)
+API_APPLICATION_PERMISSION_MODE = (
+    "all_available_permissions_for_routed_and_entitled_products"
+)
+API_APPLICATION_CANONICAL_BINDING_BLOCKER = (
+    "api_application_client_access:"
+    "canonical_operation_binding_unavailable"
+)
+API_APPLICATION_REQUIRED_OPERATION_ROLES = frozenset(
+    {
+        "clientAssignmentRead",
+        "clientAssignmentWrite",
+        "permissionCatalogueRead",
+        "permissionWrite",
+        "positiveReadback",
+    }
+)
 PLATFORM_CLIENT_PERMISSION = "platform.clients.manage"
 PLATFORM_ENTITY_PERMISSION = "platform.entities.manage"
 OCT_EDIT_ENTITIES_PERMISSION = "onesource.corporate_tax.entities.manage"
@@ -119,6 +138,42 @@ class ProvisioningActivitySink(Protocol):
     def append(self, event: Mapping[str, Any]) -> None: ...
 
 
+class ApiApplicationClientAccessCapability(Protocol):
+    """Governed business binding for the separately registered machine-access API.
+
+    This protocol deliberately contains no vendor paths or payload fields.  A live
+    implementation is eligible only after the missing canonical OpenAPI operations
+    have been registered; until then the coordinator has no default implementation
+    and fails closed before creating a client.
+    """
+
+    def readiness(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        permission_mode: str,
+    ) -> Mapping[str, Any]: ...
+
+    def plan(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client: Mapping[str, Any],
+        permission_mode: str,
+    ) -> Mapping[str, Any]: ...
+
+    def execute(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        plan_id: str,
+        approval: "ApiApplicationClientAccessApproval",
+    ) -> Mapping[str, Any]: ...
+
+
 @dataclass(frozen=True)
 class FirmProvisioningApproval:
     grant_id: str
@@ -139,6 +194,34 @@ class FirmProvisioningApproval:
             raise ValueError("firm provisioning approval expiry must be timezone-aware")
         if not self.single_use:
             raise ValueError("firm provisioning approval must be single-use")
+
+
+@dataclass(frozen=True)
+class ApiApplicationClientAccessApproval:
+    grant_id: str
+    scope_digest: str
+    principal_subject: str
+    expires_at: datetime
+    action_id: str = API_APPLICATION_CLIENT_ACCESS_ACTION_ID
+    single_use: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.grant_id or self.action_id != API_APPLICATION_CLIENT_ACCESS_ACTION_ID:
+            raise ValueError("API application client-access approval identity is invalid")
+        if not re.fullmatch(r"[0-9a-f]{64}", self.scope_digest):
+            raise ValueError("API application client-access approval digest is invalid")
+        if not self.principal_subject:
+            raise ValueError(
+                "API application client-access approval must name a human subject"
+            )
+        if self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None:
+            raise ValueError(
+                "API application client-access approval expiry must be timezone-aware"
+            )
+        if not self.single_use:
+            raise ValueError(
+                "API application client-access approval must be single-use"
+            )
 
 
 @dataclass(frozen=True)
@@ -167,6 +250,17 @@ class _Ticket:
 
 @dataclass(frozen=True)
 class _PendingHumanAccess:
+    ticket: _Ticket
+    gates: Mapping[str, Any]
+    stages: tuple[Mapping[str, Any], ...]
+    writes: int
+    client: Mapping[str, Any]
+    access_plan_id: str
+    access_scope_digest: str
+
+
+@dataclass(frozen=True)
+class _PendingApiApplicationAccess:
     ticket: _Ticket
     gates: Mapping[str, Any]
     stages: tuple[Mapping[str, Any], ...]
@@ -213,6 +307,8 @@ class GovernedFirmOneSourceProvisioning:
         readiness: OneSourceReadinessProvider,
         platform: PlatformClientEntityCapability,
         oct_edit_entities: OctEditEntitiesCapability,
+        api_application_client_access: ApiApplicationClientAccessCapability
+        | None = None,
         administrator_group_access: GovernedAdministratorGroupAccess | None = None,
         access_route_for: Callable[
             [AuthenticatedPrincipal, str], ClientVisibilityRoute
@@ -229,6 +325,7 @@ class GovernedFirmOneSourceProvisioning:
         self.readiness_provider = readiness
         self.platform = platform
         self.oct_edit_entities = oct_edit_entities
+        self.api_application_client_access = api_application_client_access
         self.administrator_group_access = administrator_group_access
         self.access_route_for = access_route_for
         self.activity_sink = activity_sink
@@ -239,6 +336,11 @@ class GovernedFirmOneSourceProvisioning:
         self._used_plans: set[str] = set()
         self._used_tickets: set[str] = set()
         self._used_approvals: set[str] = set()
+        self._pending_api_application_access: dict[
+            str, _PendingApiApplicationAccess
+        ] = {}
+        self._used_api_application_access_continuations: set[str] = set()
+        self._used_api_application_access_approvals: set[str] = set()
         self._pending_human_access: dict[str, _PendingHumanAccess] = {}
         self._used_human_access_continuations: set[str] = set()
 
@@ -412,11 +514,270 @@ class GovernedFirmOneSourceProvisioning:
             )
             self._verify_object("client", plan.client_spec, created_client, client)
             stages.append(self._stage("platform.client.create", client))
+        except Exception:
+            return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
+        return self._plan_api_application_access(
+            principal,
+            ticket,
+            current_gates,
+            stages,
+            writes,
+            client,
+        )
+
+    def _plan_api_application_access(
+        self,
+        principal: AuthenticatedPrincipal,
+        ticket: _Ticket,
+        current_gates: Mapping[str, Any],
+        stages: list[dict[str, Any]],
+        writes: int,
+        client: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        capability = self.api_application_client_access
+        if capability is None:
+            stages.append(
+                self._api_application_access_stage({}, state="verification_failed")
+            )
+            return self._outcome(
+                ticket,
+                "blocked_after_client_machine_access_unresolved",
+                False,
+                current_gates,
+                stages,
+                writes,
+            )
+        plan = self._plans[ticket.plan_id]
+        config = self.config_for_workspace(plan.workspace_id)
+        tenant_id = config.product_routes[ProductFamily.PLATFORM].tenant_id
+        try:
+            access_plan = capability.plan(
+                principal,
+                workspace_id=plan.workspace_id,
+                tenant_id=tenant_id,
+                client=dict(client),
+                permission_mode=API_APPLICATION_PERMISSION_MODE,
+            )
+            state = str(access_plan.get("state") or "")
+            if state == "verified_no_change" and self._machine_access_verified(
+                access_plan
+            ):
+                stages.append(
+                    self._api_application_access_stage(
+                        access_plan, state="verified"
+                    )
+                )
+                return self._plan_human_access(
+                    principal,
+                    ticket,
+                    current_gates,
+                    stages,
+                    writes,
+                    client,
+                )
+            if state == "awaiting_exact_scope_approval":
+                access_plan_id = str(access_plan.get("planId") or "")
+                access_scope_digest = str(access_plan.get("scopeDigest") or "")
+                if not access_plan_id or not re.fullmatch(
+                    r"[0-9a-f]{64}", access_scope_digest
+                ):
+                    raise FirmProvisioningError(
+                        "API application client-access plan contract mismatch"
+                    )
+                stages.append(
+                    self._api_application_access_stage(
+                        access_plan, state="awaiting_exact_scope_approval"
+                    )
+                )
+                self._pending_api_application_access[ticket.ticket_id] = (
+                    _PendingApiApplicationAccess(
+                        ticket,
+                        current_gates,
+                        tuple(stages),
+                        writes,
+                        dict(client),
+                        access_plan_id,
+                        access_scope_digest,
+                    )
+                )
+                outcome = self._outcome(
+                    ticket,
+                    "awaiting_api_application_client_access_approval",
+                    False,
+                    current_gates,
+                    stages,
+                    writes,
+                )
+                outcome["apiApplicationClientAccessApproval"] = {
+                    "required": True,
+                    "kind": "exact_scope_single_use",
+                    "planId": access_plan_id,
+                    "scopeDigest": access_scope_digest,
+                    "clientId": str(client.get("id") or ""),
+                    "permissionMode": API_APPLICATION_PERMISSION_MODE,
+                }
+                return outcome
+            stages.append(
+                self._api_application_access_stage(
+                    access_plan, state="verification_failed"
+                )
+            )
+        except Exception:
+            stages.append(
+                self._api_application_access_stage({}, state="verification_failed")
+            )
+        return self._outcome(
+            ticket,
+            "blocked_after_client_machine_access_unresolved",
+            False,
+            current_gates,
+            stages,
+            writes,
+        )
+
+    def continue_after_api_application_client_access(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        ticket_id: str,
+        plan_id: str,
+        approval: ApiApplicationClientAccessApproval,
+    ) -> dict[str, Any]:
+        pending = self._pending_api_application_access.get(ticket_id)
+        if (
+            pending is None
+            or ticket_id in self._used_api_application_access_continuations
+            or pending.access_plan_id != plan_id
+        ):
+            raise FirmProvisioningError(
+                "API application client-access continuation is unknown or consumed"
+            )
+        ticket = pending.ticket
+        if ticket.expires_at <= self.clock():
+            self._used_api_application_access_continuations.add(ticket_id)
+            raise FirmProvisioningError(
+                "API application client-access continuation expired"
+            )
+        if principal.subject != ticket.principal_subject:
+            raise FirmProvisioningError(
+                "API application client-access continuation principal mismatch"
+            )
+        if (
+            approval.scope_digest != pending.access_scope_digest
+            or approval.principal_subject != principal.subject
+        ):
+            raise FirmProvisioningError(
+                "API application client-access approval scope mismatch"
+            )
+        if approval.expires_at <= self.clock():
+            raise FirmProvisioningError(
+                "API application client-access approval expired"
+            )
+        if approval.grant_id in self._used_api_application_access_approvals:
+            raise FirmProvisioningError(
+                "API application client-access approval is consumed"
+            )
+        capability = self.api_application_client_access
+        if capability is None:
+            raise FirmProvisioningError(
+                "API application client-access capability is unavailable"
+            )
+        self._used_api_application_access_continuations.add(ticket_id)
+        self._used_api_application_access_approvals.add(approval.grant_id)
+        try:
+            result = capability.execute(
+                principal,
+                plan_id=plan_id,
+                approval=approval,
+            )
+        except Exception:
+            stages = [dict(item) for item in pending.stages[:-1]]
+            stages.append(
+                self._api_application_access_stage(
+                    {
+                        "blockers": [
+                            "unknown_write_outcome_requires_manual_review"
+                        ]
+                    },
+                    state="unknown_outcome_requires_manual_review",
+                )
+            )
+            return self._outcome(
+                ticket,
+                "machine_access_unknown_outcome_requires_manual_review",
+                False,
+                pending.gates,
+                stages,
+                pending.writes,
+            )
+        stages = [dict(item) for item in pending.stages[:-1]]
+        verified = self._machine_access_verified(result)
+        stages.append(
+            self._api_application_access_stage(
+                result, state="verified" if verified else "verification_failed"
+            )
+        )
+        writes = pending.writes + int(
+            (result.get("evidence") or {}).get("externalWritesPerformed") or 0
+        )
+        if not verified:
+            return self._outcome(
+                ticket,
+                "verification_failed",
+                False,
+                pending.gates,
+                stages,
+                writes,
+            )
+        plan = self._plans[ticket.plan_id]
+        current_gates = self._gates(
+            principal,
+            plan.workspace_id,
+            plan.workspace_kind,
+            refresh_live=True,
+        )
+        if current_gates["blockers"]:
+            return self._outcome(
+                ticket,
+                "blocked_after_api_application_client_access",
+                False,
+                current_gates,
+                stages,
+                writes,
+            )
+        return self._plan_human_access(
+            principal,
+            ticket,
+            current_gates,
+            stages,
+            writes,
+            pending.client,
+        )
+
+    def _plan_human_access(
+        self,
+        principal: AuthenticatedPrincipal,
+        ticket: _Ticket,
+        current_gates: Mapping[str, Any],
+        stages: list[dict[str, Any]],
+        writes: int,
+        client: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        try:
+            if not any(
+                item.get("actionId") == API_APPLICATION_CLIENT_ACCESS_ACTION_ID
+                and item.get("state") == "verified"
+                and item.get("readbackPassed") is True
+                for item in stages
+            ):
+                raise FirmProvisioningError(
+                    "API application client access must be verified before human visibility"
+                )
             if self.administrator_group_access is None or self.access_route_for is None:
                 raise FirmProvisioningError(
                     "Administrator group access composition is unavailable"
                 )
-            route = self.access_route_for(principal, plan.workspace_id)
+            route = self.access_route_for(principal, self._plans[ticket.plan_id].workspace_id)
             access_plan = self.administrator_group_access.plan(
                 principal,
                 route=route,
@@ -424,7 +785,15 @@ class GovernedFirmOneSourceProvisioning:
             )
             if access_plan.get("state") == "verified_no_change":
                 stages.append(self._human_access_stage(access_plan, state="verified"))
-            elif access_plan.get("state") == "awaiting_exact_scope_approval":
+                return self._execute_after_human_visibility(
+                    principal,
+                    ticket,
+                    current_gates,
+                    stages,
+                    writes,
+                    client,
+                )
+            if access_plan.get("state") == "awaiting_exact_scope_approval":
                 access_plan_id = str(access_plan.get("planId") or "")
                 access_scope_digest = str(access_plan.get("scopeDigest") or "")
                 if not access_plan_id or len(access_scope_digest) != 64:
@@ -436,7 +805,7 @@ class GovernedFirmOneSourceProvisioning:
                         access_plan, state="awaiting_exact_scope_approval"
                     )
                 )
-                self._pending_human_access[ticket_id] = _PendingHumanAccess(
+                self._pending_human_access[ticket.ticket_id] = _PendingHumanAccess(
                     ticket,
                     current_gates,
                     tuple(stages),
@@ -461,22 +830,20 @@ class GovernedFirmOneSourceProvisioning:
                     "clientId": str(client.get("id") or ""),
                 }
                 return outcome
-            else:
-                stages.append(
-                    self._human_access_stage(access_plan, state="verification_failed")
-                )
-                return self._outcome(
-                    ticket, "verification_failed", False, current_gates, stages, writes
-                )
+            stages.append(
+                self._human_access_stage(access_plan, state="verification_failed")
+            )
         except Exception:
-            return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
-        return self._execute_after_human_visibility(
-            principal,
-            ticket,
-            current_gates,
-            stages,
-            writes,
-            client,
+            return self._outcome(
+                ticket,
+                "verification_failed",
+                False,
+                current_gates,
+                stages,
+                writes,
+            )
+        return self._outcome(
+            ticket, "verification_failed", False, current_gates, stages, writes
         )
 
     def continue_after_human_visibility(
@@ -747,6 +1114,64 @@ class GovernedFirmOneSourceProvisioning:
                 blockers.append(str(platform_ready["blocker"] or "platform_client_entity_capability_not_ready"))
             if not oct_ready["ready"]:
                 blockers.append(str(oct_ready["blocker"] or "oct_edit_entities_capability_not_ready"))
+        machine_access = {
+            "configured": False,
+            "canonicalOperationsBound": False,
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "readiness": {},
+            "canonicalCapabilityIds": {},
+        }
+        if self.api_application_client_access is None or platform_route is None:
+            blockers.append(API_APPLICATION_CANONICAL_BINDING_BLOCKER)
+        else:
+            try:
+                raw_machine_readiness = dict(
+                    self.api_application_client_access.readiness(
+                        workspace_id=workspace_id,
+                        tenant_id=platform_route.tenant_id,
+                        permission_mode=API_APPLICATION_PERMISSION_MODE,
+                    )
+                )
+                machine_readiness = {
+                    key: raw_machine_readiness.get(key) is True
+                    for key in (
+                        "configured",
+                        "registeredAdapter",
+                        "canonicalOperationsBound",
+                        "targetApplicationResolvedExactly",
+                        "routedAndEntitledProductsResolved",
+                        "clientAssignmentReadReady",
+                        "clientAssignmentWriteReady",
+                        "permissionCatalogueReady",
+                        "permissionWriteReady",
+                        "positiveReadbackReady",
+                        "workspacePolicyReady",
+                    )
+                }
+                canonical_capability_ids = self._canonical_machine_operation_ids(
+                    raw_machine_readiness.get("canonicalCapabilityIds")
+                )
+                if canonical_capability_ids is None:
+                    blockers.append(
+                        "api_application_client_access:canonicalCapabilityIds"
+                    )
+                for key, ready in machine_readiness.items():
+                    if not ready:
+                        blockers.append(f"api_application_client_access:{key}")
+                machine_access = {
+                    "configured": machine_readiness["configured"],
+                    "canonicalOperationsBound": machine_readiness[
+                        "canonicalOperationsBound"
+                    ],
+                    "permissionMode": API_APPLICATION_PERMISSION_MODE,
+                    "readiness": machine_readiness,
+                    "canonicalCapabilityIds": canonical_capability_ids or {},
+                    "credentialsOrTokensReturned": False,
+                }
+            except Exception:
+                blockers.append(
+                    "api_application_client_access:readiness_unavailable"
+                )
         human_visibility = {
             "configured": False,
             "routeReady": False,
@@ -820,6 +1245,7 @@ class GovernedFirmOneSourceProvisioning:
             "workspace": {"ready": workspace_kind == "firm_engagement", "kind": workspace_kind},
             "products": products,
             "permissions": permissions,
+            "apiApplicationClientAccess": machine_access,
             "humanClientVisibility": human_visibility,
             "approval": {"required": True, "passed": False},
             "blockers": list(dict.fromkeys(blockers)),
@@ -1089,6 +1515,79 @@ class GovernedFirmOneSourceProvisioning:
             is True,
             "credentialsOrTokensReturned": False,
         }
+
+    @staticmethod
+    def _machine_access_verified(result: Mapping[str, Any]) -> bool:
+        evidence = result.get("evidence") or {}
+        canonical_ids = GovernedFirmOneSourceProvisioning._canonical_machine_operation_ids(
+            evidence.get("canonicalCapabilityIds")
+        )
+        return bool(
+            result.get("state") in {"verified", "verified_no_change"}
+            and result.get("permissionMode") == API_APPLICATION_PERMISSION_MODE
+            and evidence.get("registeredAdapter") is True
+            and evidence.get("canonicalOperationsBound") is True
+            and canonical_ids is not None
+            and evidence.get("idempotentPreReadPassed") is True
+            and evidence.get("targetApplicationResolvedExactly") is True
+            and evidence.get("routedAndEntitledProductsResolved") is True
+            and evidence.get("clientAssignmentVerified") is True
+            and evidence.get("permissionCatalogueComplete") is True
+            and evidence.get("permissionSetVerified") is True
+            and evidence.get("positiveReadbackVerified") is True
+            and evidence.get("credentialsOrTokensReturned") is False
+        )
+
+    @staticmethod
+    def _api_application_access_stage(
+        result: Mapping[str, Any], *, state: str
+    ) -> dict[str, Any]:
+        evidence = result.get("evidence") or {}
+        canonical_ids = GovernedFirmOneSourceProvisioning._canonical_machine_operation_ids(
+            evidence.get("canonicalCapabilityIds")
+        )
+        return {
+            "actionId": API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
+            "state": state,
+            "clientId": result.get("clientId"),
+            "applicationReference": result.get("applicationReference"),
+            "permissionMode": API_APPLICATION_PERMISSION_MODE,
+            "readbackPassed": evidence.get("positiveReadbackVerified") is True,
+            "idempotentPreReadPassed": evidence.get("idempotentPreReadPassed")
+            is True,
+            "clientAssignmentVerified": evidence.get("clientAssignmentVerified")
+            is True,
+            "permissionCatalogueComplete": evidence.get(
+                "permissionCatalogueComplete"
+            )
+            is True,
+            "permissionSetVerified": evidence.get("permissionSetVerified") is True,
+            "registeredAdapter": evidence.get("registeredAdapter") is True,
+            "canonicalOperationsBound": evidence.get("canonicalOperationsBound")
+            is True,
+            "canonicalCapabilityIds": canonical_ids or {},
+            "scopeDigest": result.get("scopeDigest"),
+            "planId": result.get("planId"),
+            "readinessGate": "api_application_client_access",
+            "platformReady": False,
+            "applicationReady": False,
+            "blockers": list(result.get("blockers") or []),
+            "credentialsOrTokensReturned": False,
+        }
+
+    @staticmethod
+    def _canonical_machine_operation_ids(value: Any) -> dict[str, str] | None:
+        if not isinstance(value, Mapping) or set(value) != set(
+            API_APPLICATION_REQUIRED_OPERATION_ROLES
+        ):
+            return None
+        result = {str(key): str(item) for key, item in value.items()}
+        if any(
+            not re.fullmatch(r"tr-public:[0-9a-f]{64}", capability_id)
+            for capability_id in result.values()
+        ):
+            return None
+        return result
 
     @staticmethod
     def _digest(plan: _Plan) -> str:
