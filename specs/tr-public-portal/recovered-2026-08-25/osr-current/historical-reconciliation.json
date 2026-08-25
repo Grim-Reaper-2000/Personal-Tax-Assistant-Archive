@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "historical_retrieved_at_utc": null,
+  "current_retrieved_at_utc": "2026-08-25T13:17:38.635832Z",
+  "comparisons": [
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-data",
+      "api_name": "Data API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "02b25864c7407af12f307c4632d7aa365b9154bce139702685116267600f4a86",
+        "6296dfcf3bf15fcf0b09f4f3ba6c420cbad760485258ade8d714e3c69cc6faf9"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "02b25864c7407af12f307c4632d7aa365b9154bce139702685116267600f4a86",
+        "6296dfcf3bf15fcf0b09f4f3ba6c420cbad760485258ade8d714e3c69cc6faf9"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-reports",
+      "api_name": "Reports API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "4ef1fe6dbf874137705d32d77cee3c0ee1e7bc40d647e34b7e46d3c843be9763"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "4ef1fe6dbf874137705d32d77cee3c0ee1e7bc40d647e34b7e46d3c843be9763"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-entity-structure",
+      "api_name": "Entity Structure API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "fc8717ac79d2cb32fcaba5f98017aff51f6a90c7aac9dc3ed739dc643b28517c"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "fc8717ac79d2cb32fcaba5f98017aff51f6a90c7aac9dc3ed739dc643b28517c"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-entities-and-periods",
+      "api_name": "Entities and Periods API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "0904f508a81a8ddd1475f8f63fb3277d25f55f8929a9a5ac6024a4d04eabecce",
+        "41d493fdfb797a266031c2c6af01e60797e440ce191f9648a4249f27895000c5",
+        "7ee220200cee874a294f98cd332851d7346048873a994b429bba4877322efa0e",
+        "8b95a92d0d5068ddfd281a0f80cecce1e4403e09a206424af11b56c6bcad28d5"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "0904f508a81a8ddd1475f8f63fb3277d25f55f8929a9a5ac6024a4d04eabecce",
+        "41d493fdfb797a266031c2c6af01e60797e440ce191f9648a4249f27895000c5",
+        "7ee220200cee874a294f98cd332851d7346048873a994b429bba4877322efa0e",
+        "8b95a92d0d5068ddfd281a0f80cecce1e4403e09a206424af11b56c6bcad28d5"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-journals",
+      "api_name": "Journals API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "48003303bd57e4313b667ad13fd2a192dce83b541b297d8e6d473690ba4fb0fd",
+        "4ffc4d5bdd677a7a0fdafaa79dff7cb71ee5ee73444584d817ca803d8b571111",
+        "bcb95df8b0973e941ffc67ffb9e52198a3bf42eb0a1511cb13d61cc0175eb429",
+        "f31e96faec3d1fb9fc43e9d2e3214ea1faba7f3eb9220afa722055b92a243556"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "48003303bd57e4313b667ad13fd2a192dce83b541b297d8e6d473690ba4fb0fd",
+        "4ffc4d5bdd677a7a0fdafaa79dff7cb71ee5ee73444584d817ca803d8b571111",
+        "bcb95df8b0973e941ffc67ffb9e52198a3bf42eb0a1511cb13d61cc0175eb429",
+        "f31e96faec3d1fb9fc43e9d2e3214ea1faba7f3eb9220afa722055b92a243556"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-period-setup-1",
+      "api_name": "Period Setup API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "7fa485fa3feb2f415e1894d1cb0de98fbef804629b03a8e997ff026333605908"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "7fa485fa3feb2f415e1894d1cb0de98fbef804629b03a8e997ff026333605908"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-operations",
+      "api_name": "Operations API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "cdc5b01ffb2d9391636a290051518595544587ca7efd9912439938bf8040dfed"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "cdc5b01ffb2d9391636a290051518595544587ca7efd9912439938bf8040dfed"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-administration",
+      "api_name": "Administration API",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "c1dd63ee8f3e9e2c37bc60d36539d94df3529741f566d9a43470881b745668c8"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "c1dd63ee8f3e9e2c37bc60d36539d94df3529741f566d9a43470881b745668c8"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "api_name": "Accounts API",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "3daf9c000f7b3ee04359449233ed3e6ccde39b8eb059655853abc204af96ab20",
+        "83cc3977ba6abe7a4f94fb1316208d56b79bbc4abf3773d9e2915f47712bd2d8"
+      ],
+      "current_document_hashes": [
+        "3daf9c000f7b3ee04359449233ed3e6ccde39b8eb059655853abc204af96ab20"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": [
+        "83cc3977ba6abe7a4f94fb1316208d56b79bbc4abf3773d9e2915f47712bd2d8"
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "api_name": "Currencies API",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "9a07991d73bcecf4f3930cce1d3f93dffc72ccd4e0e19998a35abddcc5751d37",
+        "ca6e0be9bc3a97dd8809a9a97fb91e7335fba5ea97c9196fdf6ad09c9daed003"
+      ],
+      "current_document_hashes": [
+        "9a07991d73bcecf4f3930cce1d3f93dffc72ccd4e0e19998a35abddcc5751d37"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": [
+        "ca6e0be9bc3a97dd8809a9a97fb91e7335fba5ea97c9196fdf6ad09c9daed003"
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "api_name": "ONESOURCE Entities APIs",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "c9d82819224d856ff087bf7544b0a4f2fa50b64c74697d407473108502648d0d"
+      ],
+      "current_document_hashes": [
+        "c9d82819224d856ff087bf7544b0a4f2fa50b64c74697d407473108502648d0d"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "api_name": "ONESOURCE Jurisdiction API",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "07d15bc0d862298bc6e7cb95fe43d3885829ce17975aed13f35b7f9bbcd14747",
+        "7bf72552a32c39f45ba72ef3c9afc2acc69f309ebaeffbe8a1c09268f331d86a"
+      ],
+      "current_document_hashes": [
+        "07d15bc0d862298bc6e7cb95fe43d3885829ce17975aed13f35b7f9bbcd14747"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": [
+        "7bf72552a32c39f45ba72ef3c9afc2acc69f309ebaeffbe8a1c09268f331d86a"
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "api_name": "Financial Hierarchy API",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "a6286bc4bff3676b18762806ee192f0d6224e4d3faaf3cbe0436079a8c531288"
+      ],
+      "current_document_hashes": [
+        "a6286bc4bff3676b18762806ee192f0d6224e4d3faaf3cbe0436079a8c531288"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "api_name": "ONESOURCE API Administration",
+      "historical_statuses": [
+        "retrieved"
+      ],
+      "historical_document_hashes": [
+        "e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0"
+      ],
+      "current_document_hashes": [
+        "e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0"
+      ],
+      "current_documents_absent_from_historical_hashes": [],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "2468d181-17b9-5a37-9067-585fde0fec3f",
+      "api_name": "ONESOURCE Administration - Users / Groups / Clients",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "590e8692acc5c4a84252c0a03d2fd97c27dc79fbffdb74e942528caf75bceb1d"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "590e8692acc5c4a84252c0a03d2fd97c27dc79fbffdb74e942528caf75bceb1d"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41",
+      "api_name": "ONESOURCE Administration - Access Control",
+      "historical_statuses": [
+        "no-public-spec"
+      ],
+      "historical_document_hashes": [],
+      "current_document_hashes": [
+        "d901e0a79da73f5b0e63e1ab2ea7400286394825b18759e8aef8da8dd369c394"
+      ],
+      "current_documents_absent_from_historical_hashes": [
+        "d901e0a79da73f5b0e63e1ab2ea7400286394825b18759e8aef8da8dd369c394"
+      ],
+      "historical_documents_absent_from_current_hashes": []
+    }
+  ]
+}

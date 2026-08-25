@@ -1,0 +1,1799 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-08-25T13:17:38.635832Z",
+  "authority": "official_public_thomson_reuters_developer_portal",
+  "credentials_used": false,
+  "catalogues": [
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-data",
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "api_id": "zjdpzf787buv6x1svmj29pqw",
+      "api_name": "Data API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T17:17:59.031Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-data?status=published",
+        "file": "api-onesource-statutory-reporting-data.metadata.raw.json",
+        "bytes": 9050,
+        "sha256": "926dffe651a536916c2adefc10e9263115e1e7bc7aa4be4b773c28cfcde62f35"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-data",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-data/api-reference",
+        "file": "api-onesource-statutory-reporting-data.reference.raw.json",
+        "bytes": 74759,
+        "sha256": "9117bd6014eea739d23b2486582c392b02f995006968cbfcc81a03c15a68d037"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "rhuxp7stdewixy9zyyc1anb8",
+          "title": "Data",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "oauth2": []
+          },
+          "path_count": 3,
+          "operation_count": 4,
+          "operation_id_present_count": 4,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 20,
+          "raw_openapi_file": "api-onesource-statutory-reporting-data__v1__rhuxp7stdewixy9zyyc1anb8.openapi.raw.json",
+          "raw_openapi_bytes": 47860,
+          "raw_openapi_sha256": "595fccd4b3ca083d72a67b7024877c92e9b3248e1a85c5084e67d18227948b56",
+          "canonical_pretty_bytes": 81357,
+          "canonical_pretty_sha256": "02b25864c7407af12f307c4632d7aa365b9154bce139702685116267600f4a86"
+        },
+        {
+          "ordinal": 2,
+          "document_id": "l69hacfmil1lnq0dzpvsjdpy",
+          "title": "Data",
+          "version": "v2",
+          "default": false,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Data APIs",
+          "api_version": "v2",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v2/template-entities",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v2/template-entities",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v2/template-entities",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            },
+            {
+              "oauth2": [
+                "read:data",
+                "write:data"
+              ]
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": [
+              "read:data",
+              "write:data"
+            ]
+          },
+          "path_count": 1,
+          "operation_count": 2,
+          "operation_id_present_count": 2,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 3,
+          "raw_openapi_file": "api-onesource-statutory-reporting-data__v2__l69hacfmil1lnq0dzpvsjdpy.openapi.raw.json",
+          "raw_openapi_bytes": 19415,
+          "raw_openapi_sha256": "0cce6ae512ef6ff8feb9301ba192576e6cae67226cd94872a49025381c900f43",
+          "canonical_pretty_bytes": 31445,
+          "canonical_pretty_sha256": "6296dfcf3bf15fcf0b09f4f3ba6c420cbad760485258ade8d714e3c69cc6faf9"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-reports",
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "api_id": "d4a9tbu672slzlcunehnd3x9",
+      "api_name": "Reports API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T17:19:47.825Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-reports?status=published",
+        "file": "api-onesource-statutory-reporting-reports.metadata.raw.json",
+        "bytes": 8938,
+        "sha256": "d07155b2e108c2ab225512689e7eefce147c0a5a28d240f9d27dc7599583a2c1"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-reports",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-reports/api-reference",
+        "file": "api-onesource-statutory-reporting-reports.reference.raw.json",
+        "bytes": 26706,
+        "sha256": "ffb83100b6aa972fb6ce1129b16f6f753154cf432dc05e7d6b7f809cb6983de7"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "rky86htt4969wco3luff9x76",
+          "title": "Reports",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Reports APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 4,
+          "operation_count": 4,
+          "operation_id_present_count": 4,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 7,
+          "raw_openapi_file": "api-onesource-statutory-reporting-reports__v1__rky86htt4969wco3luff9x76.openapi.raw.json",
+          "raw_openapi_bytes": 23736,
+          "raw_openapi_sha256": "375b1eb8f14b3add0b306c10be4b6950cf0d6a1addcbea99da4a1c852800251d",
+          "canonical_pretty_bytes": 40527,
+          "canonical_pretty_sha256": "4ef1fe6dbf874137705d32d77cee3c0ee1e7bc40d647e34b7e46d3c843be9763"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-entity-structure",
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "api_id": "pkzt3r21juzw5m6mqmr3k6t7",
+      "api_name": "Entity Structure API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T19:00:37.074Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-entity-structure?status=published",
+        "file": "api-onesource-statutory-reporting-entity-structure.metadata.raw.json",
+        "bytes": 9372,
+        "sha256": "db7babc77b6f28291ad3ebf7b8231011b3306cd366664f480419a77d98f7bc19"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-entity-structure",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-entity-structure/api-reference",
+        "file": "api-onesource-statutory-reporting-entity-structure.reference.raw.json",
+        "bytes": 31917,
+        "sha256": "a365c8c895f37d3aa5f8e5f83c14853cf1c2a06d810fee450cd80c9c6a658430"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "xex18enxt65ume9pbco0mckk",
+          "title": "Entity Structure",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Entity Structure APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for global access. Use this for general API requests."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the EMEA (Europe, Middle East, and Africa) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server specifically for clients operating in the APAC (Asia-Pacific) region. Provides localized service."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 2,
+          "operation_count": 4,
+          "operation_id_present_count": 4,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 12,
+          "raw_openapi_file": "api-onesource-statutory-reporting-entity-structure__v1__xex18enxt65ume9pbco0mckk.openapi.raw.json",
+          "raw_openapi_bytes": 28371,
+          "raw_openapi_sha256": "801bd3bf76e139eb77a4e6cb3d44fac1b930ed5bfdc5388ac55962a03a5e9361",
+          "canonical_pretty_bytes": 47608,
+          "canonical_pretty_sha256": "fc8717ac79d2cb32fcaba5f98017aff51f6a90c7aac9dc3ed739dc643b28517c"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-entities-and-periods",
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "api_id": "nt2zxe97kucussc8mf2modbk",
+      "api_name": "Entities and Periods API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T19:01:16.613Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-entities-and-periods?status=published",
+        "file": "api-onesource-statutory-reporting-entities-and-periods.metadata.raw.json",
+        "bytes": 8733,
+        "sha256": "01cc31ef932de709f94e8d38ed96b92fed2f709edda09516fcf473b8062adc9b"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-entities-and-periods",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-entities-and-periods/api-reference",
+        "file": "api-onesource-statutory-reporting-entities-and-periods.reference.raw.json",
+        "bytes": 89719,
+        "sha256": "2cf5a6d922093a7525f7c2f71d451ed67f86481bc20607660cfebc161c0be33a"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "j0dqulvs3t525ven94ybxoty",
+          "title": "Reporting Entity",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Entities and Periods Reporting Entities APIs V1",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities",
+              "description": "Production server for reporting entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 5,
+          "operation_count": 6,
+          "operation_id_present_count": 6,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 10,
+          "raw_openapi_file": "api-onesource-statutory-reporting-entities-and-periods__v1__j0dqulvs3t525ven94ybxoty.openapi.raw.json",
+          "raw_openapi_bytes": 30020,
+          "raw_openapi_sha256": "01b50d2f69b9afd56446589a764421c8adeaf559880f25c3b2567db77c66cc44",
+          "canonical_pretty_bytes": 50261,
+          "canonical_pretty_sha256": "41d493fdfb797a266031c2c6af01e60797e440ce191f9648a4249f27895000c5"
+        },
+        {
+          "ordinal": 2,
+          "document_id": "nzmvfpo5f61tdytric3l9z5b",
+          "title": "Reporting Entity",
+          "version": "v2",
+          "default": false,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Entities and Periods Reporting Entities APIs V2",
+          "api_version": "v2",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v2/reporting-entities",
+              "description": "Production server for reporting entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 1,
+          "operation_count": 1,
+          "operation_id_present_count": 1,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 4,
+          "raw_openapi_file": "api-onesource-statutory-reporting-entities-and-periods__v2__nzmvfpo5f61tdytric3l9z5b.openapi.raw.json",
+          "raw_openapi_bytes": 7853,
+          "raw_openapi_sha256": "2539737eea9759fb164d677df1411ef39141606c51841884948c50db9570a520",
+          "canonical_pretty_bytes": 11946,
+          "canonical_pretty_sha256": "7ee220200cee874a294f98cd332851d7346048873a994b429bba4877322efa0e"
+        },
+        {
+          "ordinal": 3,
+          "document_id": "zra53lgledq685juxe42zxtp",
+          "title": "Template Entity",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Entities and Periods Template Entities APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {},
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "oauth2": []
+          },
+          "path_count": 5,
+          "operation_count": 7,
+          "operation_id_present_count": 7,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 11,
+          "raw_openapi_file": "api-onesource-statutory-reporting-entities-and-periods__v1__zra53lgledq685juxe42zxtp.openapi.raw.json",
+          "raw_openapi_bytes": 34043,
+          "raw_openapi_sha256": "7ff3b865996cbcfcea58500e19bd7aeef448aa13d26f8289126b61c5be99f74a",
+          "canonical_pretty_bytes": 57759,
+          "canonical_pretty_sha256": "0904f508a81a8ddd1475f8f63fb3277d25f55f8929a9a5ac6024a4d04eabecce"
+        },
+        {
+          "ordinal": 4,
+          "document_id": "bdzbmo5yg1wr7bol96qh43px",
+          "title": "Open/Close Financial Period",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Financial Periods Status Update API",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region"
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": []
+          },
+          "path_count": 1,
+          "operation_count": 1,
+          "operation_id_present_count": 1,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 3,
+          "raw_openapi_file": "api-onesource-statutory-reporting-entities-and-periods__v1__bdzbmo5yg1wr7bol96qh43px.openapi.raw.json",
+          "raw_openapi_bytes": 6665,
+          "raw_openapi_sha256": "32c437431819c7193cecac0d47816940637553b9a52bd4d77178fa0547a2eb5c",
+          "canonical_pretty_bytes": 10709,
+          "canonical_pretty_sha256": "8b95a92d0d5068ddfd281a0f80cecce1e4403e09a206424af11b56c6bcad28d5"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-journals",
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "api_id": "ef0lxnkn575frdhu5ds57ocm",
+      "api_name": "Journals API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T19:01:28.137Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-journals?status=published",
+        "file": "api-onesource-statutory-reporting-journals.metadata.raw.json",
+        "bytes": 9072,
+        "sha256": "34fffa88947b269a99732ee3c8878991b2f8cf8573c4dcbd7bf2ff40526f029a"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-journals",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-journals/api-reference",
+        "file": "api-onesource-statutory-reporting-journals.reference.raw.json",
+        "bytes": 144356,
+        "sha256": "b73fbad87a301f76ffa8110f8700230a08135cc2a8c672b361f83f8c8d6898f9"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "sf0jsq66c6tz0x9loigoum7d",
+          "title": "Journals",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Journals V1 APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 4,
+          "operation_count": 6,
+          "operation_id_present_count": 6,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 13,
+          "raw_openapi_file": "api-onesource-statutory-reporting-journals__v1__sf0jsq66c6tz0x9loigoum7d.openapi.raw.json",
+          "raw_openapi_bytes": 37375,
+          "raw_openapi_sha256": "da81289eac405bf552260c5bf2a921cad1cd33fcf30c4e4ad9266265e7362e7a",
+          "canonical_pretty_bytes": 62463,
+          "canonical_pretty_sha256": "f31e96faec3d1fb9fc43e9d2e3214ea1faba7f3eb9220afa722055b92a243556"
+        },
+        {
+          "ordinal": 2,
+          "document_id": "iy5jx975w19zo7y7izzo6mjg",
+          "title": "Journals",
+          "version": "v2",
+          "default": false,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Journals V2 APIs",
+          "api_version": "v2",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v2/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v2/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v2/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v2/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v2/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v2/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": []
+          },
+          "path_count": 3,
+          "operation_count": 4,
+          "operation_id_present_count": 4,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 17,
+          "raw_openapi_file": "api-onesource-statutory-reporting-journals__v2__iy5jx975w19zo7y7izzo6mjg.openapi.raw.json",
+          "raw_openapi_bytes": 39625,
+          "raw_openapi_sha256": "4ae34e7f753a9ae352c270c36228b249ca9f7110b780d8b97ae91f0c88524575",
+          "canonical_pretty_bytes": 63106,
+          "canonical_pretty_sha256": "48003303bd57e4313b667ad13fd2a192dce83b541b297d8e6d473690ba4fb0fd"
+        },
+        {
+          "ordinal": 3,
+          "document_id": "dwa5jefhgcsndyo2optucnd7",
+          "title": "Journals",
+          "version": "v3",
+          "default": false,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Journals V3 APIs",
+          "api_version": "v3",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v3/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v3/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v3/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v3/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v3/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v3/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": []
+          },
+          "path_count": 3,
+          "operation_count": 3,
+          "operation_id_present_count": 3,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 15,
+          "raw_openapi_file": "api-onesource-statutory-reporting-journals__v3__dwa5jefhgcsndyo2optucnd7.openapi.raw.json",
+          "raw_openapi_bytes": 36580,
+          "raw_openapi_sha256": "2584bb39657c8005f63e0eefec33bafbbcbc0b394bc38c141703fce65896c894",
+          "canonical_pretty_bytes": 60443,
+          "canonical_pretty_sha256": "bcb95df8b0973e941ffc67ffb9e52198a3bf42eb0a1511cb13d61cc0175eb429"
+        },
+        {
+          "ordinal": 4,
+          "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+          "title": "Journals",
+          "version": "v4",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Journals V4 APIs",
+          "api_version": "v4",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v4/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v4/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v4/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v4/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v4/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v4/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 1,
+          "operation_count": 1,
+          "operation_id_present_count": 1,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 9,
+          "raw_openapi_file": "api-onesource-statutory-reporting-journals__v4__s7n3z37q1hwe2xtajr7ku9e5.openapi.raw.json",
+          "raw_openapi_bytes": 14509,
+          "raw_openapi_sha256": "c374ee2d28971310a2ebaa3ef9283ac8291fa00a2dff3bc6084516ec63d7ed6b",
+          "canonical_pretty_bytes": 23361,
+          "canonical_pretty_sha256": "4ffc4d5bdd677a7a0fdafaa79dff7cb71ee5ee73444584d817ca803d8b571111"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-period-setup-1",
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "api_id": "ov6hyx39tvy50jl47g26gvap",
+      "api_name": "Period Setup API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-11T14:15:44.867Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-period-setup-1?status=published",
+        "file": "api-onesource-statutory-reporting-period-setup-1.metadata.raw.json",
+        "bytes": 9250,
+        "sha256": "4646a73124622a7f62617c7eb3eb9b2bf432451ddb78e4aaa1ca5de7da063efe"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-period-setup-1",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-period-setup-1/api-reference",
+        "file": "api-onesource-statutory-reporting-period-setup-1.reference.raw.json",
+        "bytes": 53331,
+        "sha256": "c06c9543a34778f179e44915b5ac42abfc769191e6d1daf31c087b70e1681675"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "hju912hlo6ihudzj5y3yxm2p",
+          "title": "Period SetUp",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Period Setup APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 5,
+          "operation_count": 8,
+          "operation_id_present_count": 8,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 14,
+          "raw_openapi_file": "api-onesource-statutory-reporting-period-setup-1__v1__hju912hlo6ihudzj5y3yxm2p.openapi.raw.json",
+          "raw_openapi_bytes": 47817,
+          "raw_openapi_sha256": "89efc955ca7d11095e46351875f5da6398bca2617344fab0b4ce918fdd06867e",
+          "canonical_pretty_bytes": 82704,
+          "canonical_pretty_sha256": "7fa485fa3feb2f415e1894d1cb0de98fbef804629b03a8e997ff026333605908"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-operations",
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "api_id": "t1v0288oqwpnjfdou03gclhs",
+      "api_name": "Operations API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-06T15:14:23.657Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-operations?status=published",
+        "file": "api-onesource-statutory-reporting-operations.metadata.raw.json",
+        "bytes": 8565,
+        "sha256": "a8bae42e4bfa910c3e397a8ec68baffea41ffde57de918c7487faf2b16c3661f"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-operations",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-operations/api-reference",
+        "file": "api-onesource-statutory-reporting-operations.reference.raw.json",
+        "bytes": 48002,
+        "sha256": "6fddfcd91c817462a681c72d9de4e1e8f67593ee44cf0afe4f781c368937c7c3"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "vlacuwts6utmz05ba8r872bt",
+          "title": "Operations",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Operations APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": []
+          },
+          "path_count": 2,
+          "operation_count": 2,
+          "operation_id_present_count": 1,
+          "operation_id_absent_count": 1,
+          "component_schema_count": 15,
+          "raw_openapi_file": "api-onesource-statutory-reporting-operations__v1__vlacuwts6utmz05ba8r872bt.openapi.raw.json",
+          "raw_openapi_bytes": 43668,
+          "raw_openapi_sha256": "f960663cd0b3899c2a9e0ba71e1b93132c0c17edbd9f2249097dcc9e48473d55",
+          "canonical_pretty_bytes": 72395,
+          "canonical_pretty_sha256": "cdc5b01ffb2d9391636a290051518595544587ca7efd9912439938bf8040dfed"
+        }
+      ]
+    },
+    {
+      "family": "osr",
+      "target": "api-onesource-statutory-reporting-administration",
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "api_id": "vg4lo7zw3jp4nkosi0iz68dk",
+      "api_name": "Administration API",
+      "product": "ONESOURCE Statutory Reporting",
+      "last_updated": "2026-08-10T19:00:59.158Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/api-onesource-statutory-reporting-administration?status=published",
+        "file": "api-onesource-statutory-reporting-administration.metadata.raw.json",
+        "bytes": 8926,
+        "sha256": "daa0c74664a0b196f14ddb19f1f4bbef496901ff04caa0f01c07c1c71926176c"
+      },
+      "reference": {
+        "reference_id": "api-onesource-statutory-reporting-administration",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-statutory-reporting-administration/api-reference",
+        "file": "api-onesource-statutory-reporting-administration.reference.raw.json",
+        "bytes": 22220,
+        "sha256": "90993418a1447f8017cd4ddc54ec7073afa3413bc6b5958559262ea60815c1e1"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "thsyvahn55v13cggi6p9uzqm",
+          "title": "Regional Settings",
+          "version": "v1",
+          "default": true,
+          "openapi_version": "3.1.0",
+          "api_title": "Statutory Reporting Administration APIs",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server providing global access to reporting entities"
+            },
+            {
+              "url": "https://api.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server providing global access to template entities"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the EMEA region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the EMEA region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/reporting-entities/",
+              "description": "Production server for reporting entities supporting the APAC region."
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/statutory-reporting/v1/template-entities/",
+              "description": "Production server for template entities supporting the APAC region."
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Token": []
+            }
+          ],
+          "security_schemes": {
+            "Token": {
+              "type": "apiKey",
+              "description": "Authorization header. Provide a valid Access token for authentication  Example: `Authorization: Bearer <<Access Token>>`. You can find Authentication process in 'API Access' Section",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Token": [],
+            "oauth2": []
+          },
+          "path_count": 2,
+          "operation_count": 3,
+          "operation_id_present_count": 3,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 7,
+          "raw_openapi_file": "api-onesource-statutory-reporting-administration__v1__thsyvahn55v13cggi6p9uzqm.openapi.raw.json",
+          "raw_openapi_bytes": 19505,
+          "raw_openapi_sha256": "945bb1393b763fe543a1ea2e7a7b59ce15273f6c91333bc35207468eace06760",
+          "canonical_pretty_bytes": 31472,
+          "canonical_pretty_sha256": "c1dd63ee8f3e9e2c37bc60d36539d94df3529741f566d9a43470881b745668c8"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "api_id": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "api_name": "Accounts API",
+      "product": null,
+      "last_updated": "2026-03-11T21:56:23.834Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/3E627370-5DCD-8F88-9E9B-B6108A1C5AED?status=published",
+        "file": "3e627370-5dcd-8f88-9e9b-b6108a1c5aed.metadata.raw.json",
+        "bytes": 63524,
+        "sha256": "6872a2b61619c2932da618ca83af97ebe83ec40a00a6c77d74b10b1171205639"
+      },
+      "reference": {
+        "reference_id": "3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/3ae16a08-8d8b-5cfd-8d52-105132e8fcdc",
+        "file": "3e627370-5dcd-8f88-9e9b-b6108a1c5aed.reference.raw.json",
+        "bytes": 98856,
+        "sha256": "c2a1aa0258a172f393b0209dfdf0c21f4c798af4f636c8f11abdc05881f22529"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "Common Accounts Service",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "Common Accounts Service",
+          "api_version": "1.0",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/accounts/v1/charts-of-accounts",
+              "description": "Generated server url"
+            }
+          ],
+          "regions": [
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Authorization": []
+            }
+          ],
+          "security_schemes": {
+            "Authorization": {
+              "type": "apiKey",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Authorization": []
+          },
+          "path_count": 11,
+          "operation_count": 18,
+          "operation_id_present_count": 18,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 23,
+          "raw_openapi_file": "3e627370-5dcd-8f88-9e9b-b6108a1c5aed__1.0__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 28646,
+          "raw_openapi_sha256": "cac49aa2e483c8d4ac1363f0464eb13c54bc64a7a60a788e869ca3c304b8301a",
+          "canonical_pretty_bytes": 58433,
+          "canonical_pretty_sha256": "3daf9c000f7b3ee04359449233ed3e6ccde39b8eb059655853abc204af96ab20"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "api_id": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "api_name": "Currencies API",
+      "product": null,
+      "last_updated": "2025-12-24T21:36:43.491Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:administration.currencies"
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/9f06ab86-77ad-5e5b-a242-4af9b5f10ac5?status=published",
+        "file": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5.metadata.raw.json",
+        "bytes": 9134,
+        "sha256": "026505bbc67e50ef945ef617280f5d5af083f51140c1400bae9496bcd9b08172"
+      },
+      "reference": {
+        "reference_id": "9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/9466d47f-c4d1-4495-ac0f-15731f7bf8d8",
+        "file": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5.reference.raw.json",
+        "bytes": 16649,
+        "sha256": "2058bb15e1062279bb44b029c29f9c823aeb28a7336e069ada074092b2223a2d"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "Currencies services",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "API documentation for Currencies services",
+          "api_version": "2.0",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/v1"
+            }
+          ],
+          "regions": [
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {
+            "Authorization": {
+              "type": "apiKey",
+              "in": "header",
+              "name": "Authorization"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Authorization": []
+          },
+          "path_count": 1,
+          "operation_count": 1,
+          "operation_id_present_count": 1,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 9,
+          "raw_openapi_file": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5__2.0__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 5440,
+          "raw_openapi_sha256": "f216ce8a69bf67ffccbb085807d21cc6d14818a636713b28baa83bb024b20e61",
+          "canonical_pretty_bytes": 9321,
+          "canonical_pretty_sha256": "9a07991d73bcecf4f3930cce1d3f93dffc72ccd4e0e19998a35abddcc5751d37"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "api_id": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "api_name": "ONESOURCE Entities APIs",
+      "product": null,
+      "last_updated": "2024-04-12T14:45:26.538Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:administration.entities",
+        "urn:tr:onesource:auth:api:administration.entities.",
+        "urn:tr:onesource:auth:client:513"
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/22172088-83f0-5c0a-b3fd-45a6f9c97a73?status=published",
+        "file": "22172088-83f0-5c0a-b3fd-45a6f9c97a73.metadata.raw.json",
+        "bytes": 30475,
+        "sha256": "7e9995e22d7ab311ec364e888bd55bd57252591d6fab2942571599ad7c6543c2"
+      },
+      "reference": {
+        "reference_id": "930f24c2-cf1b-58dc-bec9-01fc2a10ed32",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/930f24c2-cf1b-58dc-bec9-01fc2a10ed32",
+        "file": "22172088-83f0-5c0a-b3fd-45a6f9c97a73.reference.raw.json",
+        "bytes": 158268,
+        "sha256": "bfa275944b0469ba8c099d42227aaf054e37a6f7ecfbc47bbeb1409ed039aed5"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "Common Entities service",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "Common Entities service",
+          "api_version": "1.0",
+          "servers": [
+            {
+              "url": "https://api-uat.onesourcetax.com",
+              "description": "UAT"
+            },
+            {
+              "url": "https://api.onesourcetax.com",
+              "description": "PROD"
+            }
+          ],
+          "regions": [
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {
+            "Authorization": {
+              "type": "apiKey",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Authorization": [
+              "globa",
+              "global"
+            ]
+          },
+          "path_count": 12,
+          "operation_count": 25,
+          "operation_id_present_count": 25,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 41,
+          "raw_openapi_file": "22172088-83f0-5c0a-b3fd-45a6f9c97a73__1.0__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 143196,
+          "raw_openapi_sha256": "6973bfd4b5da1ce218c9e2a37033e28881ea514d177643b3339fb589505caf34",
+          "canonical_pretty_bytes": 143200,
+          "canonical_pretty_sha256": "c9d82819224d856ff087bf7544b0a4f2fa50b64c74697d407473108502648d0d"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "api_id": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "api_name": "ONESOURCE Jurisdiction API",
+      "product": null,
+      "last_updated": "2026-01-07T20:19:40.258Z",
+      "documented_urns": [],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7?status=published",
+        "file": "6ceb5ad8-579e-0914-09fb-b9dda5e42cd7.metadata.raw.json",
+        "bytes": 14111,
+        "sha256": "61c5ade7d60d0be2e946dd585e1e6f0840f0c1f6f52c80f9935781111a90bda1"
+      },
+      "reference": {
+        "reference_id": "0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/0317e5fb-3a82-460e-a8f1-6fa96ee14e41",
+        "file": "6ceb5ad8-579e-0914-09fb-b9dda5e42cd7.reference.raw.json",
+        "bytes": 29045,
+        "sha256": "56deda502796044f267c58ee5987635ef87f514c62d516919e11065a8eb9a5eb"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "API documentation for Jurisdictions services",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "API documentation for Jurisdictions services",
+          "api_version": "2.0",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/v1"
+            }
+          ],
+          "regions": [
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {
+            "Authorization": {
+              "type": "apiKey",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Authorization": []
+          },
+          "path_count": 1,
+          "operation_count": 2,
+          "operation_id_present_count": 2,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 13,
+          "raw_openapi_file": "6ceb5ad8-579e-0914-09fb-b9dda5e42cd7__2.0__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 9303,
+          "raw_openapi_sha256": "54eb3cc55932720f8ae230debdf7b64fcb03a82a378f554a754c7e03cd6bfd02",
+          "canonical_pretty_bytes": 15679,
+          "canonical_pretty_sha256": "07d15bc0d862298bc6e7cb95fe43d3885829ce17975aed13f35b7f9bbcd14747"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "api_id": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "api_name": "Financial Hierarchy API",
+      "product": null,
+      "last_updated": "2025-02-19T19:38:57.564Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:administration.financial-hierarchies"
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2A8320F8-60E8-2D73-A3F0-0D097B720566?status=published",
+        "file": "2a8320f8-60e8-2d73-a3f0-0d097b720566.metadata.raw.json",
+        "bytes": 15642,
+        "sha256": "98aa4449ae1c47b931ce228a4092beeefa97543929a373d99cdbf054e7264c3f"
+      },
+      "reference": {
+        "reference_id": "3aa5390e-f599-4be6-b49e-742dc9653ef2",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/3aa5390e-f599-4be6-b49e-742dc9653ef2",
+        "file": "2a8320f8-60e8-2d73-a3f0-0d097b720566.reference.raw.json",
+        "bytes": 6624,
+        "sha256": "af54a1823795bc38c339e0fd1eafdee7c8edf8fff2eb2bf03447aa1cd36c06d4"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "ReferenceData Financial Hierarchy Service",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "ReferenceData Financial Hierarchy Service",
+          "api_version": "1.0",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/v1/financial-hierarchies",
+              "description": "Generated server url"
+            }
+          ],
+          "regions": [
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "security_schemes": {
+            "bearerAuth": {
+              "type": "apiKey",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "bearerAuth": []
+          },
+          "path_count": 4,
+          "operation_count": 4,
+          "operation_id_present_count": 4,
+          "operation_id_absent_count": 0,
+          "component_schema_count": 9,
+          "raw_openapi_file": "2a8320f8-60e8-2d73-a3f0-0d097b720566__1.0__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 5629,
+          "raw_openapi_sha256": "64aff9bdda3de30ce3be475c656ee87ea287cb752de0e76700632d607bb4e6df",
+          "canonical_pretty_bytes": 10827,
+          "canonical_pretty_sha256": "a6286bc4bff3676b18762806ee192f0d6224e4d3faaf3cbe0436079a8c531288"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "api_id": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "api_name": "ONESOURCE API Administration",
+      "product": null,
+      "last_updated": "2024-03-25T21:13:04.727Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:apiadministration"
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/f56b3c8a-dcd4-4b96-bb21-9023b33d807a?status=published",
+        "file": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a.metadata.raw.json",
+        "bytes": 5392,
+        "sha256": "c106e0fe13cd8924fc93673751187852def20c855dae6126724b64e7a970e1a7"
+      },
+      "reference": {
+        "reference_id": "b47ce9de-326e-4dbe-a8e5-40bd8caf51f0",
+        "transport": "uuid_document",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/documents/api-reference/b47ce9de-326e-4dbe-a8e5-40bd8caf51f0",
+        "file": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a.reference.raw.json",
+        "bytes": 5871,
+        "sha256": "d3e83aabe8649ee625160181fa7d30bde30cb774dcac6170dd65c0bbd1a76ab5"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "ordinal-1",
+          "title": "ONESOURCE API Administration",
+          "version": null,
+          "default": false,
+          "openapi_version": "3.0.1",
+          "api_title": "ONESOURCE API Administration",
+          "api_version": "1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/api-administration/v1",
+              "description": "ONESOURCE AMER region"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/api-administration/v1",
+              "description": "ONESOURCE EMEA region"
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/api-administration/v1",
+              "description": "ONESOURCE APAC region"
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": null,
+          "security_schemes": {
+            "Bearer": {
+              "type": "apiKey",
+              "description": "JWT Authorization header using the Bearer scheme and ONESOURCE Opaque Token.",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Bearer": []
+          },
+          "path_count": 2,
+          "operation_count": 3,
+          "operation_id_present_count": 0,
+          "operation_id_absent_count": 3,
+          "component_schema_count": 12,
+          "raw_openapi_file": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a__1__ordinal-1.openapi.raw.json",
+          "raw_openapi_bytes": 5101,
+          "raw_openapi_sha256": "e1ac8cee6d6f70cd2a863c00219dad1afad367ca1e003384c57821321e357433",
+          "canonical_pretty_bytes": 9208,
+          "canonical_pretty_sha256": "e607a20f3d2aac1ebd08fee9d3f6c04094892bcd073f6130d3e6e54ac0bdabe0"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "2468d181-17b9-5a37-9067-585fde0fec3f",
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "api_id": "mrdwfs5jeghxwl4rm8f7w6pu",
+      "api_name": "ONESOURCE Administration - Users / Groups / Clients",
+      "product": "ONESOURCE Administration",
+      "last_updated": "2026-06-02T15:40:31.088Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:administration.organizations",
+        "urn:tr:onesource:auth:api:administration.organizations."
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2468d181-17b9-5a37-9067-585fde0fec3f?status=published",
+        "file": "api-onesource-administration-onesource-administration-users-groups-clients.metadata.raw.json",
+        "bytes": 37141,
+        "sha256": "187f2a2bdee5db3d758efcf610c00f13d12a3ae271c28d964e339d35b8938e36"
+      },
+      "reference": {
+        "reference_id": "api-onesource-administration-onesource-administration-users-groups-clients",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-administration-onesource-administration-users-groups-clients/api-reference",
+        "file": "api-onesource-administration-onesource-administration-users-groups-clients.reference.raw.json",
+        "bytes": 131883,
+        "sha256": "9c18d07e4358b21b965f9e861707c2334923b49790858f0eacc543bc950bc6ae"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "gpbui39vfn4w5id36y30zf54",
+          "title": "ONESOURCE Administration - Users / Groups / Clients",
+          "version": "v1",
+          "default": false,
+          "openapi_version": "3.1.1",
+          "api_title": "ONESOURCE Administration - Users / Groups / Clients",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/organizations"
+            },
+            {
+              "url": "https://api-uat.onesourcetax.com/administration/organizations"
+            },
+            {
+              "url": "https://api-apac.onesourcetax.com/administration/organizations"
+            },
+            {
+              "url": "https://api-emea.onesourcetax.com/administration/organizations"
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Bearer": []
+            }
+          ],
+          "security_schemes": {
+            "Bearer": {
+              "type": "http",
+              "scheme": "bearer",
+              "bearerFormat": "JWT",
+              "description": "JWT Authorization header using the Bearer scheme. Example: Authorization: Bearer {token}"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Bearer": []
+          },
+          "path_count": 12,
+          "operation_count": 25,
+          "operation_id_present_count": 0,
+          "operation_id_absent_count": 25,
+          "component_schema_count": 40,
+          "raw_openapi_file": "api-onesource-administration-onesource-administration-users-groups-clients__v1__gpbui39vfn4w5id36y30zf54.openapi.raw.json",
+          "raw_openapi_bytes": 58070,
+          "raw_openapi_sha256": "aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef",
+          "canonical_pretty_bytes": 102361,
+          "canonical_pretty_sha256": "590e8692acc5c4a84252c0a03d2fd97c27dc79fbffdb74e942528caf75bceb1d"
+        }
+      ]
+    },
+    {
+      "family": "adjacent_administration",
+      "target": "7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41",
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "api_id": "g1zwzxjw9aibe289w4w1g4ez",
+      "api_name": "ONESOURCE Administration - Access Control",
+      "product": "ONESOURCE Administration",
+      "last_updated": "2026-06-02T15:36:15.244Z",
+      "documented_urns": [
+        "urn:tr:onesource:auth:api:administration.accesscontrol"
+      ],
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41?status=published",
+        "file": "api-onesource-administration-onesource-administration-access-control.metadata.raw.json",
+        "bytes": 33391,
+        "sha256": "89c219edd58a29b33b5490ee409731b8f0f9c2b16b2ba047dfce023f2f0515b4"
+      },
+      "reference": {
+        "reference_id": "api-onesource-administration-onesource-administration-access-control",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-administration-onesource-administration-access-control/api-reference",
+        "file": "api-onesource-administration-onesource-administration-access-control.reference.raw.json",
+        "bytes": 241113,
+        "sha256": "bba1901f23d8b4eb96eeb3af9d422b7f11b08c83f76ed0c02bc909396761135a"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+          "title": "Access Control",
+          "version": "v1",
+          "default": false,
+          "openapi_version": "3.1.1",
+          "api_title": "Access Control",
+          "api_version": "v1",
+          "servers": [
+            {
+              "url": "https://api.onesourcetax.com/administration/access-control/v1"
+            },
+            {
+              "url": " https://api-uat.onesourcetax.com/administration/access-control/v1"
+            },
+            {
+              "url": " https://api-emea.onesourcetax.com/administration/access-control/v1"
+            },
+            {
+              "url": " https://api-apac.onesourcetax.com/administration/access-control/v1"
+            },
+            {
+              "url": "https://api-cloud-dev2.onesourcetax.com/organization-access-control/entity-assignments/v1"
+            }
+          ],
+          "regions": [
+            "APAC",
+            "EMEA",
+            "GLOBAL"
+          ],
+          "security": [
+            {
+              "Bearer": []
+            }
+          ],
+          "security_schemes": {
+            "Bearer": {
+              "type": "apiKey",
+              "description": "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token in the text input below. Example: 'Bearer 12345abcdef'",
+              "name": "Authorization",
+              "in": "header"
+            }
+          },
+          "oauth_scopes": [],
+          "security_requirement_scopes": {
+            "Bearer": []
+          },
+          "path_count": 40,
+          "operation_count": 53,
+          "operation_id_present_count": 19,
+          "operation_id_absent_count": 34,
+          "component_schema_count": 55,
+          "raw_openapi_file": "api-onesource-administration-onesource-administration-access-control__v1__y6i2nty0oa2e4ap4u9xw1fei.openapi.raw.json",
+          "raw_openapi_bytes": 128603,
+          "raw_openapi_sha256": "4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4",
+          "canonical_pretty_bytes": 227505,
+          "canonical_pretty_sha256": "d901e0a79da73f5b0e63e1ab2ea7400286394825b18759e8aef8da8dd369c394"
+        }
+      ]
+    }
+  ]
+}

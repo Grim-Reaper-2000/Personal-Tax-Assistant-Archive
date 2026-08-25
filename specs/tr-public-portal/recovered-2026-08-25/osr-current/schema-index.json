@@ -1,0 +1,3453 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-08-25T13:17:38.635832Z",
+  "schema_count": 362,
+  "schemas": [
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "AddPageListItem",
+      "canonical_sha256": "631a17e27ada87428c229b8ff6793194481f4ae3cd354e67c3853a020792b5ff",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "CommandPath",
+      "canonical_sha256": "4850b225e9d9086cd368d717442f36806c428df454ce2e2b31cc6343e7de2120",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ControlPath",
+      "canonical_sha256": "e57cb8e3f1a13920082afe35104eba4489d77bb5b304a1eada5b16190ce429af",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ControlPathParameters",
+      "canonical_sha256": "a30f76858f10e244e4d1739f50de59cfc68916954c5821a847a03c476234ec6b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ControlPathRequest",
+      "canonical_sha256": "eb7099ed3d8c8177f6daab6a53d25129865438246947a30dd2682eab1ebb3fe4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "CreateControlPathRequest",
+      "canonical_sha256": "32310419399024f416de5d3b0321475b473bf79cd2d001e4061e9ef92c0f9592",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "CreateControlPathResult",
+      "canonical_sha256": "71805d56212fcd98cb3910ff672de62983861b546a94e16bf7cb106856d306f8",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "CreateParameters",
+      "canonical_sha256": "03d088e0457aa6a82e8e3ab47371fd9aced1dffbbc0efead7726872a41bba582",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "CreateRow",
+      "canonical_sha256": "2d74f5f03dd96915a4303e0f4af15d85bea15861cdc6277f1faa7828f7ba242a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "DeletePageListItem",
+      "canonical_sha256": "c8897089ebe08d3b74f19e0f40e0cc83ec555bf4cdb32dd7af81fbd11b6672b2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "DeleteParameters",
+      "canonical_sha256": "89a62cb564611eb3bde55c5917ca65b7d84b23cd3a1ea943b96ac3e8901f0ead",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "DeleteRow",
+      "canonical_sha256": "63e2e9a0bdb5c377a6f85e9ff6bf31dcd6fce091c2c9893f602f9d521b27402c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "EditPageListItem",
+      "canonical_sha256": "dfa1bb72183ea85a7b12ae6a01e8f61318ad41545d8e271d8c063ae7e0ad65d3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "PageListItem",
+      "canonical_sha256": "822c5db99ccb1fbe316f3e27871caeb0ca6e19ce0430bc69a046314b915bcf51",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ProxyElementSource",
+      "canonical_sha256": "10ad4ddfaffa777259e142433218b898731b9b532ae3bed0fe65cb5a63073dee",
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ProxyElementSourceOption",
+      "canonical_sha256": "1287d2305f693a5df63c47975071e4f3583b58503f79770e061e44b51a14fb4f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ProxyElementSourcesResponse",
+      "canonical_sha256": "6d4c1d583495014100148d6e5fcce13653bc7c652170188a913658b55decd9ea",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "ResponseItem",
+      "canonical_sha256": "a833fbce39b40c38390f5d05848f45685e065d9ebbb57e7f5a47f16f9a3df383",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "rhuxp7stdewixy9zyyc1anb8",
+      "api_version": "v1",
+      "name": "rowsModified",
+      "canonical_sha256": "477d79262adaa1180a2754bf9019d877134377b56eaf515a1bd83673164878d4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "l69hacfmil1lnq0dzpvsjdpy",
+      "api_version": "v2",
+      "name": "ControlPath",
+      "canonical_sha256": "8cc17cab68bed0343d9323bce24bf0e8f6bf411af4fe42d729ca883394b42b5f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "l69hacfmil1lnq0dzpvsjdpy",
+      "api_version": "v2",
+      "name": "ControlPathRequest",
+      "canonical_sha256": "b0057781480d278e18078a24c6896f10d1627c1431d3ff2fabc9b9b7d496e4c0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-data",
+      "document_id": "l69hacfmil1lnq0dzpvsjdpy",
+      "api_version": "v2",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "f83ba413de722c359dfcd77b32b0e99ec37e62d93c80634d82825de2c8e41d4a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "IXBRLResponse",
+      "canonical_sha256": "269d689cdec60bdb6d597125fc67fdba299ee1e21d9cc4277f11609513ea29a8",
+      "type": null,
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "PDFResponse",
+      "canonical_sha256": "7416a0c4d0e688821e7d503e782facea03d6498c00d8c1619b55c0d58d44cd38",
+      "type": null,
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "Report",
+      "canonical_sha256": "15d4e7e6fa0a8cdc6b49164eb068105a1bc8248cb18ec573e87a150f0ccccd38",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "ReportRequest",
+      "canonical_sha256": "516e6b9835ed96a99a93a1b15b76c5f02c516fc80681feae8a7514fd472a077f",
+      "type": "object",
+      "required": [
+        "reportId"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "XBRLResponse",
+      "canonical_sha256": "8de6fc8e5363bffce5809fcf7f217ac7a294c52c8d48f34764d25df282490865",
+      "type": null,
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-reports",
+      "document_id": "rky86htt4969wco3luff9x76",
+      "api_version": "v1",
+      "name": "XMLResponse",
+      "canonical_sha256": "cf66e23cf3bf5119ca32ef39b3c36ea28ec11c8751ea5fa3320563ca868c822a",
+      "type": null,
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "AddEntityDefinition",
+      "canonical_sha256": "4f4c8e2c2e7e6cef3c6857afa28e18eed5da6f548691c96de6d6edf7d190b110",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "AddEntityStructureRequest",
+      "canonical_sha256": "cd22785e2ccad4be713e58e11cc7d476c87f116c51e2132287837f9a88ef3411",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "CurrencyLinkIds",
+      "canonical_sha256": "b07f62d977f516d805a310088beb68fdba0e1c7df7168b8573220b46ef911962",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "DeleteEntityDefinition",
+      "canonical_sha256": "cea0984bc4280c3b1a55d20abdd40ff67b6054d32cedb6961d5cedc2ca365431",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "DeleteEntityStructureRequest",
+      "canonical_sha256": "10476ca36068478e1e36b736e28cae0ca9e94cd01486ae45fc87ec0fe3cc4487",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "EditEntityStructureRequest",
+      "canonical_sha256": "e4d6bb5a15752d6be5e22f954e89bcb2f922e5ad870e8962c8ce9c3d32fe4dd8",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "EntityDefinition",
+      "canonical_sha256": "0ded85160bfb419411da392dbcdffd62b9de5ff321a4758ab9f89b29dcffe2a1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "EntityDefinitionSet",
+      "canonical_sha256": "f223d47b052b78be99bbf7c7794277b8396a92bd9ad14ab2a8b9814fb033f606",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "EntityStructure",
+      "canonical_sha256": "a81802d9e61a026c6b22eff04782fb7fb125ad8ec4a325ff0734da2d5054c6df",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "EntityStructureResponse",
+      "canonical_sha256": "3326927416e113163c95d820fb46c56e335dd40664440b5afd2f2600cf9f343b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "f83ba413de722c359dfcd77b32b0e99ec37e62d93c80634d82825de2c8e41d4a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entity-structure",
+      "document_id": "xex18enxt65ume9pbco0mckk",
+      "api_version": "v1",
+      "name": "Parameters",
+      "canonical_sha256": "330e5a8a11820a5664616667704d7eab510bc3245beef77a361540e536c98520",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "CreateFinancialPeriodRequest",
+      "canonical_sha256": "1b82c91e0d7d41b90738abfa71c389ec28b5feb6f3ddc1e1b2b443386ccbefe0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "CreateFinancialPeriodResponse",
+      "canonical_sha256": "3fea1da76c895ce0c327d1b734da42dbacee60f960c38d2b043c9baf471e327b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "CreateFinancialPeriodResponseType",
+      "canonical_sha256": "50356f752361067b5f0c6aec1044b26ff559757d3394f6bb7a145292777f53ec",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "CreateReportingEntityRequest",
+      "canonical_sha256": "087f01c5bdee46d4c5b598d39e74348ae760cdcf1ceaf743025e11d3112c4a07",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "FinancialPeriodStatusUpdateRequest",
+      "canonical_sha256": "f8ac914bb9a911066275b1ba25ea13aeead5a3b8aac7a51de4fdcb0d1eb3273d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "FinancialPeriodStatusUpdateResponse",
+      "canonical_sha256": "5e8b8adc96c75bf73288c8ae51bdf2180a02889fecd6c652d9d4cb5b21b412fe",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "ReportingEntity",
+      "canonical_sha256": "93434f8a99a30ec8c8f274b23960f9e0265b3a0c94c9458bb0681337ddd109b5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "ReportingEntityCreateResponse",
+      "canonical_sha256": "06a888aee1a58a76b5109f0feb0e321ac18b93180c0ccb866e7feee3ce16af7b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "j0dqulvs3t525ven94ybxoty",
+      "api_version": "v1",
+      "name": "Template",
+      "canonical_sha256": "6494c902c2c8210d2e8193cf860494ba37bc236cd06ca81381fa3bd109189ed5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "nzmvfpo5f61tdytric3l9z5b",
+      "api_version": "v2",
+      "name": "CreateFinancialPeriodResponse",
+      "canonical_sha256": "2da13c796dd00a44677714818312ba9262ff9310c33ddc1137793152803d20d2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "nzmvfpo5f61tdytric3l9z5b",
+      "api_version": "v2",
+      "name": "CreateFinancialPeriodResponseType",
+      "canonical_sha256": "50356f752361067b5f0c6aec1044b26ff559757d3394f6bb7a145292777f53ec",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "nzmvfpo5f61tdytric3l9z5b",
+      "api_version": "v2",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "nzmvfpo5f61tdytric3l9z5b",
+      "api_version": "v2",
+      "name": "FinancialPeriodV2Request",
+      "canonical_sha256": "a2426c8939385e650d449c73d7fd5212e3cb25ffbb3f59a1fbb680990708bf21",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "CreateReportingEntityResponse",
+      "canonical_sha256": "878f9eaa12bfb155a97c7f40e21d0c942d504758f712d317a6ba52d2eb4fb1e8",
+      "type": "object",
+      "required": [
+        "id",
+        "code",
+        "name",
+        "startDate",
+        "endDate",
+        "templateId",
+        "execution"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "CreateTemplateEntitiyRequest",
+      "canonical_sha256": "f4f8d0eea8aa60999ef5526cd36af3bfd6a2581f421c8ca46602b393a90a57df",
+      "type": "object",
+      "required": [
+        "code",
+        "endDate",
+        "name",
+        "startDate",
+        "templateId"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "DeleteTemplateEntitiesResponse",
+      "canonical_sha256": "41a920b1e5c914b3399fe7cc2101d3f48a625775448b801cbba9a26583e3eb25",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "DeleteTemplateEntityRequest",
+      "canonical_sha256": "3818bac677c35730704d1563c8152f2d2a5475ac0f904c4a16268d82821d9b83",
+      "type": "object",
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "PublishTemplateEntitiyRequest",
+      "canonical_sha256": "31c1a103cdfa648ecb5824d9312ccb63310a7a7ec610cc59193224cc92124d71",
+      "type": "object",
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "PublishedTemplateResponse",
+      "canonical_sha256": "0049a4c1ab45751f46944b4f78774726f32ce3e5a9eed53805a8f83bfceb3e31",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "PublishedTemplates",
+      "canonical_sha256": "04c9e9d735b7d11a8c96c739f1d00b700b3d04d8762bf799d5386a501ad9bd4c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "ReportingEntity",
+      "canonical_sha256": "28fae11aba8b335361c0468bc7e2a58aedb27ec5d978a06648fd3dfbfb058ac5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "Template",
+      "canonical_sha256": "41391c92d1a8384e0070b4d85f6f14a6d6659058778fba055019c249e1438b34",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "zra53lgledq685juxe42zxtp",
+      "api_version": "v1",
+      "name": "securitySchemes",
+      "canonical_sha256": "36aa96b653508ca61f1ad51a77597a6d0e1ffad86830446b7be857aec112c51f",
+      "type": null,
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "bdzbmo5yg1wr7bol96qh43px",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "01e744d241403eb807aa5be483c7e744594274a8c1789d6474a70f879fbb6641",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "bdzbmo5yg1wr7bol96qh43px",
+      "api_version": "v1",
+      "name": "FinaancialPeriodStatusUpdateResponse",
+      "canonical_sha256": "f93488146060fae9d455653aa6a6e034fbde9927390d0814fe92713c09e7f3d4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-entities-and-periods",
+      "document_id": "bdzbmo5yg1wr7bol96qh43px",
+      "api_version": "v1",
+      "name": "FinancialPeriodStatusUpdateRequest",
+      "canonical_sha256": "3755f6517decb94c0a358d3d7273e4853c27f394c9d1bf02667cbe0acb95c842",
+      "type": "object",
+      "required": [
+        "isClosed"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "Balance",
+      "canonical_sha256": "ac4299d0569320dd5bd2c7a8e4dc0f8a2d0c00f9a02c12d51ee4479ca3a9c255",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceCreateRequest",
+      "canonical_sha256": "33cd13deadbfc9f81cded4239f97a86882155e35414aedd1948bf38601fa1f4a",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceRequest",
+      "canonical_sha256": "6de5fe7b247fb165f12155e544130ff1835a81223e49667f808b68ad145f4450",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceSetClassficationResponse",
+      "canonical_sha256": "07642099a72ccb1353155a7b38041c47b478eccac891de897977058cb99cc287",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceSetCreateRequest",
+      "canonical_sha256": "730fc3e1771c7e63b37f889e67f8cccdca6093dc4852a00c6e8725d8729ea46a",
+      "type": "object",
+      "required": [
+        "classification",
+        "endingDate",
+        "entity",
+        "entries",
+        "referenceId",
+        "shortDescription"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceSetCreateResponse",
+      "canonical_sha256": "7f6a4d773a73058b6702c7f7f80a92058dad870a7a11f2a081a3297808575e43",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceSetResponse",
+      "canonical_sha256": "2c882a48f2f99e4d9fe65627414b1d3f0c0f9af36acfd3b3a894f3af806ebda5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "BalanceSetUpdateRequest",
+      "canonical_sha256": "472c0c1ad04a6ed622f1a9db0f2b0985517be633e79912fdbf06e2fe48697739",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "Entity",
+      "canonical_sha256": "3e5c101c684736df1b3fd880d50a4c147087c1c4a17a0e49b7ec2acc4d674e25",
+      "type": "object",
+      "required": [
+        "code",
+        "id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "19c63efe39c77a7a4b00df50ca7a72b594c98ea6b28507828cc4a7f20e4e9e90",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "JournalTag",
+      "canonical_sha256": "75a4d3c66a9e9acf6ee97d9ecc5aa9af0a1cd467999a536abfbf1466fe4d2f4f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "Source",
+      "canonical_sha256": "19f3a8c6fc33ce30ec27691c86f0d6298fe1c3b166754513e46e914a85131a9a",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "sf0jsq66c6tz0x9loigoum7d",
+      "api_version": "v1",
+      "name": "Tag",
+      "canonical_sha256": "dc4becf8bb6f5a31a8de374e0a956831f126e87a5b80c098f5b99a195c59fe56",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "Balance",
+      "canonical_sha256": "ac4299d0569320dd5bd2c7a8e4dc0f8a2d0c00f9a02c12d51ee4479ca3a9c255",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BalanceCreateRequest",
+      "canonical_sha256": "33cd13deadbfc9f81cded4239f97a86882155e35414aedd1948bf38601fa1f4a",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BalanceRequestV2",
+      "canonical_sha256": "3736adfa0aa0b3d3336c72b55d86b784c0d0858eb4b258e586cd39f64b2a80a9",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BalanceSetResponse",
+      "canonical_sha256": "44d11d734b5a2d435f4150e5d0a0dd51b9cceebf2baa44dc7c39c53c4ca8e1b9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BalanceSetUpdateRequestV2",
+      "canonical_sha256": "0ea6662d718ba563264e826c90c80d2d001ce71c60fe0b34e1b13ba18859b66e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BulkJournals",
+      "canonical_sha256": "ea99500ea6f5f8b9fbe49b274e990137d9f73a3c46500a467e2f707238738543",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BulkJournalsFailureResponse",
+      "canonical_sha256": "81b0e4520ff4070fda35f096e9bafe0200e6f18a587f103adb58cf63bc074889",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BulkJournalsMultiStatusResponse",
+      "canonical_sha256": "d59a0cc89cae1fab729679650e33ea865d55b8e8254768f54ac157acfc8750b7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "BulkJournalsResponse",
+      "canonical_sha256": "8a82b96a4550f9d1dfb1a4c07894ced0c5c7026a1c1516d6f93512547e0531d1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "Entity",
+      "canonical_sha256": "3e5c101c684736df1b3fd880d50a4c147087c1c4a17a0e49b7ec2acc4d674e25",
+      "type": "object",
+      "required": [
+        "code",
+        "id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "EntityRequest",
+      "canonical_sha256": "07c3c4e901297da7ec6b935931769babd825afa01cfa2a069fe21abb04cc5e50",
+      "type": "object",
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "EntriesRequest",
+      "canonical_sha256": "1ab76cc4d47e8be1040d9cfa0af0b260fea5586c73f0d756c0ba0bc0d74cabcf",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "EntriesResponse",
+      "canonical_sha256": "2aa6e3cc9149cecb2b45f355ed9c7e5e5b262a7c8b5c271356f5dff24d654fc6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "ErrorResponse",
+      "canonical_sha256": "19c63efe39c77a7a4b00df50ca7a72b594c98ea6b28507828cc4a7f20e4e9e90",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "JournalCreateRequest",
+      "canonical_sha256": "d3ccdcf376c1b41ecab0acccf999708a4d1d3ddaa3884823071dfee3ac35e984",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "JournalResponse",
+      "canonical_sha256": "d9c4a7cd8074759d9ce568713fb92eac506e4ce03d3c5205672106d140fd60a3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "iy5jx975w19zo7y7izzo6mjg",
+      "api_version": "v2",
+      "name": "Source",
+      "canonical_sha256": "19f3a8c6fc33ce30ec27691c86f0d6298fe1c3b166754513e46e914a85131a9a",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "Account",
+      "canonical_sha256": "2e408979c37a42da5840639a7ccf5afc846d6c83c555fa4f22fcd477b8522b9f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BalanceRequestV3",
+      "canonical_sha256": "7c81d7911f922597aa7262a46b2ae274789e920a1bd8034d86c33d477894b4ab",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BalanceSetRequestV3",
+      "canonical_sha256": "2a38840b448776a878b93fb64614c08a22a8d1813ba67564344032d2144aab3f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BulkJournalsFailureResponse",
+      "canonical_sha256": "7e85b5048a517007a54378a65d817775308a5d16ff9111f8335a62525b6e4479",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BulkJournalsMultiStatusResponse",
+      "canonical_sha256": "a2e972be72436be6697952458ff738cdb1db795e8df0fd47296a6bf3404a9377",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BulkJournalsResponse",
+      "canonical_sha256": "c2cfbab9b68e6e46cf6273e0760ecfdfae227dc43c3736d86677a22cadf9fa75",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "BulkJournalsV3",
+      "canonical_sha256": "04fb8e61a4d57e27045763acdb6a30e6ad2e926f3789cdc112ebc10359a8ff92",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "Entity",
+      "canonical_sha256": "3e5c101c684736df1b3fd880d50a4c147087c1c4a17a0e49b7ec2acc4d674e25",
+      "type": "object",
+      "required": [
+        "code",
+        "id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "EntriesResponseV3",
+      "canonical_sha256": "84a7993b9b8478d297b738327f3b4a9a13d1246b0e21e02d8663e3032b2db3d2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "ErrorResponse",
+      "canonical_sha256": "19c63efe39c77a7a4b00df50ca7a72b594c98ea6b28507828cc4a7f20e4e9e90",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "JournalEntity",
+      "canonical_sha256": "01ef0fc19bd0748d76d483f95d7b15ac7800535544d826b389ff87e4f31bb4c9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "JournalEntryRequest",
+      "canonical_sha256": "f9ce35a7284f6e2951d4448db138d9b2770836136aa0d6d69f705e4c98c582ff",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "JournalV3CreateRequest",
+      "canonical_sha256": "8fd56b7df8e7ff5743d9ac9f596c4e95455395e6c3534bc8dc5cfdaa60e5c9fe",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "JournalV3Response",
+      "canonical_sha256": "24cc4e7021e6ddba26f477e88b4ebfa4865654cf5394fc892c64178c81ce71a4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "dwa5jefhgcsndyo2optucnd7",
+      "api_version": "v3",
+      "name": "JournalV3UpdateRequest",
+      "canonical_sha256": "f9a6938f3b78e8fdbf652da0546acb2cff8c5ba4efbb8d5e707c5965fe756f3d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BalanceRequestV4",
+      "canonical_sha256": "f4822641c5eefb907811b06ea77e7f293033d28bb28a7112630ec80cf8fe0cff",
+      "type": "object",
+      "required": [
+        "amount",
+        "code"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BalanceSetRequestV4",
+      "canonical_sha256": "4eca9007bc8070a89af017a7348e61964707db098b0a6b4d3e232ef077b613a5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BulkJournalsFailureResponse",
+      "canonical_sha256": "8389745b8d2e3f55e22fefbfade5ce88407fec9a2faaa4772fb2f6a4d2e018c7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BulkJournalsMultiStatusResponse",
+      "canonical_sha256": "9aae2bb198d2704ddfdec9dc3042d1d19396b5e52d920ae16c00f08015d4fdd6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BulkJournalsResponse",
+      "canonical_sha256": "c2cfbab9b68e6e46cf6273e0760ecfdfae227dc43c3736d86677a22cadf9fa75",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "BulkJournalsV4",
+      "canonical_sha256": "58153195491d7bae5f696b6012e9700c2572d13ab60283de8014f43e56c6a018",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "Entity",
+      "canonical_sha256": "3e5c101c684736df1b3fd880d50a4c147087c1c4a17a0e49b7ec2acc4d674e25",
+      "type": "object",
+      "required": [
+        "code",
+        "id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "EntityV4",
+      "canonical_sha256": "fcc67d507ee42f20e8b0417ee508a8279a26b56408d242c5a7439e5ee2a23bf7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-journals",
+      "document_id": "s7n3z37q1hwe2xtajr7ku9e5",
+      "api_version": "v4",
+      "name": "ErrorResponse",
+      "canonical_sha256": "19c63efe39c77a7a4b00df50ca7a72b594c98ea6b28507828cc4a7f20e4e9e90",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "Account",
+      "canonical_sha256": "293a57e92ececf3f140355e66cd545c164428d518cd4a79e4f811267d7525fe9",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountAssigned",
+      "canonical_sha256": "2baa42dfde53e96528bfa3da6ab1550e6a80b7046f815c23cf580bf248b2b50c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountCreateRequest",
+      "canonical_sha256": "1fdb7489f448d5d162e7eb758ccb1aab231ce2301b62e6b92d05078c03166fa2",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountCreationResponse",
+      "canonical_sha256": "388e0b4816334359c971ea510bb5b19b58c9f35bdeefaef4b4d1aa000d8c8088",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountDeleteRequest",
+      "canonical_sha256": "8e8bcf3d26dc33f4c64eb5c7b102c59b0f5cb0f44c57d82b8926a90d34333908",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountRequest",
+      "canonical_sha256": "4a765f18d3d2a83166f3e76b81fefb176f488b83096d5fc2e30c7350d0d99594",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AccountsResult",
+      "canonical_sha256": "4240c63e04a0716eb0e84b311cd6a4a815e4acc290e63e84bb869d83ed99b3c0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "AssignmentElement",
+      "canonical_sha256": "50181b0eeefd8fde59b277a67c4d3ebe0e53e5a36c1977d36923ea69cefd81e2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "Assignments",
+      "canonical_sha256": "4c53c2eceef9a633781d65abb0c77db095be1caba5b0f1e52107979a2a1ce32f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "CategoryDescendants",
+      "canonical_sha256": "ae2586fcd1694d361c8791811c3d05ecde9689309e56f738cfcc52ef271d62a2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "Currency",
+      "canonical_sha256": "2cca7200ffcaaae4cb93a1e84993d128ef0b01ef4967f277a21889aa953cbb6b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "CurrencyLink",
+      "canonical_sha256": "4ce3e1d89f6875bdf0973a582dddc353ba4fd86991505825a801c167d41018c4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-period-setup-1",
+      "document_id": "hju912hlo6ihudzj5y3yxm2p",
+      "api_version": "v1",
+      "name": "RootCategoriesData",
+      "canonical_sha256": "6faeef230fc84dc0f42df688e1d9970c1e7a3e98cdb2bc75914c350ab2918b90",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "CreateComparativePeriodsRequest",
+      "canonical_sha256": "6f6eba62bcd2ab5504a64a0771ae6caf6501320a919d7e7c9d349a471aa6bc59",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "CreateComparativePeriodsResponse",
+      "canonical_sha256": "2847b371e3ed69d1d204817151619b6c2cea8542d296836a4b16cf8c6cc86c65",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "DeleteComparativePeriodsRequest",
+      "canonical_sha256": "4c762e6f7c57018ac6768e59c84684eb92122792e6ac0b99812554766a8ada64",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "DeleteComparativePeriodsResponse",
+      "canonical_sha256": "d2da9c93da50142807cbd5c404d0ccef6a0d588527688690e0b7d4ed20d519e9",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "EditComparativePeriodsRequest",
+      "canonical_sha256": "f8bbf2fd4e0fe62dba3366e0775b4000ae36e783f29809d6112971de591c57ab",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "EditComparativePeriodsResponse",
+      "canonical_sha256": "4db9f8c8cff09cdcd7e1ca9271fb95c8f05205d97722f4f351fe5c065ab5c512",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "3f2569ea927e403f550ea810c33490c9ff5697a6314ff4775ccb6014f0896770",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "ExecutionState",
+      "canonical_sha256": "24694fa80832202bad8bc1aca3da07ae7479ed26f3f5be7b61ae5b528194315e",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "GetComparativePeriodsRequest",
+      "canonical_sha256": "3fefd4a96e495fac86f463698f211629a01c9347b5ec3c2cbdbf14845c0081d6",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "GetComparativePeriodsResponse",
+      "canonical_sha256": "4cb4ee43f97bd6feb25baa3584166188c99cabb7035df13e1d0e155c1e8685f4",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "OperationStatus",
+      "canonical_sha256": "fd092d8babcbb30fd51b732a19a33a5dd22cb0dc9942b84146ce5aeff61e72fe",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "TemplateUpdateRequest",
+      "canonical_sha256": "9b7ab0207e48b581c41e9551a6425427b2ef14272b6d9683a5a4b9298c330bfc",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "TemplateUpdateResponse",
+      "canonical_sha256": "261108d8ba3760a5814aa3f85462a8d4ecb59c1b09100524dd89fbbe35fbc510",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "TemplateUpdateResultRequest",
+      "canonical_sha256": "70f79ef62a9d2a903642b842534ef545317070f1f7c09daba4ccabf7284d1094",
+      "type": "object",
+      "required": [
+        "command",
+        "parameters"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-operations",
+      "document_id": "vlacuwts6utmz05ba8r872bt",
+      "api_version": "v1",
+      "name": "TemplateUpdateResultResponse",
+      "canonical_sha256": "5817e8c03ffa1c701baaed3b29ae5ef3cbc8ed5e1c27c6b42ccbc038f064cb9a",
+      "type": "object",
+      "required": [
+        "command",
+        "result"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "CultureFormat",
+      "canonical_sha256": "91d879cdc4267d9173e0a123ede7060df63301405d8c409d82ae01ac0e198566",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "CultureSettings",
+      "canonical_sha256": "17e181f82d2fc9a05971b813d99753def129cddf4a1692ca16b0960e7e277895",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "d9daa269957b5d6b4e4f5696f40241223c59468cbf44153d407c542ff8a467d6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "NativeDigitFormat",
+      "canonical_sha256": "39da0e77b5a9d20e4cf580b73ff4be14fe4723d29c9c5c975b4a9720e98363bf",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "NativeDigits",
+      "canonical_sha256": "88e5738936ced28a02c0b819d58b74d7469380c342aec69d96d9d21f612442d1",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "RegionalSettingsReferencesResponse",
+      "canonical_sha256": "46b0a86714b46e371944bb3a4664174b970304e049f2bbff5f420e0c120d25f1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-statutory-reporting-administration",
+      "document_id": "thsyvahn55v13cggi6p9uzqm",
+      "api_version": "v1",
+      "name": "RegionalSettingsResponse",
+      "canonical_sha256": "2044605c0b3788d18add965ae0112ca7bc80a3d0deae6c66b0de8feb6c215895",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountGroup",
+      "canonical_sha256": "7438ae2523d3b76ca63cc93266a542bce92ba50bb8c48e720d08601f1d005f8c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountRequest",
+      "canonical_sha256": "598c9dadf7dbcf3b586ff326ae3d70d171cb438aa79c4d0cdecfc5a4d41c1d3a",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountRollupNodeRequest",
+      "canonical_sha256": "4a9bf4dc97d70e6fa820a68becf1ebb78c1385bec75dfb10d0575e9acd56b11b",
+      "type": "object",
+      "required": [
+        "master_account_code",
+        "financial_hierarchy_level4_id"
+      ]
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountRollupNodeResponse",
+      "canonical_sha256": "6db32e27e3ef4c3b5d2aad5faef80af1b415e2001b272ab65174b1e9ff807dd1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountRollupResponse",
+      "canonical_sha256": "6f5722d4eb22773eadd55f9d1cfda2e5a1dbe74af41245731a0d59d219280a71",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountRollupResponseDTO",
+      "canonical_sha256": "7ee11ea20dfe357ebf931cecbd26f63b5504752b9d915783eca5e57d54d6a060",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountSaveResponse",
+      "canonical_sha256": "feb5da929bce94b06f3656cf037c3eccaf42fbc41688adc25bc0e3e04f3ebf1f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountsResponse",
+      "canonical_sha256": "5164a8353507f7a40bf653ac2cc4a06e83d3638c9a2e1d14e48a810699a94064",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountsRollupPatchRequest",
+      "canonical_sha256": "9afef494a9c1d68ba3c448b6954c0da49c30bd9b49c0973d942d6b69283d666c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AccountsRollupRequest",
+      "canonical_sha256": "1655048a3030d8616daaec32bc7f666d3c9a2664ccaf9a1094579265212d9ef5",
+      "type": "object",
+      "required": [
+        "master_chart_of_accounts_id",
+        "name",
+        "year"
+      ]
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionAccountRollupNodeResponse",
+      "canonical_sha256": "bc4e34284fe778634756a11df27560c520373cc83bb4991d2ce0c7e0910c7033",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionAccountRollupResponse",
+      "canonical_sha256": "a75dee4a03aa9e8bf5513a549ca1534af284b7cda5d8be2dfb7faea0453054d4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionAccountsResponse",
+      "canonical_sha256": "d10a44aedfd9f64f03459f30d9b8e5b4bd2424e1c92b31b947a2bbe58813112c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionChartsOfAccountsResponse",
+      "canonical_sha256": "d6c9a037a0cb9ae284f257ed88b0ce5f51d4267e23b62bda81f01bf4ae76589a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiErrorValidation",
+      "canonical_sha256": "73fc74a6a60f8d13a026d2a30df5d63bc6ccae1158dded238ee77897d4f4129c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiMeta",
+      "canonical_sha256": "21b3508251283dfecfb9b1add189720aa4552f64a72c81bcfda30abbe9fa9abe",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "BulkAccountRequest",
+      "canonical_sha256": "b8b5c7480d1e59753de5766791418ea75f49f2208e3c82b35f56fa95f8b17a90",
+      "type": "object",
+      "required": [
+        "code",
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ChartOfAccountsRequest",
+      "canonical_sha256": "45bd326d570316d07e823f233daf11c9a747674434d6415bfaa86172fb7293e4",
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ChartsOfAccountsResponse",
+      "canonical_sha256": "68c8d9375b02a59b1bbb30d063250d64bfa75a35de9ac3e86a3425d953b21630",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EmbeddedGroup",
+      "canonical_sha256": "2ce23343a7826edab6751d433c2ebe8fbaed3c9e9b09025840867a7da3435707",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IdResponseInteger",
+      "canonical_sha256": "3168d357506f72fb7ed5c0f333ecb073c83c7b4c9c40780e8168bd127bef47a9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IdResponseString",
+      "canonical_sha256": "6a6e9fd0b8f25a42db9d1c4998985f5da07777fee2da8eb5e5d5d4bee6b4001e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "3E627370-5DCD-8F88-9E9B-B6108A1C5AED",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "JSONObject",
+      "canonical_sha256": "7cf01e4c410d4f29fa7751a8fd7c11e9d0737a117548137f2048956aa3515f42",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Currency",
+      "canonical_sha256": "210363028525fac003d87ee088836f2ca1ad675db43271bea79367cde62746dc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "CurrencyResponse",
+      "canonical_sha256": "e654df915aed15f67fc76ee028d1e32e0382838611a25ce58e193d48ef4b6d8a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "ErrorV1",
+      "canonical_sha256": "69469a3a2d2d66f33a16a92211aedd4949c2bd1daed904e673344ac599f4edd9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "ErrorV1_Currency",
+      "canonical_sha256": "87e1b0669a8c6ccd9e470653f3005ddb045f5240a3540b383f4db98a0edbf299",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureDetailV1",
+      "canonical_sha256": "ec5f7a7f1b86706853f859c9aef7342f5d10a5563de0eaf0183d6a37a1f620b4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureV1_Currency",
+      "canonical_sha256": "9a32b651a4dae3dcf740427960a500d7fcd209e46efe35f3ca519612323f5e9a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureV1_object",
+      "canonical_sha256": "4a3bee59360dbd1737aca932e3bf79e6c3689802ed5623e38502dcf877050fbf",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Meta",
+      "canonical_sha256": "46b1303179561c05118ba70eecd20915f2aba2a0b747cc8bbd11f22c73bd81b6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "9f06ab86-77ad-5e5b-a242-4af9b5f10ac5",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "QueryResponseV1DTO_Currency",
+      "canonical_sha256": "e654df915aed15f67fc76ee028d1e32e0382838611a25ce58e193d48ef4b6d8a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionAvailableEntityResponse",
+      "canonical_sha256": "0d3df887ba95984262e445ac00680cd34c3421eb02f5781395f6e0e37f13e6d4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionNodeResponse",
+      "canonical_sha256": "db05081b1d2d94a10e06e31dedb2e0ec7ae193d8f20bc48fef8b0f3ad3ca66c4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiErrorValidation",
+      "canonical_sha256": "73fc74a6a60f8d13a026d2a30df5d63bc6ccae1158dded238ee77897d4f4129c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiMeta",
+      "canonical_sha256": "21b3508251283dfecfb9b1add189720aa4552f64a72c81bcfda30abbe9fa9abe",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AssociateAppResponse",
+      "canonical_sha256": "2d56e31b339fbd8642a6611af48900117dee1dad226884dd93a54307ffee3ec3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "Authorities",
+      "canonical_sha256": "0137cbdde24501738581cc4f0ccce042b0da6a11176d901d3cef68c443ea1522",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "AvailaibleEntityResponse",
+      "canonical_sha256": "a3f05569ca3c994d8789cf9c0e019285d1770433cc4aa3170d9a2e4b5263d146",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomFieldDTO",
+      "canonical_sha256": "1b18283f94e8dfea07999b10ae25d0ab4c37e9d709556334746ecf61ccdeb4b7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomFieldResponse",
+      "canonical_sha256": "c9ac6bff7b7b39f343ef4c2291e03b8b14ef341d8bb6432835367a6c58df78e2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomFieldType",
+      "canonical_sha256": "4cdaab749fe52eaf72e9d6a94c64d502797b380c7924a9d6fd036072353b411f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomFieldTypesResponse",
+      "canonical_sha256": "2877d8d15c0a665bfe73e498c0d0a2d45153159d93141f7ede30e6f9dd832d5d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomFieldsResponse",
+      "canonical_sha256": "42d56c80bbca909272b1823de6b2dc9f4b2b2455d2be456c5839f49aca691255",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityBaseDTO",
+      "canonical_sha256": "7b90ab21b70644cb0da6bc18bfafd72d4960e7dc6d72116f5fd6acefbd31e08f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityCustomFieldDTO",
+      "canonical_sha256": "5eba03f0228d9bf0729f6e83714490ab22e6e559359b85b5d2edb5bda0b13c73",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityDTO",
+      "canonical_sha256": "0e6446568de55c209de9a090d743de7c85e8726dd13bc3cf30ba94888c8e9875",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityResponse",
+      "canonical_sha256": "fa84d3f9d1f5c5dfdfd7fbb21c8393999c6f9b8eef4cf1e48365b8bd3709048d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityStatusUpdateDTORequest",
+      "canonical_sha256": "505d87305ac49a537d7e7ddb41ff8d1a880836a0117c1eaf5a7efee5ec73560f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "EntityUpdateDTOResponse",
+      "canonical_sha256": "474b07abff21e6b1425e253786e0ad9498d755f53e3abfc0b9aec0d243dcbe8b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "Error_EntityDTO_",
+      "canonical_sha256": "816e077075da09ca0935acb5d608b5f9ccece4d2054bbd69c42002438ce5b04d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "FailureDetail_EntityDTO_",
+      "canonical_sha256": "ec5f7a7f1b86706853f859c9aef7342f5d10a5563de0eaf0183d6a37a1f620b4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "FailureDetail_UnitJsonPatchDTO_",
+      "canonical_sha256": "ec5f7a7f1b86706853f859c9aef7342f5d10a5563de0eaf0183d6a37a1f620b4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "Failure_EntityDTO_",
+      "canonical_sha256": "a904fa3bac805e187b427f6f4b8c51c2310af35b318648c36c247d3b44a4ab98",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "Failure_UnitJsonPatchDTO_",
+      "canonical_sha256": "5e2a9eb13a8caf7005b1726dc4f0c626eca181b5fd1e4e30daee2453519306dc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IdResponseInteger",
+      "canonical_sha256": "3168d357506f72fb7ed5c0f333ecb073c83c7b4c9c40780e8168bd127bef47a9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IncorporationQualificationDetailDTO",
+      "canonical_sha256": "e83f5913f7b12f1e4a90e0159d0a5f3a96bf74e88e4dd08699561a18b003e336",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IncorporationQualificationDetailResponseDTO",
+      "canonical_sha256": "11a7ee125b9e9f4452516df560e07c495febadca67f644b0b046b3cb4c1fe483",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "Meta",
+      "canonical_sha256": "46b1303179561c05118ba70eecd20915f2aba2a0b747cc8bbd11f22c73bd81b6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "NodePatchRequest",
+      "canonical_sha256": "c6dfb203e42aba297fd44f961bf64fc0fd98d297adefe69ea0438227691ffec8",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "NodePatchResponse",
+      "canonical_sha256": "865296e52b1fe5be54a55a416f8dc724acee341a69d350dd10551b5de5b3b0b0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "NodeRequest",
+      "canonical_sha256": "a524515d6d85780921b15d11a2d795078513fd33133a5f78c5c088fd7dfd4d10",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "NodeResponse",
+      "canonical_sha256": "7d4278090c5163e4980ffab7b2cb910510a72e67a949cf6653b5751890957758",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "QueryResponseDTO_EntityDTO_",
+      "canonical_sha256": "fa84d3f9d1f5c5dfdfd7fbb21c8393999c6f9b8eef4cf1e48365b8bd3709048d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "RegistrationDTO",
+      "canonical_sha256": "a41e131591da3c368de9d4dfcaf3423974cd66806e8055514e32dde66232442e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "RegistrationResponseDTO",
+      "canonical_sha256": "e6277da6b65ef2db6547980c50234c8aece3f8026836ec7f44eabf2c475922cc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ResponseEntity",
+      "canonical_sha256": "6a13c5cb6dfb22cc757d4e16423cb543ce6e6eaf0c61684e64dbcd31a5753b7b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "RollupPatchRequest",
+      "canonical_sha256": "6cbb3f47fe130467e722a01187745b33fd4326eee7a6fb6ea5c516736bf85860",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "RollupRequest",
+      "canonical_sha256": "00faab092ba64c6b7377c13e44ccbda7e5438a5214a78b5fb5b927b66e19401c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "RollupResponse",
+      "canonical_sha256": "098a99c6ac9f2a4bf2198d919409ddedde6de606196bc28efe0330d79df85504",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "UnitJsonPatchDTO",
+      "canonical_sha256": "19f93db49b0cf8351737018019634dabf3c08db175f61a174d9f205f1e92f628",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "UnitPatchDTOValue",
+      "canonical_sha256": "450910b2ef9fcd753673166b6dcc22192b4ed7b8879cc11691c5a16d21a97e0c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "22172088-83f0-5c0a-b3fd-45a6f9c97a73",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "related_app_status",
+      "canonical_sha256": "413c781ca04459bb1936c38551cd1bfcb296407b2c0ef7f5973170c1fc7e868e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Error",
+      "canonical_sha256": "c98f8d91ae7b113524a1cc38755b10a003ca19e7f978dd0d88d62d4c90772545",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "ErrorV1",
+      "canonical_sha256": "69469a3a2d2d66f33a16a92211aedd4949c2bd1daed904e673344ac599f4edd9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "ErrorV1_Jurisdiction",
+      "canonical_sha256": "e8beee20451ddfaaac01145206c95f83809117c942f773e5e384f791b1beb992",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Failure",
+      "canonical_sha256": "b42c5fbb4e446515d9873ce29f09075410cad436fd635f883af2ad53aec4cf06",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureDetail",
+      "canonical_sha256": "ec5f7a7f1b86706853f859c9aef7342f5d10a5563de0eaf0183d6a37a1f620b4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureDetailV1",
+      "canonical_sha256": "ec5f7a7f1b86706853f859c9aef7342f5d10a5563de0eaf0183d6a37a1f620b4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureV1_Jurisdiction",
+      "canonical_sha256": "66e9c40695599650fd0c5f128e799d63a404d6ad28ab61b020626d72004fd42c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "FailureV1_object",
+      "canonical_sha256": "4a3bee59360dbd1737aca932e3bf79e6c3689802ed5623e38502dcf877050fbf",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Jurisdiction",
+      "canonical_sha256": "e9a3959c1735123f9ac0d1dcd077e052161f5f1ea507f08ea847f9d0edf2d67f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "JurisdictionSearchResponse",
+      "canonical_sha256": "bfc80e93c3a8d87f0e1b85f6d6f6c3f21e3d9c506a936e25a682512ac895af91",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "Meta",
+      "canonical_sha256": "46b1303179561c05118ba70eecd20915f2aba2a0b747cc8bbd11f22c73bd81b6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "QueryResponseV1DTO_Jurisdiction",
+      "canonical_sha256": "bfc80e93c3a8d87f0e1b85f6d6f6c3f21e3d9c506a936e25a682512ac895af91",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "6CEB5AD8-579E-0914-09FB-B9DDA5E42CD7",
+      "document_id": "ordinal-1",
+      "api_version": "2.0",
+      "name": "UpdateJurisdictions",
+      "canonical_sha256": "2d9f3e1eaaf9f8ca1432d7089226a9d18c2d6011f3e3798ae41ddd26ddc20fbd",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionFinancialHierarchyBranchResponse",
+      "canonical_sha256": "d110d1729f74c502e74b153ebd4b5abe6d11aabdb09c93ceddac9f46bdbc0168",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiCollectionFinancialHierarchyNodeResponse",
+      "canonical_sha256": "3b569e746784b8e00f87372db30d89a4082209ac681614f55aad727bdf6f16b1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "ApiMeta",
+      "canonical_sha256": "4900343c0708ffa2c890bc3c52a535d31eb8fd31f9e81ab07a3f987f5fcb259b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomLevel4NodeRequest",
+      "canonical_sha256": "14ae5ba3701c6a3f823c32271d6d8d27a98958220d80ae436b9715437a885484",
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "CustomLevel4NodeResponse",
+      "canonical_sha256": "da4f2ffa843867dae8309e0a8daec5628d1ebbb36ecad6601384ffeccdb0560d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "FinancialHierarchyBranchResponse",
+      "canonical_sha256": "30cea116dd4a6b2481fda8cc5d925ca498e2957449f8432b6ecdf3d70a65281c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "FinancialHierarchyNodeResponse",
+      "canonical_sha256": "7422747c3ed1986866c128909053479ea6f8ca65837af27f3ef80e07282dff22",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "IdResponseString",
+      "canonical_sha256": "64537584baa233ef275c8a4e00e847678bab372e409eeceab8f72ece288df6a9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "2A8320F8-60E8-2D73-A3F0-0D097B720566",
+      "document_id": "ordinal-1",
+      "api_version": "1.0",
+      "name": "TRCMappingResponse",
+      "canonical_sha256": "eee8a47bc0a9ff5a312b105bee38fdce4cb31c9b511262680536d5c35539d882",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ApiApplicationCredentials",
+      "canonical_sha256": "3b56debb8525905e47a63ae0e1375b2c40afb3a8ee95f91ad415ae74549df619",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ApplicationAuthenticationTypes",
+      "canonical_sha256": "0d91c2490f01fa68f422b90da420e8dac60fa87cd94bcb6f8509c47cf60b6a06",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ApplicationTypes",
+      "canonical_sha256": "2788de22df2991d796fcd6cfc77edb56865250157f0cb06e61131429b87e288a",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ExternalApiApplication",
+      "canonical_sha256": "ab3335170368ac9573703d20aca8170c23f3f8f89ca1bf7bb96945cb4fd48bd2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ExternalApiApplicationDetails",
+      "canonical_sha256": "77bb7345d9df144b1830382303919420f8b7035a34f87b3d1358f74d56107be7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ExternalApiApplicationResponseList",
+      "canonical_sha256": "0921c1e054ca6903df80a17d67ae8743b498297ddc49f90a7e386746756a6062",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "FlowType",
+      "canonical_sha256": "4c38aac95e30a7612a4d0152033f9e3119a364293b54871f7c81781e68cd3779",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "HttpError",
+      "canonical_sha256": "95811b95e1b263b689b1b2ab85abd83911ee7370007e88aec8569f9f2c305354",
+      "type": "object",
+      "required": [
+        "status"
+      ]
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "PatchApplicationCredentials",
+      "canonical_sha256": "4f5f848e7f63abafc438517dbf7db86aebf574f15f954e968b62281bc9728503",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "PatchApplicationCredentialsStatus",
+      "canonical_sha256": "23aa906f59c23d937bfa60de17db83007b29670be50cca48fa0ce5a6148561ca",
+      "type": "string",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "PatchApplicationRequest",
+      "canonical_sha256": "92f853a98d5ee1d1ca9c5d5857562a66fede5c79c4c61eca3d66c1dd80f1fa71",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "f56b3c8a-dcd4-4b96-bb21-9023b33d807a",
+      "document_id": "ordinal-1",
+      "api_version": "1",
+      "name": "ProblemDetails",
+      "canonical_sha256": "8b64e93668c4f0afe1bbdf8f22985fadff7425d6cdfb5924496b80bcd301377e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "Client",
+      "canonical_sha256": "1305057ed61126686e2ba2214a891093a43dfd0c6dacadf52659a911c4e7e4dc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ClientDetails",
+      "canonical_sha256": "b73fc5be48ac4389d6637ab52290f67682020b8182e9ec97642adbd5aae5e812",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ClientMappingRequest",
+      "canonical_sha256": "b78d6c5e8126297025b1d24aeaa1015b7e03d78e88566fa7f203d92910921667",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ClientRequest",
+      "canonical_sha256": "6f2681087407be37cc7fb2d6026e8ba513b60e5452739a734089a77775065a77",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CollectionNavigationLinks",
+      "canonical_sha256": "9c48b7c6105f4556026e85d64754f2c297875f763b8a1cf6e1992cf0b4f7c819",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CollectionResponseClient",
+      "canonical_sha256": "05a96c72f4547e09daa2bb17daca606d8445aeb3280cf75386d850ed3940c4d4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CollectionResponseGroup",
+      "canonical_sha256": "5700f3325a579c2f9bfd77ae75a8f658ab98495a27fc3a5593b76f3b034fe28e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CollectionResponseMetadata",
+      "canonical_sha256": "5efc62c2a0a5f1013390eeeaec1b89303c09853415932198c408e14fb1e2f329",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CollectionResponseUser",
+      "canonical_sha256": "664060d95da9479e362e147acce34fbc19c087f9214438231e17d88c1cf9b16c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "CustomValue",
+      "canonical_sha256": "ff1c7e3c1308497706a3d07669f2e7be014adb6d9b27e3d93e29690616431676",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ErrorDetails",
+      "canonical_sha256": "3ad3c23d936bbd02efe7150eb6fc3538c493140218cd542726febeca9aa4c5c1",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "766529b701467ad700cac20a566a98d8d3fcd88dcc0c1ce0b047b63a94224ce6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "Group",
+      "canonical_sha256": "05963bdbac6843dde0588bb040162b7865c0f779d7caf4cb4630e4aef50dfd42",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "GroupRequest",
+      "canonical_sha256": "44b05a4cb1dfa9041a95bde5b1cb35658693295d1a84ada7820938ccef9181e4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ItemsResponseLocation",
+      "canonical_sha256": "41f2d3ba90c71841e989d74d0faec13eb44313a7ef90211a1e15be9e9a01ccf3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "Location",
+      "canonical_sha256": "d01243246f77b3d093f18602d6d6bd850947682c26cd3b685ce1ec3b9e34af43",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "LocationAssignmentOperation",
+      "canonical_sha256": "dfcdab273fecc8a76026edeebb0e11295f6948bca2e876cb9a625189319c5bc8",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "LoginMethods",
+      "canonical_sha256": "2c06137c22fd8dbf2fb94f836bfcab99f66de395e113f0671e5bda6bc61c8732",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "OneSourceUserExtension",
+      "canonical_sha256": "948cacc6328d0c33cbf5a118cb0d0752641015b48bb856ca486167d48aa11f6c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "OneSourceUserResponseExtension",
+      "canonical_sha256": "c7ce1b08d0f0e7f2bd2d177a25317eac9a7782ab113f7577d317b2c1bbab9565",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "SSOMappingRequest",
+      "canonical_sha256": "134cf5dd4875ab86962c001854f937c92de5be4885466e8d850de39036f7867d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "SaveUserRequest",
+      "canonical_sha256": "44710a4202dd838fc8f696223aaba02169157a35e8fc0e6d65953fbb036650c7",
+      "type": "object",
+      "required": [
+        "email",
+        "login",
+        "name",
+        "password"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "SaveUserRequestV2",
+      "canonical_sha256": "7a3a6716ce4f7625ccbe53e813305466ca368407d01ca094339a40b1e87fd78f",
+      "type": "object",
+      "required": [
+        "email",
+        "firstName",
+        "lastName",
+        "login",
+        "password"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "SaveUserResponse",
+      "canonical_sha256": "fce7cb249207e6868decfc6bb04536bfaf46ff9f4f1ada45e159d4c539cc4fd3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimEmail",
+      "canonical_sha256": "67b8e0fa24193062f9f8cd299fa40e8366190eb9c0958d084d98f2ed44777b69",
+      "type": "object",
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimErrorResponse",
+      "canonical_sha256": "fe6c6edea8831cc48e6e0a9ee8a29813ac3468776b1ee038444eedc8f10c1c3d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimMeta",
+      "canonical_sha256": "ec96573cca0bfccee4f960f13a6e1d4254ec609e864e0513e2d5dc9ffb071abc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimPatchOperation",
+      "canonical_sha256": "d937371e268d02d465883dd8e5b591edab7e9f1e274ebfa03209724dfa5bf73a",
+      "type": "object",
+      "required": [
+        "op"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimPatchRequest",
+      "canonical_sha256": "cee7f340cbacfe62ff74759238072c5226f9bba9218913a02e835b50ce31b499",
+      "type": "object",
+      "required": [
+        "Operations",
+        "schemas"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimUserCreateRequest",
+      "canonical_sha256": "b789fd78211278af7c002816f971184e5384f2653cdc6358a96dbe395b9e5fa2",
+      "type": "object",
+      "required": [
+        "schemas",
+        "userName"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimUserName",
+      "canonical_sha256": "7ef9a00db592a5f301aa2a4290b11d104f637aad52b39a825f799dc9975ee2d9",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "ScimUserResponse",
+      "canonical_sha256": "b288c2a4f62e2e029aaefe9f760291c5dd5d0f5e2bcf35cede9c1c945f9f815c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UGSUserStatus",
+      "canonical_sha256": "d65651bcc87111c97afa22a3eaacece6d7f08a18e0a761df603ab7532f7704b6",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UgsUserType",
+      "canonical_sha256": "ad24a6d73de55e47d899c605ea2fd4c372869b93c4a2b308c3faad7191e8ffe5",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UpdateUserRequest",
+      "canonical_sha256": "e3aacf400bbbc0b3ae815cd9548eb3731ffe3f1ca3efe4c0009a6bbb539b3365",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UpdateUserRequestV2",
+      "canonical_sha256": "ecef0189ec1e575d3d680f44b3b9cf551b9bcdce8eec6ccb9311ed81ffa3887e",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UpgradeStatus",
+      "canonical_sha256": "e80ed3cd3ead80cf8d9cc2378b98c221ffafe3989999e74cc200aa17c85c02e3",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "User",
+      "canonical_sha256": "f4e7cd384444a645f6c73fc3ec013f9a43b669bd25250b66993e6c889b48c2d0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UserDetails",
+      "canonical_sha256": "3176155a014e675420d86abbaf933742b6facbec34056a3f56325513783e748d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "api_version": "v1",
+      "name": "UserType",
+      "canonical_sha256": "72f1ae283d80307a08f87b85127caa7e3e850b95f4d895d3b96c8e3728494a72",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ApiCollection",
+      "canonical_sha256": "56ae9bd9101ebb282d66fd1b3ccf3024d7300e8db6e7d2c5c2998ad8b3fb9eee",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ApiCollectionGroupPermissionsResponseDTO",
+      "canonical_sha256": "6329f7e2b6f213fde98c0dc7fd8743cc08b286a22d7b8b078b169f9c757af74f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ApiCollectionUserPermissionsResponseDTO",
+      "canonical_sha256": "d78bc529a8597cb21c3b5a4237c4c4db383ce14d4bae0e630669f9f94dc74890",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ApiMeta",
+      "canonical_sha256": "d47478cc6ddd93fcf836a26c464f924636507c31a01a33cb53e7587d2caea719",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "AssignmentSource",
+      "canonical_sha256": "07ec52444753e13855d3dea4ad5e83639baeba1fcc6b3ad8b5d2242ac0181e6f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "AssignmentType",
+      "canonical_sha256": "55382e58ccd4b6207b583e5a13a8404d18b1336796ae97eb9685a15cec46097e",
+      "type": "integer",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ClientUserAssignments",
+      "canonical_sha256": "528a9b37d0124f2dcaffbd76ed231436cd6c7b7866f05c4f84a70e555825dd54",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ClientUserAssignmentsCollectionResponse",
+      "canonical_sha256": "e23a0f1fe42cca2e68c5a174122f29db1cefb0b4ecaf28ea075818facccf03b3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "CollectionNavigationLinks",
+      "canonical_sha256": "aaaa0f53acf701b60eb600a19175c5567fb2baa29f6cf20095a1064c4ef9ea71",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "CollectionResponseMetadata",
+      "canonical_sha256": "dae52c714e5b181b7b4c3b3af0f5e4fd6b29c4f26ca565553791211157b179ba",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "EntityAssignedDTO",
+      "canonical_sha256": "d0a0103373a195948e0ae01d16dcba9b5aec8d2b7bc46dae2a775d6b3869cb53",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "EntityAssignmentRequestDTO",
+      "canonical_sha256": "14028ebf047766af478ce552418c972dd0c25fd6c3b5bce421d0a2941ece8211",
+      "type": "object",
+      "required": [
+        "entity_id"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "EntityAssignmentResponseDTO",
+      "canonical_sha256": "d08346a3faacc323c4da75af4084b7e91707dd9f251cd105dc38e951c1092b6f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "EntityGroupAssignmentResponseDTO",
+      "canonical_sha256": "aba49b5889b14c0f5d190064207fbcbf9a41d145b22c776e6bc5651cff496607",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "Error",
+      "canonical_sha256": "638ab0c79ca0713497719b9ed97a1be176f8f036caed49abd3b4c8b34a6b57c4",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ErrorDetails",
+      "canonical_sha256": "b149ac51e26069efc4a23d0c4f2e3a54b9eddc2ef6484d3bc447660131f4f1be",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ErrorResponse",
+      "canonical_sha256": "766529b701467ad700cac20a566a98d8d3fcd88dcc0c1ce0b047b63a94224ce6",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ErrorResponseCollection",
+      "canonical_sha256": "7339df35b9f2a5af0d8e29de0abe81a840a41e68ba67063f91ce562c4f558821",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "FailureDTOObject",
+      "canonical_sha256": "78a7f435cb0fe53fc6aca0eeb1310c6ca18379cf8394f0a258f6e48efe8ea52c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "FailureDetailDTO",
+      "canonical_sha256": "ad0e0e986f83c7fe675c05bb99962e0ad267326eef29a3ecd85663ed65e163f3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "Group",
+      "canonical_sha256": "64f847923894de5604fe4d4b3c2d88135355f7a7a48214a39f6e0b1364db4098",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupApiCollection",
+      "canonical_sha256": "1ce52e81f53a6103c75bcd0eaca5bacdf0545badb40d779733c1a850a908e301",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupCollectionResponse",
+      "canonical_sha256": "2055d9f8fca362a6f7a6c90f34965df3637c069809c576f2013344a22b284dd2",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupEntityAssignedDTO",
+      "canonical_sha256": "3ecfaca5efc169650f5caa5d874fc06f7f80a132baf45f27dbf011fc4ff665b7",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupPermission",
+      "canonical_sha256": "4702a29bd8bb59176b830195958655b66d1d92e4a99827f4f6e451d6f24cc7f3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupPermissionCollectionResponse",
+      "canonical_sha256": "45bfd831cd4fb5110f1f610e87b5fde6109b21afd502bb3658c1f1d0506945dc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupPermissionPatchRequestDTO",
+      "canonical_sha256": "98884701f96ccaf8e572c486812d3a2c203c2c5ac144a568c4aef599439582b3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupPermissionRequestDTO",
+      "canonical_sha256": "56b25332d703a8358935d4fad05431cb414df5c9596b5e3e3ebb5440e9f48d19",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupPermissionsResponseDTO",
+      "canonical_sha256": "8acf656fc0b3e3bab4f42585ae71d0bc21cd5c3cc55e746630a2147a4f016251",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "GroupSource",
+      "canonical_sha256": "e1b3db48e6117fe0cd40bcd55dc062281aaa93f4ebd750829605c06ec8a95c5f",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "IdResponse",
+      "canonical_sha256": "1cc072f5dd882151985e2e1de9396568f3443e103ada3a3f69f35395b1f84fd3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "MapClientOperation",
+      "canonical_sha256": "be20bc26ce2b0a11302f187ebb1b128e5da00c9c84efdfab829771ebe952a999",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "MapProductOperation",
+      "canonical_sha256": "60a17ad13a4cb70b83b46e32f2961fbffc49097d5c7c4be4c03f7a3e3cf892c8",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "MapUserOperation",
+      "canonical_sha256": "3b2f780cea919ad144f4c8d670bfdbde08d374f176bba315f07f857e1db60ae0",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "MappedClient",
+      "canonical_sha256": "41a30746c9ca63ac76ec07e058655821a860b42bb2c04871b4a2e30184ed23c3",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "MappedClientCollectionResponse",
+      "canonical_sha256": "41b7bf0daa6b32dcf37fbf779abd9628d12d5dd25852e8238db3c3241a1265b5",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "Meta",
+      "canonical_sha256": "7956010309ed8e8dbd9d49b42a691401a843b753be7ab15196be1b3eba51fa1c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "PatchPermissionOperation",
+      "canonical_sha256": "137b89bd6d815b5bb41a971cd2ccabd1b88c3365b32cf389bd591d52de48e38a",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "PermissionContainer",
+      "canonical_sha256": "ff505f2332a6bfc65b1b072869b98c261e21599cda0bc85616b2c859fdb687dc",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "Product",
+      "canonical_sha256": "2f18c04fcd935c93e01a2a295c5c2a54c18a84c60756f55efbffd62364cceeaf",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ProductAssignment",
+      "canonical_sha256": "3b7644e6d98af8f3d762d966e9a4447ba3d3dad6f3ab65b8f0805d0811ad8f08",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "ProductAssignmentCollectionResponse",
+      "canonical_sha256": "07d8f30dd2e54c3aa7409ce2552e877fb08c404dba225196c731055be493a855",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UnassingedClient",
+      "canonical_sha256": "419e982771d44628a7f56f2ba1d7d4cb31540ed2441c4375a957d5a3b72efb65",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UnassingedClientCollectionResponse",
+      "canonical_sha256": "3d589482971dd26eea15160730edf97c5c003514bb087b8d2d493bd10e9c2b13",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "User",
+      "canonical_sha256": "0c1d685eedbacd176ab52c9f5a4d125537f8b499dcc0015384e254e02099937c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserClientAssignments",
+      "canonical_sha256": "3d1c2f588cbfe0359647d34520e4def521cde156f778ff2468c65488ff2d525c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserClientAssignmentsCollectionResponse",
+      "canonical_sha256": "ebd8e9fa30c0bc74b81e8e65e7a3d053c111ab0202f193167541c1516b6d3611",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserCollectionResponse",
+      "canonical_sha256": "fdeefdd7888c2d8da6ec78570411851a4b68c7cabea9df0c69d6160253b9301d",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermission",
+      "canonical_sha256": "b27b91268940f48436de90f6904622f6fcd75e0803554f4d8bef868de4dbf19b",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionCollectionResponse",
+      "canonical_sha256": "46046230d4275f0a1d068eb007f6ba384b7d0e209653d77b6a89aed03742d03c",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionOutputDTO",
+      "canonical_sha256": "d4a0170db65c2d6722506e5252a4ced30ddfe2857f07d820a3d7fe025028c348",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionPatchRequestDTO",
+      "canonical_sha256": "8ab4c007b55501070c40e2ca6ab3d8fa42ee7a1edb2b05920a843bdb0eae2e28",
+      "type": "object",
+      "required": [
+        "permission_value"
+      ]
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionRequestDTO",
+      "canonical_sha256": "08f02b364125df3243e372391dbd12b2f248d14b3defe595ff550dce368bd7f8",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionResponseDTO",
+      "canonical_sha256": "717f3f2dde7843abfa6f509fad37006455241215ce8f251758b8fe2edce243bf",
+      "type": "object",
+      "required": []
+    },
+    {
+      "catalogue_key": "api-onesource-administration-onesource-administration-access-control",
+      "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+      "api_version": "v1",
+      "name": "UserPermissionsResponseDTO",
+      "canonical_sha256": "092ca888c8cb553930f248d293151338263293f2e4af9c2d73ab7bf2bb4bc567",
+      "type": "object",
+      "required": []
+    }
+  ]
+}
