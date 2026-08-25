@@ -211,3 +211,59 @@ Its response items contain `tenantId`, assignment `id`, `applicationName`, and
 `userUniversalId`. Those UUIDs are human-user assignment record IDs, not API
 application IDs or Client Manager client IDs. This endpoint is retained only as
 evidence for the independent human visibility layer.
+
+### Live read-only application snapshot
+
+An authenticated read-only inspection of `EMEA_APIS_JOSH_ALLEN` on 25 August
+2026 confirmed the following current state without invoking Edit, Transfer,
+Reset, Save, or any permission control.
+
+Client Setup reported no available clients and four selected clients:
+`SYS_FIRM`, `MCG001`, `T1`, and `T2`. This positively confirms application
+assignment for those four client numbers at the UI/readback layer, but does not
+resolve the internal client IDs omitted from the rendered grid.
+
+The independent human layer reported two active assigned users and one assigned
+group. Those assignments do not contribute to machine-access readiness.
+
+Application Details exposed 31 OAuth/API product scopes. Twenty-nine were
+checked. The two unchecked scopes were:
+
+- `Custom DataFlow` (`urn:tr:onesource:auth:api:customdataflow`);
+- `Tax Provision` (`urn:tr:onesource:auth:api:taxprovision`).
+
+The ordinary DataFlow scope
+`urn:tr:onesource:auth:api:nextgendataflow` was checked, as were Data Hub,
+Corporate Tax, Statutory Reporting, Tax Provision Classic, and the observed
+Administration scopes. Scope selection is a separate layer from product/client
+permission assignment.
+
+Permission Setup exposed twelve product tabs. Its top-level permission
+indicators were present for Administration, Calendar, Corporate Tax, Data
+Machine, DataFlow, Documents, Statutory Reporting, Tax Provision, and
+Workpapers. No indicator was present for Data Hub, Document Preview, or Entity.
+Administration displayed Full Access and all visible Administration controls
+checked.
+
+The per-client read-only indicators further showed:
+
+- Corporate Tax: all four selected clients had permission indicators;
+- Statutory Reporting: all four selected clients had permission indicators;
+- Data Hub: all four clients were listed, but none had a permission indicator;
+- Entity: all four clients were listed, but none had a permission indicator;
+- Workpapers: only `SYS_FIRM` was listed and had a permission indicator;
+- DataFlow: the tab advertised custom settings and a top-level permission
+  indicator, but its detail view ended with `An error has occurred`;
+- Tax Provision: its detail view also ended with `An error has occurred`.
+
+Calendar and Documents advertised custom settings without a client list;
+Data Machine likewise had no client list. Those may be non-client-scoped product
+models and are not treated as missing client assignments solely on that basis.
+
+This snapshot does not satisfy the workspace policy of all available
+permissions for routed and entitled products. In particular, a checked OAuth
+scope must not mask missing product/client permissions, and a top-level product
+indicator must not mask failed detail readback. Data Hub, Entity, DataFlow, Tax
+Provision, and incomplete Workpapers client coverage therefore remain
+fail-closed seams until routing applicability and positive product-specific
+readback are established.
