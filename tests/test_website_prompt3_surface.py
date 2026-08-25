@@ -138,11 +138,13 @@ def test_workspace_management_is_in_settings_with_a_setup_only_fallback():
     assert 'id="workspace-list"' in html
     assert 'data-surface="workspaces"' in fallback
     assert 'workspaceMutation("/api/workspaces"' in script
-    assert "corporate skills not implemented" in script
     assert "workspaceSetup" in script
     assert "External business-system writes: disabled" in script
     assert "Continue workspace setup" in script
     assert '["workspaces", "Workspaces"' not in script
+    workspace_renderer = script.split("function renderWorkspaceIndex", 1)[1].split("function setWorkspaceKind", 1)[0]
+    assert "Open client onboarding" not in workspace_renderer
+    assert "workspace-skill-state" not in workspace_renderer
 
 
 def test_main_product_sections_are_workspace_aware_and_interactive():

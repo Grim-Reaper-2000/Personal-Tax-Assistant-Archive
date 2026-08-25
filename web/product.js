@@ -1422,12 +1422,9 @@
     }
     list.innerHTML = records.map((item) => {
       const config = item.configuration || {};
-      const corporate = item.workspaceKind === "corporate_tax_function";
-      const skill = (item.skills || [])[0];
       const setup = item.workspaceSetup || {};
       const setupStages = Object.values(setup.stages || {});
       const completedStages = setupStages.filter(Boolean).length;
-      const cockpitPath = "/app/client-onboarding";
       return `<article class="workspace-record ${item.active ? "is-active" : ""}">
         <header><div><p class="eyebrow">${escapeHtml(workspaceKindLabel(item.workspaceKind))}</p><h2>${escapeHtml(item.displayName)}</h2><p>${escapeHtml(item.owningOrganisation)}</p></div>${item.active ? chip(true, "Active", "") : chip(false, "", "Available")}</header>
         <div class="workspace-context-line">${Object.entries(item.context || {}).filter(([, value]) => value).map(([key, value]) => `<span><small>${escapeHtml(titleCase(key))}</small><strong>${escapeHtml(value)}</strong></span>`).join("")}</div>
@@ -1438,10 +1435,8 @@
           <span><strong>v${escapeHtml(item.configurationVersion)}</strong><small>Configuration</small></span>
         </div>
         <div class="workspace-setup-state ${setup.state === "complete" ? "is-complete" : "is-in-progress"}"><strong>${escapeHtml(setup.state === "complete" ? "Workspace setup complete" : `Workspace setup · ${completedStages}/${setupStages.length} stages`)}</strong><span>${escapeHtml(setup.message || "")}</span><small>External business-system writes: disabled</small></div>
-        <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Client onboarding available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
         <footer>
           ${item.active ? (surface === "administration" ? `<span class="workspace-current-note">Current configuration is shown below.</span>` : `<a class="secondary" href="/app/administration?section=workspace">${setup.state === "complete" ? "Workspace settings" : "Continue workspace setup"}</a>`) : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
-          ${item.active && skill?.available ? `<a class="primary" href="${cockpitPath}">Open client onboarding</a>` : ""}
         </footer>
       </article>`;
     }).join("");
