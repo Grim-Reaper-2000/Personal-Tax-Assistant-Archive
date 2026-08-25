@@ -143,7 +143,11 @@ class Transport:
         return ProductSetupHttpResponse(
             202,
             "application/json",
-            {"operationId": OSR_OPERATION, "status": "Pending"},
+            {
+                "financialPeriodResponseType": "NewFinancialPeriod",
+                "operationId": OSR_OPERATION,
+                "status": "Pending",
+            },
         )
 
     def get_osr_operation(self, **kwargs):
@@ -548,7 +552,11 @@ def test_osr_adapter_uses_exact_scope_payload_and_async_readback():
 
     assert readiness["application_ready"] is True
     assert created["operation_id"] == OSR_OPERATION
+    assert created["financial_period_response_type"] == "NewFinancialPeriod"
+    assert created["roll_forward_observed"] is False
     assert completion["financial_period_id"] == OSR_PERIOD
+    assert completion["financial_period_response_type"] == "NewFinancialPeriod"
+    assert completion["roll_forward_observed"] is False
     assert completion["reporting_setup_readback_passed"] is True
     assert completion["root_category_count"] == 1
     assert completion["currency_count"] == 1
@@ -589,7 +597,60 @@ def test_osr_adapter_stops_at_exact_operation_contract_seam_when_period_id_absen
             tenant_id=TENANT,
             client_id=CLIENT,
             period_spec=_osr_spec(),
-            create_result={"operation_id": OSR_OPERATION},
+            create_result={
+                "operation_id": OSR_OPERATION,
+                "financial_period_response_type": "NewFinancialPeriod",
+            },
+        )
+
+
+def test_osr_period_creation_surfaces_roll_forward_and_rejects_unknown_response_type():
+    transport = Transport()
+    original_create = transport.create_osr_financial_period
+
+    def roll_forward(**kwargs):
+        response = original_create(**kwargs)
+        return ProductSetupHttpResponse(
+            response.status,
+            response.content_type,
+            {
+                **response.body,
+                "financialPeriodResponseType": "RollForward",
+            },
+        )
+
+    transport.create_osr_financial_period = roll_forward
+    adapter = OneSourceOsrFinancialPeriodCapability(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=Tokens(),
+        policy=_policy(),
+        transport=transport,
+        wait=lambda seconds: None,
+    )
+    created = adapter.create_financial_period(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        period_spec=_osr_spec(),
+    )
+    assert created["financial_period_response_type"] == "RollForward"
+    assert created["roll_forward_observed"] is True
+
+    transport.create_osr_financial_period = lambda **kwargs: ProductSetupHttpResponse(
+        202,
+        "application/json",
+        {
+            "financialPeriodResponseType": "Unknown",
+            "operationId": OSR_OPERATION,
+            "status": "Pending",
+        },
+    )
+    with pytest.raises(ProductSetupAdapterError, match="response_type_contract_mismatch"):
+        adapter.create_financial_period(
+            workspace_id=WORKSPACE,
+            tenant_id=TENANT,
+            client_id=CLIENT,
+            period_spec=_osr_spec(),
         )
 
 
@@ -616,7 +677,10 @@ def test_osr_adapter_requires_reporting_setup_readback_after_period_creation():
             tenant_id=TENANT,
             client_id=CLIENT,
             period_spec=_osr_spec(),
-            create_result={"operation_id": OSR_OPERATION},
+            create_result={
+                "operation_id": OSR_OPERATION,
+                "financial_period_response_type": "NewFinancialPeriod",
+            },
         )
 
 

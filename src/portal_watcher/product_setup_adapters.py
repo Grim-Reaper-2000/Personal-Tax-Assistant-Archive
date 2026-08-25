@@ -919,10 +919,17 @@ class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
         operation_id = self._uuid(
             result.get("operationId"), "osr_financial_period_operation_id_required"
         )
+        response_type = result.get("financialPeriodResponseType")
+        if response_type not in {"NewFinancialPeriod", "RollForward"}:
+            raise ProductSetupAdapterError(
+                "osr_financial_period_response_type_contract_mismatch"
+            )
         return {
             "operation_id": operation_id,
             "reporting_entity_id": entity_id,
             "initial_status": str(result.get("status") or ""),
+            "financial_period_response_type": response_type,
+            "roll_forward_observed": response_type == "RollForward",
             "capability_id": OSR_FINANCIAL_PERIOD_CREATE_CAPABILITY,
             "credentials_or_tokens_returned": False,
         }
@@ -945,6 +952,11 @@ class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
         operation_id = self._uuid(
             create_result.get("operation_id"), "osr_operation_id_required"
         )
+        response_type = create_result.get("financial_period_response_type")
+        if response_type not in {"NewFinancialPeriod", "RollForward"}:
+            raise ProductSetupAdapterError(
+                "osr_financial_period_response_type_contract_mismatch"
+            )
         token = self._token(tenant, OSR_SCOPE, client_id)
         status_body: Mapping[str, Any] = {}
         for attempt in range(self._verification_attempts):
@@ -1022,6 +1034,8 @@ class OneSourceOsrFinancialPeriodCapability(_ProductSetupBase):
             "financial_period_id": financial_period_id,
             "reporting_entity_id": reporting_entity_id,
             "operation_status": status,
+            "financial_period_response_type": response_type,
+            "roll_forward_observed": response_type == "RollForward",
             "approved_start_date": period_spec["start_date"],
             "verified_end_date": verified_end_date,
             "root_category_count": len(category_items),

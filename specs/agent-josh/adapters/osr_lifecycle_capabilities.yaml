@@ -2,7 +2,7 @@
 
 contract:
   id: agent-josh.osr-lifecycle-capabilities
-  version: 3
+  version: 4
   product_priority: primary
   caller_selectable_transport: false
   global_write_default: disabled
@@ -41,12 +41,33 @@ canonical_sources:
 
 public_registry_evidence:
   registry: specs/tr-public-portal/capability-registry/registry.json
+  current_recovery:
+    root: specs/tr-public-portal/recovered-2026-08-25/osr-current
+    retrieved_at_utc: "2026-08-25T13:17:38.635832Z"
+    authority: official_public_thomson_reuters_developer_portal
+    credentials_used: false
+    catalogue_count: 16
+    openapi_document_count: 23
+    operation_count: 187
+    component_schema_count: 362
+    osr_catalogue_count: 8
+    osr_openapi_document_count: 15
+    osr_operation_count: 56
+    osr_component_schema_count: 160
+    evidence_files:
+      - manifest.json
+      - operation-index.json
+      - schema-index.json
+      - historical-reconciliation.json
+    regions: [GLOBAL, EMEA, APAC]
+    documented_osr_scope_urns: []
+    scope_disposition: published_osr_contracts_do_not_define_a_usable_exact_oauth_scope_binding; preserve_separately_sourced_route_entitlement_and_scope_gates
   catalogue_entry: ONESOURCE Statutory Reporting Period Setup
   api_title: Statutory Reporting Period Setup APIs
   operation_count: 8
   recovered_sha256: 1502adef0547af8d8d8ea283c7010db8f9a6873206cdb4c97cea7e15ec6beee4
   tr_knowledge_sha256: 0DA8B910B35C0F6B0E44F14D33BA123F40674C0A12433FEA95F4CEF17DDD2499
-  conflict_disposition: endpoints_and_schemas_verified_against_current_tr_knowledge_raw_spec; public_registry_ids_retained_as_provenance
+  conflict_disposition: existing_v1_execution_bindings_remain_pinned_to_reviewed_tr_knowledge_contracts; current_public_documents_add_discovery_evidence_but_do_not_promote_writes_without_governance_and_independent_readback
   canonical_capability_ids:
     accounts_list: tr-public:d6ccfcecfc6f5be55c777b9ecdb46cd1a5eec12e1020e88bd01ecab0c5c3cda8
     accounts_create: tr-public:22a22c7a7e0c12cc299c5e03aac835ef1eec77bc8d76ff96afdb80220e785421
@@ -56,7 +77,7 @@ public_registry_evidence:
     assignments_list: tr-public:d94c839c1c12172aeb4e609723ac74957f2ccbbb44ae7ba8bcfdbf683fb9cb6a
     currencies_list: tr-public:08cae6ecadf4365b82b3aee737763919040b3992a9b4ccdc1355dd379ac23801
     currency_links_list: tr-public:44a036bd95390e1e3fa1710b46a8a257c4b9491d0881b36a76df9b519d5fcad3
-  missing_public_reference_entries:
+  previously_missing_public_reference_entries_now_recovered:
     - reporting_entities_and_periods
     - data
     - journals
@@ -121,9 +142,11 @@ official_static_help_evidence:
         - review_comment_resolve_reject_delete_hide_unhide_behavior
       canonical_reconciliation:
         single_journal_get_post_put_delete: present
-        bulk_journal_create_edit_paths: absent_from_pinned_registry
+        bulk_journal_create_edit_paths: present_in_current_public_v3_and_v4_contracts
+        bulk_journal_create_same_version_independent_get_readback: absent
+        bulk_journal_v2_edit_same_version_get_readback: present_but_amendment_field_authority_absent
         review_comment_operation: absent
-        disposition: preserve_existing_single_journal_runner_and_block_bulk_or_review_automation_pending_canonical_refresh
+        disposition: preserve_existing_single_journal_runner; block_v3_v4_bulk_create_without_same_version_independent_readback; block_v2_bulk_edit_without_amendment_authority; block_delete_and_review_actions
 
 operations:
   - id: osr.reporting_entity.platform_association.diagnose
@@ -147,6 +170,13 @@ operations:
     method: POST
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods
     posture: runnable_governed_write
+    implementation: portal_watcher.product_setup_adapters.OneSourceOsrFinancialPeriodCapability.create_financial_period
+    response_type_diagnostic:
+      canonical_enum: [NewFinancialPeriod, RollForward]
+      exact_enum_validation_required: true
+      server_observed_only: true
+      caller_selectable_roll_forward: false
+      separate_roll_forward_write_authority_issued: false
   - id: osr.financial_periods.status.update
     method: PUT
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}
@@ -237,8 +267,43 @@ operations:
     posture: runnable_governed_write
     implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.ensure_trial_balance_journal
   - id: osr.period.journals.bulk.create_edit
-    posture: blocked_missing_canonical_operation
-    seam: official_2026_05_release_notes_advertise_bulk_create_and_edit_but_no_bulk_journal_path_exists_in_the_pinned_openapi_registry
+    canonical_recovery: specs/tr-public-portal/recovered-2026-08-25/osr-current/operation-index.json
+    exact_path: "{entity-id}/financial-periods/{financial-period-id}/bulk/journals"
+    posture: blocked_governance_or_readback_incomplete
+    versions:
+      v2:
+        method: POST
+        operation_id: Update Bulk Journal
+        request_item_schema: "#/components/schemas/BulkJournals"
+        documented_commands: [edit, delete]
+        command_enum_present: false
+        same_version_journal_list: present
+        raw_openapi_sha256: 4ae34e7f753a9ae352c270c36228b249ca9f7110b780d8b97ae91f0c88524575
+        canonical_pretty_sha256: 48003303bd57e4313b667ad13fd2a192dce83b541b297d8e6d473690ba4fb0fd
+        edit_posture: blocked_pending_amendment_field_authority
+        delete_posture: blocked_destructive
+      v3:
+        method: POST
+        operation_id: Create or Update Bulk Journal
+        request_item_schema: "#/components/schemas/BulkJournalsV3"
+        command_enum: [create, edit, delete]
+        same_version_journal_list: absent
+        raw_openapi_sha256: 2584bb39657c8005f63e0eefec33bafbbcbc0b394bc38c141703fce65896c894
+        canonical_pretty_sha256: bcb95df8b0973e941ffc67ffb9e52198a3bf42eb0a1511cb13d61cc0175eb429
+        create_edit_posture: blocked_missing_same_version_independent_positive_readback
+        delete_posture: blocked_destructive
+      v4:
+        method: POST
+        operation_id: Update Bulk Journal
+        request_item_schema: "#/components/schemas/BulkJournalsV4"
+        command_enum: [create, edit, delete]
+        same_version_journal_list: absent
+        raw_openapi_sha256: c374ee2d28971310a2ebaa3ef9283ac8291fa00a2dff3bc6084516ec63d7ed6b
+        canonical_pretty_sha256: 4ffc4d5bdd677a7a0fdafaa79dff7cb71ee5ee73444584d817ca803d8b571111
+        create_edit_posture: blocked_missing_same_version_independent_positive_readback
+        delete_posture: blocked_destructive
+    response_evidence: synchronous_command_and_per_item_id_success_message_only; not_independent_state_readback
+    cross_version_readback_assumed: false
   - id: osr.period.journals.update
     method: PUT
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals/{id}
