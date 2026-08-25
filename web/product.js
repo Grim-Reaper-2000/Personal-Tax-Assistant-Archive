@@ -1409,7 +1409,7 @@
   }
 
   function workspaceKindLabel(kind) {
-    return kind === "firm_engagement" ? "Firm engagement" : "Corporate tax function";
+    return kind === "firm_engagement" ? "Firm environment" : "Corporate in-house environment";
   }
 
   function renderWorkspaceIndex() {
@@ -1417,7 +1417,7 @@
     const list = document.querySelector("#workspace-list");
     document.querySelector("#workspace-count").textContent = `${records.length} workspace${records.length === 1 ? "" : "s"}`;
     if (!records.length) {
-      list.innerHTML = `<article class="workspace-empty"><p class="eyebrow">No workspace yet</p><h2>Create the first operating boundary</h2><p>Start with a firm engagement or an internal tax function. Connections and routes are configured only after the workspace exists.</p></article>`;
+      list.innerHTML = `<article class="workspace-empty"><p class="eyebrow">No workspace yet</p><h2>Create the first operating boundary</h2><p>Start with a firm environment or a corporate in-house environment. Connections and routes are configured only after the workspace exists.</p></article>`;
       return;
     }
     list.innerHTML = records.map((item) => {
@@ -1438,7 +1438,7 @@
           <span><strong>v${escapeHtml(item.configurationVersion)}</strong><small>Configuration</small></span>
         </div>
         <div class="workspace-setup-state ${setup.state === "complete" ? "is-complete" : "is-in-progress"}"><strong>${escapeHtml(setup.state === "complete" ? "Workspace setup complete" : `Workspace setup · ${completedStages}/${setupStages.length} stages`)}</strong><span>${escapeHtml(setup.message || "")}</span><small>External business-system writes: disabled</small></div>
-        <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Firm skill available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
+        <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Client onboarding available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
         <footer>
           ${item.active ? (surface === "administration" ? `<span class="workspace-current-note">Current configuration is shown below.</span>` : `<a class="secondary" href="/app/administration?section=workspace">${setup.state === "complete" ? "Workspace settings" : "Continue workspace setup"}</a>`) : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
           ${item.active && skill?.available ? `<a class="primary" href="${cockpitPath}">Open client onboarding</a>` : ""}
@@ -1451,13 +1451,16 @@
     const corporate = kind === "corporate_tax_function";
     document.querySelector('#workspace-create-form input[name="workspace_kind"]').value = kind;
     document.querySelectorAll("[data-workspace-kind]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.workspaceKind === kind)));
-    document.querySelectorAll(".firm-context").forEach((item) => { item.hidden = corporate; });
     document.querySelectorAll(".corporate-context").forEach((item) => { item.hidden = !corporate; });
     document.querySelector("#workspace-tax-function").required = corporate;
     document.querySelector("#workspace-organisation-label").textContent = corporate ? "Owning organisation or group" : "Firm organisation";
+    document.querySelector("#workspace-name").placeholder = corporate ? "e.g. ACME Group Plc - Inhouse" : "e.g. J. Allen Compliance & Advisory Partnership";
+    document.querySelector("#workspace-name-help").textContent = corporate
+      ? "Use your own organisation or group's name. This is not a client name."
+      : "Use your own firm's name. This is not a client name.";
     document.querySelector("#workspace-truth").innerHTML = corporate
-      ? "<strong>Corporate configuration is real</strong><span>You can configure intelligence, connections, tenants, routes and permissions. No corporate business skill is claimed yet.</span>"
-      : "<strong>Firm workspace</strong><span>Client onboarding is the implemented firm-only skill. Configuration and authority are still checked separately.</span>";
+      ? "<strong>Corporate in-house environment</strong><span>This workspace belongs to the organisation or group itself. It is not a client position.</span>"
+      : "<strong>Firm environment</strong><span>Clients are selected from HighQ later, inside client onboarding. They are not workspaces.</span>";
   }
 
   function bindWorkspaceEvents() {
@@ -1501,10 +1504,7 @@
         owning_organisation: data.get("owning_organisation").trim(),
         enabled_products: data.getAll("products"),
       };
-      if (kind === "firm_engagement") {
-        if (data.get("client_organisation").trim()) payload.client_organisation = data.get("client_organisation").trim();
-        if (data.get("engagement").trim()) payload.engagement = data.get("engagement").trim();
-      } else {
+      if (kind === "corporate_tax_function") {
         payload.tax_function = data.get("tax_function").trim();
       }
       const submit = form.querySelector('button[type="submit"]');
@@ -1702,7 +1702,7 @@
     const skills = activeWorkspace?.skills || [];
     document.querySelector("#workspace-skill-list").innerHTML = skills.length
       ? skills.map((item) => `<article class="record-card ${item.available ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)}</p></div>${chip(item.available, "Compatible", item.blocker || "Unavailable")}</header><dl><div><dt>Declared</dt><dd>${item.declared ? "Yes" : "No"}</dd></div><div><dt>Implemented</dt><dd>${item.implemented ? "Yes" : "No"}</dd></div></dl><p>Compatibility is checked from the active workspace kind before selection. Permissions remain a separate gate.</p></article>`).join("")
-      : `<article class="admin-card"><h3>No corporate business skills are implemented yet</h3><p>This workspace can be fully configured now, but Agent Josh will not reinterpret its organisation as a client or offer firm-only onboarding.</p></article>`;
+      : `<article class="admin-card"><h3>No corporate business skills are implemented yet</h3><p>This workspace can be fully configured now, but Agent Josh will not reinterpret its organisation as a client or offer firm-environment client onboarding.</p></article>`;
     document.querySelector("#workspace-skill-maturity").innerHTML = `<p>${escapeHtml(activeWorkspace?.skillMaturity?.message || "Skill maturity is unavailable until a workspace is active.")}</p>`;
 
     const profile = administration.preferences.profile || {};

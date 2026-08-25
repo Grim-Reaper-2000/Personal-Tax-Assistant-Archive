@@ -167,14 +167,14 @@ class WorkspaceService:
             "templates": [
                 {
                     "kind": "firm_engagement",
-                    "label": "Firm client engagement",
-                    "description": "Work performed by a firm for a client under an engagement.",
+                    "label": "Firm environment",
+                    "description": "The operating environment of an advisory or compliance firm across its clients.",
                     "implementedSkill": "client.onboarding@1.2.0",
                 },
                 {
                     "kind": "corporate_tax_function",
-                    "label": "Internal tax function",
-                    "description": "Work performed by an in-house team for its own organisation or group.",
+                    "label": "Corporate in-house environment",
+                    "description": "The operating environment of an in-house team for its own organisation or group.",
                     "implementedSkill": None,
                 },
             ],
@@ -487,13 +487,13 @@ class WorkspaceService:
                 "state": "complete" if setup_complete else "in_progress",
                 "nextStep": next_setup_step,
                 "stages": setup_stages,
-                "clientContextRequired": kind == "firm_engagement",
+                "clientContextRequired": False,
                 "externalWritesEnabled": False,
                 "businessSkillImplemented": client_skill,
                 "message": (
                     "Corporate setup establishes organisation, tax-function, systems and product routes. Entity, process and data discovery remain future business-skill work."
                     if kind == "corporate_tax_function"
-                    else "Firm setup establishes the engagement connections and explicit product routes used by client onboarding."
+                    else "Firm setup establishes the firm's connections and explicit product routes. Client context is selected later from HighQ inside client onboarding."
                 ),
             },
             "skills": [
@@ -512,7 +512,7 @@ class WorkspaceService:
                 "message": (
                     "Corporate workspace configuration is supported; corporate business skills are not implemented yet."
                     if kind == "corporate_tax_function"
-                    else "Client onboarding is the implemented firm-only skill."
+                    else "Client onboarding is available in a firm environment; the selected HighQ client is not the workspace."
                 ),
             },
             "selectionGrantsAuthority": False,

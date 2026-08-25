@@ -511,9 +511,10 @@ def test_backend_readiness_owns_setup_and_workspace_routing():
     workspace = _request(complete, "/app/workspaces", csrf=False, origin=None, contract=False)
     assert workspace["status"] == "200 OK"
     assert 'data-surface="workspaces"' in workspace["body"].decode()
-    assert "Firm client engagement" in workspace["body"].decode()
-    assert "Internal tax function" in workspace["body"].decode()
-    assert "No client object is needed" in workspace["body"].decode()
+    assert "Firm environment" in workspace["body"].decode()
+    assert "Corporate in-house environment" in workspace["body"].decode()
+    assert "They are not workspaces" in workspace["body"].decode()
+    assert "Client organisation" not in workspace["body"].decode()
 
     firm_flow = _request(complete, "/app/client-onboarding", csrf=False, origin=None, contract=False)
     assert firm_flow["status"] == "200 OK"

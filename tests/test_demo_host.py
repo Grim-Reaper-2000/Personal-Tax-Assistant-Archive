@@ -518,11 +518,22 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
 
     workspace_index = _json(_request(app, "/api/workspaces"))
     assert len(workspace_index["workspaces"]) == 2
+    firm = next(
+        item
+        for item in workspace_index["workspaces"]
+        if item["workspaceKind"] == "firm_engagement"
+    )
+    assert firm["displayName"] == "J. Allen Compliance & Advisory Partnership"
+    assert firm["owningOrganisation"] == "J. Allen Compliance & Advisory Partnership"
+    assert firm["context"]["client"] is None
+    assert firm["context"]["engagement"] is None
     corporate = next(
         item
         for item in workspace_index["workspaces"]
         if item["workspaceKind"] == "corporate_tax_function"
     )
+    assert corporate["displayName"] == "ACME Group Plc - Inhouse"
+    assert corporate["owningOrganisation"] == "ACME Group Plc"
     assert corporate["context"]["client"] is None
     assert corporate["workspaceSetup"]["implemented"] is True
     assert corporate["workspaceSetup"]["externalWritesEnabled"] is False

@@ -146,6 +146,22 @@ def test_workspace_projection_keeps_selection_and_authority_separate():
     assert projection["permissionScope"]["selectionGrantsAuthority"] is False
     assert projection["switching"]["reusesPriorRoutes"] is False
     assert projection["activeWorkspace"]["skills"][0]["compatible"] is True
+    assert projection["templates"] == [
+        {
+            "kind": "firm_engagement",
+            "label": "Firm environment",
+            "description": "The operating environment of an advisory or compliance firm across its clients.",
+            "implementedSkill": "client.onboarding@1.2.0",
+        },
+        {
+            "kind": "corporate_tax_function",
+            "label": "Corporate in-house environment",
+            "description": "The operating environment of an in-house team for its own organisation or group.",
+            "implementedSkill": None,
+        },
+    ]
+    assert projection["activeWorkspace"]["workspaceSetup"]["clientContextRequired"] is False
+    assert "selected HighQ client is not the workspace" in projection["activeWorkspace"]["skillMaturity"]["message"]
 
 
 def test_workspace_product_preferences_remain_isolated_when_switching():

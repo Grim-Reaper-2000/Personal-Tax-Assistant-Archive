@@ -129,8 +129,10 @@ def test_workspace_management_is_in_settings_with_a_setup_only_fallback():
     fallback = _read("workspaces.html")
     script = _read("product.js")
     assert 'data-admin-panel="workspace"' in html
-    assert "Firm client engagement" in html
-    assert "Internal tax function" in html
+    assert "Firm environment" in html
+    assert "Corporate in-house environment" in html
+    assert "Client organisation" not in html
+    assert "Engagement</label>" not in html
     assert 'id="workspace-create-form"' in html
     assert 'data-workspace-kind="corporate_tax_function"' in html
     assert 'id="workspace-list"' in html

@@ -948,14 +948,14 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
     workspaces.seed(
         "local-rehearsal-user",
         workspace_id="workspace:acme-global-firm-engagement-rehearsal",
-        display_name="Firm onboarding · local configuration",
-        owning_organisation="Local configuration rehearsal",
+        display_name="J. Allen Compliance & Advisory Partnership",
+        owning_organisation="J. Allen Compliance & Advisory Partnership",
         configuration=settings_service.store.load(),
         context={
-            "organisation": "Local configuration rehearsal",
-            "serviceProvider": "Local configuration rehearsal",
-            "client": "No client selected",
-            "engagement": "HighQ to ONESOURCE onboarding",
+            "organisation": "J. Allen Compliance & Advisory Partnership",
+            "serviceProvider": "J. Allen Compliance & Advisory Partnership",
+            "client": None,
+            "engagement": None,
             "taxFunction": None,
         },
     )
@@ -963,15 +963,15 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         "local-rehearsal-user",
         workspace_id="workspace:acme-internal-tax-function-rehearsal",
         workspace_kind="corporate_tax_function",
-        display_name="Acme internal tax function rehearsal",
-        owning_organisation="Acme Group",
+        display_name="ACME Group Plc - Inhouse",
+        owning_organisation="ACME Group Plc",
         configuration=_corporate_rehearsal_config(),
         context={
-            "organisation": "Acme Group",
+            "organisation": "ACME Group Plc",
             "serviceProvider": None,
             "client": None,
             "engagement": None,
-            "taxFunction": "Group tax function",
+            "taxFunction": "In-house tax function",
         },
     )
     live_cockpit = AcmeOnboardingCockpit()

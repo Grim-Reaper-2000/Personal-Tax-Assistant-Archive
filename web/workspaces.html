@@ -33,7 +33,7 @@
             <div>
               <p class="eyebrow">Your operating boundary</p>
               <h1 id="workspaces-heading">Choose the work. Keep its world contained.</h1>
-              <p class="lede">Every workspace persists its own intelligence, connections, ONESOURCE tenants, product routes and permission view. Switching reloads that scope without reconfiguration.</p>
+              <p class="lede">A workspace represents the firm or corporate in-house organisation operating Agent Josh. It persists that environment's intelligence, connections, ONESOURCE tenants, product routes and permission view; it never represents a client.</p>
             </div>
             <div class="cockpit-decision is-ready" role="status">
               <span class="decision-mark" aria-hidden="true"></span>
@@ -51,20 +51,18 @@
           <section class="workspace-create" id="workspace-create" hidden aria-labelledby="workspace-create-heading">
             <div class="section-heading"><div><p class="eyebrow">New operating boundary</p><h2 id="workspace-create-heading">Create a workspace</h2></div><button class="ghost" id="close-workspace-create" type="button">Cancel</button></div>
             <div class="workspace-template-tabs" role="tablist" aria-label="Workspace kind">
-              <button type="button" role="tab" aria-selected="true" data-workspace-kind="firm_engagement">Firm client engagement</button>
-              <button type="button" role="tab" aria-selected="false" data-workspace-kind="corporate_tax_function">Internal tax function</button>
+              <button type="button" role="tab" aria-selected="true" data-workspace-kind="firm_engagement">Firm environment</button>
+              <button type="button" role="tab" aria-selected="false" data-workspace-kind="corporate_tax_function">Corporate in-house environment</button>
             </div>
             <form class="admin-form workspace-create-form" id="workspace-create-form">
               <input type="hidden" name="workspace_kind" value="firm_engagement">
               <div class="form-columns">
-                <div class="form-row"><label for="workspace-name">Workspace name</label><input id="workspace-name" name="display_name" maxlength="120" required><small>A durable business label, not a tenant name.</small></div>
+                <div class="form-row"><label for="workspace-name">Workspace name</label><input id="workspace-name" name="display_name" maxlength="120" placeholder="e.g. J. Allen Compliance &amp; Advisory Partnership" required><small id="workspace-name-help">Use your own firm's name. This is not a client name.</small></div>
                 <div class="form-row"><label for="workspace-organisation" id="workspace-organisation-label">Firm organisation</label><input id="workspace-organisation" name="owning_organisation" maxlength="120" required></div>
-                <div class="form-row firm-context"><label for="workspace-client">Client organisation</label><input id="workspace-client" name="client_organisation" maxlength="120"><small>Optional until Companies House verifies the client.</small></div>
-                <div class="form-row firm-context"><label for="workspace-engagement">Engagement</label><input id="workspace-engagement" name="engagement" maxlength="120"></div>
                 <div class="form-row corporate-context" hidden><label for="workspace-tax-function">Tax function</label><input id="workspace-tax-function" name="tax_function" maxlength="120" value="Group tax function"><small>This is organisation context, never a client.</small></div>
               </div>
               <fieldset><legend>Initial product scope</legend><div class="check-grid" id="workspace-products"></div></fieldset>
-              <div class="workspace-truth" id="workspace-truth"><strong>Firm workspace</strong><span>Client onboarding is the implemented firm-only skill. No client object is needed in corporate mode. Configuration and authority are still checked separately.</span></div>
+              <div class="workspace-truth" id="workspace-truth"><strong>Firm environment</strong><span>Clients are selected from HighQ later, inside client onboarding. They are not workspaces.</span></div>
               <div class="actions"><button class="primary" type="submit">Create and configure</button></div>
             </form>
           </section>
