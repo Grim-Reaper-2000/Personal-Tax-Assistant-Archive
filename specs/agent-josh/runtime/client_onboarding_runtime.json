@@ -21,6 +21,7 @@
     "product_readiness_evidence": "../evidence/onesource_product_readiness.json",
     "oct_entity_hydration": "../adapters/oct_entity_hydration.yaml",
     "product_setup_capabilities": "../adapters/product_setup_capabilities.yaml",
+    "osr_lifecycle_capabilities": "../adapters/osr_lifecycle_capabilities.yaml",
     "api_application_client_access": "../adapters/api_application_client_access.yaml",
     "client_visibility_capabilities": "../adapters/client_visibility_capabilities.yaml",
     "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
@@ -85,6 +86,7 @@
         "onesource.firm.client_entity.provision",
         "onesource.firm.product_setup.provision",
         "onesource.firm.osr.reporting_setup.provision",
+        "onesource.firm.osr.trial_balance.import",
         "onesource.firm.dataflow.request.provision"
       ],
       "execution_authority_issued": false,
@@ -186,6 +188,36 @@
         "osr.period.accounts.list",
         "osr.period.accounts.create",
         "osr.period.accounts.list"
+      ]
+    },
+    "onesource.firm.osr.trial_balance.import": {
+      "binding_id": "agent-josh.onesource.firm-osr-trial-balance.import.v1",
+      "implementation": "portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance",
+      "product_priority": "primary",
+      "global_default_enabled": false,
+      "workspace_designation_allowlist": ["demo", "test"],
+      "exact_workspace_tenant_and_capability_allowlist_required": true,
+      "exact_scope_single_use_approval_required": true,
+      "positive_financial_period_evidence_required": true,
+      "fresh_lifecycle_diagnostic_required": true,
+      "separate_human_and_machine_permission_required": true,
+      "idempotency_key": "referenceId",
+      "positive_collection_readback_required": true,
+      "financial_values_in_evidence_allowed": false,
+      "operations": [
+        "osr.reporting_entities.get",
+        "osr.period.accounts.list",
+        "osr.period.categories.list",
+        "osr.period.currencies.list",
+        "osr.period.currency_links.list",
+        "osr.period.entity_structure.list",
+        "osr.period.regional_settings.get",
+        "osr.period.control_paths.list",
+        "osr.period.journal_classifications.list",
+        "osr.period.journals.list",
+        "osr.period.report_attributes.list",
+        "osr.period.journals.create",
+        "osr.period.journals.list"
       ]
     },
     "onesource.firm.dataflow.request.provision": {

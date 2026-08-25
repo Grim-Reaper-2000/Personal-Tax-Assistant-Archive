@@ -116,8 +116,9 @@ This handoff has its own human and machine permission,
 single-use approval and execution ticket. Its fixed capabilities share the same exact
 demo/test deployment allowlist; global writes remain disabled and no production
 workspace is enabled. Category assignments remain read-only in the canonical API, so
-no mapping write is inferred. Journals and reports remain later, separately governed
-business actions.
+no mapping write is inferred. Trial-balance journals now have a separate governed,
+idempotent runner; report generation remains blocked pending retry-safe request
+correlation. See `docs/osr-automation-roadmap.md` for the full recurring lifecycle.
 
 OCT discovers and uniquely verifies the active purpose, family and year-matching
 template before POST. The returned dataset ID is then read directly. Success requires

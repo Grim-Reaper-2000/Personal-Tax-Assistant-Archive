@@ -188,6 +188,19 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "osr.period.accounts.create",
         "osr.period.accounts.list",
     ]
+    trial_balance = wiring["controlled_execution_handoffs"][
+        "onesource.firm.osr.trial_balance.import"
+    ]
+    assert trial_balance["product_priority"] == "primary"
+    assert trial_balance["global_default_enabled"] is False
+    assert trial_balance["workspace_designation_allowlist"] == ["demo", "test"]
+    assert trial_balance["idempotency_key"] == "referenceId"
+    assert trial_balance["financial_values_in_evidence_allowed"] is False
+    assert trial_balance["operations"][-3:] == [
+        "osr.period.report_attributes.list",
+        "osr.period.journals.create",
+        "osr.period.journals.list",
+    ]
     dataflow = wiring["controlled_execution_handoffs"][
         "onesource.firm.dataflow.request.provision"
     ]
@@ -249,6 +262,10 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "controlled_reporting_setup_handoff_id": (
             "agent-josh.onesource.firm-osr-reporting-setup.provision.v1"
         ),
+        "controlled_osr_trial_balance_handoff_id": (
+            "agent-josh.onesource.firm-osr-trial-balance.import.v1"
+        ),
+        "primary_product_automation_roadmap": "OSR",
         "controlled_dataflow_handoff_id": (
             "agent-josh.onesource.firm-dataflow-request.provision.v1"
         ),

@@ -822,6 +822,7 @@ class ClientOnboardingCoordinator:
             "onesource.firm.client_visibility.provision",
             "onesource.firm.product_setup.provision",
             "onesource.firm.osr.reporting_setup.provision",
+            "onesource.firm.osr.trial_balance.import",
             "onesource.firm.dataflow.request.provision",
         }:
             raise ClientOnboardingRuntimeError(
@@ -994,6 +995,53 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled reporting setup handoff safety scope drifted"
+            )
+        trial_balance_handoff = handoffs[
+            "onesource.firm.osr.trial_balance.import"
+        ]
+        if (
+            trial_balance_handoff.get("implementation")
+            != "portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance"
+            or trial_balance_handoff.get("product_priority") != "primary"
+            or trial_balance_handoff.get("global_default_enabled") is not False
+            or trial_balance_handoff.get("workspace_designation_allowlist")
+            != ["demo", "test"]
+            or trial_balance_handoff.get(
+                "exact_workspace_tenant_and_capability_allowlist_required"
+            )
+            is not True
+            or trial_balance_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or trial_balance_handoff.get("positive_financial_period_evidence_required")
+            is not True
+            or trial_balance_handoff.get("fresh_lifecycle_diagnostic_required")
+            is not True
+            or trial_balance_handoff.get("separate_human_and_machine_permission_required")
+            is not True
+            or trial_balance_handoff.get("idempotency_key") != "referenceId"
+            or trial_balance_handoff.get("positive_collection_readback_required")
+            is not True
+            or trial_balance_handoff.get("financial_values_in_evidence_allowed")
+            is not False
+            or trial_balance_handoff.get("operations")
+            != [
+                "osr.reporting_entities.get",
+                "osr.period.accounts.list",
+                "osr.period.categories.list",
+                "osr.period.currencies.list",
+                "osr.period.currency_links.list",
+                "osr.period.entity_structure.list",
+                "osr.period.regional_settings.get",
+                "osr.period.control_paths.list",
+                "osr.period.journal_classifications.list",
+                "osr.period.journals.list",
+                "osr.period.report_attributes.list",
+                "osr.period.journals.create",
+                "osr.period.journals.list",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled OSR trial-balance handoff safety scope drifted"
             )
         dataflow_handoff = handoffs[
             "onesource.firm.dataflow.request.provision"
@@ -1367,6 +1415,9 @@ class ClientOnboardingCoordinator:
         reporting_setup_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.osr.reporting_setup.provision"
         ]
+        trial_balance_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.osr.trial_balance.import"
+        ]
         dataflow_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.dataflow.request.provision"
         ]
@@ -1729,6 +1780,10 @@ class ClientOnboardingCoordinator:
                 "controlled_reporting_setup_handoff_id": reporting_setup_handoff[
                     "binding_id"
                 ],
+                "controlled_osr_trial_balance_handoff_id": trial_balance_handoff[
+                    "binding_id"
+                ],
+                "primary_product_automation_roadmap": "OSR",
                 "controlled_dataflow_handoff_id": dataflow_handoff["binding_id"],
                 "help_support_process_knowledge_status": process_knowledge[
                     "status"

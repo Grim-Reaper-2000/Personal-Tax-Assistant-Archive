@@ -70,6 +70,8 @@ executed against a live tenant.
   approval, verification and evidence distinct across Platform, OSR, OCT and DataFlow
 - Governed DataFlow app request creation from explicit onboarding evidence, with
   exact discovery, idempotency and detail/history readback
+- OSR as the primary automation roadmap, with a full canonical lifecycle matrix,
+  recurring-period diagnostics and approval-gated idempotent trial-balance import
 - A canonical read-only ONESOURCE Help and Support Search mapping with exact
   scope provenance, request/response shapes and unresolved-contract seams
 - A registry-driven GXJ live-validation harness with read-only defaults, explicit
