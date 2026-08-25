@@ -595,6 +595,7 @@
     "osr.organisation.create": "Add Statutory Reporting entity",
     "osr.configure": "Configure Statutory Accounts",
     "tax_provision_classic.entity.configure": "Configure Tax Provision Classic",
+    "datahub.onboarding.readiness.assess": "Assess Data Hub readiness",
     "dataflow.request.create": "Create DataFlow request",
     "calendar.obligation.create": "Create calendar obligation",
     "workflow.create": "Create delivery workflow",
@@ -833,7 +834,7 @@
           ? ` - ${readiness.blockers.map(titleCase).join(", ")}`
           : "";
         const manualDetail = blockedSeam
-          ? `<div class="onboarding-chain-guidance"><strong>Safe boundary</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.whyManual || "")}</small><span>Read-only resolution can prove exact identity and non-template status. It cannot prove ${escapeHtml((blockedSeam.notProvedByReadback || []).map(titleCase).join(", "))}; downstream writes stay blocked.</span></div>`
+          ? `<div class="onboarding-chain-guidance"><strong>Safe boundary</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.whyManual || "")}</small><span>${escapeHtml(titleCase(blockedSeam.safeReadOnlyCapability || "Read-only assessment"))} cannot prove ${escapeHtml((blockedSeam.notProvedByReadback || []).map(titleCase).join(", "))}; unsupported downstream writes stay blocked.</span></div>`
           : manualStage && guidance.manualStep
           ? `<div class="onboarding-chain-guidance"><strong>What the platform administrator must do</strong><p>${escapeHtml(guidance.action || "")}</p><small>${escapeHtml(guidance.manualStep.unblockCondition || "")}</small><span>${(guidance.manualStep.requiredPermissionTargets || []).length} exact routed product/module target${(guidance.manualStep.requiredPermissionTargets || []).length === 1 ? "" : "s"} require positive detail evidence. OAuth scopes and status indicators are not permission proof.</span></div>`
           : currentStage && guidance.action
@@ -843,7 +844,7 @@
           <header>
             <span class="onboarding-chain-index">${String(item.sequence).padStart(2, "0")}</span>
             <div><small>${escapeHtml(phase.label ? `${phase.label} · ${item.product}` : item.product)}</small><strong>${escapeHtml(item.label)}</strong></div>
-            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : currentStage ? "Current" : readiness.status === "blocked" ? "Blocked" : blockedSeam ? "Read-only" : "Controlled")}
+            ${chip(verifiedStage, "Verified", manualStage ? "Manual admin step" : currentStage ? "Current" : readiness.status === "blocked" ? "Blocked" : blockedSeam ? "Read-only" : item.controlledHandoff?.liveAdapterInstalled === false ? "Plan only" : "Controlled")}
           </header>
           <div class="onboarding-chain-controls">
             <div><span>Readiness</span><strong>${escapeHtml(titleCase(readiness.status))}</strong><small>${escapeHtml(`${(readiness.requirements || []).length} gates${blockerDetail}`)}</small></div>
@@ -852,7 +853,7 @@
             <div><span>Evidence</span><strong>${escapeHtml(titleCase(evidenceState.status))}</strong><small>${escapeHtml(evidenceState.evidenceId || evidenceState.planningEvidenceId || "Pending execution")}</small></div>
           </div>
           ${manualDetail}
-          <footer><span>${escapeHtml(item.capability)}</span><span>Global default ${item.controlledHandoff?.globalDefaultEnabled ? "enabled" : "disabled"}</span></footer>
+          <footer><span>${escapeHtml(item.capability)}</span><span>${item.controlledHandoff?.liveAdapterInstalled === false ? "No live adapter" : `Global default ${item.controlledHandoff?.globalDefaultEnabled ? "enabled" : "disabled"}`}</span></footer>
         </article>`;
       }).join("");
     }

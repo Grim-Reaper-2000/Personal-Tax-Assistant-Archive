@@ -6,7 +6,7 @@
     "id": "client.onboarding",
     "version": "1.2.0",
     "owner": "Agent Josh Platform",
-    "outcome": "Convert an accepted, signed engagement into a verified operational-client provisioning plan and prepare only explicitly controlled mutations.",
+    "outcome": "Run the flagship HighQ to ONESOURCE Platform onboarding journey, establish shared client, access and entity prerequisites, then prepare truthful OSR, OCT, Calendar, Data Hub and DataFlow branches using only explicitly controlled capabilities.",
     "supported_workspace_kinds": ["firm_engagement"],
     "context_scope": {
       "workspace_context_required": true,
@@ -59,6 +59,7 @@
       "osr.period.configure",
       "tax_provision_classic.entity.configure",
       "dataflow.request.create",
+      "datahub.onboarding.readiness.assess",
       "onesource.help_support.search",
       "calendar.obligation.create",
       "workflow.create"
@@ -105,6 +106,7 @@
       "Administrator_group_user_assignments_are_preserved",
       "human_visibility_verified_separately_from_api_application_permissions",
       "platform_entities_and_product_associations_read_back",
+      "flagship_product_branches_remain_independent_and_product_truthful",
       "application_readiness_verified_independently_per_product",
       "unresolved_product_field_mappings_block_hydration",
       "required_products_configured",

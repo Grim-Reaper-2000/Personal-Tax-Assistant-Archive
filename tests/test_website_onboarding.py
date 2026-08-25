@@ -126,7 +126,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
         self.assertEqual(snapshot["controls"]["sanctions"], "Clear")
         self.assertEqual(snapshot["summary"]["registerCount"], 9)
         self.assertEqual(snapshot["summary"]["mappedValueCount"], 116)
-        self.assertEqual(snapshot["summary"]["plannedActionCount"], 12)
+        self.assertEqual(snapshot["summary"]["plannedActionCount"], 13)
         self.assertEqual(snapshot["summary"]["blockedActionCount"], 1)
         self.assertEqual(snapshot["summary"]["manualPlatformAdminActionCount"], 1)
         self.assertFalse(snapshot["provisioning"]["onesourceExecutionEnabled"])
@@ -161,6 +161,8 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
                 "osr_accounts",
                 "oct_hydration",
                 "oct_dataset",
+                "calendar_obligations",
+                "datahub_readiness",
                 "dataflow_requests",
             ],
         )
@@ -225,8 +227,23 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
                 item["approval"]["required"]
                 for item in chain["stages"]
                 if item["id"]
-                not in {"api_application_client_access", "osr_readiness"}
+                not in {
+                    "api_application_client_access",
+                    "osr_readiness",
+                    "datahub_readiness",
+                }
             )
+        )
+        datahub_stage = next(
+            item for item in chain["stages"] if item["id"] == "datahub_readiness"
+        )
+        self.assertFalse(datahub_stage["approval"]["required"])
+        self.assertFalse(
+            datahub_stage["controlledHandoff"]["liveAdapterInstalled"]
+        )
+        self.assertEqual(
+            datahub_stage["operatorGuidance"]["blockedSeam"]["status"],
+            "blocked_query_and_inventory_are_not_provisioning",
         )
         self.assertTrue(
             all(item["verification"]["status"] == "not_started" for item in chain["stages"])

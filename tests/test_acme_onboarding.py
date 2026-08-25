@@ -118,7 +118,7 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             "end_date": "2026-03-31",
         })
         actions = {item["capability"]: item for item in plan["actions"]}
-        self.assertEqual(len(plan["actions"]), 12)
+        self.assertEqual(len(plan["actions"]), 13)
         machine_access = actions[
             "onesource.api_application.client_access.ensure"
         ]
@@ -199,6 +199,23 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             actions["osr.period.configure"]["inputs"]["financial_period"],
             {"start_date": "2025-04-01", "end_date": "2026-03-31"},
         )
+        datahub = actions["datahub.onboarding.readiness.assess"]
+        self.assertFalse(datahub["approval"]["required"])
+        self.assertFalse(datahub["inputs"]["query_apis_are_provisioning"])
+        self.assertFalse(datahub["inputs"]["provisioning_write_authorized"])
+        self.assertEqual(
+            datahub["resolution"]["execution_mode"],
+            "read_only_existing_state_assessment",
+        )
+        calendar = actions["calendar.obligation.create"]
+        self.assertTrue(calendar["inputs"]["exact_basis_present"])
+        self.assertTrue(
+            calendar["inputs"]["exact_obligation_and_deadline_basis_required"]
+        )
+        self.assertFalse(
+            calendar["readiness_effect"]["generic_calendar_events_allowed"]
+        )
+        self.assertIn("Data Hub", plan["entities"][0]["product_associations"])
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["status"], "blocked")
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["resolution"]["status"], "pending")
         self.assertTrue(all(item["evidence_required"] for item in plan["actions"]))
@@ -240,6 +257,24 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         self.assertFalse(completed["applications"]["osr"]["ready"])
         self.assertTrue(completed["applications"]["oct"]["ready"])
         self.assertFalse(completed["cross_product_inference_allowed"])
+
+    def test_calendar_action_blocks_without_exact_obligation_and_deadline_basis(self) -> None:
+        scenario = _scenario()
+        scenario["highq_records"]["Deadline Tracker"][0]["Statutory Deadline"] = ""
+
+        result = run_acme_onboarding_demo(scenario)
+        calendar = next(
+            item
+            for item in result["provisioning_plan"]["actions"]
+            if item["capability"] == "calendar.obligation.create"
+        )
+
+        self.assertEqual(calendar["status"], "blocked")
+        self.assertFalse(calendar["inputs"]["exact_basis_present"])
+        self.assertIsNone(calendar["resolution"]["canonical_capability_id"])
+        self.assertFalse(
+            calendar["readiness_effect"]["generic_calendar_events_allowed"]
+        )
 
     def test_registry_identity_mismatch_blocks_provisioning(self) -> None:
         scenario = _scenario()

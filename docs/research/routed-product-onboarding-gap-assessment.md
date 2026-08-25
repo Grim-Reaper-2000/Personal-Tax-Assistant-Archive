@@ -2,9 +2,11 @@
 
 Status: reviewed against current canonical and business evidence, 25 August 2026.
 
-This document records the onboarding-only checkpoint at `287f392`. The current
-recurring OSR priority, expanded canonical source audit and implemented trial-balance
-runner are documented in `docs/osr-automation-roadmap.md`.
+This document began as the onboarding-only checkpoint at `287f392` and now records
+the corrected flagship scope: HighQ through shared ONESOURCE Platform prerequisites,
+then OSR, OCT, Calendar, Data Hub and DataFlow. The expanded OSR canonical source
+audit and follow-on trial-balance runner are documented in
+`docs/osr-automation-roadmap.md`.
 
 ## Decision and implementation checkpoint
 
@@ -72,18 +74,23 @@ Any future slice must also retain the existing exact route, human and machine
 permissions, single-use approval, idempotency read, positive readback, evidence and
 disabled-global-write gates.
 
-## Other routed products reviewed
+## Flagship routed products reviewed
 
 - OCT already has evidence-backed entity readiness/hydration and dataset slices. No
   broader OCT onboarding mutation is needed for this journey.
-- DataFlow already has current canonical discovery, idempotent request creation and
-  detail/history/owner readback. Its AMERS-only gate remains unchanged.
-- Calendar remains blocked without an exact obligation and deadline basis; creating
-  generic events would not add safe onboarding value.
+- Calendar remains conditional: it may proceed only from an exact entity, obligation
+  type and statutory deadline basis with required jurisdiction/domain reference data.
+  Creating generic events is forbidden.
+- Data Hub now has an explicit read-only readiness posture: inventory existing
+  blueprints, collections, integrations, ingestions, jobs, templates and topics where
+  exact routing and access allow. Query and discovery responses do not equal
+  provisioning, and no provisioning write is claimed.
+- DataFlow already has current canonical discovery, idempotent app request creation and
+  detail/history/owner readback. Its AMERS-only gate and prohibition on the lower-level
+  Platform request-create path remain unchanged.
 - Workflow has no canonical create operation in the current registry and stays blocked.
-- Data Hub and GLM have no evidenced firm-onboarding object that this journey must
-  create. Product routing and access verification remain sufficient until a concrete
-  business action and canonical contract are supplied.
+- GLM has no evidenced firm-onboarding object that this flagship journey must create
+  and remains outside its five product branches.
 - OTP remains Tax Provision Classic under the existing policy. The newer Tax Provision
   product remains disabled and is not substituted.
 
@@ -100,9 +107,10 @@ readiness or execution authority.
 | OSR | Search, identifier readback and code/name-only create exist; no common-entity field exists in create or readback. | Observed workflow adds the reporting entity from the Platform common entity before period setup. | Implement exact read-only resolution; retain blocked activation/association seam. |
 | OCT | Existing entity read/hydration and dataset create/readback bindings are already governed. | Required Entity Manager completion precedes dataset creation. | No broader onboarding mutation required. |
 | DataFlow | Current catalogue supports bounded discovery, idempotent request create and detail/owner readback. | Request meaning requires exact entity, period, tax type, template and owner evidence. | Existing AMERS-only governed slice remains sufficient. |
-| Calendar | Due-date create exists canonically. | No exact onboarding obligation and deadline basis is evidenced. | Do not create generic dates. |
+| Calendar | Due-date create exists canonically. | An exact entity, obligation type, statutory deadline and reference-data basis is required per action. | Provision only when the exact basis is present; never create a generic date. |
 | Workflow | Current canonical surface searches instances and tasks but has no create operation. | No supported firm-onboarding workflow definition is evidenced. | Remain blocked. |
-| GLM / Data Hub | Multiple data-ingest and collection operations exist. | No required firm-onboarding object or approved initial data workflow is evidenced. | Routing/access only; no onboarding mutation. |
+| Data Hub | Blueprint, collection, ingest, job, template, topic and query reads expose existing state. | No canonical client/entity provisioning meaning is established by those reads. | Expose read-only readiness and inventory; never report queries as provisioning. |
+| GLM | Multiple data-ingest operations exist. | No required firm-onboarding object is evidenced for this flagship journey. | Outside the flagship five-product branch; no onboarding mutation. |
 | OTP | Classic and newer product surfaces both exist. | Current policy explicitly selects Tax Provision Classic. | Preserve Classic; do not substitute the newer product. |
 
 No route, OAuth scope, UI indicator, Help article or cross-product success is treated as

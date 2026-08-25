@@ -75,7 +75,8 @@
           "osr_roll_forward",
           "osr_filing_export"
         ],
-        "product_priority": "primary"
+        "onboarding_gap_priority": "highest",
+        "recurring_lifecycle_priority": "follow_on_after_flagship_onboarding"
       },
       "oct": {
         "label": "OCT",

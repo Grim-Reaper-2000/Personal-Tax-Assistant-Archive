@@ -74,7 +74,9 @@ Once started, the cockpit shows:
 - selected services and reporting context;
 - separate Platform, OSR and OCT entity-readiness states, including OSR's verified
   addition-to-financial-period path and OCT's governed completion gate;
-- nine proposed provisioning actions, including OCT entity completion and the
+- the five routed flagship product branches: OSR, OCT, Calendar, Data Hub and
+  DataFlow, each with its own truthful readiness/provisioning boundary;
+- proposed provisioning actions, including OCT entity completion and the
   blocked Tax Provision Classic action;
 - approval and evidence state; and
 - a governed ONESOURCE sequence showing separate client, Platform entity, and OCT
@@ -128,13 +130,17 @@ exact-client, exhaustive positive permission-detail evidence before the separate
 human user/group access automation or Platform entity work can continue. The
 unresolved Tax Provision Classic action remains blocked and frozen.
 
-The cockpit also shows the complete governed onboarding chain in four natural phases:
+The cockpit also shows the flagship governed onboarding chain in four natural phases:
 client creation, client access, entity creation/association and routed-product
 readiness/provisioning. It highlights one current step and one next operator action.
 The manual API-application checkpoint is upcoming until positive client readback,
 current while exact evidence is required, and verified before the separate human
-access step opens. OSR readiness, financial period and reporting accounts, OCT
-readiness/hydration and dataset setup, and DataFlow request creation remain independent.
+access step opens. OSR readiness, financial period and reporting accounts; OCT
+readiness/hydration and dataset setup; exact-basis Calendar obligations; read-only
+Data Hub readiness; and governed DataFlow request creation remain independent.
+Calendar never creates a generic event when its exact obligation/deadline basis is
+missing. Data Hub inventory/query reads never become a provisioning claim. DataFlow
+uses only its governed app request-creation path and retains its AMERS-only gate.
 Each row has readiness, approval/action, verification, evidence, blocker and unblock
 states. A successful
 Platform/OCT rehearsal updates only the stages backed by that handoff's readback;
@@ -163,7 +169,7 @@ guide:
 5. Complete or confirm the exact API-application client assignment and routed
    product/module permissions, then submit the governed positive detail evidence.
 6. Approve the separate Administrator-group access plan; only then can entity creation,
-   OSR/OCT readiness and downstream DataFlow provisioning advance.
+   all OSR, OCT, Calendar, Data Hub and DataFlow branches advance.
 
 Use **Restart scenario** to return to the opening state. Each rehearsal receives
 a fresh in-memory HighQ record, so the two-field change is always available.

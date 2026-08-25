@@ -191,7 +191,9 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     trial_balance = wiring["controlled_execution_handoffs"][
         "onesource.firm.osr.trial_balance.import"
     ]
-    assert trial_balance["product_priority"] == "primary"
+    assert trial_balance["product_priority"] == (
+        "follow_on_after_flagship_onboarding"
+    )
     assert trial_balance["global_default_enabled"] is False
     assert trial_balance["workspace_designation_allowlist"] == ["demo", "test"]
     assert trial_balance["idempotency_key"] == "referenceId"
@@ -201,6 +203,26 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "osr.period.journals.create",
         "osr.period.journals.list",
     ]
+    calendar = wiring["controlled_execution_handoffs"][
+        "onesource.firm.calendar.obligation.provision"
+    ]
+    assert calendar["global_default_enabled"] is False
+    assert calendar["live_adapter_installed"] is False
+    assert calendar["exact_obligation_and_deadline_basis_required"] is True
+    assert calendar["generic_calendar_event_creation_allowed"] is False
+    assert calendar["operations"] == []
+    datahub = wiring["controlled_execution_handoffs"][
+        "onesource.firm.datahub.readiness.assess"
+    ]
+    assert datahub["global_default_enabled"] is False
+    assert datahub["live_adapter_installed"] is False
+    assert datahub["query_apis_are_provisioning"] is False
+    assert datahub["provisioning_write_supported"] is False
+    assert datahub["operations"][-3:] == [
+        "datahub.jobs.list",
+        "datahub.templates.list",
+        "datahub.topics.list",
+    ]
     dataflow = wiring["controlled_execution_handoffs"][
         "onesource.firm.dataflow.request.provision"
     ]
@@ -209,6 +231,9 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     assert dataflow["server_owned_context_derivation_required"] is True
     assert dataflow["execution_time_context_drift_check_required"] is True
     assert dataflow["idempotency_read_required"] is True
+    assert dataflow["region_gate"] == "AMERS_only"
+    assert dataflow["app_api_only"] is True
+    assert dataflow["platform_request_create_forbidden"] is True
     assert dataflow["operations"][-3:] == [
         "dataflow.requests.list",
         "dataflow.requests.create",
@@ -265,7 +290,25 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "controlled_osr_trial_balance_handoff_id": (
             "agent-josh.onesource.firm-osr-trial-balance.import.v1"
         ),
-        "primary_product_automation_roadmap": "OSR",
+        "primary_implementation_priority": (
+            "highq_to_onesource_five_product_onboarding"
+        ),
+        "flagship_product_branches": [
+            "OSR",
+            "OCT",
+            "Calendar",
+            "Data Hub",
+            "DataFlow",
+        ],
+        "highest_priority_blocked_seam": (
+            "osr_reporting_entity_activation_association"
+        ),
+        "controlled_calendar_handoff_id": (
+            "agent-josh.onesource.firm-calendar-obligation.provision.v1"
+        ),
+        "controlled_datahub_readiness_handoff_id": (
+            "agent-josh.onesource.firm-datahub-readiness.assess.v1"
+        ),
         "controlled_dataflow_handoff_id": (
             "agent-josh.onesource.firm-dataflow-request.provision.v1"
         ),
@@ -326,6 +369,8 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "osr_accounts",
         "oct_hydration",
         "oct_dataset",
+        "calendar_obligations",
+        "datahub_readiness",
         "dataflow_requests",
     ]
     visibility_stage = next(
@@ -405,7 +450,30 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "execution_authority_issued": False,
         }
         for item in chain["stages"]
-        if item["id"] not in {"api_application_client_access", "osr_readiness"}
+        if item["id"]
+        not in {
+            "api_application_client_access",
+            "osr_readiness",
+            "datahub_readiness",
+        }
+    )
+    datahub_stage = next(
+        item for item in chain["stages"] if item["id"] == "datahub_readiness"
+    )
+    assert datahub_stage["approval"] == {
+        "required": False,
+        "kind": None,
+        "status": "not_required_for_read_only_resolution",
+        "execution_authority_issued": False,
+    }
+    assert datahub_stage["operator_guidance"]["blocked_seam"]["status"] == (
+        "blocked_query_and_inventory_are_not_provisioning"
+    )
+    calendar_stage = next(
+        item for item in chain["stages"] if item["id"] == "calendar_obligations"
+    )
+    assert "exact_obligation_type_resolved_from_approved_source_evidence" in (
+        calendar_stage["readiness"]["requirements"]
     )
     assert all(item["verification"]["status"] == "not_started" for item in chain["stages"])
     assert all(

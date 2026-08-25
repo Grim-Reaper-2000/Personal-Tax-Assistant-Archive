@@ -152,7 +152,7 @@ bindings:
   - id: agent-josh.osr.lifecycle.diagnose
     business_capability: Diagnose recurring statutory reporting period readiness
     product: OSR
-    product_priority: primary
+    implementation_priority: follow_on_after_flagship_onboarding
     canonical_capability_source: OSR-Period-Setup-API.json, OSR-Entity-Structure-API.json, OSR-Administration-API.json, OSR-Data-API.json, OSR-Journals-API.json and OSR-Reports-API.json
     resolution:
       status: documented_fixed_read_only_capability
@@ -173,7 +173,7 @@ bindings:
   - id: agent-josh.osr.trial-balance.journal.ensure
     business_capability: Import an approved statutory reporting trial balance journal
     product: OSR
-    product_priority: primary
+    implementation_priority: follow_on_after_flagship_onboarding
     canonical_capability_source: OSR-Journals-API.json, OSR-Entity-Structure-API.json and OSR-Period-Setup-API.json
     resolution:
       status: documented_fixed_capability
@@ -199,7 +199,7 @@ bindings:
   - id: agent-josh.osr.reporting-entity.activate
     business_capability: Associate or create the statutory reporting entity for a Platform common entity
     product: OSR
-    product_priority: primary
+    implementation_priority: highest_flagship_gap
     canonical_capability_source: reporting-entity-v1.json and ONESOURCE-Common-Entities-Service-API.json
     resolution:
       status: blocked_missing_shared_association_identifier_or_readback
@@ -219,21 +219,27 @@ bindings:
     canonical_capability_source: tr-public-capability-registry
     resolution:
       status: documented_fixed_capability
-      capability_id: tr-public:315b6ec82179f401fdb4806e28b9100ce3ab879e4266568be43ac71ddd7ab36a
+      capability_id: tr-public:e4c4e031b2b765e410f4e25478b40548624bc0a8ee699b51dbcaeff03a993cca
       method: POST
       path: /requests
+      api_surface: https://api.onesourcetax.com/dataflow/app/v1
+      region_gate: AMERS_only
+      forbidden_alternative:
+        method: POST
+        path: /platform/requests
+        reason: Public contract says objects created there are unavailable in DataFlow.
       discovery_capability_ids:
-        - tr-public:5396784e21b2f6da037cd723572ce54ede64c70859b8861e643d42d19ddb2cdb
-        - tr-public:cf46c301bbf9b1b6995e5c23969b31f7643e93c0c1ae7dbea75686109d8c76c5
-        - tr-public:7986013eb120771a5e0e04d8ca5fb5fa76c29d75de607962b830750d40aad178
-        - tr-public:f4e66e0f83350a9ecc161c85cf1905f658086dfe31981a52206c73f94f802c21
-        - tr-public:fe9c1802190f44af0bce212e1976f0aaefcc37f1d4e8eac7e0226edaff5cc6c9
-        - tr-public:f255585fee5a514bb33083e61233dee54c30c46fef1e943ea5f368487d9a5c49
-        - tr-public:fd6aeb8c80435cd79f8693911006d5d819c3ef4f27ed92897b486220022a76dd
-        - tr-public:43c827e060939efa600b6346a353696d48b821385842c688515fcb8571532cd9
+        - tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229
+        - tr-public:f9bef06f30f575de9831b52968b10c59544efc77745d76317f89a52bf1161df7
+        - tr-public:40261e156c8e9424f9a605b018b1cc761b44c3ac7994190e4fe571d7e3277ae3
+        - tr-public:bd4e533b385e397ed3030ca9df209e226511b07fd7c957a99cba57633d278529
+        - tr-public:24cd33a5ed4350ec01284b02535dc7bd57fea06c7a256e9c697ea790dbe427f9
+        - tr-public:a2dc3c2092d05cd3424c5041b5b5d852541dee9097f31ba3c647dd389092e7e9
+        - tr-public:99834a99829493f5f8e2ebddaf417abd59cb303a12dc53b354a1b86d363f4c16
+        - tr-public:389f8138591392708dfbb7a3645e6423231eba9df299efdf6f9b64dfe433464d
       readback_capability_ids:
-        - tr-public:6060b4e976d9d4379b7d8212b4f1bc810011b3c62017529c229b8ab0f07adaf8
-        - tr-public:2093af56c01554e54473f2d45106b495102e2620c29a1a4e22e1a1f5e35988b3
+        - tr-public:b3cdce5ec3691b04a856baea81f73ee3eaf269b18fa49d3fdb21a9ac69e96bca
+        - tr-public:ffd2a5ca35582cfa1a2f9649fe111f51f0964c7923fc5cd4232761de0e92d67e
     requires:
       - ClientContext
       - EntityContext
@@ -246,6 +252,35 @@ bindings:
       - Read the returned request identifier and verify every approved business attribute
       - Read request history and confirm the creation record
       - Confirm request ownership by assigned-user readback
+
+  - id: agent-josh.datahub.onboarding.readiness.assess
+    business_capability: Assess Data Hub onboarding readiness without provisioning
+    product: Data Hub
+    canonical_capability_source: tr-public-capability-registry
+    resolution:
+      status: documented_fixed_read_only_capabilities_no_live_adapter
+      capability_ids:
+        - tr-public:a1768ec303a1c44d77a51864b6a828d70dabb469b005cb9f9d0e277fb3d08072
+        - tr-public:b7e4d0e35881c7614383a526deb3b2061346cef61f48dc4ab0449637c2813688
+        - tr-public:26dc924b30060e2e488bb74b97a9f5aaa89c84bc8251c12b39801641446b36c0
+        - tr-public:5159ee209979c3a5559e292bbece0dfe233691a3af9d1bb0a75ce8b4d05c14d5
+        - tr-public:f41429bea3e6613827dfca665fb742bd31266d1c38016d15841ec3c4279ce3c4
+        - tr-public:8c3e144bb4e80361ca7d4ed5cf765fd35a5969fa495473e5d225925630faff4c
+        - tr-public:f29a967397e5cd31e0004caf993a626ac43c393466fd7119fb88c21c082bb3ab
+        - tr-public:e09cba9a9f8ce750401258c9b68a8ed09e31378fa8eb57e7b3c6087f2bf0155a
+      semantic_class: discovery/read
+      provisioning_write_supported: false
+    requires:
+      - WorkspaceContext
+      - TenantContext
+      - EntityContext
+      - ConfirmedDataHubRoute
+      - ConfirmedTenantEntitlement
+      - EffectiveReadPermission
+    verification:
+      - Inventory existing blueprints, collections, integrations, ingestions, jobs, templates and topics by identifier and count
+      - Retain missing client or entity scoping as an explicit limitation
+      - Never treat query, inventory or existing-state readback as provisioning
 
   - id: agent-josh.onesource.help-support.search
     business_capability: Search ONESOURCE Help and Support information
@@ -292,14 +327,25 @@ bindings:
     product: Calendar
     canonical_capability_source: tr-public-capability-registry
     resolution:
-      status: blocked_missing_exact_obligation_and_deadline_basis
-      capability_id: null
+      status: documented_conditional_plan_only_no_live_adapter
+      capability_id: tr-public:271c7df465c560b90f735f6797b382298edb25684e2e654a5ffba27214648f16
+      method: POST
+      path: /calendar/due-dates/v1
+      discovery_capability_ids:
+        - tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89
+        - tr-public:cc0a551430fc861d7308f899799e2ba849c3be6fefeaf17c268de80b487b9e03
+        - tr-public:e7d4babbc11704ee0e38fee5dd987c7d80927161f233503f880cfdbe4d8733d9
+      readback_capability_id: tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040
     requires:
       - EntityContext
       - Jurisdiction
       - ServiceScope
+      - ExactObligationIdentifier
+      - ExactStatutoryDeadlineBasis
+      - CalendarReferenceDataReadiness
     verification:
-      - Confirm obligation exists
+      - Confirm the exact obligation and deadline exist for the approved entity
+      - Reject generic custom-event substitution
 
   - id: agent-josh.workflow.create
     business_capability: Create operational workflow

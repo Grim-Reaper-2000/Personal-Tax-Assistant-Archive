@@ -42,6 +42,8 @@ identifier_policy:
     - oct_dataset_reference
     - osr_organisation_reference
     - tax_provision_reference
+    - calendar_obligation_references
+    - datahub_readiness_evidence_reference
     - dataflow_request_references
   rules:
     - Client ERP unit codes are supplied business integration keys, not secrets.

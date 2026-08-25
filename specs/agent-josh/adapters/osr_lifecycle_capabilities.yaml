@@ -3,7 +3,7 @@
 contract:
   id: agent-josh.osr-lifecycle-capabilities
   version: 4
-  product_priority: primary
+  implementation_priority: follow_on_after_flagship_onboarding
   caller_selectable_transport: false
   global_write_default: disabled
 

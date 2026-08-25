@@ -3,6 +3,7 @@ adapter:
   product: DataHub
   purpose: Canonical data storage, exchange and validation layer
   provisioning_status: blocked_query_apis_do_not_establish_canonical_create
+  onboarding_readiness_status: read_only_existing_state_discovery_supported
 
 principles:
   - Agent Josh requests business data capabilities, not API operations
@@ -10,6 +11,30 @@ principles:
   - Source data and transformed data must remain distinguishable
 
 capabilities:
+  - id: datahub.onboarding.readiness.assess
+    purpose: Assess routed Data Hub availability and inventory existing setup without provisioning
+    execution_mode: read_only
+    canonical_reads:
+      - {capability_id: "tr-public:a1768ec303a1c44d77a51864b6a828d70dabb469b005cb9f9d0e277fb3d08072", operation_id: getBlueprintTypes, method: GET, path: /blueprint-types}
+      - {capability_id: "tr-public:b7e4d0e35881c7614383a526deb3b2061346cef61f48dc4ab0449637c2813688", operation_id: getBlueprints, method: GET, path: /blueprints}
+      - {capability_id: "tr-public:26dc924b30060e2e488bb74b97a9f5aaa89c84bc8251c12b39801641446b36c0", operation_id: getCollections, method: GET, path: /collections}
+      - {capability_id: "tr-public:5159ee209979c3a5559e292bbece0dfe233691a3af9d1bb0a75ce8b4d05c14d5", operation_id: getIntegrations, method: GET, path: /integrations}
+      - {capability_id: "tr-public:f41429bea3e6613827dfca665fb742bd31266d1c38016d15841ec3c4279ce3c4", operation_id: getIngestions, method: GET, path: /ingestions}
+      - {capability_id: "tr-public:8c3e144bb4e80361ca7d4ed5cf765fd35a5969fa495473e5d225925630faff4c", operation_id: getJobs, method: GET, path: /jobs}
+      - {capability_id: "tr-public:f29a967397e5cd31e0004caf993a626ac43c393466fd7119fb88c21c082bb3ab", operation_id: getTemplates, method: GET, path: /templates}
+      - {capability_id: "tr-public:e09cba9a9f8ce750401258c9b68a8ed09e31378fa8eb57e7b3c6087f2bf0155a", operation_id: getTopics, method: GET, path: /topics}
+    proves:
+      - routed Data Hub surface is reachable with the required effective access
+      - existing blueprints, collections, integrations, ingestions, jobs, templates and topics can be inventoried
+    does_not_prove:
+      - a client or entity was provisioned in Data Hub
+      - a collection, integration, ingestion, job, template, topic or business dataset was created
+      - a query result is onboarding completion
+    verification:
+      - Every read is bound to the exact workspace, tenant and routed Data Hub context
+      - Evidence records identifiers and counts without returning business data values
+      - Missing client or entity scoping remains an explicit readiness limitation
+
   - id: datahub.data.store
     purpose: Store validated business data
     inputs:
@@ -59,3 +84,4 @@ boundaries:
     - workflow decisions
   execution_blockers:
     - Publicly registered DataHub capabilities are query/read semantics and do not authorize provisioning writes.
+    - Read-only onboarding readiness may expose existing setup, but it never converts a query or inventory response into a provisioning claim.

@@ -720,7 +720,56 @@ def build_provisioning_plan(
                 )
             )
         if _truthy(scope.get("data_collection")):
-            product_associations.append("DataFlow")
+            product_associations.extend(["Data Hub", "DataFlow"])
+            datahub_action = _plan_action(
+                plan_id=plan_id,
+                action_id=f"assess-datahub-readiness-{suffix}",
+                capability="datahub.onboarding.readiness.assess",
+                subject_type="product_configuration",
+                subject_key=entity_key,
+                reason=(
+                    "Data Collection is approved; expose the strongest supported "
+                    "Data Hub onboarding readiness checks without treating query or "
+                    "discovery APIs as provisioning."
+                ),
+                inputs={
+                    "client_erp_unit_code": unit_code,
+                    "assessment_mode": "read_only_catalogue_and_existing_state",
+                    "discovery_surfaces": [
+                        "blueprint_types",
+                        "blueprints",
+                        "collections",
+                        "integrations",
+                        "ingestions",
+                        "jobs",
+                        "templates",
+                        "topics",
+                    ],
+                    "query_apis_are_provisioning": False,
+                    "provisioning_write_authorized": False,
+                },
+                dependencies=[entity_action_id],
+                readiness_effect={
+                    "product": "Data Hub",
+                    "verified_transition": "existing_datahub_surface_inventory_read_back",
+                    "requires_positive_readback": True,
+                    "does_not_prove_provisioning": True,
+                },
+            )
+            datahub_action.update(
+                {
+                    "approval": {"required": False, "status": "not_required"},
+                    "resolution": {
+                        "status": "resolved",
+                        "canonical_capability_id": (
+                            "datahub.onboarding.readiness.assess"
+                        ),
+                        "execution_mode": "read_only_existing_state_assessment",
+                        "provisioning_supported": False,
+                    },
+                }
+            )
+            actions.append(datahub_action)
             actions.append(
                 _plan_action(
                     plan_id=plan_id,
@@ -746,6 +795,17 @@ def build_provisioning_plan(
                 )
             )
         product_associations.extend(["Calendar", "Workflow"])
+        calendar_deadlines = [
+            item
+            for item in ((context.get("engagement") or {}).get("deadlines") or [])
+            if _normalised_identity(item.get("entity_name"))
+            == _normalised_identity(entity_name)
+        ]
+        exact_calendar_basis = bool(calendar_deadlines) and all(
+            str(item.get("deadline_type") or "").strip()
+            and str(item.get("statutory_deadline") or "").strip()
+            for item in calendar_deadlines
+        )
         actions.append(
             _plan_action(
                 plan_id=plan_id,
@@ -753,16 +813,24 @@ def build_provisioning_plan(
                 capability="calendar.obligation.create",
                 subject_type="operational_control",
                 subject_key=entity_key,
-                reason="Mapped HighQ scope and deadline records require controlled obligations.",
+                reason=(
+                    "Create Calendar obligations only when mapped HighQ evidence "
+                    "provides the exact entity, obligation type and statutory deadline; "
+                    "otherwise retain a visible blocked plan action."
+                ),
                 inputs={
-                    "deadlines": [
-                        item
-                        for item in ((context.get("engagement") or {}).get("deadlines") or [])
-                        if _normalised_identity(item.get("entity_name"))
-                        == _normalised_identity(entity_name)
-                    ]
+                    "deadlines": calendar_deadlines,
+                    "exact_obligation_and_deadline_basis_required": True,
+                    "exact_basis_present": exact_calendar_basis,
                 },
                 dependencies=[entity_action_id],
+                resolved=exact_calendar_basis,
+                readiness_effect={
+                    "product": "Calendar",
+                    "verified_transition": "exact_obligation_and_deadline_read_back",
+                    "requires_positive_readback": True,
+                    "generic_calendar_events_allowed": False,
+                },
             )
         )
         planned_entities.append(

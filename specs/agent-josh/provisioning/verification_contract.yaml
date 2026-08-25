@@ -109,10 +109,19 @@ capability_checks:
     - positive_request_readback_confirmed
     - source_document_or_prior_year_evidence_retained
 
+  datahub.onboarding.readiness.assess:
+    - exact_Data_Hub_route_and_effective_access_confirmed
+    - existing_setup_inventory_identifiers_and_counts_read_back
+    - missing_client_or_entity_scoping_retained_as_a_limitation
+    - query_and_inventory_results_not_reported_as_provisioning
+    - no_business_data_values_written_to_evidence
+
   calendar.obligation.create:
     - obligation_exists
     - entity_association_confirmed
     - deadline_basis_matches
+    - exact_obligation_identifier_and_statutory_deadline_basis_retained
+    - generic_custom_event_not_substituted
 
   workflow.create:
     - workflow_exists

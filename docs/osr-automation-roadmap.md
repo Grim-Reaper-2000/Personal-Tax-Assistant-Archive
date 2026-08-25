@@ -1,8 +1,14 @@
 # OSR automation roadmap
 
-OSR is Agent Josh's primary product automation roadmap. OCT and DataFlow retain
-their existing governed capabilities and gates, but new product-automation work
-should prefer an evidence-supported OSR lifecycle seam when one is available.
+Agent Josh's primary implementation priority is the flagship onboarding journey:
+
+`HighQ -> ONESOURCE Platform -> OSR + OCT + Calendar + Data Hub + DataFlow`
+
+This document is the follow-on OSR lifecycle roadmap within that wider priority.
+The OSR common-entity/reporting-entity activation and association seam remains the
+highest-priority product gap because it blocks the OSR branch of the flagship flow.
+OCT, Calendar, Data Hub and DataFlow retain their independent evidence, capability,
+routing and governance boundaries; OSR readiness must never be inferred for them.
 
 This roadmap separates three kinds of evidence:
 
@@ -170,23 +176,31 @@ is available. It neither creates a report nor downloads a document.
 
 ## Priority sequence
 
-The OSR roadmap now proceeds in this order:
+The implementation roadmap now proceeds in this order:
 
-1. Refresh the canonical Administration/Statutory Reporting registry for Client
+1. Keep the complete shared onboarding prerequisites first: HighQ intake, Platform
+   client creation/readback, the manual API-application access checkpoint, separate
+   human/group access, then Platform common entities and exact product associations.
+2. Refresh the canonical Administration/Statutory Reporting registry for Client
    Manager association identifiers and the advertised bulk journal APIs; do not
    infer either from release-note wording.
-2. Obtain a canonical shared identifier or association readback to close
+3. Obtain a canonical shared identifier or association readback to close
    reporting-entity activation without guessing.
-3. Exercise the implemented lifecycle diagnostic and trial-balance runner in an
+4. Advance every flagship product branch only to its supported boundary: OSR and OCT
+   through their canonical onboarding gates; Calendar only from an exact obligation
+   and deadline basis; Data Hub through truthful read-only readiness/inventory rather
+   than provisioning inference; and DataFlow through its governed app request-create
+   path with the AMERS-only regional gate.
+5. Exercise the implemented lifecycle diagnostic and trial-balance runner in an
    approved non-production tenant, preserving zero production writes.
-4. Exercise the implemented category-assignment, comparative-period and known-
+6. Exercise the implemented category-assignment, comparative-period and known-
    request report-status diagnostics; add document download only with an approved
    evidence-handling boundary.
-5. Govern disclosure control-path updates only after field provenance and review
+7. Govern disclosure control-path updates only after field provenance and review
    authority are explicit.
-6. Govern report generation only after an external idempotency or authoritative
+8. Govern report generation only after an external idempotency or authoritative
    request-correlation mechanism is available.
-7. Treat review/approval, filing/publishing and destructive roll-forward actions
+9. Treat review/approval, filing/publishing and destructive roll-forward actions
    as manual/blocked until canonical operations and business authority both exist.
 
 The API-application manual checkpoint, human-access separation, DataFlow

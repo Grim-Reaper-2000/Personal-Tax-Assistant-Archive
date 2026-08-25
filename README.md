@@ -66,11 +66,14 @@ executed against a live tenant.
   Client Acceptance enrichment transport
 - A versioned `client.onboarding` definition and side-effect-free Skill Runtime
   coordinator with pinned context, capability, route, policy and approval artifacts
-- An end-to-end onboarding-chain projection that keeps per-step readiness,
-  approval, verification and evidence distinct across Platform, OSR, OCT and DataFlow
+- A flagship HighQ-to-ONESOURCE onboarding-chain projection that establishes the
+  shared Platform client, machine-access checkpoint, human/group access, common
+  entities and product associations before independent OSR, OCT, Calendar, Data Hub
+  and DataFlow branches
 - Governed DataFlow app request creation from explicit onboarding evidence, with
   exact discovery, idempotency and detail/history readback
-- OSR as the primary automation roadmap, with a full canonical lifecycle matrix,
+- The OSR common-entity/reporting-entity activation seam as the flagship journey's
+  highest-priority gap, plus a follow-on canonical OSR lifecycle roadmap,
   recurring-period diagnostics and approval-gated idempotent trial-balance import
 - A canonical read-only ONESOURCE Help and Support Search mapping with exact
   scope provenance, request/response shapes and unresolved-contract seams

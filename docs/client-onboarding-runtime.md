@@ -91,8 +91,28 @@ Platform client
   -> Platform entity and product association
   -> OSR exact read-only resolution -> association evidence -> OSR financial period -> OSR reporting accounts
   -> OCT readiness/hydration -> OCT dataset
-  -> DataFlow requests
+  -> Calendar obligations only from an exact obligation/deadline basis
+  -> Data Hub read-only onboarding readiness (never provisioning by query inference)
+  -> DataFlow app requests through the governed AMERS-only path
 ```
+
+This is Agent Josh's flagship implementation priority: **HighQ -> ONESOURCE Platform
+-> OSR + OCT + Calendar + Data Hub + DataFlow onboarding**. The product branches are
+siblings after the shared prerequisites, even when the cockpit presents them in a
+stable explanatory order. OSR's unresolved Platform-common-entity to reporting-entity
+activation/association seam is the highest-priority gap because it blocks the OSR
+branch of that flagship journey. It does not make recurring OSR lifecycle automation
+the primary demo.
+
+Calendar stays conditional: an entity association is not enough. The plan requires an
+exact source-backed obligation type and statutory deadline, plus jurisdiction/domain
+reference-data readiness, and never substitutes a generic event. Data Hub exposes the
+strongest currently supported onboarding-readiness posture by inventorying existing
+blueprints, collections, integrations, ingestions, jobs, templates and topics. Those
+reads can demonstrate access and existing state, not create or prove provisioned
+state. DataFlow continues to use the app request-creation path with exact discovery,
+idempotency and positive detail readback; its AMERS-only gate and prohibition on the
+lower-level Platform request-create path remain explicit.
 
 Every stage reports its phase, current state, readiness requirements and blockers,
 approval or operator action, positive-readback assertions, evidence status, unblock
@@ -103,8 +123,9 @@ next operator action. The machine-access row remains
 appearing as an unrelated exception at the start of the journey. Planning sets no
 stage to approved, verified, or complete. The OSR account stage remains
 `awaiting_approved_input` until an explicit account specification and positive
-financial-period evidence exist. All four governed handoffs retain a disabled
-global default and the demo/test workspace designation allowlist.
+financial-period evidence exist. Every governed or plan-only handoff retains a
+disabled global default; executable mutation handoffs retain their exact demo/test
+workspace designation allowlists.
 
 ## Context and evidence
 

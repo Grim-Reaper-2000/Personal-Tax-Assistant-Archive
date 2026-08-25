@@ -92,6 +92,7 @@ expected_plan:
         - OCT
         - OSR
         - Tax Provision Classic
+        - Data Hub
         - DataFlow
         - Calendar
         - Workflow
@@ -195,6 +196,19 @@ expected_plan:
         controlled_handoff: onesource.firm.dataflow.request.provision
       expected_status: pending
 
+    - id: assess-datahub-readiness-uk001
+      capability: datahub.onboarding.readiness.assess
+      subject:
+        type: product_configuration
+        key: acme-uk-limited
+      dependencies:
+        - create-entity-uk001
+      inputs_include:
+        assessment_mode: read_only_catalogue_and_existing_state
+        query_apis_are_provisioning: false
+        provisioning_write_authorized: false
+      expected_status: pending
+
     - id: create-calendar-obligations-uk001
       capability: calendar.obligation.create
       subject:
@@ -202,6 +216,9 @@ expected_plan:
         key: acme-uk-limited
       dependencies:
         - create-entity-uk001
+      inputs_include:
+        exact_obligation_and_deadline_basis_required: true
+        exact_basis_present: true
       expected_status: pending
 
     - id: create-delivery-workflow-acme
@@ -220,6 +237,7 @@ expected_generated_outputs:
   - osr_organisation_reference
   - osr_financial_period_reference
   - dataflow_request_references
+  - datahub_readiness_evidence
   - calendar_obligation_references
   - workflow_reference
 

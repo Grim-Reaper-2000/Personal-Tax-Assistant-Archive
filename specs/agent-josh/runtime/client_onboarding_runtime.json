@@ -87,6 +87,8 @@
         "onesource.firm.product_setup.provision",
         "onesource.firm.osr.reporting_setup.provision",
         "onesource.firm.osr.trial_balance.import",
+        "onesource.firm.calendar.obligation.provision",
+        "onesource.firm.datahub.readiness.assess",
         "onesource.firm.dataflow.request.provision"
       ],
       "execution_authority_issued": false,
@@ -193,7 +195,7 @@
     "onesource.firm.osr.trial_balance.import": {
       "binding_id": "agent-josh.onesource.firm-osr-trial-balance.import.v1",
       "implementation": "portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance",
-      "product_priority": "primary",
+      "product_priority": "follow_on_after_flagship_onboarding",
       "global_default_enabled": false,
       "workspace_designation_allowlist": ["demo", "test"],
       "exact_workspace_tenant_and_capability_allowlist_required": true,
@@ -220,6 +222,42 @@
         "osr.period.journals.list"
       ]
     },
+    "onesource.firm.calendar.obligation.provision": {
+      "binding_id": "agent-josh.onesource.firm-calendar-obligation.provision.v1",
+      "implementation": null,
+      "global_default_enabled": false,
+      "live_adapter_installed": false,
+      "workspace_designation_allowlist": [],
+      "status": "conditional_plan_only_no_live_adapter",
+      "execution_authority_issued": false,
+      "exact_obligation_and_deadline_basis_required": true,
+      "generic_calendar_event_creation_allowed": false,
+      "exact_scope_single_use_approval_required": true,
+      "positive_readback_required": true,
+      "operations": []
+    },
+    "onesource.firm.datahub.readiness.assess": {
+      "binding_id": "agent-josh.onesource.firm-datahub-readiness.assess.v1",
+      "implementation": null,
+      "global_default_enabled": false,
+      "live_adapter_installed": false,
+      "workspace_designation_allowlist": [],
+      "status": "read_only_contract_available_no_runtime_adapter",
+      "execution_authority_issued": false,
+      "query_apis_are_provisioning": false,
+      "provisioning_write_supported": false,
+      "financial_or_business_values_in_evidence_allowed": false,
+      "operations": [
+        "datahub.blueprint_types.list",
+        "datahub.blueprints.list",
+        "datahub.collections.list",
+        "datahub.integrations.list",
+        "datahub.ingestions.list",
+        "datahub.jobs.list",
+        "datahub.templates.list",
+        "datahub.topics.list"
+      ]
+    },
     "onesource.firm.dataflow.request.provision": {
       "binding_id": "agent-josh.onesource.firm-dataflow-request.provision.v1",
       "implementation": "portal_watcher.dataflow_execution.GovernedDataFlowRequestProvisioning",
@@ -230,6 +268,9 @@
       "execution_time_context_drift_check_required": true,
       "idempotency_read_required": true,
       "positive_detail_readback_required": true,
+      "region_gate": "AMERS_only",
+      "app_api_only": true,
+      "platform_request_create_forbidden": true,
       "operations": [
         "dataflow.clients.list",
         "dataflow.entities.list",

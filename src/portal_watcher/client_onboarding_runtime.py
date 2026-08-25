@@ -404,6 +404,53 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
         "evidence_requirements": ["adapter_receipt", "verification_record"],
     },
     {
+        "id": "calendar_obligations",
+        "label": "Calendar obligations and deadlines",
+        "product": "Calendar",
+        "capability": "calendar.obligation.create",
+        "handoff": "onesource.firm.calendar.obligation.provision",
+        "readiness_requirements": [
+            "verified_platform_entity_association",
+            "exact_obligation_type_resolved_from_approved_source_evidence",
+            "exact_statutory_deadline_resolved_from_approved_source_evidence",
+            "jurisdiction_domain_and_reference_data_ready",
+            "live_calendar_adapter_installed",
+        ],
+        "verification_assertions": [
+            "obligation_exists_for_exact_entity_and_basis",
+            "deadline_matches_approved_statutory_basis",
+            "generic_calendar_event_was_not_substituted",
+        ],
+        "evidence_requirements": [
+            "exact_obligation_and_deadline_basis",
+            "adapter_receipt_if_executed",
+            "positive_obligation_and_deadline_readback",
+        ],
+    },
+    {
+        "id": "datahub_readiness",
+        "label": "Data Hub onboarding readiness",
+        "product": "Data Hub",
+        "capability": "datahub.onboarding.readiness.assess",
+        "handoff": "onesource.firm.datahub.readiness.assess",
+        "readiness_requirements": [
+            "verified_platform_entity_association",
+            "exact_datahub_route_entitlement_scope_and_permission_ready",
+            "read_only_existing_state_discovery_available",
+        ],
+        "verification_assertions": [
+            "existing_blueprint_and_collection_inventory_read_back",
+            "existing_integration_ingestion_job_template_and_topic_inventory_read_back",
+            "query_or_discovery_results_not_reported_as_provisioning",
+            "missing_client_or_entity_scoping_retained_as_a_limitation",
+        ],
+        "evidence_requirements": [
+            "route_and_effective_access_evidence",
+            "read_only_inventory_identifiers_and_counts",
+            "explicit_non_provisioning_disposition",
+        ],
+    },
+    {
         "id": "dataflow_requests",
         "label": "DataFlow requests",
         "product": "DataFlow",
@@ -413,6 +460,8 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
             "approved_data_collection_scope",
             "explicit_document_or_prior_year_evidence",
             "exact_client_entity_period_year_tax_type_template_and_owner",
+            "AMERS_region_gate_satisfied",
+            "DataFlow_app_API_route_selected",
             "idempotency_read_complete",
         ],
         "verification_assertions": [
@@ -447,8 +496,8 @@ _ONBOARDING_PHASES: tuple[dict[str, str], ...] = (
         "id": "product_readiness",
         "label": "Prepare routed products",
         "description": (
-            "Verify and provision OSR, OCT and DataFlow independently without "
-            "cross-product readiness inference."
+            "Advance OSR, OCT, Calendar, Data Hub and DataFlow independently, "
+            "using only each product's supported readiness or provisioning boundary."
         ),
     },
 )
@@ -479,7 +528,13 @@ _ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
     "platform_entity": {
         "phase": "entity_foundation",
         "operator_action": "Create the common entity and verify its routed-product associations.",
-        "unlocks": ["osr_readiness", "oct_hydration"],
+        "unlocks": [
+            "osr_readiness",
+            "oct_hydration",
+            "calendar_obligations",
+            "datahub_readiness",
+            "dataflow_requests",
+        ],
     },
     "osr_readiness": {
         "phase": "product_readiness",
@@ -533,9 +588,63 @@ _ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
         "operator_action": "Approve the exact OCT dataset purpose, template and period.",
         "unlocks": [],
     },
+    "calendar_obligations": {
+        "phase": "product_readiness",
+        "operator_action": (
+            "Confirm the exact entity, obligation type, statutory deadline and "
+            "Calendar reference-data basis; keep provisioning blocked if any element "
+            "is missing or the live governed adapter is unavailable."
+        ),
+        "why_manual": (
+            "Calendar due-date APIs do not supply the business obligation basis. "
+            "A generic event is not a truthful substitute for a supported obligation."
+        ),
+        "unlocks": [],
+    },
+    "datahub_readiness": {
+        "phase": "product_readiness",
+        "operator_action": (
+            "Inspect the routed Data Hub blueprints, collections, integrations, "
+            "ingestions, jobs, templates and topics as read-only readiness evidence."
+        ),
+        "why_manual": (
+            "The supported inventory and query surfaces expose existing state; they "
+            "do not prove that a client, entity or data workflow was provisioned."
+        ),
+        "blocked_seam": {
+            "id": "datahub_provisioning_semantics",
+            "status": "blocked_query_and_inventory_are_not_provisioning",
+            "automated_activation_available": False,
+            "safe_read_only_capability": "datahub.onboarding.readiness.assess",
+            "canonical_operations": [
+                "GET /blueprint-types",
+                "GET /blueprints",
+                "GET /collections",
+                "GET /integrations",
+                "GET /ingestions",
+                "GET /jobs",
+                "GET /templates",
+                "GET /topics",
+            ],
+            "not_proved_by_readback": [
+                "client_or_entity_provisioning",
+                "data_workflow_creation",
+                "onboarding_completion",
+            ],
+            "unblock_evidence": [
+                "canonical_business_provisioning_operation",
+                "exact_client_and_entity_scoping_contract",
+                "positive_provisioning_readback",
+            ],
+        },
+        "unlocks": [],
+    },
     "dataflow_requests": {
         "phase": "product_readiness",
-        "operator_action": "Approve each exact DataFlow collection request after discovery.",
+        "operator_action": (
+            "In an eligible AMERS route, approve each exact DataFlow app request "
+            "after governed client, entity, period, tax type, template and owner discovery."
+        ),
         "unlocks": [],
     },
 }
@@ -644,7 +753,11 @@ def _onboarding_chain_projection(
                         "status": "not_required_for_read_only_resolution",
                         "execution_authority_issued": False,
                     }
-                    if definition["capability"] == "osr.reporting_entity.resolve"
+                    if definition["capability"]
+                    in {
+                        "osr.reporting_entity.resolve",
+                        "datahub.onboarding.readiness.assess",
+                    }
                     else {
                         "required": True,
                         "kind": "exact_scope_single_use",
@@ -823,6 +936,8 @@ class ClientOnboardingCoordinator:
             "onesource.firm.product_setup.provision",
             "onesource.firm.osr.reporting_setup.provision",
             "onesource.firm.osr.trial_balance.import",
+            "onesource.firm.calendar.obligation.provision",
+            "onesource.firm.datahub.readiness.assess",
             "onesource.firm.dataflow.request.provision",
         }:
             raise ClientOnboardingRuntimeError(
@@ -1002,7 +1117,8 @@ class ClientOnboardingCoordinator:
         if (
             trial_balance_handoff.get("implementation")
             != "portal_watcher.osr_trial_balance_execution.GovernedOneSourceOsrTrialBalance"
-            or trial_balance_handoff.get("product_priority") != "primary"
+            or trial_balance_handoff.get("product_priority")
+            != "follow_on_after_flagship_onboarding"
             or trial_balance_handoff.get("global_default_enabled") is not False
             or trial_balance_handoff.get("workspace_designation_allowlist")
             != ["demo", "test"]
@@ -1043,6 +1159,63 @@ class ClientOnboardingCoordinator:
             raise ClientOnboardingRuntimeError(
                 "controlled OSR trial-balance handoff safety scope drifted"
             )
+        calendar_handoff = handoffs[
+            "onesource.firm.calendar.obligation.provision"
+        ]
+        if (
+            calendar_handoff.get("implementation") is not None
+            or calendar_handoff.get("global_default_enabled") is not False
+            or calendar_handoff.get("live_adapter_installed") is not False
+            or calendar_handoff.get("workspace_designation_allowlist") != []
+            or calendar_handoff.get("status")
+            != "conditional_plan_only_no_live_adapter"
+            or calendar_handoff.get("execution_authority_issued") is not False
+            or calendar_handoff.get(
+                "exact_obligation_and_deadline_basis_required"
+            )
+            is not True
+            or calendar_handoff.get("generic_calendar_event_creation_allowed")
+            is not False
+            or calendar_handoff.get("exact_scope_single_use_approval_required")
+            is not True
+            or calendar_handoff.get("positive_readback_required") is not True
+            or calendar_handoff.get("operations") != []
+        ):
+            raise ClientOnboardingRuntimeError(
+                "conditional Calendar handoff safety scope drifted"
+            )
+        datahub_handoff = handoffs[
+            "onesource.firm.datahub.readiness.assess"
+        ]
+        if (
+            datahub_handoff.get("implementation") is not None
+            or datahub_handoff.get("global_default_enabled") is not False
+            or datahub_handoff.get("live_adapter_installed") is not False
+            or datahub_handoff.get("workspace_designation_allowlist") != []
+            or datahub_handoff.get("status")
+            != "read_only_contract_available_no_runtime_adapter"
+            or datahub_handoff.get("execution_authority_issued") is not False
+            or datahub_handoff.get("query_apis_are_provisioning") is not False
+            or datahub_handoff.get("provisioning_write_supported") is not False
+            or datahub_handoff.get(
+                "financial_or_business_values_in_evidence_allowed"
+            )
+            is not False
+            or datahub_handoff.get("operations")
+            != [
+                "datahub.blueprint_types.list",
+                "datahub.blueprints.list",
+                "datahub.collections.list",
+                "datahub.integrations.list",
+                "datahub.ingestions.list",
+                "datahub.jobs.list",
+                "datahub.templates.list",
+                "datahub.topics.list",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "read-only Data Hub readiness handoff safety scope drifted"
+            )
         dataflow_handoff = handoffs[
             "onesource.firm.dataflow.request.provision"
         ]
@@ -1058,6 +1231,10 @@ class ClientOnboardingCoordinator:
             is not True
             or dataflow_handoff.get("idempotency_read_required") is not True
             or dataflow_handoff.get("positive_detail_readback_required")
+            is not True
+            or dataflow_handoff.get("region_gate") != "AMERS_only"
+            or dataflow_handoff.get("app_api_only") is not True
+            or dataflow_handoff.get("platform_request_create_forbidden")
             is not True
             or dataflow_handoff.get("operations")
             != [
@@ -1417,6 +1594,12 @@ class ClientOnboardingCoordinator:
         ]
         trial_balance_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.osr.trial_balance.import"
+        ]
+        calendar_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.calendar.obligation.provision"
+        ]
+        datahub_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.datahub.readiness.assess"
         ]
         dataflow_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.dataflow.request.provision"
@@ -1783,7 +1966,25 @@ class ClientOnboardingCoordinator:
                 "controlled_osr_trial_balance_handoff_id": trial_balance_handoff[
                     "binding_id"
                 ],
-                "primary_product_automation_roadmap": "OSR",
+                "primary_implementation_priority": (
+                    "highq_to_onesource_five_product_onboarding"
+                ),
+                "flagship_product_branches": [
+                    "OSR",
+                    "OCT",
+                    "Calendar",
+                    "Data Hub",
+                    "DataFlow",
+                ],
+                "highest_priority_blocked_seam": (
+                    "osr_reporting_entity_activation_association"
+                ),
+                "controlled_calendar_handoff_id": calendar_handoff[
+                    "binding_id"
+                ],
+                "controlled_datahub_readiness_handoff_id": datahub_handoff[
+                    "binding_id"
+                ],
                 "controlled_dataflow_handoff_id": dataflow_handoff["binding_id"],
                 "help_support_process_knowledge_status": process_knowledge[
                     "status"

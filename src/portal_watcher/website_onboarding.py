@@ -871,6 +871,8 @@ class AcmeOnboardingCockpit:
             "osr_accounts": "positive_osr_financial_period_evidence_required",
             "oct_hydration": "verified_platform_entity_association_required",
             "oct_dataset": "verified_oct_application_readiness_required",
+            "calendar_obligations": "verified_platform_entity_association_required",
+            "datahub_readiness": "verified_platform_entity_association_required",
             "dataflow_requests": "approved_data_collection_scope_required",
         }
         projected_stages: list[dict[str, Any]] = []
@@ -1006,6 +1008,15 @@ class AcmeOnboardingCockpit:
                                 "global_default_enabled"
                             )
                             is True
+                        ),
+                        "liveAdapterInstalled": (
+                            (item.get("controlled_handoff") or {}).get(
+                                "live_adapter_installed"
+                            )
+                            is True
+                        ),
+                        "status": (item.get("controlled_handoff") or {}).get(
+                            "status"
                         ),
                     },
                     "readiness": {

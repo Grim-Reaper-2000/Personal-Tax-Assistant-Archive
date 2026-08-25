@@ -196,9 +196,12 @@ def test_help_mapping_does_not_relax_existing_product_or_write_boundaries():
         ).read_text(encoding="utf-8")
     )
 
-    assert "blocked_missing_exact_obligation_and_deadline_basis" in bindings
+    assert "documented_conditional_plan_only_no_live_adapter" in bindings
+    assert "ExactStatutoryDeadlineBasis" in bindings
     assert "blocked_no_canonical_create_operation" in bindings
     assert "blocked_query_apis_do_not_establish_canonical_create" in datahub
+    assert "datahub.onboarding.readiness.assess" in datahub
+    assert "query or inventory response into a provisioning claim" in datahub
     assert all(
         handoff["global_default_enabled"] is False
         for handoff in runtime["controlled_execution_handoffs"].values()

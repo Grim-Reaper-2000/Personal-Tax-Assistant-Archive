@@ -31,6 +31,7 @@ fields:
       - osr.reporting_entity.resolve
       - osr.period.configure
       - osr.reporting_setup.accounts.ensure
+      - datahub.onboarding.readiness.assess
       - dataflow.request.create
       - calendar.obligation.create
       - workflow.create
