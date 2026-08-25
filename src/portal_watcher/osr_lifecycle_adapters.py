@@ -21,6 +21,7 @@ OSR_LIFECYCLE_DIAGNOSTIC_CAPABILITY = "osr.lifecycle.diagnose"
 OSR_ENTITY_GET_CAPABILITY = "osr.reporting_entities.get"
 OSR_ACCOUNTS_LIST_CAPABILITY = "osr.period.accounts.list"
 OSR_CATEGORIES_LIST_CAPABILITY = "osr.period.categories.list"
+OSR_ASSIGNMENTS_LIST_CAPABILITY = "osr.period.assignments.list"
 OSR_CURRENCIES_LIST_CAPABILITY = "osr.period.currencies.list"
 OSR_CURRENCY_LINKS_LIST_CAPABILITY = "osr.period.currency_links.list"
 OSR_ENTITY_STRUCTURE_LIST_CAPABILITY = "osr.period.entity_structure.list"
@@ -32,8 +33,11 @@ OSR_JOURNAL_CLASSIFICATIONS_LIST_CAPABILITY = (
 OSR_JOURNALS_LIST_CAPABILITY = "osr.period.journals.list"
 OSR_JOURNALS_CREATE_CAPABILITY = "osr.period.journals.create"
 OSR_REPORT_ATTRIBUTES_LIST_CAPABILITY = "osr.period.report_attributes.list"
+OSR_COMPARATIVE_PERIODS_LIST_CAPABILITY = "osr.period.comparative_periods.list"
+OSR_REPORT_STATUS_GET_CAPABILITY = "osr.reports.status.get"
+OSR_REPORT_DOCUMENT_GET_CAPABILITY = "osr.reports.document.get"
 
-OSR_LIFECYCLE_READ_CAPABILITIES = frozenset(
+OSR_TRIAL_BALANCE_READ_CAPABILITIES = frozenset(
     {
         OSR_ENTITY_GET_CAPABILITY,
         OSR_ACCOUNTS_LIST_CAPABILITY,
@@ -48,8 +52,16 @@ OSR_LIFECYCLE_READ_CAPABILITIES = frozenset(
         OSR_REPORT_ATTRIBUTES_LIST_CAPABILITY,
     }
 )
+OSR_LIFECYCLE_READ_CAPABILITIES = frozenset(
+    {
+        *OSR_TRIAL_BALANCE_READ_CAPABILITIES,
+        OSR_ASSIGNMENTS_LIST_CAPABILITY,
+        OSR_COMPARATIVE_PERIODS_LIST_CAPABILITY,
+        OSR_REPORT_STATUS_GET_CAPABILITY,
+    }
+)
 OSR_TRIAL_BALANCE_CAPABILITIES = frozenset(
-    {*OSR_LIFECYCLE_READ_CAPABILITIES, OSR_JOURNALS_CREATE_CAPABILITY}
+    {*OSR_TRIAL_BALANCE_READ_CAPABILITIES, OSR_JOURNALS_CREATE_CAPABILITY}
 )
 
 MAX_RESPONSE_BYTES = 4_194_304
@@ -126,6 +138,8 @@ class OsrLifecycleHttpTransport(Protocol):
 
     def list_categories(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
 
+    def list_assignments(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
+
     def list_currencies(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
 
     def list_currency_links(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
@@ -145,6 +159,17 @@ class OsrLifecycleHttpTransport(Protocol):
     ) -> OsrLifecycleHttpResponse: ...
 
     def list_report_attributes(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
+
+    def get_comparative_periods(
+        self,
+        *,
+        url: str,
+        token: str,
+        reporting_entity_id: str,
+        financial_period_id: str,
+    ) -> OsrLifecycleHttpResponse: ...
+
+    def get_report_status(self, *, url: str, token: str) -> OsrLifecycleHttpResponse: ...
 
 
 class _RejectRedirects(HTTPRedirectHandler):
@@ -188,6 +213,10 @@ class UrllibOsrLifecycleHttpTransport:
         self._period_child(url, "categories")
         return self._request("GET", url, token)
 
+    def list_assignments(self, *, url: str, token: str) -> OsrLifecycleHttpResponse:
+        self._category_assignments(url)
+        return self._request("GET", url, token)
+
     def list_currencies(self, *, url: str, token: str) -> OsrLifecycleHttpResponse:
         self._period_child(url, "currencies")
         return self._request("GET", url, token)
@@ -226,6 +255,54 @@ class UrllibOsrLifecycleHttpTransport:
         self._period_child(url, "report-attributes")
         return self._request("GET", url, token)
 
+    def get_comparative_periods(
+        self,
+        *,
+        url: str,
+        token: str,
+        reporting_entity_id: str,
+        financial_period_id: str,
+    ) -> OsrLifecycleHttpResponse:
+        parsed = self._base(url)
+        if parsed.path != OSR_REPORTING_ENTITIES_PATH + "/bulk/operations":
+            raise OsrLifecycleAdapterError("unsupported_osr_operations_url")
+        entity_id = OneSourceOsrLifecycleCapability._uuid(
+            reporting_entity_id, "osr_reporting_entity_id_required"
+        )
+        period_id = OneSourceOsrLifecycleCapability._uuid(
+            financial_period_id, "osr_financial_period_id_required"
+        )
+        return self._request(
+            "POST",
+            url,
+            token,
+            body={
+                "command": "osr-get-comparative-periods",
+                "parameters": {
+                    "list": [
+                        {
+                            "reportingEntityId": entity_id,
+                            "financialPeriodId": period_id,
+                        }
+                    ]
+                },
+            },
+        )
+
+    def get_report_status(self, *, url: str, token: str) -> OsrLifecycleHttpResponse:
+        parsed = self._base(url)
+        suffix = parsed.path.removeprefix(OSR_REPORTING_ENTITIES_PATH + "/")
+        parts = suffix.split("/")
+        if (
+            len(parts) != 4
+            or parts[1] != "reports"
+            or parts[3] != "status"
+            or not _UUID.fullmatch(parts[0])
+            or not _UUID.fullmatch(parts[2])
+        ):
+            raise OsrLifecycleAdapterError("unsupported_osr_report_status_url")
+        return self._request("GET", url, token)
+
     @staticmethod
     def _base(url: str):
         parsed = urlsplit(url)
@@ -255,6 +332,21 @@ class UrllibOsrLifecycleHttpTransport:
             or not _UUID.fullmatch(parts[2])
         ):
             raise OsrLifecycleAdapterError("unsupported_osr_period_url")
+
+    def _category_assignments(self, url: str) -> None:
+        parsed = self._base(url)
+        suffix = parsed.path.removeprefix(OSR_REPORTING_ENTITIES_PATH + "/")
+        parts = suffix.split("/")
+        if (
+            len(parts) != 6
+            or parts[1] != "financial-periods"
+            or parts[3] != "categories"
+            or parts[5] != "assignments"
+            or not _UUID.fullmatch(parts[0])
+            or not _UUID.fullmatch(parts[2])
+            or not _UUID.fullmatch(parts[4])
+        ):
+            raise OsrLifecycleAdapterError("unsupported_osr_assignments_url")
 
     def _request(
         self,
@@ -365,6 +457,40 @@ class OneSourceOsrLifecycleCapability:
             "osr_categories_list",
         )
         categories = self._items(categories_body, "osr_categories_list")
+        if len(categories) > 500:
+            raise OsrLifecycleAdapterError("osr_category_diagnostic_limit_exceeded")
+        assignment_groups = 0
+        assigned_accounts = 0
+        for category in categories:
+            category_id = self._uuid(
+                category.get("id"), "osr_category_id_contract_mismatch"
+            )
+            assignments_body = self._json_object(
+                self._transport.list_assignments(
+                    url=(
+                        period
+                        + "/categories/"
+                        + quote(category_id, safe="")
+                        + "/assignments"
+                    ),
+                    token=token,
+                ),
+                {200},
+                "osr_assignments_list",
+            )
+            assignments = self._assignment_items(assignments_body)
+            assignment_groups += len(assignments)
+            for assignment in assignments:
+                assigned = assignment.get("accounts")
+                if assigned is None:
+                    continue
+                if not isinstance(assigned, list) or any(
+                    not isinstance(item, Mapping) for item in assigned
+                ):
+                    raise OsrLifecycleAdapterError(
+                        "osr_assignments_list_contract_mismatch"
+                    )
+                assigned_accounts += len(assigned)
         accounts = self._json_list(
             self._transport.list_accounts(url=period + "/bulk/accounts", token=token),
             {200},
@@ -420,6 +546,20 @@ class OneSourceOsrLifecycleCapability:
             {200},
             "osr_report_attributes_list",
         )
+        comparative_periods = self._comparative_periods(
+            self._json_object(
+                self._transport.get_comparative_periods(
+                    url=base + "/bulk/operations",
+                    token=token,
+                    reporting_entity_id=entity_id,
+                    financial_period_id=period_id,
+                ),
+                {200},
+                "osr_comparative_periods_list",
+            ),
+            reporting_entity_id=entity_id,
+            financial_period_id=period_id,
+        )
         if not categories or not entity_structure:
             raise OsrLifecycleAdapterError("osr_period_foundation_readback_incomplete")
         if not isinstance(regional_settings, Mapping):
@@ -433,6 +573,8 @@ class OneSourceOsrLifecycleCapability:
             "latest_financial_period_end_date": entity.get("latestFinancialPeriodEndDate"),
             "counts": {
                 "root_categories": len(categories),
+                "assignment_groups": assignment_groups,
+                "assigned_accounts": assigned_accounts,
                 "currencies": len(currencies),
                 "accounts": len(accounts),
                 "currency_links": len(currency_links),
@@ -441,9 +583,98 @@ class OneSourceOsrLifecycleCapability:
                 "journal_classifications": len(classifications),
                 "journals": len(journals),
                 "report_attributes": len(report_attributes),
+                "comparative_periods": len(comparative_periods),
             },
             "regional_settings_present": bool(regional_settings),
             "period_foundation_ready": True,
+            "validation_diagnostic": {
+                "posture": "structural_readiness_only",
+                "foundation_present": True,
+                "report_catalogue_present": bool(report_attributes),
+                "canonical_validation_operation_available": False,
+                "validation_report_download_available": False,
+            },
+            "roll_forward_diagnostic": {
+                "posture": "read_only_comparative_periods",
+                "comparative_period_count": len(comparative_periods),
+                "create_edit_delete_authorized": False,
+            },
+            "blocked_seams": [
+                "osr_validation_operation_absent",
+                "osr_validation_report_download_operation_absent",
+                "osr_roll_forward_write_not_governed",
+                "osr_report_generation_not_retry_safe",
+            ],
+            "read_only": True,
+            "financial_values_returned": False,
+            "credentials_or_tokens_returned": False,
+        }
+
+    def diagnose_report_request(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_id: str,
+        reporting_entity_id: str,
+        report_request_id: str,
+    ) -> Mapping[str, Any]:
+        """Inspect one known report request without generating or downloading it."""
+
+        tenant = self._tenant(workspace_id, tenant_id)
+        entity_id = self._uuid(reporting_entity_id, "osr_reporting_entity_id_required")
+        request_id = self._uuid(report_request_id, "osr_report_request_id_required")
+        token = self._token(tenant, client_id)
+        base = self._base(tenant)
+        entity = self._json_object(
+            self._transport.get_reporting_entity(
+                url=base + "/" + quote(entity_id, safe=""), token=token
+            ),
+            {200},
+            "osr_reporting_entity_get",
+        )
+        if entity.get("id") != entity_id or entity.get("isTemplateEntity") is not False:
+            raise OsrLifecycleAdapterError("osr_non_template_reporting_entity_required")
+        status = self._json_object(
+            self._transport.get_report_status(
+                url=(
+                    base
+                    + "/"
+                    + quote(entity_id, safe="")
+                    + "/reports/"
+                    + quote(request_id, safe="")
+                    + "/status"
+                ),
+                token=token,
+            ),
+            {200},
+            "osr_report_status_get",
+        )
+        observed_entity = self._uuid(
+            status.get("reportingEntityId"), "osr_report_status_contract_mismatch"
+        )
+        observed_status = status.get("status")
+        report_type = status.get("reportType")
+        if (
+            observed_entity != entity_id
+            or observed_status not in {"PENDING", "IN_PROGRESS", "SUCCESS", "FAILED"}
+            or report_type not in {"pdf", "ixbrl", "xbrl", "xml"}
+        ):
+            raise OsrLifecycleAdapterError("osr_report_status_contract_mismatch")
+        return {
+            "capability_id": OSR_REPORT_STATUS_GET_CAPABILITY,
+            "reporting_entity_id": entity_id,
+            "report_request_id": request_id,
+            "status": observed_status,
+            "report_type": report_type,
+            "document_ready": observed_status == "SUCCESS",
+            "document_capability_id": (
+                OSR_REPORT_DOCUMENT_GET_CAPABILITY
+                if observed_status == "SUCCESS"
+                else None
+            ),
+            "report_generation_authorized": False,
+            "document_download_performed": False,
             "read_only": True,
             "financial_values_returned": False,
             "credentials_or_tokens_returned": False,
@@ -747,3 +978,61 @@ class OneSourceOsrLifecycleCapability:
         if not isinstance(items, list) or any(not isinstance(item, Mapping) for item in items):
             raise OsrLifecycleAdapterError(f"{operation}_contract_mismatch")
         return list(items)
+
+    @staticmethod
+    def _assignment_items(body: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+        items = body.get("items")
+        count = body.get("count")
+        if items is None and count in {None, 0}:
+            return []
+        if (
+            not isinstance(items, list)
+            or any(not isinstance(item, Mapping) for item in items)
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or count != len(items)
+        ):
+            raise OsrLifecycleAdapterError("osr_assignments_list_contract_mismatch")
+        return list(items)
+
+    @classmethod
+    def _comparative_periods(
+        cls,
+        body: Mapping[str, Any],
+        *,
+        reporting_entity_id: str,
+        financial_period_id: str,
+    ) -> list[Mapping[str, Any]]:
+        if body.get("command") != "osr-get-comparative-periods":
+            raise OsrLifecycleAdapterError("osr_comparative_periods_list_contract_mismatch")
+        results = body.get("result")
+        if not isinstance(results, list) or len(results) != 1:
+            raise OsrLifecycleAdapterError("osr_comparative_periods_list_contract_mismatch")
+        result = results[0]
+        if not isinstance(result, Mapping) or result.get("status") != "Success":
+            raise OsrLifecycleAdapterError("osr_comparative_periods_list_failed")
+        parameters = result.get("commandParams")
+        response = result.get("commandResponse")
+        if (
+            not isinstance(parameters, list)
+            or len(parameters) != 1
+            or not isinstance(parameters[0], Mapping)
+            or parameters[0].get("reportingEntityId") != reporting_entity_id
+            or parameters[0].get("financialPeriodId") != financial_period_id
+            or not isinstance(response, Mapping)
+        ):
+            raise OsrLifecycleAdapterError("osr_comparative_periods_list_contract_mismatch")
+        periods = response.get("comparativePeriods")
+        if not isinstance(periods, list) or any(
+            not isinstance(item, Mapping) for item in periods
+        ):
+            raise OsrLifecycleAdapterError("osr_comparative_periods_list_contract_mismatch")
+        for period in periods:
+            cls._uuid(
+                period.get("id"), "osr_comparative_periods_list_contract_mismatch"
+            )
+            if period.get("financialPeriodId") != financial_period_id:
+                raise OsrLifecycleAdapterError(
+                    "osr_comparative_periods_list_contract_mismatch"
+                )
+        return list(periods)

@@ -2,7 +2,7 @@
 
 contract:
   id: agent-josh.osr-lifecycle-capabilities
-  version: 2
+  version: 3
   product_priority: primary
   caller_selectable_transport: false
   global_write_default: disabled
@@ -179,7 +179,13 @@ operations:
   - id: osr.period.assignments.list
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/categories/{category-id}/assignments
-    posture: read_only_roadmap
+    posture: runnable_read_only
+    implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.diagnose_period
+    controls:
+      - exact_verified_non_template_reporting_entity
+      - exact_financial_period_and_category_ids
+      - maximum_500_categories_per_diagnostic
+      - assignment_and_account_counts_only
   - id: osr.period.currencies.list
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/currencies
@@ -253,7 +259,14 @@ operations:
   - id: osr.reports.status.get
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/reports/{id}/status
-    posture: read_only_roadmap
+    posture: runnable_read_only
+    implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.diagnose_report_request
+    controls:
+      - caller_supplied_known_report_request_id
+      - exact_verified_non_template_reporting_entity
+      - response_entity_identity_match
+      - status_and_report_type_enum_validation
+      - no_report_generation_or_document_download
   - id: osr.reports.document.get
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/reports/{id}
@@ -282,12 +295,45 @@ operations:
     path: /statutory-reporting/v1/reporting-entities/bulk/operations
     posture: mixed
     commands:
-      osr-get-comparative-periods: read_only_roadmap
+      osr-get-comparative-periods: runnable_read_only
       osr-create-comparative-periods: blocked_pending_roll_forward_authority_and_idempotency
       osr-edit-comparative-periods: blocked_oldest_period_only_write
       osr-delete-comparative-periods: blocked_destructive_oldest_period_only
       osr-template-update: blocked_one_way_upgrade
       osr-template-update-result: read_only_roadmap
+    read_implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.diagnose_period
+    read_controls:
+      - fixed_command_osr_get_comparative_periods_only
+      - exactly_one_verified_entity_and_financial_period_parameter
+      - exact_command_parameter_and_response_identity_readback
+      - counts_only_evidence
+
+operational_period_diagnostic:
+  implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.diagnose_period
+  read_capabilities:
+    - osr.reporting_entities.get
+    - osr.period.accounts.list
+    - osr.period.categories.list
+    - osr.period.assignments.list
+    - osr.period.currencies.list
+    - osr.period.currency_links.list
+    - osr.period.entity_structure.list
+    - osr.period.regional_settings.get
+    - osr.period.control_paths.list
+    - osr.period.journal_classifications.list
+    - osr.period.journals.list
+    - osr.period.report_attributes.list
+    - osr.period.comparative_periods.list
+  evidence_posture:
+    financial_values_returned: false
+    identifiers_and_counts_only: true
+    validation: structural_readiness_only
+    roll_forward: comparative_periods_read_only
+  blocked_seams:
+    - canonical_validation_operation_absent
+    - validation_report_download_operation_absent
+    - comparative_period_create_edit_delete_not_governed
+    - report_generation_not_retry_safe
 
 governed_trial_balance_import:
   action_id: onesource.firm.osr.trial_balance.import

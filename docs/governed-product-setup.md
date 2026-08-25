@@ -120,6 +120,16 @@ no mapping write is inferred. Trial-balance journals now have a separate governe
 idempotent runner; report generation remains blocked pending retry-safe request
 correlation. See `docs/osr-automation-roadmap.md` for the full recurring lifecycle.
 
+For entities already independently verified in OSR, the recurring lifecycle
+diagnostic does not depend on closing the separate Platform common-entity association
+gap. It re-verifies the supplied non-template OSR reporting-entity ID and reads period
+accounts, categories and assignment counts, currencies, entity structure, regional
+settings, disclosure-path counts, journals, report attributes and comparative-period
+counts. A separate known-request diagnostic can inspect report status after matching
+the response back to the same OSR entity. Both diagnostics are read-only, omit
+financial values, and do not grant authority to roll forward periods, validate or
+download validation reports, generate reports or download report documents.
+
 OCT discovers and uniquely verifies the active purpose, family and year-matching
 template before POST. The returned dataset ID is then read directly. Success requires
 the approved name, year, dates, purpose, entity IDs, template IDs and template-family

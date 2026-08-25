@@ -101,7 +101,7 @@ weaken that gate.
 | Accounts | Account GET/POST | Runnable governed write | Existing create-only-when-absent runner, conflict rejection and full ID/attribute readback |
 | Account update/delete | Account PUT/DELETE | Blocked | Update needs field authority; delete is destructive |
 | Categories/currencies | Categories, currencies and currency-links GET | Runnable read-only | Included in recurring-period diagnostics |
-| Account assignments | Category assignments GET | Read-only roadmap | Canonical read exists; no canonical assignment write exists in Period Setup |
+| Account assignments | Category assignments GET | Runnable read-only | The lifecycle diagnostic reads each bounded root category and emits assignment-group and assigned-account counts only; no assignment write is inferred |
 | Entity structure | Bulk entities GET | Runnable read-only | Included in period diagnostic and journal prerequisites |
 | Entity structure changes | Bulk entities command POST | Blocked | Add/edit/delete share one command surface; currency links have irreversible workflow consequences |
 | Regional settings | Regional settings GET | Runnable read-only | Included in period diagnostic |
@@ -110,12 +110,12 @@ weaken that gate.
 | Journal update/delete/tags | Journal PUT/DELETE and tags PUT | Blocked | Amendment/destructive workflow and review authority are not established |
 | Disclosure/input data | Control-path GET | Runnable read-only | Diagnostic returns counts only; financial values are not emitted in evidence |
 | Disclosure/input update | Control-path PUT and non-transactional command POST | Blocked | Needs exact source-of-truth, row identity and review/approval semantics |
-| Validation | No dedicated canonical validate operation; 2026.07 documents a validation-report download in the product | Read-only diagnostic | Structural readiness can be checked; product validity and download IDs cannot be invented from product behavior |
+| Validation | No dedicated canonical validate operation; 2026.07 documents a validation-report download in the product | Runnable structural diagnostic | Period foundation and report-catalogue presence are reported explicitly, while product validity and download IDs are never inferred |
 | Review/approval | No canonical OSR review/approval operation; 2026.05 documents richer review-comment behavior | Blocked/manual | Product behavior cannot be converted into API execution semantics |
 | Report catalogue | Report attributes GET | Runnable read-only | Included in lifecycle diagnostic |
 | Report generation | Reports POST | Blocked | No request list or external idempotency key supports retry-safe generation |
-| Report progress/download | Report status GET and binary document GET | Read-only roadmap | Requires a known request ID; status reports pending/in-progress/success/failed |
-| Comparative periods/roll-forward | Bulk operations commands plus 2026.07 product workflow evidence | Mixed read-only/blocked | The product has Financial Period Roll Forward; canonical get is read-only while create/edit/delete are oldest-period-sensitive and lack a governed idempotency workflow |
+| Report progress/download | Report status GET and binary document GET | Runnable status diagnostic / download roadmap | A known request ID can be checked with entity-bound status/type validation; the diagnostic never requests a report or downloads its document |
+| Comparative periods/roll-forward | Bulk operations commands plus 2026.07 product workflow evidence | Runnable read-only / writes blocked | The fixed `osr-get-comparative-periods` command is identity-checked and reduced to a count; create/edit/delete remain oldest-period-sensitive and lack a governed idempotency workflow |
 | Workpapers/documents | Cross-product ODMS search/get/file GET | Read-only seam only | The file in the OSR folder is ODMS; its product-specific uploads cover Calendar, DataFlow and Workflow, not OSR |
 | Filing/publishing/export | 2026.07 documents Netherlands KvK filing through Digiport, but no canonical OSR filing/publish operation exists | Blocked | Report download is output generation, not filing; KvK behavior supplies workflow context only; the OSR-folder Exports and Reports-v2 specs are OCT contracts |
 
@@ -146,6 +146,28 @@ Execution requires:
 Plans, outcomes and activity evidence include identifiers, counts and digests,
 but omit the financial amounts.
 
+## Operational read-only diagnostics
+
+For an already-established reporting entity, `diagnose_period` now combines the
+canonical entity, account, category, assignment, currency, entity-structure,
+regional-setting, data, journal, report-attribute and comparative-period reads.
+It accepts the OSR reporting-entity ID directly and requires a positive
+non-template OSR entity readback. It does not require or claim a Platform common-
+entity association, so the activation gap remains isolated from ongoing work on
+an entity whose OSR identity is already independently verified.
+
+The result contains identifiers, readiness flags and counts only. In particular,
+control-path values, journal amounts, assignment details and comparative-period
+dates are omitted. Validation is labelled structural readiness only, and the
+diagnostic explicitly retains blocked seams for product validation/download,
+roll-forward writes and retry-unsafe report generation.
+
+`diagnose_report_request` adds a second bounded read for a report request ID that
+the caller already knows. It repeats the non-template reporting-entity read,
+requires the report-status response to name the same entity, validates the
+document status and type enums, and reports whether the canonical document read
+is available. It neither creates a report nor downloads a document.
+
 ## Priority sequence
 
 The OSR roadmap now proceeds in this order:
@@ -157,8 +179,9 @@ The OSR roadmap now proceeds in this order:
    reporting-entity activation without guessing.
 3. Exercise the implemented lifecycle diagnostic and trial-balance runner in an
    approved non-production tenant, preserving zero production writes.
-4. Add category-assignment diagnostics and retry-safe report status/download for
-   known request IDs.
+4. Exercise the implemented category-assignment, comparative-period and known-
+   request report-status diagnostics; add document download only with an approved
+   evidence-handling boundary.
 5. Govern disclosure control-path updates only after field provenance and review
    authority are explicit.
 6. Govern report generation only after an external idempotency or authoritative
