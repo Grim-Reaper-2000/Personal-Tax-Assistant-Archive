@@ -239,15 +239,23 @@ $env:PYTHONPATH = "src"
 python -m portal_watcher.demo_host
 ```
 
-Open `http://127.0.0.1:8765/app/rehearsal/acme`. This is an explicitly isolated
-rehearsal route, not the live firm-engagement Client onboarding flow. The rehearsal begins at the product landing,
+Open `http://127.0.0.1:8765/` to begin at the branded landing page, or use
+`http://127.0.0.1:8765/app/rehearsal/acme` to open the rehearsal directly. The
+direct route is an explicitly isolated rehearsal, not the live firm-engagement
+Client onboarding flow. The complete preview covers the product landing,
 continues through the completed setup review and governed Settings & connections
-surface, and then opens the Acme rehearsal cockpit. This mode runs the real pinned skill,
+surface, workspace switching, My Work, Tools, Skills, Workflows, Dashboards,
+Activity, and the Acme rehearsal cockpit. This mode runs the real pinned skill,
 approval, readback and evidence flow against an in-memory HighQ record. It is
 clearly labelled in the cockpit, records zero real external writes, keeps every
 ONESOURCE action plan-only, and provides **Restart scenario** for the next
 rehearsal. The three presenter beats are: start the skill, review the exact
 HighQ scope, then approve and verify the simulated update.
+
+For a remote machine, keep the host loopback-only and tunnel the preview rather
+than exposing the rehearsal server. Run the same command on the remote checkout,
+then from the viewing machine use `ssh -L 8765:127.0.0.1:8765 <user>@<host>` and
+open `http://127.0.0.1:8765/` locally.
 
 Create a policy-filtered integration pack from a clean committed checkout:
 

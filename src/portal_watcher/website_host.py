@@ -792,16 +792,14 @@ class WebsiteHost:
                 if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
                     return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "administration.html", html=True)
-            return self._json(
-                start_response,
-                "501 Not Implemented",
-                {
-                    "surface": surface,
-                    "route": path,
-                    "implemented": False,
-                    "message": "This authenticated product surface is reserved but not implemented.",
-                },
-            )
+            if path in {
+                "/app/my-work", "/app/tools", "/app/skills", "/app/workflows",
+                "/app/dashboards", "/app/activity",
+            }:
+                if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
+                    return self._redirect(start_response, "/app/workspaces")
+                return self._static(start_response, "application.html", html=True)
+            return self._error(start_response, "404 Not Found", "not_found")
 
         if path == "/api/settings/contract":
             if method != "GET":

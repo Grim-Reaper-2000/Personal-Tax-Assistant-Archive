@@ -183,11 +183,7 @@ def authenticated_shell(
         {
             "id": item_id,
             "label": label,
-            "state": (
-                _implemented_available()
-                if item_id == "workspaces"
-                else _declared_unavailable(blocker="visual_surface_not_implemented")
-            ),
+            "state": _implemented_available(),
         }
         for item_id, label in CORE_NAVIGATION
     ]

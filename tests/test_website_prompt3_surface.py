@@ -141,6 +141,30 @@ def test_workspaces_are_primary_and_cover_firm_and_corporate_modes():
     assert 'if (surface === "workspaces") startWorkspaces();' in script
 
 
+def test_main_product_sections_are_workspace_aware_and_interactive():
+    html = _read("application.html")
+    script = _read("product.js")
+    css = _read("product.css")
+    assert 'data-surface="application"' in html
+    assert 'id="application-composer"' in html
+    assert 'id="application-section-body"' in html
+    for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
+        assert f"{surface}:" in script
+    assert "HighQ &rarr; ONESOURCE Platform &rarr; OSR + OCT + Calendar + Data Hub + DataFlow" in script
+    assert "Simulation" in script
+    assert "Read-only" in script
+    assert "Manual checkpoint" in script
+    assert "Live-capable" in script
+    assert "evidenced EMEA reads" in script
+    assert "AMERS-only region constraint" not in script
+    assert "Calendar Global Content remains authoritative" in script
+    assert "Global writes remain disabled" in html
+    assert 'jsonFetch("/api/josh/plan"' in script
+    assert ".application-flow" in css
+    assert ".application-tool-grid" in css
+    assert "localStorage" not in script
+
+
 def test_real_committed_planner_can_answer_without_live_api_calls():
     josh = PlanOnlyJosh(ROOT)
     result = josh.plan("Which endpoint should I use for this API operation?")

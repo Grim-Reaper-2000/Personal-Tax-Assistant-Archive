@@ -1037,9 +1037,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
     app = build_demo_app(port=args.port)
-    url = f"http://127.0.0.1:{args.port}/app/rehearsal/acme"
+    url = f"http://127.0.0.1:{args.port}/"
+    rehearsal_url = f"http://127.0.0.1:{args.port}/app/rehearsal/acme"
     print("Agent Josh Acme onboarding rehearsal")
-    print(f"Open {url}. This is the isolated rehearsal route, not live client onboarding.")
+    print(f"Open {url} to enter through the Agent Josh landing page.")
+    print(f"Direct rehearsal: {rehearsal_url}. This is not live client onboarding.")
     print("HighQ and governed ONESOURCE operations are simulated; real external writes: 0.")
     print("Press Ctrl+C to stop.")
     try:

@@ -472,7 +472,7 @@ def test_backend_readiness_owns_setup_and_workspace_routing():
     assert "Acme" not in firm_flow["body"].decode()
 
 
-def test_unimplemented_destinations_and_administration_permission_are_truthful():
+def test_product_destinations_are_navigable_and_administration_is_permission_gated():
     assert set(SURFACE_ROUTES) == {
         "marketing", "onboarding", "workspaces", "client_onboarding", "josh", "acme_rehearsal", "my_work", "tools", "skills",
         "workflows", "dashboards", "activity", "administration",
@@ -480,8 +480,10 @@ def test_unimplemented_destinations_and_administration_permission_are_truthful()
     app = _secured_app(setup_complete=True)
     for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
         response = _request(app, SURFACE_ROUTES[surface], csrf=False, origin=None, contract=False)
-        assert response["status"] == "501 Not Implemented"
-        assert json.loads(response["body"])["implemented"] is False
+        assert response["status"] == "200 OK"
+        body = response["body"].decode()
+        assert 'data-surface="application"' in body
+        assert 'id="application-content"' in body
     denied = _request(app, "/app/administration", csrf=False, origin=None, contract=False)
     assert denied["status"] == "403 Forbidden"
 

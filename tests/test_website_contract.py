@@ -107,26 +107,17 @@ def test_administration_visibility_comes_from_authorization_not_persona():
     assert "administration" in {item["id"] for item in authorized["navigation"]}
 
 
-def test_reserved_shell_capabilities_have_explicit_truthful_states():
+def test_product_navigation_is_implemented_while_global_capabilities_remain_truthful():
     shell = authenticated_shell(_readiness(complete=True), can_administer=True)
     for item in shell["navigation"]:
         assert "implemented" not in item
-        if item["id"] in {"workspaces", "administration"}:
-            assert item["state"] == {
-                "declared": True,
-                "implemented": True,
-                "available": True,
-                "blocked": False,
-                "blockers": [],
-            }
-        else:
-            assert item["state"] == {
-                "declared": True,
-                "implemented": False,
-                "available": False,
-                "blocked": True,
-                "blockers": [{"code": "visual_surface_not_implemented"}],
-            }
+        assert item["state"] == {
+            "declared": True,
+            "implemented": True,
+            "available": True,
+            "blocked": False,
+            "blockers": [],
+        }
     for state in shell["globalCapabilities"].values():
         assert state["declared"] is True
         assert state["implemented"] is False

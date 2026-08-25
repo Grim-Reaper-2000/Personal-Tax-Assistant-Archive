@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  const surface = document.body.dataset.surface;
+  const routeSurface = window.location.pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-", "_");
+  const surface = document.body.dataset.surface === "application"
+    ? routeSurface
+    : document.body.dataset.surface;
   let session = null;
   let website = null;
   let schema = null;
@@ -92,7 +95,7 @@
   }
 
   function showFatal(error) {
-    const target = document.querySelector("#stage-body") || document.querySelector("#messages") || document.querySelector("#administration-content") || document.body;
+    const target = document.querySelector("#stage-body") || document.querySelector("#messages") || document.querySelector("#application-messages") || document.querySelector("#administration-content") || document.body;
     const message = error?.status === 401
       ? "This surface requires an authenticated Agent Josh session. No setup data has been changed."
       : "Agent Josh could not load the authenticated website contract. No setup data has been changed.";
@@ -1731,6 +1734,237 @@
     });
   }
 
+  const applicationSurfaceCopy = {
+    my_work: {
+      label: "My Work",
+      eyebrow: "Workspace command",
+      heading: "Move the work that is ready.",
+      lede: "See the active work, its exact boundary, and the next governed action without crossing workspace or approval scope.",
+      kicker: "Active work",
+      sectionHeading: "Priorities in this workspace",
+      note: "Pinned to the active workspace",
+    },
+    tools: {
+      label: "Tools",
+      eyebrow: "Capability catalogue",
+      heading: "Use the right tool at the right boundary.",
+      lede: "Josh keeps simulation, read-only discovery, manual checkpoints, and live-capable operations visibly separate.",
+      kicker: "Connected ecosystem",
+      sectionHeading: "Workspace tool readiness",
+      note: "Status is product specific",
+    },
+    skills: {
+      label: "Skills",
+      eyebrow: "Reusable intelligence",
+      heading: "Run only skills that fit this workspace.",
+      lede: "Compatibility, implementation, permission, and execution readiness are evaluated independently.",
+      kicker: "Available skills",
+      sectionHeading: "What Josh can do here",
+      note: "Selection never grants permission",
+    },
+    workflows: {
+      label: "Workflows",
+      eyebrow: "Governed orchestration",
+      heading: "See the whole onboarding chain before it moves.",
+      lede: "HighQ context flows into ONESOURCE Platform, then each product advances through its own readiness and evidence gates.",
+      kicker: "Flagship workflow",
+      sectionHeading: "HighQ to ONESOURCE onboarding",
+      note: "Global writes remain disabled",
+    },
+    dashboards: {
+      label: "Dashboards",
+      eyebrow: "Operational posture",
+      heading: "Read workspace readiness at a glance.",
+      lede: "Configuration, routing, and skill readiness come from the active workspace rather than browser-held assumptions.",
+      kicker: "Workspace dashboard",
+      sectionHeading: "Configuration and routing",
+      note: "Backend-derived snapshot",
+    },
+    activity: {
+      label: "Activity",
+      eyebrow: "Evidence and history",
+      heading: "Show what is evidenced. Say when history is unavailable.",
+      lede: "Run state and configuration versions are visible now; durable event history appears only when the canonical Activity provider is installed.",
+      kicker: "Audit posture",
+      sectionHeading: "Evidence available now",
+      note: "No invented event history",
+    },
+  };
+
+  const productLabels = {
+    platform_administration: "ONESOURCE Platform",
+    statutory_reporting: "OSR / Statutory Reporting",
+    corporate_tax: "OCT / Corporate Tax",
+    calendar: "Calendar",
+    data_hub: "Data Hub",
+    dataflow: "DataFlow",
+    tax_provision_classic: "OTP / Tax Provision Classic",
+    general_ledger_manager: "GLM",
+    income_tax: "Income Tax / OIT",
+    workflow: "Workflow",
+  };
+
+  const flagshipToolStates = {
+    highq: ["Simulation", "Rehearsal writes are in memory, exact-scope approved, and positively read back. Live credentials stay deployment-owned."],
+    platform_administration: ["Manual checkpoint", "Client and common-entity actions are governed; API-application client access pauses for exact Platform Administration evidence."],
+    statutory_reporting: ["Blocked seam", "Reporting setup is runnable after activation, but Platform entity to OSR reporting-entity activation still lacks a supported public association write/readback."],
+    corporate_tax: ["Live-capable", "Documented OCT entity completion can run only after matching Platform context, exact approval, and readback."],
+    calendar: ["Plan-only", "Josh derives the obligation basis from approved HighQ scope, Platform jurisdiction, and the verified OSR/OCT period. Calendar Global Content remains authoritative; external scheduling is blocked."],
+    data_hub: ["Read-only", "Readiness can be assessed without implying that Data Hub provisioning exists."],
+    dataflow: ["Controlled", "The governed app-API request path retains exact approval. The catalogue's AMERS label remains provenance, while evidenced EMEA reads remove a blanket region denial without proving write readiness."],
+  };
+
+  function applicationSkillPath(workspace) {
+    if (workspace?.workspaceKind !== "firm_engagement") return null;
+    return workspace.workspaceId.includes("rehearsal") ? "/app/rehearsal/acme" : "/app/client-onboarding";
+  }
+
+  function applicationStateChip(label) {
+    const positive = ["Live-capable", "Controlled", "Simulation", "Conditional"].includes(label);
+    return chip(positive, label, label);
+  }
+
+  function applicationRouteCards(workspace) {
+    const configured = workspace.configuration || {};
+    const routes = configured.productRoutes || [];
+    const adminRoutes = new Map((administration?.routing?.items || []).map((item) => [item.product, item]));
+    return (configured.enabledProducts || []).map((product) => {
+      const route = routes.find((item) => item.product === product) || {};
+      const resolved = adminRoutes.get(product);
+      const routeReady = resolved ? resolved.capabilityExecutable === true : Boolean(route.tenant_id);
+      const tenant = route.tenant_id || resolved?.tenant?.code || "Route unresolved";
+      return `<article class="application-product-card ${routeReady ? "is-ready" : "is-attention"}">
+        <header><div><p class="eyebrow">${escapeHtml(tenant)}</p><h3>${escapeHtml(productLabels[product] || titleCase(product))}</h3></div>${chip(routeReady, "Routed", "Review")}</header>
+        <dl><div><dt>Client Manager</dt><dd>${escapeHtml(titleCase(route.client_manager_support || "runtime detect"))}</dd></div><div><dt>Discovery</dt><dd>${escapeHtml(titleCase(route.discovery_mode || "runtime detect"))}</dd></div></dl>
+        <p>${escapeHtml(resolved?.nextSafeStep || "The route is workspace scoped. Tenant enablement alone never proves product readiness.")}</p>
+      </article>`;
+    }).join("");
+  }
+
+  function renderMyWork(workspace, skillPath) {
+    const run = cockpit?.run || {};
+    const runStarted = run.started === true;
+    const runState = runStarted ? titleCase(run.controlledActionState || run.state) : "Ready to rehearse";
+    const corporate = workspace.workspaceKind === "corporate_tax_function";
+    return `<div class="application-work-grid">
+      <article class="application-work-card is-featured">
+        <div><p class="eyebrow">Flagship onboarding</p><h3>HighQ &rarr; ONESOURCE Platform &rarr; OSR + OCT + Calendar + Data Hub + DataFlow</h3><p>${corporate ? "This firm-engagement skill is not compatible with a corporate tax-function workspace." : "Verify the client and entity, review every product gate, then advance only the actions that have authority and evidence."}</p></div>
+        <div class="application-work-status"><span>Current state</span><strong>${escapeHtml(corporate ? "Not compatible" : runState)}</strong><small>${runStarted ? `${escapeHtml(run.runtimeArtifactCount || 0)} runtime artifacts validated` : "No external write on start"}</small></div>
+        ${skillPath ? `<a class="primary" href="${skillPath}">${runStarted ? "Continue onboarding" : "Run onboarding rehearsal"}</a>` : `<a class="secondary" href="/app/workspaces">Choose a firm workspace</a>`}
+      </article>
+      <article class="application-work-card"><p class="eyebrow">Workspace setup</p><h3>${escapeHtml(workspace.workspaceSetup?.state === "complete" ? "Configuration ready" : "Configuration needs attention")}</h3><p>${escapeHtml(workspace.workspaceSetup?.message || "Review the workspace configuration and route evidence.")}</p><a class="secondary" href="/app/administration">Review Workspace Settings</a></article>
+      <article class="application-work-card"><p class="eyebrow">Write posture</p><h3>Global writes disabled</h3><p>Only deployment-allowlisted capabilities can progress, and every mutation still needs its own exact approval and positive readback.</p><a class="secondary" href="/app/tools">Review capability states</a></article>
+    </div>`;
+  }
+
+  function renderTools(workspace) {
+    const configuredProducts = new Set(workspace.configuration?.enabledProducts || []);
+    const ordered = ["highq", "platform_administration", "statutory_reporting", "corporate_tax", "calendar", "data_hub", "dataflow"];
+    return `<div class="application-state-legend" aria-label="Capability state legend">${ordered.slice(0, 4).map((key) => `<span>${applicationStateChip(flagshipToolStates[key][0])}<small>${escapeHtml(flagshipToolStates[key][0] === "Blocked seam" ? "Unsupported public write/readback" : flagshipToolStates[key][0])}</small></span>`).join("")}</div>
+      <div class="application-tool-grid">${ordered.map((key) => {
+        const [state, description] = flagshipToolStates[key];
+        const configured = key === "highq" ? (workspace.configuration?.highqConnectionCount || 0) > 0 : configuredProducts.has(key);
+        return `<article class="application-tool-card ${configured ? "is-configured" : ""}"><header><div><p class="eyebrow">${configured ? "Workspace configured" : "Outside current product scope"}</p><h3>${escapeHtml(key === "highq" ? "HighQ" : productLabels[key])}</h3></div>${applicationStateChip(state)}</header><p>${escapeHtml(description)}</p><footer><span>${configured ? "Route or connection present" : "No route claimed"}</span><a href="/app/administration">Settings</a></footer></article>`;
+      }).join("")}</div>`;
+  }
+
+  function renderSkills(workspace, skillPath) {
+    const skills = workspace.skills || [];
+    const skillCards = skills.length ? skills.map((item) => `<article class="application-skill-card ${item.available ? "is-ready" : ""}"><p class="eyebrow">${escapeHtml(item.id)}</p><h3>${escapeHtml(item.label)}</h3><p>Firm onboarding resolves verified HighQ and Companies House context, prepares governed ONESOURCE actions, and records evidence without weakening product-specific gates.</p>${item.available && skillPath ? `<a class="primary" href="${skillPath}">Open skill</a>` : applicationStateChip("Not compatible")}</article>`).join("") : `<article class="application-skill-card"><p class="eyebrow">Truthful gap</p><h3>No corporate business skill is implemented yet</h3><p>The workspace can retain Intelligence, connections, tenants, and routes without reinterpreting the organisation as a client.</p>${applicationStateChip("Not implemented")}</article>`;
+    return `<div class="application-skill-grid">${skillCards}<article class="application-skill-card is-ready"><p class="eyebrow">Plan-only intelligence</p><h3>Explain and plan</h3><p>Ask Josh for deterministic, evidence-linked plans. Planning cannot carry approval or enable a write.</p><button class="secondary" type="button" data-focus-application-prompt>Ask Josh</button></article><article class="application-skill-card"><p class="eyebrow">Workspace setup</p><h3>Configure the operating boundary</h3><p>Workspace-scoped Intelligence, HighQ, ONESOURCE tenants, product routes, and preferences remain revisitable.</p><a class="secondary" href="/app/administration">Open settings</a></article></div>`;
+  }
+
+  function renderWorkflows(workspace, skillPath) {
+    const states = [
+      ["HighQ", "Simulation", "Verified engagement and client context; rehearsal writes stay in memory."],
+      ["ONESOURCE Platform", "Manual checkpoint", "Create or verify shared client and entity context, then prove API-application access."],
+      ["OSR", "Blocked seam", "Public activation/association support and positive Platform identifier readback remain unresolved."],
+      ["OCT", "Live-capable", "Complete product-specific entity fields after Platform context and read back readiness."],
+      ["Calendar", "Plan-only", "Derive the basis from verified context; stop before external scheduling until exact Calendar content, scopes, and create/readback support are proven."],
+      ["Data Hub", "Read-only", "Assess readiness without claiming provisioning."],
+      ["DataFlow", "Controlled", "Use the governed app API only on a runtime-evidenced route; proven EMEA reads do not by themselves authorize request creation."],
+    ];
+    return `<ol class="application-flow">${states.map(([label, state, detail], index) => `<li><span class="application-flow-index">${String(index + 1).padStart(2, "0")}</span><div><small>${escapeHtml(state)}</small><strong>${escapeHtml(label)}</strong><p>${escapeHtml(detail)}</p></div>${applicationStateChip(state)}</li>`).join("")}</ol><div class="application-flow-action">${skillPath ? `<a class="primary" href="${skillPath}">Open the governed onboarding flow</a>` : `<a class="secondary" href="/app/workspaces">Select a compatible firm workspace</a>`}<span>Configuration v${escapeHtml(workspace.configurationVersion)} remains pinned to the workspace.</span></div>`;
+  }
+
+  function renderDashboards(workspace) {
+    const config = workspace.configuration || {};
+    const setupStages = Object.values(workspace.workspaceSetup?.stages || {});
+    const completeStages = setupStages.filter(Boolean).length;
+    return `<div class="application-metric-grid"><article><strong>${escapeHtml(config.intelligenceProviderCount || 0)}</strong><span>Intelligence providers</span></article><article><strong>${escapeHtml(config.onesourceTenantCount || 0)}</strong><span>ONESOURCE tenants</span></article><article><strong>${escapeHtml(config.productRouteCount || 0)}</strong><span>Product routes</span></article><article><strong>${escapeHtml(`${completeStages}/${setupStages.length}`)}</strong><span>Setup gates</span></article></div><div class="application-route-grid">${applicationRouteCards(workspace) || `<article class="application-empty"><h3>No product routes</h3><p>Open Workspace Settings to add explicit product-to-tenant routes.</p></article>`}</div>`;
+  }
+
+  function renderActivity(workspace) {
+    const activity = administration?.activity;
+    const providerReady = activity?.providerConfigured === true;
+    const run = cockpit?.run;
+    return `<div class="application-activity-grid"><article class="application-evidence-card"><header><div><p class="eyebrow">Configuration evidence</p><h3>Workspace configuration v${escapeHtml(workspace.configurationVersion)}</h3></div>${chip(true, "Available", "")}</header><dl><div><dt>Configuration ID</dt><dd>${escapeHtml(workspace.configurationId)}</dd></div><div><dt>Workspace context</dt><dd>${escapeHtml(workspace.primaryContextId)}</dd></div></dl><p>Switching workspaces reloads an isolated configuration. Existing runs remain pinned to their original workspace and version.</p></article><article class="application-evidence-card"><header><div><p class="eyebrow">Current onboarding run</p><h3>${escapeHtml(run?.started ? titleCase(run.controlledActionState || run.state) : "Not started")}</h3></div>${applicationStateChip(run?.started ? "Simulation" : "No run")}</header><dl><div><dt>Run ID</dt><dd>${escapeHtml(run?.runId || "No run evidence")}</dd></div><div><dt>Artifacts</dt><dd>${escapeHtml(run?.runtimeArtifactCount || 0)}</dd></div></dl><p>This is current run state, not a fabricated durable event timeline.</p></article><article class="application-evidence-card ${providerReady ? "is-ready" : "is-attention"}"><header><div><p class="eyebrow">Canonical Activity provider</p><h3>${providerReady ? "Installed" : "Not installed"}</h3></div>${chip(providerReady, "Available", "Unavailable")}</header><p>${escapeHtml(providerReady ? "Append-only activity persistence is configured for this deployment." : "Durable cross-session event history is unavailable. Agent Josh will not invent or persist browser-side activity records.")}</p><a class="secondary" href="/app/administration">Review provider status</a></article></div>`;
+  }
+
+  function renderApplication() {
+    const copy = applicationSurfaceCopy[surface] || applicationSurfaceCopy.my_work;
+    const workspace = workspaceIndex?.activeWorkspace;
+    if (!workspace) {
+      window.location.replace("/app/workspaces");
+      return;
+    }
+    const skillPath = applicationSkillPath(workspace);
+    document.title = `${copy.label} | Agent Josh | Thomson Reuters™`;
+    document.querySelector("#application-section-label").textContent = copy.label;
+    document.querySelector("#application-eyebrow").textContent = copy.eyebrow;
+    document.querySelector("#application-heading").textContent = copy.heading;
+    document.querySelector("#application-lede").textContent = copy.lede;
+    document.querySelector("#application-section-kicker").textContent = copy.kicker;
+    document.querySelector("#application-section-heading").textContent = copy.sectionHeading;
+    document.querySelector("#application-section-note").textContent = copy.note;
+    document.querySelector("#application-topbar-status").textContent = `Configuration v${workspace.configurationVersion}`;
+    document.querySelector("#application-hero-actions").innerHTML = `${skillPath ? `<a class="primary" href="${skillPath}">Run client onboarding</a>` : ""}<a class="secondary" href="/app/administration">Workspace Settings</a><a class="ghost" href="/app/workspaces">Switch workspace</a>`;
+    const config = workspace.configuration || {};
+    document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · ${escapeHtml(config.productRouteCount || 0)} routes · writes disabled by default</p>`;
+    const renderers = { my_work: renderMyWork, tools: renderTools, skills: renderSkills, workflows: renderWorkflows, dashboards: renderDashboards, activity: renderActivity };
+    document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderMyWork)(workspace, skillPath);
+    document.querySelectorAll("[data-focus-application-prompt]").forEach((button) => button.addEventListener("click", () => document.querySelector("#application-prompt")?.focus()));
+  }
+
+  function bindApplicationEvents() {
+    const form = document.querySelector("#application-composer");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = document.querySelector("#application-prompt");
+      const button = document.querySelector("#application-send");
+      const messages = document.querySelector("#application-messages");
+      const request = input.value.trim();
+      if (!request) return;
+      button.disabled = true;
+      messages.innerHTML = `<article><strong>${escapeHtml(commanderLabel)}</strong><p>${escapeHtml(request)}</p></article><article class="is-josh"><strong>Josh · deterministic planner</strong><p>Building an evidence-based plan. No action is being executed.</p></article>`;
+      try {
+        const payload = await jsonFetch("/api/josh/plan", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) }, body: JSON.stringify({ request }) });
+        const [summary, detail] = describePlan(payload);
+        messages.querySelector(".is-josh").innerHTML = `<strong>Josh · deterministic planner</strong><p>${escapeHtml(summary)}</p><small>${escapeHtml(detail)}</small>`;
+        input.value = "";
+      } catch (error) {
+        messages.querySelector(".is-josh").innerHTML = `<strong>Josh</strong><p>I could not build the plan (${escapeHtml(error.code || "request_failed")}). Nothing was executed.</p>`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  async function startApplication() {
+    try {
+      await bootstrapSession();
+      await loadWebsite();
+      if (session.canAdminister) administration = await jsonFetch("/api/administration").catch(() => null);
+      if (workspaceIndex?.activeWorkspace?.workspaceKind === "firm_engagement") cockpit = await jsonFetch("/api/onboarding/cockpit").catch(() => null);
+      renderShell();
+      renderApplication();
+      bindApplicationEvents();
+      bindMobileNavigation();
+    } catch (error) {
+      showFatal(error);
+    }
+  }
+
   async function startAdministration() {
     try {
       await bootstrapSession();
@@ -1750,4 +1984,5 @@
   if (surface === "workspaces") startWorkspaces();
   if (["josh", "client_onboarding"].includes(surface)) startJosh();
   if (surface === "administration") startAdministration();
+  if (["my_work", "tools", "skills", "workflows", "dashboards", "activity"].includes(surface)) startApplication();
 })();
