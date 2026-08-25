@@ -246,7 +246,7 @@
     "llm_required_for_correctness": false,
     "source_semantic_review_canonical_sha256": "374013da545d41661d1712dd9812123dff84998c9bbc99f1cf75575a0763d42b",
     "source_workflow_count": 14,
-    "source_workflow_registry_canonical_sha256": "8036b5e2ec0311b8c98a1f4759cb41591a825549e9f00dde0d5ca93d264e1cdc"
+    "source_workflow_registry_canonical_sha256": "d282ed52042e1a6c957c7ea3267bac269f180f99b10f8632e986e01bebfcf5d3"
   },
   "evaluations": [
     {

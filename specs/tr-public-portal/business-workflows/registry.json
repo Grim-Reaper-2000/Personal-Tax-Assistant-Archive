@@ -1373,7 +1373,7 @@
     "source_capability_registry_canonical_sha256": "630257745c06728d25bde7472d7cb8beab4607b266bafc27f2f150dccff3d9e1",
     "source_capability_registry_schema_version": 1,
     "source_mcp_capability_group_count": 12,
-    "source_mcp_registry_canonical_sha256": "f9b22c83e61e454c4841fb2903e10ab15ff4b7649618801e132ac28ea04edbd6",
+    "source_mcp_registry_canonical_sha256": "25e0a1ff809b39ec6a2fe76035aa2696fc6fdbfda5c239e5961a240cef833bc2",
     "source_operation_count": 1007,
     "source_rest_operation_count": 995,
     "source_semantic_review_canonical_sha256": "374013da545d41661d1712dd9812123dff84998c9bbc99f1cf75575a0763d42b",
