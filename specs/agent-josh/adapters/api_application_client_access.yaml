@@ -1,5 +1,5 @@
 schema_version: 1
-contract_version: 1.1.0
+contract_version: 1.2.0
 id: onesource.api_application.client_access
 status: blocked_canonical_reference_does_not_document_required_operations
 purpose: >-
@@ -78,6 +78,57 @@ canonical_spec_reconciliation:
     This reference authorizes application discovery, detail read and credential
     renewal only. It does not authorize client assignment or product/module
     permission catalogue, update or readback semantics.
+
+separate_human_administration_api_reconciliation:
+  reconciliation_contract: administration_access_api_reconciliation.yaml
+  recovered_at_utc: 2026-08-24T22:41:59.619900Z
+  users_groups_clients:
+    catalogue_id: 2468d181-17b9-5a37-9067-585fde0fec3f
+    api_reference_id: api-onesource-administration-onesource-administration-users-groups-clients
+    document_id: gpbui39vfn4w5id36y30zf54
+    raw_openapi_sha256: aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef
+  access_control:
+    catalogue_id: 7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41
+    api_reference_id: api-onesource-administration-onesource-administration-access-control
+    document_id: y6i2nty0oa2e4ap4u9xw1fei
+    raw_openapi_sha256: 4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4
+  canonically_proven_subjects:
+    - human_user
+    - human_group
+    - client
+    - product
+    - entity_assignment_for_user_or_group
+  api_application_subject_operations: []
+  machine_client_assignment_operations: []
+  machine_group_assignment_operations: []
+  machine_product_or_module_permission_operations: []
+  machine_permission_readback_operations: []
+  conclusion: >-
+    These public contracts prove human user/group/client/product administration
+    only for the machine-access question. They do not fill any API-application
+    client, group, product/module permission, or readback seam.
+
+group_inheritance_hypothesis:
+  classification: help-supported_but_API-unproven
+  execution_authority: false
+  canonical_application_group_operations: []
+  canonical_application_client_operations: []
+  canonical_application_permission_operations: []
+  deployment_consequence: do_not_use_group_inheritance_to_satisfy_machine_access_gate
+
+administration_events:
+  classification: help-supported_canonical_event_API_unresolved
+  use: drift_and_synchronisation_signals_only
+  execution_authority: false
+  event_or_subscription_operations_in_recovered_contracts: []
+  help_documented_signals:
+    - administration-assignment/user-product-assignments
+    - user-group-management/user-created
+    - user-group-management/user-updated
+    - user-group-management/user-deleted
+    - client-management/client-created
+    - client-management/client-updated
+    - client-management/client-deleted
 
 workspace_policy:
   configurable: true

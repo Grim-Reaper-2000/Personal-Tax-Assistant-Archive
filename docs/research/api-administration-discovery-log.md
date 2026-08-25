@@ -100,6 +100,34 @@ is required before changing bindings.
 The portal watcher now understands both the legacy UUID document transport and
 the current catalogue-embedded slug transport. Focused tests cover both paths.
 
+## Contract analysis completed: 24 August 2026
+
+The recovered sources are persisted under
+`specs/tr-public-portal/recovered-2026-08-24/administration-current/`, including
+exact raw metadata, exact raw reference wrappers, exact embedded OpenAPI text,
+SHA-256 manifest, full request/response/schema evidence, and an all-operation
+index.
+
+Operation totals are 25 operations across 12 paths for Users / Groups / Clients
+and 53 operations across 40 paths for Access Control. Users / Groups / Clients
+has no vendor operation IDs. Access Control has 19 exact vendor operation IDs and
+34 absent IDs. No missing identifier was invented.
+
+The current specs have zero operation/schema signature changes compared with the
+older contracts pinned from `tr-knowledge`. Existing human user/group access
+bindings are therefore confirmed against current public canonical sources.
+
+The human surface proves search/list, assignment add/remove, product discovery,
+product assignments, product/client permission catalogue, permission writes and
+positive readback. It contains no API-application subject, assignment, permission
+or readback operation. Machine application access remains fail-closed.
+
+The group-inheritance hypothesis is classified
+`help-supported_but_API-unproven`. The recovered specs contain no application-
+group operations. Administration Events are help-supported drift/sync candidates
+only; neither recovered spec contains an event/subscription operation and no
+execution authority is created.
+
 ## Related public Help evidence
 Public ONESOURCE help/configuration material confirms the API Administration product has an Applications area where an existing application can be viewed/edited, and documents product-permission configuration in Administration/API Administration workflows. It also shows API Administration as a separately managed product surface. This supports the observed workflow and prerequisite model, but it is not executable API authority.
 

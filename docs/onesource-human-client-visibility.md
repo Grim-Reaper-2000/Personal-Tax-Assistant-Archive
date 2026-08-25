@@ -9,9 +9,13 @@ product permission, and it never uses OTP Classic access management.
 ## Canonical operations
 
 The exact bindings are pinned in
-`specs/agent-josh/adapters/client_visibility_capabilities.yaml` to the canonical
-`tr-knowledge` Administration Users / Groups / Clients and Access Control specs at
-commit `2aa32bf5c66a3a8486ee996d3c85901cf3ddc833`, including both source hashes.
+`specs/agent-josh/adapters/client_visibility_capabilities.yaml` to the current
+public Developer Portal Administration Users / Groups / Clients and Access
+Control references recovered on 24 August 2026. The previously pinned
+`tr-knowledge` contracts at commit
+`2aa32bf5c66a3a8486ee996d3c85901cf3ddc833` remain comparison evidence; the
+watcher's operation/schema signatures report zero semantic changes between the
+two sources despite formatting and byte-hash differences.
 
 The standalone selected-user/group tool uses bounded user/group search, client-access
 inspection, and the user/group assigned-clients reads and PATCH operations for a
@@ -26,10 +30,11 @@ The Administrator-group onboarding coordinator additionally uses:
   `PATCH /groups/{id}/permissions` to ensure client-scoped product permissions; and
 - `GET /groups/{id}/assigned-users` as evidence that membership was preserved.
 
-The source specifications do not supply operation IDs, so the contract records null
-rather than inventing identifiers. The public-portal snapshot records both catalogues
-as `no-public-spec`; deployment must explicitly install and re-verify the pinned
-reference-spec adapter. No live adapter is installed by this repository.
+The human-access operations bound here do not supply operation IDs, so the
+contract records null rather than inventing identifiers. The historical 18 August
+portal snapshot recorded both catalogues as `no-public-spec`; their current UUID
+records now publish embedded references. Deployment must still explicitly install
+and re-verify the adapter. No live adapter is installed by this repository.
 
 ## Administrator-group onboarding
 

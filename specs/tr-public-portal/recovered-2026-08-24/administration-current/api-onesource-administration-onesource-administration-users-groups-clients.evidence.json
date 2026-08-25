@@ -1,0 +1,3732 @@
+{
+  "schema_version": 1,
+  "catalogue": {
+    "catalogue_id": "2468d181-17b9-5a37-9067-585fde0fec3f",
+    "api_id": "mrdwfs5jeghxwl4rm8f7w6pu",
+    "api_name": "ONESOURCE Administration - Users / Groups / Clients",
+    "slug": "api-onesource-administration-onesource-administration-users-groups-clients",
+    "last_updated": "2026-06-02T15:40:31.088Z",
+    "metadata_source": {
+      "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2468d181-17b9-5a37-9067-585fde0fec3f?status=published",
+      "file": "api-onesource-administration-onesource-administration-users-groups-clients.metadata.raw.json",
+      "bytes": 37141,
+      "sha256": "187f2a2bdee5db3d758efcf610c00f13d12a3ae271c28d964e339d35b8938e36"
+    },
+    "reference_source": {
+      "reference_id": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "transport": "catalog_embedded",
+      "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-administration-onesource-administration-users-groups-clients/api-reference",
+      "file": "api-onesource-administration-onesource-administration-users-groups-clients.reference.raw.json",
+      "bytes": 131883,
+      "sha256": "9c18d07e4358b21b965f9e861707c2334923b49790858f0eacc543bc950bc6ae"
+    },
+    "document": {
+      "ordinal": 1,
+      "document_id": "gpbui39vfn4w5id36y30zf54",
+      "title": "ONESOURCE Administration - Users / Groups / Clients",
+      "version": "v1",
+      "default": false,
+      "openapi_version": "3.1.1",
+      "api_title": "ONESOURCE Administration - Users / Groups / Clients",
+      "api_version": "v1",
+      "path_count": 12,
+      "raw_openapi_file": "api-onesource-administration-onesource-administration-users-groups-clients__v1__gpbui39vfn4w5id36y30zf54.openapi.raw.json",
+      "raw_openapi_bytes": 58070,
+      "raw_openapi_sha256": "aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef",
+      "canonical_pretty_bytes": 102361,
+      "canonical_pretty_sha256": "590e8692acc5c4a84252c0a03d2fd97c27dc79fbffdb74e942528caf75bceb1d"
+    }
+  },
+  "metadata": {
+    "capabilities": [
+      "Data & document management",
+      "Data access"
+    ],
+    "description": "To manage user permissions, this set of APIs can be used to view/add/update/delete a list of users/groups/clients.",
+    "product": "ONESOURCE Administration",
+    "industry": "Tax & Accounting",
+    "requires_auth": false,
+    "access_level": "OPEN_ACCESS",
+    "documented_oauth_scopes": [
+      "urn:tr:onesource:auth:api:administration.organizations"
+    ],
+    "page_groups": [
+      "Overview",
+      "Guides",
+      "Tutorials",
+      "Resources"
+    ]
+  },
+  "openapi": {
+    "version": "3.1.1",
+    "info": {
+      "title": "ONESOURCE Administration - Users / Groups / Clients",
+      "version": "v1"
+    },
+    "servers": [
+      {
+        "url": "https://api.onesourcetax.com/administration/organizations"
+      },
+      {
+        "url": "https://api-uat.onesourcetax.com/administration/organizations"
+      },
+      {
+        "url": "https://api-apac.onesourcetax.com/administration/organizations"
+      },
+      {
+        "url": "https://api-emea.onesourcetax.com/administration/organizations"
+      }
+    ],
+    "root_security": [
+      {
+        "Bearer": []
+      }
+    ],
+    "security_schemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT Authorization header using the Bearer scheme. Example: Authorization: Bearer {token}"
+      }
+    },
+    "openapi_declared_oauth_scopes": [],
+    "path_count": 12,
+    "operation_count": 25,
+    "operation_ids_present": [],
+    "operation_id_present_count": 0,
+    "operation_id_absent_count": 25,
+    "event_or_subscription_operations": [],
+    "machine_application_operations": [],
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/clients",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get the list of clients associated with the organization.",
+        "description": "Returns a paginated list of clients associated with the customer account. Supports filtering by client name, number, and status.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Zero-based index of the first item to return. Used for pagination.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return per page. Valid range is 1–1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Field to sort by in specified order. Default is \"name asc\". Examples: \"name asc, status desc\", \"name desc\".",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "name asc"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Filters results to clients whose name matches the specified value.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "description": "Filters results to clients whose number matches the specified value.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filters results to clients by status. Use 1 for Active and 0 for Inactive.",
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponseClient"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid offset, limit, sortBy, or status values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "POST",
+        "path": "/clients",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Create a new client",
+        "description": "Creates a new client in the customer account.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/clients/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get a client",
+        "description": "Returns details for the specified client.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the client to retrieve.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/clients/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update a client",
+        "description": "Updates details of the specified client, such as name, number, status, and custom field values.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the client to update.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "Client properties to update.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/clients/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Delete a client",
+        "description": "Permanently deletes the specified client from the customer account.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the client to delete.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/clients/{id}/client-mappings",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get client mappings",
+        "description": "Returns client mapping configuration for the specified client. The accountNumber field in the response may represent either the Tenant ID or the PAN ID, depending on the client mapping configuration.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the client whose mappings are being retrieved.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/clients/{id}/client-mappings",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update client mappings",
+        "description": "Updates mapping details for the specified client across one or more products. Each mapping item typically includes ssoAppId, accountNumber, subClientId, billingId, dataCenterId, and status.",
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the client whose mappings are being updated.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "List of client mappings to apply to the client.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/ClientMappingRequest"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/groups",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get the list of groups associated with the organization.",
+        "description": "Returns a paginated list of groups associated with the organization. Supports filtering by group name and comments.",
+        "tags": [
+          "Groups"
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Zero-based index of the first item to return. Used for pagination.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return per page. Valid range is 1–1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Field to sort by in specified order. Default is \"name asc\". Examples: \"name asc\", \"name desc\".",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "name asc"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Filters results to groups whose name matches the specified value.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "comments",
+            "in": "query",
+            "description": "Filters results to groups whose comments match the specified value.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponseGroup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid offset, limit and sortBy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "POST",
+        "path": "/groups",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Create a new group",
+        "description": "Creates a new group in the organization.",
+        "tags": [
+          "Groups"
+        ],
+        "parameters": [],
+        "request_body": {
+          "description": "Group details for the new group.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid group name or comments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/groups/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Gets group with the given id.",
+        "description": "Returns details for the specified group.",
+        "tags": [
+          "Groups"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A GUID that uniquely identifies the group.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid group id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Group not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/groups/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update a group",
+        "description": "Updates details of the specified group, such as name and comments.",
+        "tags": [
+          "Groups"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID that uniquely identifies the group to update.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "Group properties to update.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid name or comments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/groups/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Delete group.",
+        "description": "Permanently deletes the specified group from the organization.",
+        "tags": [
+          "Groups"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Group not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/locations",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get the list of locations associated with the organization.",
+        "description": "Returns the list of all locations configured in the customer account.",
+        "tags": [
+          "Locations"
+        ],
+        "parameters": [],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsResponseLocation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/v1/users",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get the list of users associated with the organization.",
+        "description": "Returns a paginated list of users in the organization, with support for filtering and sorting.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Zero-based index of the first item to return. Must be greater than or equal to 0.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return per page (1–1000).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Field to sort by in specified order. Default is \"name asc\". Examples: \"name asc, status desc\", \"name desc\".",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "name asc"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Filters users by display name (partial match).",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "login",
+            "in": "query",
+            "description": "Filters users by login name.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "description": "Filters users by email address.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filters users by status (Disabled = 0, Active = 1, Awaiting registration = 2, Inactive = 3).",
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Filters users by user type (Regular = 0, DataFlow Classic Provider = 1, Audit Manager 3.0 Provider = 2, ClientPortal User = 3, Service Account = 4).",
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Filters users whose last login is on or after this date. Example: 2022-03-31.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Filters users whose last login is on or before this date. Example: 2022-03-31.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "isBotUser",
+            "in": "query",
+            "description": "Identify whether it's a human user or a bot account.",
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponseUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid offset, limit, sortBy, status or type range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "POST",
+        "path": "/v1/users",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Create a new user",
+        "description": "Creates a new user in the organization.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [],
+        "request_body": {
+          "description": "User details for the new account.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid login, name, email, type, expiration date or password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/v1/users/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Gets user with the given id",
+        "description": "Returns details for the specified user.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A GUID, in 8-4-4-4-12 format without parentheses, that uniquely identifies a user.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid user id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/users/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update user.",
+        "description": "Updates details for the specified user, such as name, email, status, password, or expiration date.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "User properties to update.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid name, email, type, expiration date or password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/v1/users/{id}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Delete user.",
+        "description": "Permanently deletes the specified user from the organization.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/users/{id}/sso-mapping",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update SSO Login",
+        "description": "Creates or updates the SSO mapping for the specified user.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "SSO Mapping details for the user.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SSOMappingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/v1/users/{id}/locations",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Assign/Un-assign Locations to a User.",
+        "description": "Assigns or unassigns locations for the specified user.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: orange; font-weight: bold;\">⚠️ TO BE DEPRECATED IN 2027</span><br/>\nThis endpoint will be deprecated in 2027. Please migrate to the v2 version of this endpoint. V1 endpoints only support legacy users, while V2 endpoints support the platform's transition to the Thomson Reuters account model, enabling user provisioning and management across both Universal ID and TR account identities.</p>",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "request_body": {
+          "description": "List of location assignment operations to apply to the user.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/components/schemas/LocationAssignmentOperation"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Bad request. Possible causes: invalid location id."
+          },
+          "401": {
+            "description": "Invalid authorization token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "POST",
+        "path": "/v2/users",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Create a new user.",
+        "description": "Creates a new user profile in the organization using the SCIM 2.0 protocol. The userName (universal ID) must be unique across the organization.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: green; font-weight: bold;\">✓ Thomson Reuters Account Supported</span><br/>\nThis endpoint supports the platform's transition to the Thomson Reuters account model. It enables user provisioning and management across both Universal ID and TR account identities, replacing the limitations of V1 endpoints that only handled legacy Universal ID users.</p>",
+        "tags": [
+          "Users V2 (Thomson Reuters Account Supported)"
+        ],
+        "parameters": [],
+        "request_body": {
+          "description": "SCIM user creation request",
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimUserCreateRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimUserCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/v2/users",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get the list of users associated with the organization.",
+        "description": "Returns a paginated list of users in the organization matching the specified filter criteria.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: green; font-weight: bold;\">✓ Thomson Reuters Account Supported</span><br/>\nThis endpoint supports the platform's transition to the Thomson Reuters account model. It enables user provisioning and management across both Universal ID and TR account identities, replacing the limitations of V1 endpoints that only handled legacy Universal ID users.</p>",
+        "tags": [
+          "Users V2 (Thomson Reuters Account Supported)"
+        ],
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Search string: filters users by partial or full match on full name, email, or universal ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startIndex",
+            "in": "query",
+            "description": "One-based index of the first result to return. Default is 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "Maximum number of results per page. Default is 50.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Zero-based index of the first item to return. Must be greater than or equal to 0.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items to return per page (1–1000).",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Field to sort by in specified order. Default is \"name asc\". Examples: \"name asc, status desc\", \"name desc\".",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "name asc"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Filters users by display name (partial match).",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "login",
+            "in": "query",
+            "description": "Filters users by login name.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "description": "Filters users by email address.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filters users by status (Disabled = 0, Active = 1, Awaiting registration = 2, Inactive = 3).",
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Filters users by user type (Regular = 0, DataFlow Classic Provider = 1, Audit Manager 3.0 Provider = 2, ClientPortal User = 3, Service Account = 4).",
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Filters users whose last login is on or after this date. Example: 2022-03-31.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Filters users whose last login is on or before this date. Example: 2022-03-31.",
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "isBotUser",
+            "in": "query",
+            "description": "Identify whether it's a human user or a bot account.",
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "GET",
+        "path": "/v2/users/{universalId}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Get user by Universal ID",
+        "description": "Returns the full SCIM 2.0 user resource for the specified universal ID, including core attributes and OneSource extension fields.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: green; font-weight: bold;\">✓ Thomson Reuters Account Supported</span><br/>\nThis endpoint supports the platform's transition to the Thomson Reuters account model. It enables user provisioning and management across both Universal ID and TR account identities, replacing the limitations of V1 endpoints that only handled legacy Universal ID users.</p>",
+        "tags": [
+          "Users V2 (Thomson Reuters Account Supported)"
+        ],
+        "parameters": [
+          {
+            "name": "universalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The user's universal ID (e.g., john.doe) that uniquely identifies the user in the organization."
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/v2/users/{universalId}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Delete a user by universal ID.",
+        "description": "Permanently removes the user profile identified by the specified universal ID from the organization.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: green; font-weight: bold;\">✓ Thomson Reuters Account Supported</span><br/>\nThis endpoint supports the platform's transition to the Thomson Reuters account model. It enables user provisioning and management across both Universal ID and TR account identities, replacing the limitations of V1 endpoints that only handled legacy Universal ID users.</p>",
+        "tags": [
+          "Users V2 (Thomson Reuters Account Supported)"
+        ],
+        "parameters": [
+          {
+            "name": "universalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The user's universal ID (e.g., john.doe) that uniquely identifies the user to delete."
+          }
+        ],
+        "request_body": null,
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      },
+      {
+        "method": "PATCH",
+        "path": "/v2/users/{universalId}",
+        "operation_id": null,
+        "operation_id_status": "absent",
+        "summary": "Update a user by universal ID",
+        "description": "Updates specific attributes of a user profile using SCIM 2.0 PatchOp. Only the 'replace' operation is supported.\n\n<p style=\"font-size: smaller; font-style: italic;\"><span style=\"color: green; font-weight: bold;\">✓ Thomson Reuters Account Supported</span><br/>\nThis endpoint supports the platform's transition to the Thomson Reuters account model. It enables user provisioning and management across both Universal ID and TR account identities, replacing the limitations of V1 endpoints that only handled legacy Universal ID users.</p>",
+        "tags": [
+          "Users V2 (Thomson Reuters Account Supported)"
+        ],
+        "parameters": [
+          {
+            "name": "universalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The user's universal ID (e.g., john.doe) that uniquely identifies the user to update."
+          }
+        ],
+        "request_body": {
+          "description": "SCIM PatchOp request containing operations to apply",
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimPatchRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server Error",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "effective_security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "event_or_subscription_candidate": false,
+        "machine_application_candidate": false
+      }
+    ],
+    "component_schemas": {
+      "CollectionNavigationLinks": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next pagination URL."
+          },
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Previous pagination URL."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Links for previous and next navigation URLs."
+      },
+      "CollectionResponseMetadata": {
+        "type": "object",
+        "properties": {
+          "totalItems": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Total number of records available."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Metadata for collection responses."
+      },
+      "Client": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the name of the client."
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the number of the client."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The unique identifier of a client."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Status of client. Active - 1 and Inactive - 0."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Client summary model."
+      },
+      "CollectionResponseClient": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/CollectionNavigationLinks"
+          },
+          "_meta": {
+            "$ref": "#/components/schemas/CollectionResponseMetadata"
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Client"
+            },
+            "description": "List of returned clients."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic collection container for clients."
+      },
+      "ErrorDetails": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetails"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CustomValue": {
+        "type": "object",
+        "properties": {
+          "1": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 1"
+          },
+          "2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 2"
+          },
+          "3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 3"
+          },
+          "4": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 4"
+          },
+          "5": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 5"
+          },
+          "6": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 6"
+          },
+          "7": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 7"
+          },
+          "8": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 8"
+          },
+          "9": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 9"
+          },
+          "10": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Value 10"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Custom value DTO."
+      },
+      "ClientRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the name of the client."
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the number of the client."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Status of client. True = Active, False = Inactive."
+          },
+          "customValues": {
+            "$ref": "#/components/schemas/CustomValue"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Create/Update client model."
+      },
+      "Location": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The location name as it will appear on the screen."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The id of the location."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Location DTO."
+      },
+      "ClientDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the name of the client."
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the number of the client."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The unique identifier of a client."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Status of client. Active - 1 and Inactive - 0."
+          },
+          "isSysClient": {
+            "type": "boolean",
+            "description": "System client."
+          },
+          "customValues": {
+            "$ref": "#/components/schemas/CustomValue"
+          },
+          "locations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "description": "Locations assigned to the client."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Client details."
+      },
+      "Group": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "GUID. The unique identifier of a group."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text name that identifies the group."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text description of the group."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Group."
+      },
+      "CollectionResponseGroup": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/CollectionNavigationLinks"
+          },
+          "_meta": {
+            "$ref": "#/components/schemas/CollectionResponseMetadata"
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "description": "List of returned groups."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic collection container."
+      },
+      "GroupRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Group name."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Comments."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Group create/update request."
+      },
+      "ItemsResponseLocation": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "description": "List of returned locations."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic collection of items container."
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user."
+          },
+          "login": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unique login name that identifies a user."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the full name of the user."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the email address of the user."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "User status (Disabled - 0, Active - 1, Awaiting registration - 2, Inactive - 3)."
+          },
+          "type": {
+            "type": "integer",
+            "format": "int32",
+            "description": "User type. Regular - 0, DataFlow provider - 1, AuditManager provider - 2."
+          }
+        },
+        "additionalProperties": false,
+        "description": "User model."
+      },
+      "CollectionResponseUser": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/CollectionNavigationLinks"
+          },
+          "_meta": {
+            "$ref": "#/components/schemas/CollectionResponseMetadata"
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/User"
+            },
+            "description": "List of returned users."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic collection container."
+      },
+      "UserType": {
+        "type": "integer",
+        "format": "int32",
+        "description": "Enum values for UserType",
+        "enum": [
+          0,
+          1,
+          2
+        ]
+      },
+      "SaveUserRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "login",
+          "name",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Identifies the full name of the user. ex) \"Test User\"."
+          },
+          "login": {
+            "type": "string",
+            "description": "Unique login name that identifies a user."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password Policy: cannot match login; min length 8; max 255; must include 3 of: upper, lower, number, symbol; last 2 cannot be reused. ex) \"Password1!\"."
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address of the user. ex) \"test.user@thomsonreuters.com\"."
+          },
+          "expirationDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Empty string = no expiration; otherwise ISO date-time (e.g., 2020-05-20)."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True = Enabled, False = Disabled."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "type": {
+            "$ref": "#/components/schemas/UserType"
+          },
+          "changePasswordNextLogin": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = force change at next login."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model with full name when creating a new user."
+      },
+      "SaveUserResponse": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Resource path for newly created user (contains GUID)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Save response model."
+      },
+      "UserDetails": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A GUID, in 8-4-4-4-12 format that uniquely identifies a user."
+          },
+          "login": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unique login name that identifies a user."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identifies the full name of the user."
+          },
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name of the user."
+          },
+          "middleName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Middle name of the user."
+          },
+          "lastName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name of the user."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email address of the user."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "User status (Disabled - 0, Active - 1, Awaiting registration - 2, Inactive - 3)."
+          },
+          "type": {
+            "type": "integer",
+            "format": "int32",
+            "description": "User type. Regular - 0, DataFlow provider - 1, AuditManager provider - 2."
+          },
+          "ssoId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mapped SSO ID of the user."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Comments on user."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Notes on user."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Determines whether the user is enabled or disabled."
+          },
+          "locations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "description": "Lists locations of the user."
+          },
+          "expirationDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Empty string = no expiration; otherwise ISO date-time."
+          }
+        },
+        "additionalProperties": false,
+        "description": "User details model."
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full name of the user."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email address of the user."
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Password. Same policy as create (min 8; max 255; 3 of upper/lower/number/symbol; last 2 cannot be reused)."
+          },
+          "expirationDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Empty string = no expiration; otherwise ISO date-time."
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = Enabled, False = Disabled."
+          },
+          "changePasswordNextLogin": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = force change at next login."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "type": {
+            "$ref": "#/components/schemas/UserType"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model when updating a user."
+      },
+      "SaveUserRequestV2": {
+        "type": "object",
+        "required": [
+          "email",
+          "firstName",
+          "lastName",
+          "login",
+          "password"
+        ],
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "description": "First name of the user. ex) \"Lewis\"."
+          },
+          "middleName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Middle name of the user. ex) \"Carl Davidson\"."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name of the user. ex) \"Hamilton\"."
+          },
+          "login": {
+            "type": "string",
+            "description": "Unique login name that identifies a user."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password Policy: cannot match login; min length 8; max 255; must include 3 of: upper, lower, number, symbol; last 2 cannot be reused. ex) \"Password1!\"."
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address of the user. ex) \"test.user@thomsonreuters.com\"."
+          },
+          "expirationDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Empty string = no expiration; otherwise ISO date-time."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True = Enabled, False = Disabled."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "type": {
+            "$ref": "#/components/schemas/UserType"
+          },
+          "changePasswordNextLogin": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = force change at next login."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model with first, middle and last names when creating a new user."
+      },
+      "UpdateUserRequestV2": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First name of the user."
+          },
+          "middleName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Middle name of the user."
+          },
+          "lastName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last name of the user."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email address of the user."
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Password Policy: cannot match login; min length 8; max 255; must include 3 of: upper, lower, number, symbol; last 2 cannot be reused."
+          },
+          "expirationDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Empty string = no expiration; otherwise ISO date-time."
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = Enabled, False = Disabled."
+          },
+          "changePasswordNextLogin": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True = force change at next login."
+          },
+          "comments": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free text. Max 100 characters."
+          },
+          "type": {
+            "$ref": "#/components/schemas/UserType"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model with first, middle and last names when updating a user."
+      },
+      "SSOMappingRequest": {
+        "type": "object",
+        "properties": {
+          "ssoLogin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SSO login name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "SSO Mapping request."
+      },
+      "LocationAssignmentOperation": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Operation to be performed for a location (i.e. \"add\", \"remove\")."
+          },
+          "locationId": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Location id for which an operation needs to be performed."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Operation for a location."
+      },
+      "ClientMappingRequest": {
+        "type": "object",
+        "properties": {
+          "ssoAppId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SSO Application ID."
+          },
+          "accountNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Account number associated with the client."
+          },
+          "subClientId": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Sub-client ID."
+          },
+          "billingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Billing ID."
+          },
+          "dataCenterId": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Data center ID."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Status of the client mapping."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Client mapping request details."
+      },
+      "ScimUserCreateRequest": {
+        "required": [
+          "schemas",
+          "userName"
+        ],
+        "type": "object",
+        "properties": {
+          "schemas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The SCIM schemas used for user creation requests"
+          },
+          "userName": {
+            "minLength": 1,
+            "type": "string",
+            "description": "Unique identifier for the user"
+          },
+          "externalId": {
+            "type": "string",
+            "description": "External identifier for the user",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name for the user",
+            "nullable": true
+          },
+          "name": {
+            "$ref": "#/components/schemas/ScimUserName"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScimEmail"
+            },
+            "description": "Email addresses for the user",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the user account is active"
+          },
+          "urn:ietf:params:scim:schemas:extension:onesource:2.0:User": {
+            "$ref": "#/components/schemas/OneSourceUserExtension"
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM 2.0 User Creation Request Model"
+      },
+      "ScimUserResponse": {
+        "type": "object",
+        "properties": {
+          "schemas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The SCIM schemas used for user responses",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for the user resource",
+            "nullable": true
+          },
+          "externalId": {
+            "type": "string",
+            "description": "External identifier for the user",
+            "nullable": true
+          },
+          "userName": {
+            "type": "string",
+            "description": "Unique identifier for the user",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name for the user",
+            "nullable": true
+          },
+          "name": {
+            "$ref": "#/components/schemas/ScimUserName"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScimEmail"
+            },
+            "description": "Email addresses for the user",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the user account is active"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ScimMeta"
+          },
+          "urn:ietf:params:scim:schemas:extension:onesource:2.0:User": {
+            "$ref": "#/components/schemas/OneSourceUserResponseExtension"
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM 2.0 User Response Model"
+      },
+      "ScimErrorResponse": {
+        "type": "object",
+        "properties": {
+          "schemas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The SCIM schemas used for error responses",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "HTTP status code of the error",
+            "nullable": true
+          },
+          "scimType": {
+            "type": "string",
+            "description": "SCIM-specific error type",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "description": "Detailed error description",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM 2.0 Error Response Model"
+      },
+      "ScimPatchRequest": {
+        "required": [
+          "Operations",
+          "schemas"
+        ],
+        "type": "object",
+        "properties": {
+          "schemas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The SCIM schemas used for patch operations\r\nMust include: urn:ietf:params:scim:api:messages:2.0:PatchOp"
+          },
+          "Operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScimPatchOperation"
+            },
+            "description": "List of patch operations to apply"
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM 2.0 PatchOp Request Model\r\nRepresents a PATCH request following SCIM 2.0 specification (RFC 7644)"
+      },
+      "ScimPatchOperation": {
+        "required": [
+          "op"
+        ],
+        "type": "object",
+        "properties": {
+          "op": {
+            "minLength": 1,
+            "type": "string",
+            "description": "The operation to perform (case-insensitive)\r\nSupported: \"replace\"\r\nNot supported: \"add\", \"remove\""
+          },
+          "path": {
+            "type": "string",
+            "description": "The attribute path to target for the operation\r\nCan be omitted if value contains the full attribute object",
+            "nullable": true
+          },
+          "value": {
+            "description": "The value to apply for the operation\r\nRequired for \"replace\" operations",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM 2.0 Patch Operation\r\nRepresents a single operation within a PatchOp request"
+      },
+      "ScimUserName": {
+        "type": "object",
+        "properties": {
+          "formatted": {
+            "type": "string",
+            "description": "The full name - Generated from givenName, middleName, and familyName",
+            "nullable": true,
+            "readOnly": true
+          },
+          "familyName": {
+            "type": "string",
+            "description": "The family name or last name of the user",
+            "nullable": true
+          },
+          "givenName": {
+            "type": "string",
+            "description": "The given name or first name of the user",
+            "nullable": true
+          },
+          "middleName": {
+            "type": "string",
+            "description": "The middle name(s) of the user",
+            "nullable": true
+          },
+          "honorificPrefix": {
+            "type": "string",
+            "description": "The honorific prefix of the user (e.g., Dr., Mr., Ms.)",
+            "nullable": true
+          },
+          "honorificSuffix": {
+            "type": "string",
+            "description": "The honorific suffix of the user (e.g., Jr., Sr., III)",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM user name structure containing name components"
+      },
+      "ScimEmail": {
+        "required": [
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "minLength": 1,
+            "type": "string",
+            "description": "The email address value"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type of email address (e.g., work, home)",
+            "nullable": true
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "Whether this is the primary email address"
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM email structure containing email information"
+      },
+      "OneSourceUserExtension": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "The password for the user account",
+            "nullable": true
+          },
+          "userType": {
+            "$ref": "#/components/schemas/UgsUserType"
+          },
+          "loginMethod": {
+            "$ref": "#/components/schemas/LoginMethods"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the user account is enabled"
+          },
+          "accountExpirationDate": {
+            "type": "string",
+            "description": "The expiration date for the user account",
+            "format": "date-time",
+            "nullable": true
+          },
+          "userMustChangePassword": {
+            "type": "boolean",
+            "description": "Whether the user must change their password on next login"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Administrative notes for the user",
+            "nullable": true
+          },
+          "comments": {
+            "type": "string",
+            "description": "Comments about the user",
+            "nullable": true
+          },
+          "isBot": {
+            "type": "boolean",
+            "description": "Whether the user is a bot account"
+          }
+        },
+        "additionalProperties": false,
+        "description": "OneSource-specific extension for SCIM user creation"
+      },
+      "OneSourceUserResponseExtension": {
+        "type": "object",
+        "properties": {
+          "userType": {
+            "$ref": "#/components/schemas/UgsUserType"
+          },
+          "userStatus": {
+            "$ref": "#/components/schemas/UGSUserStatus"
+          },
+          "namedIdentifier": {
+            "type": "string",
+            "description": "The named identifier for the user",
+            "nullable": true
+          },
+          "loginMethod": {
+            "$ref": "#/components/schemas/LoginMethods"
+          },
+          "upgradeStatus": {
+            "$ref": "#/components/schemas/UpgradeStatus"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the user account is enabled"
+          },
+          "accountExpirationDate": {
+            "type": "string",
+            "description": "The expiration date for the user account",
+            "format": "date-time",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "description": "Administrative notes for the user",
+            "nullable": true
+          },
+          "comments": {
+            "type": "string",
+            "description": "Comments about the user",
+            "nullable": true
+          },
+          "isBot": {
+            "type": "boolean",
+            "description": "Whether the user is a bot account"
+          },
+          "lastLogin": {
+            "type": "string",
+            "description": "The last login date and time for the user",
+            "format": "date-time",
+            "nullable": true
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "description": "The locations associated with the user",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "OneSource-specific extension for SCIM user response"
+      },
+      "ScimMeta": {
+        "type": "object",
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "description": "The type of SCIM resource",
+            "nullable": true
+          },
+          "created": {
+            "type": "string",
+            "description": "The date and time when the resource was created",
+            "format": "date-time"
+          },
+          "lastModified": {
+            "type": "string",
+            "description": "The date and time when the resource was last modified",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string",
+            "description": "The URI of the resource",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "SCIM metadata information for resources"
+      },
+      "UGSUserStatus": {
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "UgsUserType": {
+        "enum": [
+          1,
+          2,
+          3,
+          5,
+          6
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "LoginMethods": {
+        "enum": [
+          1,
+          2
+        ],
+        "type": "integer",
+        "description": "Enum values for LoginMethod.",
+        "format": "int32"
+      },
+      "UpgradeStatus": {
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "type": "integer",
+        "description": "Represents the upgrade status of a user account",
+        "format": "int32"
+      }
+    }
+  }
+}

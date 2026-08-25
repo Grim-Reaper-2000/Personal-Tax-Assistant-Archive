@@ -2,11 +2,29 @@
 
 contract:
   id: agent-josh.onesource-human-client-visibility-capabilities
-  version: 2
+  version: 3
   caller_selectable_transport: false
   api_application_permissions_in_scope: false
 
 canonical_sources:
+  current_public_portal:
+    retrieved_at_utc: 2026-08-24T22:41:59.619900Z
+    recovery_manifest: specs/tr-public-portal/recovered-2026-08-24/administration-current/manifest.json
+    operation_index: specs/tr-public-portal/recovered-2026-08-24/administration-current/operation-index.md
+    users_groups_clients:
+      catalogue_id: 2468d181-17b9-5a37-9067-585fde0fec3f
+      api_reference_id: api-onesource-administration-onesource-administration-users-groups-clients
+      document_id: gpbui39vfn4w5id36y30zf54
+      raw_openapi_sha256: aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef
+    access_control:
+      catalogue_id: 7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41
+      api_reference_id: api-onesource-administration-onesource-administration-access-control
+      document_id: y6i2nty0oa2e4ap4u9xw1fei
+      raw_openapi_sha256: 4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4
+    reconciliation_with_pinned_tr_knowledge:
+      operation_and_schema_signature_changes: 0
+      likely_breaking_changes: 0
+      conclusion: semantically_equivalent_despite_formatting_and_byte_hash_differences
   repository: tr-knowledge
   repository_commit: 2aa32bf5c66a3a8486ee996d3c85901cf3ddc833
   administration_users_groups_clients:
@@ -24,8 +42,9 @@ canonical_sources:
     catalogue_entries:
       - ONESOURCE Administration - Access Control
       - ONESOURCE Administration - Users / Groups / Clients
-    retrieval_status: no-public-spec
-    deployment_consequence: reference_spec_binding_requires_separately_configured_adapter
+    historical_retrieval_status_2026_08_18: no-public-spec
+    current_retrieval_status_2026_08_24: retrieved
+    deployment_consequence: live_adapter_remains_explicitly_configured_and_disabled_by_default
 
 bindings:
   - capability_id: onesource.administration.users.search
@@ -139,6 +158,7 @@ deployment_policy:
   enabled_designations: [demo, test]
   exact_allowlist_required: [workspace_id, tenant_id, all_fourteen_capability_ids]
   operation_id_absence_is_not_filled_by_invention: true
+  current_public_reference_recovered_and_contract_tested: true
   reference_spec_must_be_reverified_before_adapter_installation: true
 
 permissions:

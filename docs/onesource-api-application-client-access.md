@@ -49,6 +49,12 @@ The specification has no client-assignment operation or fields, no
 product/module permission catalogue, and no permission update or readback
 operation. Credential renewal is not permission management.
 
+The separately recovered current public Users / Groups / Clients and Access
+Control contracts prove the corresponding human user/group operations, including
+client assignments, product assignments, permissions and readback. They contain
+no API-application subject or application assignment/permission operation, so
+they do not fill this machine-access seam.
+
 ## Current deployment seam
 
 The following operations must be resolved from the canonical API Administration / Access Control specifications before live execution is enabled:
@@ -71,3 +77,8 @@ bind the missing capabilities; no path may be inferred from the UI or Help.
 All writes require pinned workspace/tenant context, route + entitlement + scope + feature readiness, human and machine permissions, exact-scope single-use approval, idempotent pre-read, positive readback, sanitized evidence, and execution-time drift checks.
 
 No generic "copy permissions to all clients" endpoint is assumed. No API path may be inferred from the UI workflow or Help Support content.
+
+The API Administration Group Setup/SOURCE inheritance hypothesis is classified
+as help-supported but API-unproven. It cannot satisfy the runtime gate. Help-
+documented Administration Events remain potential drift/synchronization signals
+only; no event subscription operation was found in the recovered contracts.

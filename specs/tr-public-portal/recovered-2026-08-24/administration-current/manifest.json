@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-08-24T22:41:59.619900Z",
+  "authority": "official_public_thomson_reuters_developer_portal",
+  "credentials_used": false,
+  "entries": [
+    {
+      "catalogue_id": "2468d181-17b9-5a37-9067-585fde0fec3f",
+      "api_id": "mrdwfs5jeghxwl4rm8f7w6pu",
+      "api_name": "ONESOURCE Administration - Users / Groups / Clients",
+      "slug": "api-onesource-administration-onesource-administration-users-groups-clients",
+      "last_updated": "2026-06-02T15:40:31.088Z",
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/2468d181-17b9-5a37-9067-585fde0fec3f?status=published",
+        "file": "api-onesource-administration-onesource-administration-users-groups-clients.metadata.raw.json",
+        "bytes": 37141,
+        "sha256": "187f2a2bdee5db3d758efcf610c00f13d12a3ae271c28d964e339d35b8938e36"
+      },
+      "reference": {
+        "reference_id": "api-onesource-administration-onesource-administration-users-groups-clients",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-administration-onesource-administration-users-groups-clients/api-reference",
+        "file": "api-onesource-administration-onesource-administration-users-groups-clients.reference.raw.json",
+        "bytes": 131883,
+        "sha256": "9c18d07e4358b21b965f9e861707c2334923b49790858f0eacc543bc950bc6ae"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "gpbui39vfn4w5id36y30zf54",
+          "title": "ONESOURCE Administration - Users / Groups / Clients",
+          "version": "v1",
+          "default": false,
+          "openapi_version": "3.1.1",
+          "api_title": "ONESOURCE Administration - Users / Groups / Clients",
+          "api_version": "v1",
+          "path_count": 12,
+          "raw_openapi_file": "api-onesource-administration-onesource-administration-users-groups-clients__v1__gpbui39vfn4w5id36y30zf54.openapi.raw.json",
+          "raw_openapi_bytes": 58070,
+          "raw_openapi_sha256": "aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef",
+          "canonical_pretty_bytes": 102361,
+          "canonical_pretty_sha256": "590e8692acc5c4a84252c0a03d2fd97c27dc79fbffdb74e942528caf75bceb1d"
+        }
+      ]
+    },
+    {
+      "catalogue_id": "7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41",
+      "api_id": "g1zwzxjw9aibe289w4w1g4ez",
+      "api_name": "ONESOURCE Administration - Access Control",
+      "slug": "api-onesource-administration-onesource-administration-access-control",
+      "last_updated": "2026-06-02T15:36:15.244Z",
+      "metadata": {
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/apis/7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41?status=published",
+        "file": "api-onesource-administration-onesource-administration-access-control.metadata.raw.json",
+        "bytes": 33391,
+        "sha256": "89c219edd58a29b33b5490ee409731b8f0f9c2b16b2ba047dfce023f2f0515b4"
+      },
+      "reference": {
+        "reference_id": "api-onesource-administration-onesource-administration-access-control",
+        "transport": "catalog_embedded",
+        "source_url": "https://api.thomsonreuters.com/developer-experience/content/v1/strapi/api-onesource-administration-onesource-administration-access-control/api-reference",
+        "file": "api-onesource-administration-onesource-administration-access-control.reference.raw.json",
+        "bytes": 241113,
+        "sha256": "bba1901f23d8b4eb96eeb3af9d422b7f11b08c83f76ed0c02bc909396761135a"
+      },
+      "documents": [
+        {
+          "ordinal": 1,
+          "document_id": "y6i2nty0oa2e4ap4u9xw1fei",
+          "title": "Access Control",
+          "version": "v1",
+          "default": false,
+          "openapi_version": "3.1.1",
+          "api_title": "Access Control",
+          "api_version": "v1",
+          "path_count": 40,
+          "raw_openapi_file": "api-onesource-administration-onesource-administration-access-control__v1__y6i2nty0oa2e4ap4u9xw1fei.openapi.raw.json",
+          "raw_openapi_bytes": 128603,
+          "raw_openapi_sha256": "4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4",
+          "canonical_pretty_bytes": 227505,
+          "canonical_pretty_sha256": "d901e0a79da73f5b0e63e1ab2ea7400286394825b18759e8aef8da8dd369c394"
+        }
+      ]
+    }
+  ]
+}

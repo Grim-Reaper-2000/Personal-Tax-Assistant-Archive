@@ -1,0 +1,178 @@
+schema_version: 1
+id: onesource.administration.human_access.canonical_reconciliation
+status: canonical_public_contract_proven_runtime_binding_disabled_by_deployment_policy
+retrieved_at_utc: 2026-08-24T22:41:59.619900Z
+
+authority:
+  canonical_openapi:
+    execution_semantics: true
+  published_catalogue_metadata:
+    oauth_scope_and_setup_evidence: true
+    execution_semantics: false
+  help_support:
+    workflow_and_prerequisite_evidence: true
+    execution_semantics: false
+
+sources:
+  recovery_manifest: ../../tr-public-portal/recovered-2026-08-24/administration-current/manifest.json
+  complete_operation_index: ../../tr-public-portal/recovered-2026-08-24/administration-current/operation-index.md
+  users_groups_clients:
+    catalogue_id: 2468d181-17b9-5a37-9067-585fde0fec3f
+    api_reference_id: api-onesource-administration-onesource-administration-users-groups-clients
+    document_id: gpbui39vfn4w5id36y30zf54
+    metadata_sha256: 187f2a2bdee5db3d758efcf610c00f13d12a3ae271c28d964e339d35b8938e36
+    reference_response_sha256: 9c18d07e4358b21b965f9e861707c2334923b49790858f0eacc543bc950bc6ae
+    raw_openapi_sha256: aaafb18af89b6d59c89f599428bb5d958ead35a08beec4ddbc0bf791630efaef
+    raw_openapi: ../../tr-public-portal/recovered-2026-08-24/administration-current/api-onesource-administration-onesource-administration-users-groups-clients__v1__gpbui39vfn4w5id36y30zf54.openapi.raw.json
+    evidence: ../../tr-public-portal/recovered-2026-08-24/administration-current/api-onesource-administration-onesource-administration-users-groups-clients.evidence.json
+    path_count: 12
+    operation_count: 25
+    vendor_operation_ids_present: 0
+    vendor_operation_ids_absent: 25
+  access_control:
+    catalogue_id: 7a49fd43-37a3-5e9f-9c0c-2cf9ba832f41
+    api_reference_id: api-onesource-administration-onesource-administration-access-control
+    document_id: y6i2nty0oa2e4ap4u9xw1fei
+    metadata_sha256: 89c219edd58a29b33b5490ee409731b8f0f9c2b16b2ba047dfce023f2f0515b4
+    reference_response_sha256: bba1901f23d8b4eb96eeb3af9d422b7f11b08c83f76ed0c02bc909396761135a
+    raw_openapi_sha256: 4d48b4ccdf01a8245cc8ccc0f146c3c5ac4f3269e434591ec8070bb78e0639b4
+    raw_openapi: ../../tr-public-portal/recovered-2026-08-24/administration-current/api-onesource-administration-onesource-administration-access-control__v1__y6i2nty0oa2e4ap4u9xw1fei.openapi.raw.json
+    evidence: ../../tr-public-portal/recovered-2026-08-24/administration-current/api-onesource-administration-onesource-administration-access-control.evidence.json
+    path_count: 40
+    operation_count: 53
+    vendor_operation_ids_present: 19
+    vendor_operation_ids_absent: 34
+
+security:
+  users_groups_clients:
+    openapi_scheme: Bearer
+    type: http
+    scheme: bearer
+    bearer_format: JWT
+    openapi_declared_oauth_scopes: []
+    catalogue_documented_scope: urn:tr:onesource:auth:api:administration.organizations
+  access_control:
+    openapi_scheme: Bearer
+    type: apiKey
+    location: header
+    header_name: Authorization
+    openapi_declared_oauth_scopes: []
+    catalogue_documented_scope: urn:tr:onesource:auth:api:administration.accesscontrol
+  rule: scope_presence_does_not_replace_route_entitlement_feature_or_permission_gates
+
+capability_reconciliation:
+  list_or_search_users:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: /v1/users, operation_id: null}
+      - {method: GET, path: /v2/users, operation_id: null}
+  list_or_search_groups:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: /groups, operation_id: null}
+  list_or_search_clients:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: /clients, operation_id: null}
+  user_client_assignments:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: "/clients/{id}/assigned-users", operation_id: null}
+      - {method: GET, path: "/clients/{id}/unassigned-users", operation_id: null}
+      - {method: GET, path: "/users/{id}/assigned-clients", operation_id: null}
+      - {method: GET, path: "/users/{id}/unassigned-clients", operation_id: null}
+      - {method: PATCH, path: "/users/{id}/clients", operation_id: null}
+      - {method: GET, path: "/users/{universalId}/assigned-clients", operation_id: null}
+      - {method: GET, path: "/users/{universalId}/unassigned-clients", operation_id: null}
+      - {method: PATCH, path: "/users/{universalId}/clients", operation_id: null}
+  group_client_assignments:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: "/clients/{id}/assigned-groups", operation_id: null}
+      - {method: GET, path: "/clients/{id}/unassigned-groups", operation_id: null}
+      - {method: GET, path: "/groups/{id}/assigned-clients", operation_id: null}
+      - {method: GET, path: "/groups/{id}/unassigned-clients", operation_id: null}
+      - {method: PATCH, path: "/groups/{id}/clients", operation_id: null}
+  user_group_assignments:
+    status: canonically_proven
+    operations:
+      - {method: PATCH, path: "/groups/{id}/users", operation_id: null}
+      - {method: GET, path: "/groups/{id}/assigned-users", operation_id: null}
+      - {method: GET, path: "/groups/{id}/unassigned-users", operation_id: null}
+      - {method: GET, path: "/users/{id}/assigned-groups", operation_id: null}
+      - {method: GET, path: "/users/{universalId}/assigned-groups", operation_id: null}
+  product_catalogue:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: /products, operation_id: null}
+  product_assignments:
+    status: canonically_proven
+    operations:
+      - {method: GET, path: "/groups/{id}/assigned-products", operation_id: null}
+      - {method: PATCH, path: "/groups/{id}/assigned-products/bulk", operation_id: null}
+      - {method: GET, path: "/users/{id}/assigned-products", operation_id: null}
+      - {method: PATCH, path: "/users/{id}/assigned-products/bulk", operation_id: null}
+      - {method: GET, path: "/users/{universalId}/assigned-products", operation_id: null}
+      - {method: PATCH, path: "/users/{universalId}/assigned-products/bulk", operation_id: null}
+  product_client_permission_catalogue_and_readback:
+    status: canonically_proven_for_human_user_and_group_subjects
+    operations:
+      - {method: GET, path: "/groups/{id}/permissions", operation_id: null}
+      - {method: GET, path: "/users/{id}/permissions", operation_id: null}
+      - {method: GET, path: "/users/{universalId}/permissions", operation_id: null}
+  permission_grant_update_revoke:
+    status: canonically_proven_for_human_user_and_group_subjects
+    operation_semantics: PATCH operations accept add and remove permission operations
+    operations:
+      - {method: PATCH, path: "/groups/{id}/permissions", operation_id: null}
+      - {method: PATCH, path: "/users/{id}/permissions", operation_id: null}
+      - {method: PATCH, path: "/users/{universalId}/permissions", operation_id: null}
+  positive_readback:
+    status: canonically_proven
+    rule: use the corresponding assigned-client assigned-product or permission GET after writes
+  event_or_subscription_operations:
+    status: absent_from_both_recovered_openapi_contracts
+    operations: []
+
+architectural_classification:
+  human_user_group_client_administration:
+    status: canonically_proven
+  api_application_client_assignment:
+    status: not_documented
+    operations: []
+  api_application_group_assignment:
+    status: not_documented
+    operations: []
+  api_application_product_or_module_permissions:
+    status: not_documented
+    operations: []
+  api_application_permission_readback:
+    status: not_documented
+    operations: []
+  conclusion: human_subject_operations_only_for_the_requested_machine_access_question
+
+group_inheritance_hypothesis:
+  classification: help-supported_but_API-unproven
+  help_evidence: API Administration Group Setup and client SOURCE workflow evidence
+  canonical_api_evidence:
+    application_group_operations: []
+    application_client_operations: []
+    application_permission_operations: []
+  execution_authority: false
+
+administration_events:
+  classification: help-supported_canonical_event_API_unresolved
+  intended_use: drift_and_synchronisation_signals_only
+  execution_authority: false
+  help_documented_signals:
+    - {channel: administration-assignment, schema: user-product-assignments}
+    - {channel: user-group-management, events: [user-created, user-updated, user-deleted]}
+    - {channel: client-management, events: [client-created, client-updated, client-deleted]}
+  operations_in_recovered_contracts: []
+
+runtime_binding:
+  governed_human_access_runtime: src/portal_watcher/client_visibility.py
+  canonical_operation_registry: specs/agent-josh/adapters/client_visibility_capabilities.yaml
+  live_adapter_installed: false
+  global_live_write_default: disabled
+  machine_application_access_runtime: fail_closed
