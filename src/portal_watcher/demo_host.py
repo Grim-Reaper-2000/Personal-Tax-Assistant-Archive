@@ -948,14 +948,14 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
     workspaces.seed(
         "local-rehearsal-user",
         workspace_id="workspace:acme-global-firm-engagement-rehearsal",
-        display_name="Acme Global engagement rehearsal",
-        owning_organisation="Agent Josh rehearsal firm",
+        display_name="Firm onboarding · local configuration",
+        owning_organisation="Local configuration rehearsal",
         configuration=settings_service.store.load(),
         context={
-            "organisation": "Agent Josh rehearsal firm",
-            "serviceProvider": "Agent Josh rehearsal firm",
-            "client": "Acme Global",
-            "engagement": "Global tax onboarding rehearsal",
+            "organisation": "Local configuration rehearsal",
+            "serviceProvider": "Local configuration rehearsal",
+            "client": "No client selected",
+            "engagement": "HighQ to ONESOURCE onboarding",
             "taxFunction": None,
         },
     )
