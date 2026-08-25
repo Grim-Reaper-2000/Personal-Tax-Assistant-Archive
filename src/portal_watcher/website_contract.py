@@ -33,7 +33,11 @@ _NEXT_STEP_STAGE = {
 }
 
 CORE_NAVIGATION = (
-    ("my_work", "Home"),
+    ("my_work", "My Work"),
+    ("tools", "Tools"),
+    ("skills", "Skills"),
+    ("workflows", "Workflows"),
+    ("dashboards", "Dashboards"),
     ("workspaces", "Workspaces"),
     ("client_onboarding", "Client onboarding"),
     ("activity", "Evidence"),

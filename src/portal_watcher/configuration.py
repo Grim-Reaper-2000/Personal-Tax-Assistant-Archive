@@ -316,6 +316,7 @@ class ProviderType(StrEnum):
 class UserProfile:
     commander_name: str | None = None
     enabled_products: tuple[ProductFamily, ...] = ()
+    favorite_skill_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.commander_name is not None and not self.commander_name.strip():
@@ -324,11 +325,16 @@ class UserProfile:
             raise ConfigurationError("enabled products must be unique")
         for product in self.enabled_products:
             require_agent_josh_product_enabled(product)
+        if len(set(self.favorite_skill_ids)) != len(self.favorite_skill_ids):
+            raise ConfigurationError("favorite skill ids must be unique")
+        for skill_id in self.favorite_skill_ids:
+            _validate_id(skill_id, "favorite skill id")
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "commander_name": self.commander_name,
             "enabled_products": sorted(item.value for item in self.enabled_products),
+            "favorite_skill_ids": sorted(self.favorite_skill_ids),
         }
 
     @classmethod
@@ -337,6 +343,7 @@ class UserProfile:
         return cls(
             commander_name=_optional_text(source.get("commander_name")),
             enabled_products=tuple(ProductFamily(str(item)) for item in source.get("enabled_products") or ()),
+            favorite_skill_ids=tuple(str(item) for item in source.get("favorite_skill_ids") or ()),
         )
 
 

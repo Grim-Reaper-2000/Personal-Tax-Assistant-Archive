@@ -22,6 +22,7 @@ from .firm_onesource_execution import (
     FirmProvisioningError,
     GovernedFirmOneSourceProvisioning,
 )
+from .product_library import ProductLibrary
 from .settings_transport import (
     SettingsAuthorizationError,
     SettingsTransport,
@@ -92,6 +93,8 @@ class WebsiteHost:
         administration: AdministrationService | None = None,
         firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
         workspaces: WorkspaceService | None = None,
+        product_library: ProductLibrary | None = None,
+        chat_responder: Callable[[str, str], Mapping[str, Any]] | None = None,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -119,6 +122,8 @@ class WebsiteHost:
         )
         self.max_request_bytes = max_request_bytes
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
+        self.product_library = product_library or ProductLibrary(self.web_root.parent)
+        self.chat_responder = chat_responder
 
     def __call__(self, environ: Mapping[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         method = str(environ.get("REQUEST_METHOD") or "GET").upper()
@@ -226,6 +231,49 @@ class WebsiteHost:
             except WorkspaceError as exc:
                 status = "404 Not Found" if exc.code == "workspace_not_found" else "400 Bad Request"
                 return self._error(start_response, status, exc.code)
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/library":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            summary = self._summary(principal)
+            profile = summary.get("profile") if isinstance(summary, Mapping) else {}
+            favorites = tuple(profile.get("favorite_skill_ids") or ()) if isinstance(profile, Mapping) else ()
+            try:
+                result = self.product_library.projection(favorite_skill_ids=favorites)
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self._error(start_response, "503 Service Unavailable", "product_library_unavailable")
+            result["intelligence"] = {
+                "chatAvailable": self.chat_responder is not None,
+                "adapter": "injected_runtime" if self.chat_responder is not None else None,
+                "blocker": None if self.chat_responder is not None else "model_chat_adapter_not_installed",
+                "connectionTestsProveChat": False,
+            }
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/chat":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            if self.chat_responder is None:
+                return self._error(start_response, "409 Conflict", "model_chat_adapter_not_installed")
+            try:
+                payload = self._request_payload(environ)
+                if set(payload) != {"message"}:
+                    raise ValueError("only message is accepted")
+                message = str(payload.get("message") or "").strip()
+                if not message or len(message) > 12000:
+                    raise ValueError("invalid chat message")
+                result = dict(self.chat_responder(principal.subject, message))
+                if not isinstance(result.get("message"), str):
+                    raise ValueError("chat runtime returned no message")
+            except (ValueError, TypeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_chat_request")
+            except Exception:
+                return self._error(start_response, "503 Service Unavailable", "model_chat_runtime_failed")
             return self._json(start_response, "200 OK", result)
 
         if path == "/api/website":
@@ -793,14 +841,9 @@ class WebsiteHost:
                 if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
                     return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "administration.html", html=True)
-            if path in {"/app/tools", "/app/skills"}:
-                return self._redirect(start_response, "/app/administration")
-            if path == "/app/workflows":
-                return self._redirect(start_response, "/app/client-onboarding")
-            if path == "/app/dashboards":
-                return self._redirect(start_response, "/app/my-work")
             if path in {
-                "/app/my-work", "/app/activity",
+                "/app/my-work", "/app/tools", "/app/skills", "/app/workflows",
+                "/app/dashboards", "/app/activity",
             }:
                 if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
                     return self._redirect(start_response, "/app/workspaces")

@@ -184,6 +184,7 @@ def test_workspace_product_preferences_remain_isolated_when_switching():
     assert transport.dispatch("summary", principal=principal, payload={})["profile"] == {
         "commander_name": "Alex",
         "enabled_products": ["data_hub", "tax_provision_classic"],
+        "favorite_skill_ids": [],
     }
 
     workspaces.select(principal.subject, firm["workspaceId"])
@@ -200,6 +201,7 @@ def test_workspace_product_preferences_remain_isolated_when_switching():
     assert firm_summary["profile"] == {
         "commander_name": "Jordan",
         "enabled_products": ["corporate_tax", "statutory_reporting"],
+        "favorite_skill_ids": [],
     }
     assert workspaces.active(principal.subject)["workspaceId"] == firm["workspaceId"]
     assert corporate["workspaceSetup"]["clientContextRequired"] is False

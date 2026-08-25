@@ -336,6 +336,26 @@ def test_public_landing_and_product_assets_are_served_without_authentication():
         assert response["headers"]["Content-Type"].startswith(content_type)
 
 
+def test_product_library_is_authenticated_and_chat_refuses_scripted_fallbacks():
+    app = _secured_app(setup_complete=True)
+
+    library = _request(app, "/api/library", csrf=False, origin=None, contract=False)
+    assert library["status"] == "200 OK"
+    result = json.loads(library["body"])
+    assert result["tools"]["summary"]["operationCount"] == 995
+    assert len(result["skills"]["items"]) == 2
+    assert result["intelligence"] == {
+        "chatAvailable": False,
+        "adapter": None,
+        "blocker": "model_chat_adapter_not_installed",
+        "connectionTestsProveChat": False,
+    }
+
+    chat = _request(app, "/api/chat", method="POST", payload={"message": "Hello"})
+    assert chat["status"] == "409 Conflict"
+    assert json.loads(chat["body"])["error"]["code"] == "model_chat_adapter_not_installed"
+
+
 def test_firm_provisioning_api_uses_server_workspace_and_host_issued_exact_approval():
     workspaces = WorkspaceService(MemoryWorkspaceStore())
     workspaces.seed(
@@ -490,21 +510,12 @@ def test_product_destinations_are_navigable_and_administration_is_permission_gat
         "workflows", "dashboards", "activity", "administration",
     }
     app = _secured_app(setup_complete=True)
-    for surface in ("my_work", "activity"):
+    for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
         response = _request(app, SURFACE_ROUTES[surface], csrf=False, origin=None, contract=False)
         assert response["status"] == "200 OK"
         body = response["body"].decode()
         assert 'data-surface="application"' in body
         assert 'id="application-content"' in body
-    for surface, destination in {
-        "tools": "/app/administration",
-        "skills": "/app/administration",
-        "workflows": "/app/client-onboarding",
-        "dashboards": "/app/my-work",
-    }.items():
-        response = _request(app, SURFACE_ROUTES[surface], csrf=False, origin=None, contract=False)
-        assert response["status"] == "303 See Other"
-        assert response["headers"]["Location"] == destination
     denied = _request(app, "/app/administration", csrf=False, origin=None, contract=False)
     assert denied["status"] == "403 Forbidden"
 

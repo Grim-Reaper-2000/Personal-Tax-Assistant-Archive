@@ -228,6 +228,7 @@ class WorkspaceService:
                     enabled_products=UserProfile.from_dict(
                         {"enabled_products": list(enabled)}
                     ).enabled_products,
+                    favorite_skill_ids=(profile or UserProfile()).favorite_skill_ids,
                 )
             )
         except (ValueError, TypeError) as exc:
@@ -474,6 +475,7 @@ class WorkspaceService:
                 "highqConnectionCount": len(config.highq_connections),
                 "productRouteCount": len(config.product_routes),
                 "enabledProducts": [item.value for item in config.profile.enabled_products],
+                "favoriteSkillIds": list(config.profile.favorite_skill_ids),
                 "productRoutes": routes,
                 "unresolvedProducts": unresolved,
                 "clientManagerDetectionIsPerRoute": True,
@@ -580,11 +582,16 @@ class WorkspaceScopedSettingsTransport:
                 platform_result = self.platform.dispatch(
                     "summary", principal=principal, payload={}
                 ).get("profile", {})
-            if "enabled_products" in body:
+            workspace_fields = {
+                key: body[key]
+                for key in ("enabled_products", "favorite_skill_ids")
+                if key in body
+            }
+            if workspace_fields:
                 workspace_result = self._delegate(active).dispatch(
                     operation,
                     principal=principal,
-                    payload={"enabled_products": body["enabled_products"]},
+                    payload=workspace_fields,
                 )
             else:
                 workspace_result = self._delegate(active).dispatch(
