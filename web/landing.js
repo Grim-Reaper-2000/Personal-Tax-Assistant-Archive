@@ -283,7 +283,7 @@ function enterAgentJosh() {
       if (existingName) {
         commanderOnboarding.setAttribute("aria-hidden", "false");
         document.body.classList.add("is-name-ready");
-        showCommanderWelcome(existingName, "/app", false);
+        showCommanderWelcome(existingName, "/app/my-work", false);
         return;
       }
       revealCommanderForm();

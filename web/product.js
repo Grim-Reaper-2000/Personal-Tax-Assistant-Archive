@@ -397,7 +397,7 @@
       <div class="notice is-success"><strong>Core setup is complete.</strong><br>The connected environment satisfies the server-owned readiness contract.</div>
       <div class="setup-summary-grid">${connections.map(([label, ready, detail]) => `<article class="setup-summary-item ${ready ? "is-ready" : "is-attention"}"><span aria-hidden="true"></span><div><strong>${escapeHtml(label)}</strong><small>${escapeHtml(detail)}</small></div></article>`).join("")}</div>
       <div class="notice"><strong>Configuration remains accessible.</strong><br>Review connection evidence, product-specific routing and permissions in Settings &amp; connections at any time.</div>
-      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/workspaces">Continue to Workspaces</a></div>
+      <div class="actions setup-ready-actions">${settingsLink}<a class="primary ready-link" href="/app/my-work">Enter Agent Josh</a></div>
     </div>`;
   }
 
@@ -467,12 +467,28 @@
     landingLink.textContent = "Return to landing";
     landingLink.className = "landing-link";
     nav.append(landingLink);
-    shell.navigation.forEach((item) => {
+    const navigationById = new Map(shell.navigation.map((item) => [item.id, item]));
+    const navigationLabels = {
+      my_work: "Home",
+      workspaces: "Workspaces",
+      client_onboarding: "Client onboarding",
+      activity: "Evidence",
+      administration: "Settings",
+    };
+    const taskNavigation = Object.keys(navigationLabels).map((itemId) => {
+      const item = navigationById.get(itemId)
+        || (itemId === "client_onboarding" ? navigationById.get("workflows") : null);
+      return item ? { ...item, id: itemId, label: navigationLabels[itemId] } : null;
+    }).filter(Boolean);
+    taskNavigation.forEach((item) => {
       if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
-        link.href = `/app/${item.id.replaceAll("_", "-")}`;
+        const onboardingPath = applicationSkillPath(workspaceIndex?.activeWorkspace);
+        link.href = item.id === "client_onboarding"
+          ? (onboardingPath || "/app/client-onboarding")
+          : `/app/${item.id.replaceAll("_", "-")}`;
         link.textContent = item.label;
-        const activeSurface = surface === "client_onboarding" ? "workspaces" : surface;
+        const activeSurface = ["client_onboarding", "acme_rehearsal"].includes(surface) ? "client_onboarding" : surface;
         if (item.id === activeSurface) link.setAttribute("aria-current", "page");
         nav.append(link);
       } else {
@@ -546,13 +562,25 @@
     article.scrollIntoView({ behavior: "smooth", block: "end" });
   }
 
-  function describePlan(payload) {
+  function describePlan(payload, request = "") {
     const plan = payload.plan || {};
     const selection = plan.selection || {};
     const decision = selection.decision || "unknown";
     const state = plan.state || "blocked";
     const workflow = selection.workflow_id ? ` Registered workflow: ${selection.workflow_id}.` : "";
     const blockers = (plan.blockers || []).map((item) => item.message || item.reason || item.code).filter(Boolean);
+    if (decision === "no_match" && /onboard|client/i.test(request)) {
+      return [
+        "The next useful action is to open Client onboarding and review the current gates for this workspace.",
+        "Opening onboarding does not make an external change. Agent Josh will show the client context, readiness and exact actions before anything can progress.",
+      ];
+    }
+    if (decision === "no_match") {
+      return [
+        "I could not match that wording to a supported workflow yet.",
+        "Name the product and outcome you need, or open Client onboarding for the supported end-to-end journey. Nothing was changed.",
+      ];
+    }
     const summary = `I built a plan-only assessment. Decision: ${decision}; state: ${state}.${workflow} I have not executed any live action.`;
     const detail = blockers.length ? `Blockers: ${blockers.join(" · ")}` : "No live execution was attempted; execution remains disabled in this planner layer.";
     return [summary, detail];
@@ -572,7 +600,7 @@
         },
         body: JSON.stringify({ request: text }),
       });
-      const [summary, detail] = describePlan(payload);
+      const [summary, detail] = describePlan(payload, text);
       addMessage("assistant", summary, detail);
     } catch (error) {
       addMessage("assistant", "I could not build the deterministic plan. Nothing was executed.", `Backend status: ${error.code || "request_failed"}`);
@@ -1848,13 +1876,13 @@
 
   const applicationSurfaceCopy = {
     my_work: {
-      label: "My Work",
-      eyebrow: "Workspace command",
-      heading: "Move the work that is ready.",
-      lede: "See the active work, its exact boundary, and the next governed action without crossing workspace or approval scope.",
-      kicker: "Active work",
-      sectionHeading: "Priorities in this workspace",
-      note: "Pinned to the active workspace",
+      label: "Home",
+      eyebrow: "Command centre",
+      heading: "What do you want Agent Josh to do?",
+      lede: "Start or continue client onboarding, change the active workspace, review evidence, or update the connections Agent Josh uses.",
+      kicker: "Start here",
+      sectionHeading: "Choose an action",
+      note: "Every action opens a specific piece of work",
     },
     tools: {
       label: "Tools",
@@ -1893,13 +1921,13 @@
       note: "Backend-derived snapshot",
     },
     activity: {
-      label: "Activity",
-      eyebrow: "Evidence and history",
-      heading: "Show what is evidenced. Say when history is unavailable.",
-      lede: "Run state and configuration versions are visible now; durable event history appears only when the canonical Activity provider is installed.",
-      kicker: "Audit posture",
-      sectionHeading: "Evidence available now",
-      note: "No invented event history",
+      label: "Evidence",
+      eyebrow: "Recorded outcomes",
+      heading: "What has Agent Josh actually recorded?",
+      lede: "Review the active workspace configuration and the current onboarding run. If no durable evidence exists, Agent Josh says so plainly.",
+      kicker: "Workspace evidence",
+      sectionHeading: "Available records",
+      note: "Only recorded evidence is shown",
     },
   };
 
@@ -1960,12 +1988,13 @@
     const corporate = workspace.workspaceKind === "corporate_tax_function";
     return `<div class="application-work-grid">
       <article class="application-work-card is-featured">
-        <div><p class="eyebrow">Flagship onboarding</p><h3>HighQ &rarr; ONESOURCE Platform &rarr; OSR + OCT + Calendar + Data Hub + DataFlow</h3><p>${corporate ? "This firm-engagement skill is not compatible with a corporate tax-function workspace." : "Verify the client and entity, review every product gate, then advance only the actions that have authority and evidence."}</p></div>
-        <div class="application-work-status"><span>Current state</span><strong>${escapeHtml(corporate ? "Not compatible" : runState)}</strong><small>${runStarted ? `${escapeHtml(run.runtimeArtifactCount || 0)} runtime artifacts validated` : "No external write on start"}</small></div>
-        ${skillPath ? `<a class="primary" href="${skillPath}">${runStarted ? "Continue onboarding" : "Run onboarding rehearsal"}</a>` : `<a class="secondary" href="/app/workspaces">Choose a firm workspace</a>`}
+        <div><p class="eyebrow">1 · Client onboarding</p><h3>${corporate ? "Choose a firm workspace for client onboarding" : runStarted ? "Continue the current client onboarding" : "Start client onboarding"}</h3><p>${corporate ? "Client onboarding is available from a firm-engagement workspace. Choose or create one first." : "Open the HighQ to ONESOURCE journey, check what is ready, and choose each governed action explicitly."}</p></div>
+        <div class="application-work-status"><span>Current state</span><strong>${escapeHtml(corporate ? "Firm workspace required" : runState)}</strong><small>${runStarted ? `${escapeHtml(run.runtimeArtifactCount || 0)} evidence artifacts available` : "Opening onboarding does not make an external change"}</small></div>
+        ${skillPath ? `<a class="primary" href="${skillPath}">${runStarted ? "Continue onboarding" : "Open onboarding"}</a>` : `<a class="secondary" href="/app/workspaces">Choose a firm workspace</a>`}
       </article>
-      <article class="application-work-card"><p class="eyebrow">Workspace setup</p><h3>${escapeHtml(workspace.workspaceSetup?.state === "complete" ? "Configuration ready" : "Configuration needs attention")}</h3><p>${escapeHtml(workspace.workspaceSetup?.message || "Review the workspace configuration and route evidence.")}</p><a class="secondary" href="/app/administration">Review Workspace Settings</a></article>
-      <article class="application-work-card"><p class="eyebrow">Write posture</p><h3>Global writes disabled</h3><p>Only deployment-allowlisted capabilities can progress, and every mutation still needs its own exact approval and positive readback.</p><a class="secondary" href="/app/tools">Review capability states</a></article>
+      <article class="application-work-card"><p class="eyebrow">2 · Workspace</p><h3>${escapeHtml(workspace.displayName)}</h3><p>This is the active organisation and configuration. Change it before starting work for somebody else.</p><a class="secondary" href="/app/workspaces">Choose workspace</a></article>
+      <article class="application-work-card"><p class="eyebrow">3 · Evidence</p><h3>${runStarted ? `${escapeHtml(run.runtimeArtifactCount || 0)} onboarding artifacts` : "No onboarding run started"}</h3><p>See the configuration and run evidence Agent Josh can prove for this workspace.</p><a class="secondary" href="/app/activity">Review evidence</a></article>
+      <article class="application-work-card"><p class="eyebrow">4 · Settings</p><h3>${escapeHtml(workspace.workspaceSetup?.state === "complete" ? "Connections configured" : "Setup needs attention")}</h3><p>Manage Intelligence, HighQ, ONESOURCE tenants, product routing, access and available skills.</p><a class="secondary" href="/app/administration">Open settings</a></article>
     </div>`;
   }
 
@@ -2010,7 +2039,8 @@
     const activity = administration?.activity;
     const providerReady = activity?.providerConfigured === true;
     const run = cockpit?.run;
-    return `<div class="application-activity-grid"><article class="application-evidence-card"><header><div><p class="eyebrow">Configuration evidence</p><h3>Workspace configuration v${escapeHtml(workspace.configurationVersion)}</h3></div>${chip(true, "Available", "")}</header><dl><div><dt>Configuration ID</dt><dd>${escapeHtml(workspace.configurationId)}</dd></div><div><dt>Workspace context</dt><dd>${escapeHtml(workspace.primaryContextId)}</dd></div></dl><p>Switching workspaces reloads an isolated configuration. Existing runs remain pinned to their original workspace and version.</p></article><article class="application-evidence-card"><header><div><p class="eyebrow">Current onboarding run</p><h3>${escapeHtml(run?.started ? titleCase(run.controlledActionState || run.state) : "Not started")}</h3></div>${applicationStateChip(run?.started ? "Simulation" : "No run")}</header><dl><div><dt>Run ID</dt><dd>${escapeHtml(run?.runId || "No run evidence")}</dd></div><div><dt>Artifacts</dt><dd>${escapeHtml(run?.runtimeArtifactCount || 0)}</dd></div></dl><p>This is current run state, not a fabricated durable event timeline.</p></article><article class="application-evidence-card ${providerReady ? "is-ready" : "is-attention"}"><header><div><p class="eyebrow">Canonical Activity provider</p><h3>${providerReady ? "Installed" : "Not installed"}</h3></div>${chip(providerReady, "Available", "Unavailable")}</header><p>${escapeHtml(providerReady ? "Append-only activity persistence is configured for this deployment." : "Durable cross-session event history is unavailable. Agent Josh will not invent or persist browser-side activity records.")}</p><a class="secondary" href="/app/administration">Review provider status</a></article></div>`;
+    const skillPath = applicationSkillPath(workspace);
+    return `<div class="application-activity-grid"><article class="application-evidence-card"><header><div><p class="eyebrow">Workspace record</p><h3>Configuration v${escapeHtml(workspace.configurationVersion)}</h3></div>${chip(true, "Recorded", "")}</header><dl><div><dt>Workspace</dt><dd>${escapeHtml(workspace.displayName)}</dd></div><div><dt>Configuration ID</dt><dd>${escapeHtml(workspace.configurationId)}</dd></div></dl><p>This identifies the exact workspace configuration used for the work shown here.</p></article><article class="application-evidence-card"><header><div><p class="eyebrow">Onboarding run</p><h3>${escapeHtml(run?.started ? titleCase(run.controlledActionState || run.state) : "Not started")}</h3></div>${applicationStateChip(run?.started ? "Recorded" : "No run")}</header><dl><div><dt>Run ID</dt><dd>${escapeHtml(run?.runId || "No run evidence")}</dd></div><div><dt>Evidence artifacts</dt><dd>${escapeHtml(run?.runtimeArtifactCount || 0)}</dd></div></dl><p>${run?.started ? "Open onboarding to review the decisions, gates and evidence for this run." : "Start onboarding before expecting run evidence."}</p>${skillPath ? `<a class="secondary" href="${skillPath}">Open onboarding</a>` : ""}</article><article class="application-evidence-card ${providerReady ? "is-ready" : "is-attention"}"><header><div><p class="eyebrow">Durable history</p><h3>${providerReady ? "Available" : "Unavailable"}</h3></div>${chip(providerReady, "Recorded", "Unavailable")}</header><p>${escapeHtml(providerReady ? "Append-only activity persistence is configured for this deployment." : "Cross-session activity history is not installed. Agent Josh will not invent a timeline.")}</p><a class="secondary" href="/app/administration">Review evidence settings</a></article></div>`;
   }
 
   function renderApplication() {
@@ -2030,11 +2060,15 @@
     document.querySelector("#application-section-heading").textContent = copy.sectionHeading;
     document.querySelector("#application-section-note").textContent = copy.note;
     document.querySelector("#application-topbar-status").textContent = `Configuration v${workspace.configurationVersion}`;
-    document.querySelector("#application-hero-actions").innerHTML = `${skillPath ? `<a class="primary" href="${skillPath}">Run client onboarding</a>` : ""}<a class="secondary" href="/app/administration">Workspace Settings</a><a class="ghost" href="/app/workspaces">Switch workspace</a>`;
-    const config = workspace.configuration || {};
-    document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · ${escapeHtml(config.productRouteCount || 0)} routes · writes disabled by default</p>`;
+    document.querySelector("#application-hero-actions").innerHTML = surface === "activity"
+      ? `${skillPath ? `<a class="primary" href="${skillPath}">Open onboarding</a>` : ""}<a class="secondary" href="/app/my-work">Back to home</a><a class="ghost" href="/app/workspaces">Change workspace</a>`
+      : skillPath
+        ? `<a class="primary" href="${skillPath}">Open client onboarding</a>`
+        : `<a class="primary" href="/app/workspaces">Choose a firm workspace</a>`;
+    document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · configuration v${escapeHtml(workspace.configurationVersion)}</p>`;
     const renderers = { my_work: renderMyWork, tools: renderTools, skills: renderSkills, workflows: renderWorkflows, dashboards: renderDashboards, activity: renderActivity };
     document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderMyWork)(workspace, skillPath);
+    document.querySelector("#application-command").hidden = surface !== "my_work";
     document.querySelectorAll("[data-focus-application-prompt]").forEach((button) => button.addEventListener("click", () => document.querySelector("#application-prompt")?.focus()));
   }
 
@@ -2048,11 +2082,23 @@
       const request = input.value.trim();
       if (!request) return;
       button.disabled = true;
-      messages.innerHTML = `<article><strong>${escapeHtml(commanderLabel)}</strong><p>${escapeHtml(request)}</p></article><article class="is-josh"><strong>Josh · deterministic planner</strong><p>Building an evidence-based plan. No action is being executed.</p></article>`;
+      messages.innerHTML = `<article><strong>${escapeHtml(commanderLabel)}</strong><p>${escapeHtml(request)}</p></article><article class="is-josh"><strong>Agent Josh</strong><p>Preparing an evidence-based plan. No external change is being made.</p></article>`;
       try {
         const payload = await jsonFetch("/api/josh/plan", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) }, body: JSON.stringify({ request }) });
-        const [summary, detail] = describePlan(payload);
-        messages.querySelector(".is-josh").innerHTML = `<strong>Josh · deterministic planner</strong><p>${escapeHtml(summary)}</p><small>${escapeHtml(detail)}</small>`;
+        let [summary, detail] = describePlan(payload, request);
+        const workspace = workspaceIndex?.activeWorkspace;
+        const onboardingRequest = /onboard|client/i.test(request);
+        if (onboardingRequest && workspace?.workspaceKind !== "firm_engagement") {
+          summary = "Client onboarding requires a firm-engagement workspace.";
+          detail = "Choose a firm workspace first. Agent Josh will keep this corporate workspace unchanged.";
+        }
+        messages.querySelector(".is-josh").innerHTML = `<strong>Agent Josh</strong><p>${escapeHtml(summary)}</p><small>${escapeHtml(detail)}</small>`;
+        if (onboardingRequest) {
+          const onboardingPath = applicationSkillPath(workspace);
+          const actionPath = onboardingPath || "/app/workspaces";
+          const actionLabel = onboardingPath ? "Open client onboarding" : "Choose a firm workspace";
+          messages.querySelector(".is-josh").insertAdjacentHTML("beforeend", `<a class="secondary" href="${actionPath}">${actionLabel}</a>`);
+        }
         input.value = "";
       } catch (error) {
         messages.querySelector(".is-josh").innerHTML = `<strong>Josh</strong><p>I could not build the plan (${escapeHtml(error.code || "request_failed")}). Nothing was executed.</p>`;

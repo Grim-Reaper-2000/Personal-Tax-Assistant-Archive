@@ -1532,6 +1532,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .application-messages article.is-josh { border-color: var(--tr-orange); background: rgba(214, 64, 0, 0.12); }
 .application-messages strong { font-size: 0.62rem; }
 .application-messages small { display: block; margin-top: 0.45rem; color: var(--tr-gray-2, #D9D9D9); font-size: 0.57rem; line-height: 1.45; }
+.application-messages a { display: inline-block; margin-top: 0.65rem; text-decoration: none; }
 
 .application-section { min-height: 24rem; padding: 1.3rem 0 2.5rem; }
 .application-work-grid,

@@ -33,13 +33,10 @@ _NEXT_STEP_STAGE = {
 }
 
 CORE_NAVIGATION = (
+    ("my_work", "Home"),
     ("workspaces", "Workspaces"),
-    ("my_work", "My Work"),
-    ("tools", "Tools"),
-    ("skills", "Skills"),
-    ("workflows", "Workflows"),
-    ("dashboards", "Dashboards"),
-    ("activity", "Activity"),
+    ("client_onboarding", "Client onboarding"),
+    ("activity", "Evidence"),
 )
 
 
@@ -191,7 +188,7 @@ def authenticated_shell(
         navigation.append(
             {
                 "id": "administration",
-                "label": "Workspace Settings",
+                "label": "Settings",
                 "state": _implemented_available(),
             }
         )

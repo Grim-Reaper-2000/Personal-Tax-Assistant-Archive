@@ -457,7 +457,7 @@ def test_backend_readiness_owns_setup_and_workspace_routing():
     complete = _secured_app(setup_complete=True)
     onboarding = _request(complete, "/app/onboarding", csrf=False, origin=None, contract=False)
     assert onboarding["status"] == "303 See Other"
-    assert onboarding["headers"]["Location"] == "/app/workspaces"
+    assert onboarding["headers"]["Location"] == "/app/my-work"
     first_run_review = _request(
         complete,
         "/app/onboarding",
@@ -470,7 +470,7 @@ def test_backend_readiness_owns_setup_and_workspace_routing():
     assert 'data-surface="onboarding"' in first_run_review["body"].decode()
     josh = _request(complete, "/app/josh", csrf=False, origin=None, contract=False)
     assert josh["status"] == "303 See Other"
-    assert josh["headers"]["Location"] == "/app/workspaces"
+    assert josh["headers"]["Location"] == "/app/my-work"
     workspace = _request(complete, "/app/workspaces", csrf=False, origin=None, contract=False)
     assert workspace["status"] == "200 OK"
     assert 'data-surface="workspaces"' in workspace["body"].decode()
@@ -490,12 +490,21 @@ def test_product_destinations_are_navigable_and_administration_is_permission_gat
         "workflows", "dashboards", "activity", "administration",
     }
     app = _secured_app(setup_complete=True)
-    for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
+    for surface in ("my_work", "activity"):
         response = _request(app, SURFACE_ROUTES[surface], csrf=False, origin=None, contract=False)
         assert response["status"] == "200 OK"
         body = response["body"].decode()
         assert 'data-surface="application"' in body
         assert 'id="application-content"' in body
+    for surface, destination in {
+        "tools": "/app/administration",
+        "skills": "/app/administration",
+        "workflows": "/app/client-onboarding",
+        "dashboards": "/app/my-work",
+    }.items():
+        response = _request(app, SURFACE_ROUTES[surface], csrf=False, origin=None, contract=False)
+        assert response["status"] == "303 See Other"
+        assert response["headers"]["Location"] == destination
     denied = _request(app, "/app/administration", csrf=False, origin=None, contract=False)
     assert denied["status"] == "403 Forbidden"
 

@@ -760,16 +760,16 @@ class WebsiteHost:
                     keep_blank_values=True,
                 ).get("first_run") == ["1"]
                 if setup_complete and not first_run_review:
-                    return self._redirect(start_response, "/app/workspaces")
+                    return self._redirect(start_response, "/app/my-work")
                 return self._static(start_response, "onboarding.html", html=True)
             if path == "/app":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._redirect(start_response, "/app/workspaces")
+                return self._redirect(start_response, "/app/my-work")
             if path == "/app/josh":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._redirect(start_response, "/app/workspaces")
+                return self._redirect(start_response, "/app/my-work")
             if path == "/app/workspaces":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
@@ -793,9 +793,14 @@ class WebsiteHost:
                 if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
                     return self._redirect(start_response, "/app/workspaces")
                 return self._static(start_response, "administration.html", html=True)
+            if path in {"/app/tools", "/app/skills"}:
+                return self._redirect(start_response, "/app/administration")
+            if path == "/app/workflows":
+                return self._redirect(start_response, "/app/client-onboarding")
+            if path == "/app/dashboards":
+                return self._redirect(start_response, "/app/my-work")
             if path in {
-                "/app/my-work", "/app/tools", "/app/skills", "/app/workflows",
-                "/app/dashboards", "/app/activity",
+                "/app/my-work", "/app/activity",
             }:
                 if self.workspace_scoped_settings and self.workspaces.active(principal.subject) is None:
                     return self._redirect(start_response, "/app/workspaces")

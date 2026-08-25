@@ -299,10 +299,10 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
 
     entry = _request(app, "/app")
     assert entry["status"] == "303 See Other"
-    assert entry["headers"]["Location"] == "/app/workspaces"
+    assert entry["headers"]["Location"] == "/app/my-work"
     setup = _request(app, "/app/onboarding")
     assert setup["status"] == "303 See Other"
-    assert setup["headers"]["Location"] == "/app/workspaces"
+    assert setup["headers"]["Location"] == "/app/my-work"
     setup = _request(app, "/app/onboarding", query="first_run=1")
     assert setup["status"] == "200 OK"
     assert 'data-surface="onboarding"' in setup["body"].decode()

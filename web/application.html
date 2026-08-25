@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#123015">
-    <meta name="description" content="Workspace-scoped tax work, tools, skills, workflows, dashboards, and activity in Agent Josh.">
+    <meta name="description" content="Start work, choose a workspace, onboard a client, and review evidence in Agent Josh.">
     <title>Agent Josh | Thomson Reuters&trade;</title>
-    <link rel="stylesheet" href="/product.css">
-    <script src="/product.js" defer></script>
+    <link rel="stylesheet" href="/product.css?v=command-centre-3">
+    <script src="/product.js?v=command-centre-3" defer></script>
   </head>
   <body class="product-page" data-surface="application">
     <a class="skip-link" href="#application-content">Skip to current section</a>
     <div class="shell">
       <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
-        <div class="shell-brand">
+        <a class="shell-brand" href="/app/my-work" aria-label="Agent Josh home">
           <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span><strong>Agent Josh</strong><small>Thomson Reuters&trade;</small></span>
-        </div>
+        </a>
         <nav class="shell-nav" id="shell-nav" aria-label="Primary"></nav>
         <div class="shell-rail-footer">
           <span id="identity-label">Authenticated workspace</span>
@@ -43,20 +43,6 @@
             <div class="application-posture" id="application-posture" role="status"></div>
           </section>
 
-          <section class="application-command" id="application-command" aria-labelledby="application-command-heading">
-            <div>
-              <p class="eyebrow">Plan with Josh</p>
-              <h2 id="application-command-heading">What needs moving?</h2>
-              <p>Ask for an evidence-based plan. This surface cannot approve or perform a live write.</p>
-            </div>
-            <form id="application-composer">
-              <label class="sr-only" for="application-prompt">Ask Josh for a plan</label>
-              <textarea id="application-prompt" rows="2" maxlength="12000" placeholder="For example: prepare the next onboarding steps for this workspace" required></textarea>
-              <button class="primary" id="application-send" type="submit">Build plan</button>
-            </form>
-            <div class="application-messages" id="application-messages" aria-live="polite"></div>
-          </section>
-
           <section class="application-section" aria-labelledby="application-section-heading">
             <div class="section-heading">
               <div><p class="eyebrow" id="application-section-kicker">Current section</p><h2 id="application-section-heading">Workspace view</h2></div>
@@ -65,9 +51,23 @@
             <div id="application-section-body"></div>
           </section>
 
+          <section class="application-command" id="application-command" aria-labelledby="application-command-heading">
+            <div>
+              <p class="eyebrow">Ask Agent Josh</p>
+              <h2 id="application-command-heading">Need help deciding what to do?</h2>
+              <p>Describe the outcome you need. Agent Josh will prepare a plan and show the next step; preparing a plan does not change any external system.</p>
+            </div>
+            <form id="application-composer">
+              <label class="sr-only" for="application-prompt">Ask Agent Josh for a plan</label>
+              <textarea id="application-prompt" rows="2" maxlength="12000" placeholder="For example: what do I need to do to onboard this client?" required></textarea>
+              <button class="primary" id="application-send" type="submit">Prepare plan</button>
+            </form>
+            <div class="application-messages" id="application-messages" aria-live="polite"></div>
+          </section>
+
           <section class="application-boundary" aria-labelledby="application-boundary-heading">
             <span class="boundary-mark" aria-hidden="true"></span>
-            <div><p class="eyebrow">Governed boundary</p><h2 id="application-boundary-heading">Workspace selection scopes work. It never grants authority.</h2><p>Credentials remain write-only. Human and machine access stay separate. Global writes remain disabled unless a deployment policy, exact approval, product capability, and positive readback all agree.</p></div>
+            <div><p class="eyebrow">What actions mean</p><h2 id="application-boundary-heading">Opening work is not the same as approving a change.</h2><p>Agent Josh shows the scope and evidence first. Any external change must pass its product checks, request approval where required, and confirm the result by readback.</p></div>
           </section>
         </div>
       </main>

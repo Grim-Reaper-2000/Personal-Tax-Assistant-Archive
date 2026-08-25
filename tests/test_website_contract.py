@@ -109,6 +109,13 @@ def test_administration_visibility_comes_from_authorization_not_persona():
 
 def test_product_navigation_is_implemented_while_global_capabilities_remain_truthful():
     shell = authenticated_shell(_readiness(complete=True), can_administer=True)
+    assert [(item["id"], item["label"]) for item in shell["navigation"]] == [
+        ("my_work", "Home"),
+        ("workspaces", "Workspaces"),
+        ("client_onboarding", "Client onboarding"),
+        ("activity", "Evidence"),
+        ("administration", "Settings"),
+    ]
     for item in shell["navigation"]:
         assert "implemented" not in item
         assert item["state"] == {

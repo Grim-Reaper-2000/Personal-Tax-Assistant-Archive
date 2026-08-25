@@ -47,7 +47,7 @@ def test_landing_has_accessible_entry_and_video_fallback_contract():
     assert '"X-Agent-Josh-Contract-Version": String(session.contractVersion)' in script
     assert 'body: JSON.stringify({ commander_name: name })' in script
     assert 'showCommanderWelcome(confirmedName, "/app/onboarding?first_run=1")' in script
-    assert 'showCommanderWelcome(existingName, "/app", false)' in script
+    assert 'showCommanderWelcome(existingName, "/app/my-work", false)' in script
     assert 'window.location.assign(destination)' in script
     assert "formExitDelay = formWasVisible && !reduceMotion.matches ? 550 : 20" in script
     assert "welcomeRevealAndHoldDelay = reduceMotion.matches ? 2000 : 2850" in script
