@@ -6,7 +6,8 @@
   "supported_workspace_kinds": ["firm_engagement"],
   "implementation": "portal_watcher.client_visibility.GovernedClientVisibilityAdministration",
   "adapter_contract": "../adapters/client_visibility_capabilities.yaml",
-  "live_adapter_installed": false,
+  "live_adapter_installed": true,
+  "production_composition": "portal_watcher.administration_access_composition.build_administration_access_deployment",
   "generic_live_executor_enabled": false,
   "global_write_default_enabled": false,
   "read_operations_available_when_adapter_installed": [
@@ -15,11 +16,16 @@
     "onesource.access_control.client.assigned_users.list",
     "onesource.access_control.client.assigned_groups.list",
     "onesource.access_control.user.assigned_clients.list",
-    "onesource.access_control.group.assigned_clients.list"
+    "onesource.access_control.group.assigned_clients.list",
+    "onesource.access_control.products.list",
+    "onesource.access_control.group.assigned_products.list",
+    "onesource.access_control.group.permissions.list"
   ],
   "write_operations_require_allowlist_and_approval": [
     "onesource.access_control.user.clients.change",
-    "onesource.access_control.group.clients.change"
+    "onesource.access_control.group.clients.change",
+    "onesource.access_control.group.products.change",
+    "onesource.access_control.group.permissions.change"
   ],
   "invariants": [
     "No API-application permission operation is exposed by this skill.",

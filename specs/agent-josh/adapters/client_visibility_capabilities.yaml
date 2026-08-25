@@ -153,7 +153,8 @@ supplementary_live_evidence:
   authority_rule: canonical_openapi_controls_methods_paths_and_request_schema
 
 deployment_policy:
-  live_adapter_installed: false
+  live_adapter_installed: true
+  production_composition: src/portal_watcher/administration_access_composition.py
   global_write_default: disabled
   enabled_designations: [demo, test]
   exact_allowlist_required: [workspace_id, tenant_id, all_fourteen_capability_ids]

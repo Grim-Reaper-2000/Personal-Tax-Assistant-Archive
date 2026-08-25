@@ -144,5 +144,5 @@ def test_machine_application_and_event_authority_remain_absent():
     human_contract = (
         ROOT / "specs/agent-josh/adapters/client_visibility_capabilities.yaml"
     ).read_text(encoding="utf-8")
-    assert "live_adapter_installed: false" in human_contract
+    assert "live_adapter_installed: true" in human_contract
     assert "global_write_default: disabled" in human_contract

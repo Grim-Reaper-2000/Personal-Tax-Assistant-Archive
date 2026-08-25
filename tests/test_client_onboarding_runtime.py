@@ -144,7 +144,7 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
         "onesource.firm.client_visibility.provision"
     ]
     assert visibility["global_default_enabled"] is False
-    assert visibility["live_adapter_installed"] is False
+    assert visibility["live_adapter_installed"] is True
     assert visibility["separate_from_api_application_permissions"] is True
     assert visibility["precondition_and_positive_readback_required"] is True
     assert visibility["operations"][-3:] == [
@@ -224,7 +224,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "controlled_client_visibility_handoff_id": (
                 "agent-josh.onesource.firm-client-visibility.provision.v2"
             ),
-            "client_visibility_live_adapter_installed": False,
+            "client_visibility_live_adapter_installed": True,
             "human_visibility_separate_from_api_application_permissions": True,
         "controlled_product_setup_handoff_id": (
             "agent-josh.onesource.firm-product-setup.provision.v1"

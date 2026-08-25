@@ -415,6 +415,30 @@ def test_full_platform_client_entity_then_oct_path_requires_approval_and_positiv
     assert activity.events[0]["containsCredentials"] is False
 
 
+def test_platform_entity_waits_for_separate_human_visibility_approval_and_membership_is_unchanged():
+    platform = PlatformCapability()
+    oct_capability = OctCapability()
+    human_access = HumanAccessCapability()
+    original_users = set(human_access.users)
+    service, _, _ = _service(
+        platform=platform,
+        oct_capability=oct_capability,
+        human_access_capability=human_access,
+    )
+    plan = _plan(service)
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+    pending = service.execute(principal, ticket["ticketId"])
+    assert pending["state"] == "awaiting_human_client_visibility_approval"
+    assert platform.calls == ["create_client", "read_client"]
+    assert oct_capability.calls == []
+    assert human_access.users == original_users
+    assert pending["stages"][-1]["actionId"] == (
+        "onesource.human_client_visibility.ensure"
+    )
+    assert pending["stages"][-1]["apiApplicationPermissionsChanged"] is False
+
+
 def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed():
     scenarios = [
         (_config(), Permissions(), Readiness(missing_scope=True), PlatformCapability(), OctCapability(), "oauth_scope_inventory_unknown"),

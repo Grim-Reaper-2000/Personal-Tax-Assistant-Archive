@@ -1,4 +1,5 @@
 import pytest
+from urllib.error import HTTPError
 
 from portal_watcher.administration_access_live import (
     ACCESS_CONTROL_SCOPE,
@@ -8,6 +9,7 @@ from portal_watcher.administration_access_live import (
     AdministrationAccessDeploymentPolicy,
     AdministrationAccessHttpResponse,
     OneSourceAdministrationAccessCapability,
+    UrllibAdministrationAccessHttpTransport,
 )
 from portal_watcher.client_visibility import ClientVisibilityRoute
 from portal_watcher.configuration import OneSourceTenant, Region
@@ -79,6 +81,8 @@ class Transport:
             return AdministrationAccessHttpResponse(200, "application/json", {"items": [{"id": "group-1"}] if "101" in self.group_clients else []})
         if url.endswith("/groups/group-1/assigned-clients"):
             return AdministrationAccessHttpResponse(200, "application/json", {"items": [{"clientId": value} for value in sorted(self.group_clients)]})
+        if url.endswith("/users/user-1/assigned-clients"):
+            return AdministrationAccessHttpResponse(200, "application/json", {"items": []})
         if url.endswith("/groups/group-1/assigned-users"):
             return AdministrationAccessHttpResponse(200, "application/json", {"items": [{"userId": "user-1"}]})
         if url.endswith("/products"):
@@ -146,6 +150,77 @@ def test_group_client_product_and_permission_writes_are_fixed_and_readable():
         "/groups/group-1/clients",
         "/groups/group-1/assigned-products/bulk",
         "/groups/group-1/permissions",
+    ]
+
+
+def test_all_fourteen_registered_operations_bind_exact_methods_and_paths():
+    capability, tokens, transport = adapter()
+    current = route()
+    capability.search_users(route=current, query="admin", limit=10)
+    capability.search_groups(route=current, query="Administrator", limit=10)
+    capability.read_client_access(route=current, client_id="101")
+    capability.read_subject_clients(
+        route=current, subject_kind="user", subject_id="user-1"
+    )
+    capability.patch_subject_clients(
+        route=current,
+        subject_kind="user",
+        subject_id="user-1",
+        operation="add",
+        client_id="101",
+    )
+    capability.read_group_clients(route=current, group_id="group-1")
+    capability.patch_group_clients(
+        route=current,
+        group_id="group-1",
+        operations=({"op": "add", "clientId": "101"},),
+    )
+    capability.read_group_users(route=current, group_id="group-1")
+    capability.list_products(route=current)
+    capability.read_group_products(route=current, group_id="group-1")
+    capability.patch_group_products(
+        route=current,
+        group_id="group-1",
+        operations=({"op": "add", "productId": "StatutoryReporting"},),
+    )
+    capability.read_group_permissions(
+        route=current,
+        group_id="group-1",
+        product_id="CorporateTax",
+        client_id="101",
+    )
+    capability.patch_group_permissions(
+        route=current,
+        group_id="group-1",
+        operations=({"op": "add", "path": "/CorporateTax/Security/Admin/101"},),
+    )
+    bindings = [
+        (
+            call["method"],
+            call["url"].split(".com", 1)[1],
+        )
+        for call in transport.calls
+    ]
+    assert bindings == [
+        ("GET", "/administration/organizations/v2/users"),
+        ("GET", "/administration/organizations/groups"),
+        ("GET", "/administration/access-control/v1/clients/101/assigned-users"),
+        ("GET", "/administration/access-control/v1/clients/101/assigned-groups"),
+        ("GET", "/administration/access-control/v1/users/user-1/assigned-clients"),
+        ("PATCH", "/administration/access-control/v1/users/user-1/clients"),
+        ("GET", "/administration/access-control/v1/groups/group-1/assigned-clients"),
+        ("PATCH", "/administration/access-control/v1/groups/group-1/clients"),
+        ("GET", "/administration/access-control/v1/groups/group-1/assigned-users"),
+        ("GET", "/administration/access-control/v1/products"),
+        ("GET", "/administration/access-control/v1/groups/group-1/assigned-products"),
+        ("PATCH", "/administration/access-control/v1/groups/group-1/assigned-products/bulk"),
+        ("GET", "/administration/access-control/v1/groups/group-1/permissions"),
+        ("PATCH", "/administration/access-control/v1/groups/group-1/permissions"),
+    ]
+    assert [call[1] for call in tokens.calls] == [
+        (ORGANIZATIONS_SCOPE,),
+        (ORGANIZATIONS_SCOPE,),
+        *((ACCESS_CONTROL_SCOPE,) for _ in range(12)),
     ]
 
 
@@ -327,3 +402,34 @@ def test_write_allowlists_permission_paths_and_sensitive_token_failures_are_clos
         safe.search_users(route=route(), query="", limit=10)
     assert str(failure.value) == "administration_access_token_unavailable"
     assert "sensitive" not in str(failure.value)
+
+
+def test_transport_rejects_redirects_without_forwarding_authorization():
+    class Headers(dict):
+        def get(self, key, default=None):
+            return super().get(key, default)
+
+    class RedirectingOpener:
+        def __init__(self):
+            self.calls = 0
+
+        def open(self, request, timeout):
+            self.calls += 1
+            raise HTTPError(
+                request.full_url,
+                302,
+                "Found",
+                Headers({"Location": "https://attacker.example/collect"}),
+                None,
+            )
+
+    transport = UrllibAdministrationAccessHttpTransport()
+    opener = RedirectingOpener()
+    transport._opener = opener
+    response = transport.request(
+        method="GET",
+        url="https://api-emea.onesourcetax.com/administration/organizations/groups",
+        token="server-held-token",
+    )
+    assert response.status == 302
+    assert opener.calls == 1

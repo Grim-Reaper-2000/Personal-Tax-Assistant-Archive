@@ -618,7 +618,7 @@ class ClientOnboardingCoordinator:
         ]
         if (
             visibility_handoff.get("global_default_enabled") is not False
-            or visibility_handoff.get("live_adapter_installed") is not False
+            or visibility_handoff.get("live_adapter_installed") is not True
             or visibility_handoff.get("workspace_designation_allowlist")
             != ["demo", "test"]
             or visibility_handoff.get(
@@ -1414,7 +1414,7 @@ class ClientOnboardingCoordinator:
                 "controlled_client_visibility_handoff_id": client_visibility_handoff[
                     "binding_id"
                 ],
-                "client_visibility_live_adapter_installed": False,
+                "client_visibility_live_adapter_installed": True,
                 "human_visibility_separate_from_api_application_permissions": True,
                 "controlled_product_setup_handoff_id": product_setup_handoff[
                     "binding_id"

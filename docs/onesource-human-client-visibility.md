@@ -1,6 +1,6 @@
 # Governed human client visibility
 
-Status: contract-bound with a disabled deployment adapter seam, 24 August 2026.
+Status: production-composed with live writes disabled by default, 25 August 2026.
 
 Agent Josh treats human access to a ONESOURCE client as a distinct post-client-
 creation onboarding gate. It is not API-application association or API-application
@@ -18,8 +18,9 @@ watcher's operation/schema signatures report zero semantic changes between the
 two sources despite formatting and byte-hash differences.
 
 The standalone selected-user/group tool uses bounded user/group search, client-access
-inspection, and the user/group assigned-clients reads and PATCH operations for a
-governed grant or revoke with positive readback.
+inspection, user/group assigned-clients reads and PATCH operations, product assignment
+inspection/change, and group permission inspection/change for governed grant or revoke
+actions with positive readback.
 
 The Administrator-group onboarding coordinator additionally uses:
 
@@ -33,8 +34,10 @@ The Administrator-group onboarding coordinator additionally uses:
 The human-access operations bound here do not supply operation IDs, so the
 contract records null rather than inventing identifiers. The historical 18 August
 portal snapshot recorded both catalogues as `no-public-spec`; their current UUID
-records now publish embedded references. Deployment must still explicitly install
-and re-verify the adapter. No live adapter is installed by this repository.
+records now publish embedded references. The production builder
+`build_administration_access_deployment` installs one shared adapter for standalone
+administration and onboarding. Each deployment must still supply server-owned
+workspace, readiness, OAuth, permission and policy dependencies.
 
 ## Administrator-group onboarding
 

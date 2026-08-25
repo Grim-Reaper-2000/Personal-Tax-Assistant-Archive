@@ -271,6 +271,113 @@ def test_exact_scope_approval_executes_once_and_requires_positive_readback():
         service.execute_change(principal, plan_id=plan["planId"], approval=approval)
 
 
+def test_expired_and_reused_approval_grants_are_rejected():
+    principal = AuthenticatedPrincipal("admin@example.test")
+    expired_service = _service(Capability(), write_enabled=True)
+    expired_plan = expired_service.plan_change(
+        principal,
+        route=_route(),
+        subject_kind="user",
+        subject_id="alice@example.test",
+        client_id="101",
+        operation="add",
+    )
+    with pytest.raises(ClientVisibilityError, match="approval scope"):
+        expired_service.execute_change(
+            principal,
+            plan_id=expired_plan["planId"],
+            approval=ClientVisibilityApproval(
+                grant_id="expired-grant",
+                scope_digest=expired_plan["scopeDigest"],
+                principal_subject=principal.subject,
+                expires_at=datetime(2026, 8, 24, 12, 0, tzinfo=UTC),
+            ),
+        )
+
+    capability = Capability()
+    service = _service(capability, write_enabled=True)
+    first = service.plan_change(
+        principal,
+        route=_route(),
+        subject_kind="user",
+        subject_id="alice@example.test",
+        client_id="101",
+        operation="add",
+    )
+    service.execute_change(
+        principal,
+        plan_id=first["planId"],
+        approval=ClientVisibilityApproval(
+            grant_id="single-use-grant",
+            scope_digest=first["scopeDigest"],
+            principal_subject=principal.subject,
+            expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+        ),
+    )
+    second = service.plan_change(
+        principal,
+        route=_route(),
+        subject_kind="group",
+        subject_id="11111111-1111-1111-1111-111111111111",
+        client_id="101",
+        operation="remove",
+    )
+    with pytest.raises(ClientVisibilityError, match="approval scope"):
+        service.execute_change(
+            principal,
+            plan_id=second["planId"],
+            approval=ClientVisibilityApproval(
+                grant_id="single-use-grant",
+                scope_digest=second["scopeDigest"],
+                principal_subject=principal.subject,
+                expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+            ),
+        )
+
+
+def test_wrong_workspace_or_tenant_allowlist_and_workspace_kind_fail_closed():
+    capability = Capability()
+    principal = AuthenticatedPrincipal("admin@example.test")
+    for policy in (
+        ClientVisibilityDeploymentPolicy(
+            global_write_enabled=True,
+            workspace_allowlist=("workspace:different",),
+            tenant_allowlist=(_route().tenant_id,),
+        ),
+        ClientVisibilityDeploymentPolicy(
+            global_write_enabled=True,
+            workspace_allowlist=(_route().workspace_id,),
+            tenant_allowlist=("different-tenant",),
+        ),
+    ):
+        service = GovernedClientVisibilityAdministration(
+            authorizer=HostAuthorizer(_permissions()),
+            capability=capability,
+            deployment_policy=policy,
+            clock=lambda: datetime(2026, 8, 24, 12, 0, tzinfo=UTC),
+        )
+        result = service.plan_change(
+            principal,
+            route=_route(),
+            subject_kind="user",
+            subject_id="alice@example.test",
+            client_id="101",
+            operation="add",
+        )
+        assert result["state"] == "blocked"
+        assert "global_or_route_write_policy_disabled" in result["blockers"]
+    with pytest.raises(ValueError, match="firm workspace"):
+        ClientVisibilityRoute(
+            workspace_id="workspace:corporate",
+            workspace_kind="corporate_tax_function",
+            workspace_configuration_version="config:v1",
+            workspace_product_route_id="route:platform-access-control",
+            tenant_id="gxj",
+            region="EMEA",
+            designation="test",
+        )
+
+
 def test_application_subject_and_missing_machine_permission_fail_closed():
     capability = Capability()
     service = _service(capability, write_enabled=True)
@@ -447,7 +554,7 @@ def test_skill_and_runtime_pin_canonical_deployment_seam_without_endpoint_invent
     assert skill["id"] == "onesource.client_visibility.admin"
     assert skill["plan_constraints"]["global_write_default_enabled"] is False
     assert skill["plan_constraints"]["api_application_permissions_out_of_scope"] is True
-    assert runtime["live_adapter_installed"] is False
+    assert runtime["live_adapter_installed"] is True
     assert runtime["generic_live_executor_enabled"] is False
     assert "operation_id: null" in adapter
     assert "ONESOURCE-Access-Control-API.json" in adapter

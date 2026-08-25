@@ -173,6 +173,7 @@ administration_events:
 runtime_binding:
   governed_human_access_runtime: src/portal_watcher/client_visibility.py
   canonical_operation_registry: specs/agent-josh/adapters/client_visibility_capabilities.yaml
-  live_adapter_installed: false
+  live_adapter_installed: true
+  production_composition: src/portal_watcher/administration_access_composition.py
   global_live_write_default: disabled
   machine_application_access_runtime: fail_closed

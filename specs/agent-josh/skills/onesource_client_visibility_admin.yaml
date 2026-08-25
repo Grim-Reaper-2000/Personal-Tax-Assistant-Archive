@@ -57,7 +57,7 @@
       "dependency_order_required": true,
       "unresolved_capability_blocks_execution": true,
       "generic_live_executor_enabled": false,
-      "live_adapter_installed": false,
+      "live_adapter_installed": true,
       "global_write_default_enabled": false,
       "api_application_permissions_out_of_scope": true,
       "otp_classic_access_management_allowed": false
