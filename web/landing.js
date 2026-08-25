@@ -213,26 +213,30 @@ function revealCommanderForm(message = "") {
   commanderNameInput.focus();
 }
 
-function showCommanderWelcome(name, destination) {
+function showCommanderWelcome(name, destination, formWasVisible = true) {
   commanderNameForm.setAttribute("aria-hidden", "true");
   commanderNameForm.inert = true;
   const firstRun = destination.startsWith("/app/onboarding");
   commanderWelcome.textContent = firstRun
-    ? `Welcome, Commander ${name}. Opening configuration.`
-    : `Welcome back, Commander ${name}. Opening Workspaces.`;
+    ? `Welcome, Commander ${name}.`
+    : `Welcome back, Commander ${name}.`;
   document.body.classList.add("has-agent-name");
 
-  const welcomeDelay = reduceMotion.matches ? 250 : 900;
+  const formExitDelay = formWasVisible && !reduceMotion.matches ? 550 : 20;
   window.setTimeout(() => {
-    fadeOceanOut();
-    document.body.classList.add("is-text-fading");
-    const sceneDelay = reduceMotion.matches ? 80 : 650;
+    document.body.classList.add("is-welcome-ready");
+    const welcomeRevealAndHoldDelay = reduceMotion.matches ? 2000 : 2850;
     window.setTimeout(() => {
-      document.body.classList.add("is-scene-fading");
-      const exitDelay = reduceMotion.matches ? 80 : 900;
-      window.setTimeout(() => window.location.assign(destination), exitDelay);
-    }, sceneDelay);
-  }, welcomeDelay);
+      fadeOceanOut();
+      document.body.classList.add("is-text-fading");
+      const sceneDelay = reduceMotion.matches ? 80 : 650;
+      window.setTimeout(() => {
+        document.body.classList.add("is-scene-fading");
+        const exitDelay = reduceMotion.matches ? 80 : 900;
+        window.setTimeout(() => window.location.assign(destination), exitDelay);
+      }, sceneDelay);
+    }, welcomeRevealAndHoldDelay);
+  }, formExitDelay);
 }
 
 function cleanCommanderName(value) {
@@ -279,7 +283,7 @@ function enterAgentJosh() {
       if (existingName) {
         commanderOnboarding.setAttribute("aria-hidden", "false");
         document.body.classList.add("is-name-ready");
-        showCommanderWelcome(existingName, "/app");
+        showCommanderWelcome(existingName, "/app", false);
         return;
       }
       revealCommanderForm();

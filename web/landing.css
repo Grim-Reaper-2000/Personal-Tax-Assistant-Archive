@@ -867,7 +867,7 @@ a {
   pointer-events: none;
 }
 
-.has-agent-name .agent-welcome {
+.is-welcome-ready .agent-welcome {
   opacity: 1;
   filter: blur(0);
   transform: translateY(0);
