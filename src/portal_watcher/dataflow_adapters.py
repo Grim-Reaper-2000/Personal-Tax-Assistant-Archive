@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .configuration import AppConfig, OneSourceTenant, ProductFamily, Region
+from .configuration import AppConfig, OneSourceTenant, ProductFamily
 from .firm_onesource_adapters import ScopedTokenProvider
 
 
@@ -255,7 +255,7 @@ class OneSourceDataFlowRequestCapability:
         blocker = self._policy.blocker(workspace_id=workspace_id, tenant_id=tenant_id)
         if blocker is None:
             try:
-                tenant = self._current_contract_tenant(workspace_id, tenant_id)
+                tenant = self._evidenced_tenant(workspace_id, tenant_id)
                 if self._token_provider.configured(tenant=tenant) is not True:
                     blocker = "dataflow_oauth_not_configured"
             except DataFlowAdapterError as error:
@@ -421,15 +421,21 @@ class OneSourceDataFlowRequestCapability:
         blocker = self._policy.blocker(workspace_id=workspace_id, tenant_id=tenant_id)
         if blocker:
             raise DataFlowAdapterError(blocker)
-        return self._current_contract_tenant(workspace_id, tenant_id)
+        return self._evidenced_tenant(workspace_id, tenant_id)
 
-    def _current_contract_tenant(
+    def _evidenced_tenant(
         self, workspace_id: str, tenant_id: str
     ) -> OneSourceTenant:
-        tenant = self._tenant(workspace_id, tenant_id)
-        if tenant.region is not Region.AMER:
-            raise DataFlowAdapterError("dataflow_current_public_region_unsupported")
-        return tenant
+        """Return the routed tenant without treating catalogue geography as runtime denial.
+
+        The public catalogue currently labels this API AMERS-only, but the retained
+        GXJ EMEA live-validation ledger contains positive DataFlow App API reads made
+        with the documented ``nextgendataflow`` scope.  Region is therefore evidence
+        metadata, not an execution gate.  Route, OAuth, entitlement, feature,
+        permission and deployment-policy checks remain independent and fail closed.
+        """
+
+        return self._tenant(workspace_id, tenant_id)
 
     def _token(self, tenant: OneSourceTenant, client_id: str) -> str:
         client = self._identifier(client_id, "dataflow_oauth_client_id_required")

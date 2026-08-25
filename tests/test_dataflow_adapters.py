@@ -257,7 +257,7 @@ def test_dataflow_policy_and_transport_keep_global_default_and_origins_closed():
         )
 
 
-def test_dataflow_current_public_contract_rejects_unpublished_regions():
+def test_dataflow_emea_route_is_not_rejected_by_catalogue_geography_metadata():
     tenant = OneSourceTenant(TENANT, "GXJ", "GXJ", Region.EMEA)
     config = AppConfig(
         tenants={TENANT: tenant},
@@ -272,22 +272,20 @@ def test_dataflow_current_public_contract_rejects_unpublished_regions():
         transport=Transport(),
     )
     assert capability.readiness(workspace_id=WORKSPACE, tenant_id=TENANT) == {
-        "ready": False,
-        "blocker": "dataflow_current_public_region_unsupported",
+        "ready": True,
+        "blocker": None,
         "capability_id": DATAFLOW_REQUEST_CREATE,
         "capability_ids": sorted(DATAFLOW_CAPABILITIES),
         "writes_enabled_globally": False,
-        "workspace_allowlisted": False,
+        "workspace_allowlisted": True,
     }
-    with pytest.raises(
-        DataFlowAdapterError, match="dataflow_current_public_region_unsupported"
-    ):
-        capability.prepare_request(
-            workspace_id=WORKSPACE,
-            tenant_id=TENANT,
-            client_id=CLIENT,
-            requirement=_requirement(),
-        )
+    prepared = capability.prepare_request(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_id=CLIENT,
+        requirement=_requirement(),
+    )
+    assert prepared["credentials_or_tokens_returned"] is False
 
 
 def test_dataflow_transport_sends_fixed_current_path_version_and_no_secret_errors():

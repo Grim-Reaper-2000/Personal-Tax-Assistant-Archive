@@ -20,6 +20,14 @@ canonical_source:
   api_version_header: "1.0"
   oauth_scope: urn:tr:onesource:auth:api:nextgendataflow
   client_specific_oauth_scope_documented: false
+  catalogue_geographic_availability: AMERS only
+  catalogue_geography_is_runtime_gate: false
+  runtime_region_evidence:
+    tenant: GXJ
+    configured_region: EMEA
+    evidence_path: specs/tr-public-portal/live-validation/gxj-20260818-live
+    positive_dataflow_reads: 22
+    interpretation: EMEA routing and nextgendataflow scope are evidenced for read capability; write permission and feature readiness remain independent gates.
 
 bindings:
   - {capability_id: dataflow.clients.list, canonical_capability_id: tr-public:8ade9b8e4a1b69e5b1826fd7c21b4fb5cb8e61257c978f7845829161fa0a0229, operation_id: GetAppClients, method: GET, path: /clients}

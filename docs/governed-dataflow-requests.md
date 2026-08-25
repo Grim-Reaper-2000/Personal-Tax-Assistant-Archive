@@ -48,6 +48,12 @@ product route, connected tenant test, confirmed entitlement, confirmed
 machine `onesource.dataflow.requests.manage` permissions, and a server-held OAuth
 client context. Approval is exact-scope and single-use.
 
+The public catalogue's AMERS-only geographic label is retained as provenance but
+is not a runtime denial. The committed GXJ EMEA validation ledger records positive
+DataFlow App reads with `urn:tr:onesource:auth:api:nextgendataflow`. This evidence
+supports EMEA routing and the documented scope while making no claim that write
+permission, entitlement or feature readiness follows from scope possession.
+
 At execution time the coordinator refreshes all live gates and re-reads the
 server-owned engagement context. Any route, permission, entitlement, scope,
 feature, adapter, or source-context drift blocks the write. Evidence retains the

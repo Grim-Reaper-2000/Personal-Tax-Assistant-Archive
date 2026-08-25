@@ -36,7 +36,12 @@ The current contract publishes two servers:
 - `https://api.onesourcetax.com/dataflow/datacollection/v1` for Platform endpoints.
 
 The governed request workflow uses only the App server. Catalogue metadata says
-the API currently supports AMERS only. Every governed operation documents the
+the API currently supports AMERS only. That label is not an execution contract:
+the retained GXJ EMEA live-validation run at
+`specs/tr-public-portal/live-validation/gxj-20260818-live/` records 22 successful
+DataFlow reads, including the App clients, requests, templates, periods, years,
+codes and data-provider surfaces. The adapter therefore retains the catalogue
+label as provenance but does not use it as a region denial. Every governed operation documents the
 optional `api-version` header with default `1.0`, while catalogue guidance says
 to send `api-version: 1.0` on every request.
 
@@ -48,6 +53,12 @@ do not document `urn:tr:onesourcetax:auth:client:{clientId}`. The governed runti
 therefore keeps product scope, route, entitlement, feature readiness and
 effective permission independent, but does not request the undocumented
 client-specific scope.
+
+The same GXJ EMEA live evidence positively exercised DataFlow reads with the
+documented `nextgendataflow` scope. It does not prove create permission, but it
+does rule out the former claim that EMEA routing or that scope is inherently
+unsupported. Entitlement, feature readiness, effective permission, approval and
+positive request readback remain separate mandatory gates.
 
 ## Governed operation ledger
 
@@ -146,3 +157,8 @@ of the undocumented history-creation heuristic. Existing derivation restrictions
 ambiguity failure, exact-scope approval, idempotency, positive detail readback,
 no ambiguous-write retry, secret sanitization and global write default remain
 unchanged.
+
+Catalogue geographic availability is treated as descriptive metadata rather
+than a hard runtime gate because it conflicts with the retained positive GXJ
+EMEA evidence. A routed EMEA tenant still cannot execute unless every normal
+runtime gate passes.
