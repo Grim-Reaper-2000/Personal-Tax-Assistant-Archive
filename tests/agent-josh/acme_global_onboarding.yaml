@@ -216,9 +216,11 @@ expected_plan:
         key: acme-uk-limited
       dependencies:
         - create-entity-uk001
+        - create-osr-financial-period-uk001
+        - create-oct-dataset-uk001
       inputs_include:
-        exact_obligation_and_deadline_basis_required: true
-        exact_basis_present: true
+        caller_supplied_obligation_id_allowed: false
+        manual_deadline_reentry_required: false
       expected_status: pending
 
     - id: create-delivery-workflow-acme

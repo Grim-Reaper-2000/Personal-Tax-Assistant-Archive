@@ -231,7 +231,7 @@ def test_runtime_wiring_resolves_every_input_and_only_allows_controlled_highq():
     assert dataflow["server_owned_context_derivation_required"] is True
     assert dataflow["execution_time_context_drift_check_required"] is True
     assert dataflow["idempotency_read_required"] is True
-    assert dataflow["region_gate"] == "AMERS_only"
+    assert dataflow["region_gate"] == "runtime_evidence_and_live_gates"
     assert dataflow["app_api_only"] is True
     assert dataflow["platform_request_create_forbidden"] is True
     assert dataflow["operations"][-3:] == [
@@ -303,7 +303,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         "highest_priority_blocked_seam": (
             "osr_reporting_entity_activation_association"
         ),
-        "controlled_calendar_handoff_id": (
+        "conditional_calendar_provisioning_handoff_id": (
             "agent-josh.onesource.firm-calendar-obligation.provision.v1"
         ),
         "controlled_datahub_readiness_handoff_id": (
@@ -311,6 +311,9 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
         ),
         "controlled_dataflow_handoff_id": (
             "agent-josh.onesource.firm-dataflow-request.provision.v1"
+        ),
+        "controlled_calendar_handoff_id": (
+            "agent-josh.onesource.firm-calendar-obligation.plan.v1"
         ),
         "help_support_process_knowledge_status": "provider_not_installed",
         "help_support_authoritative_for_executable_semantics": False,
@@ -455,6 +458,7 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
             "api_application_client_access",
             "osr_readiness",
             "datahub_readiness",
+            "calendar_obligations",
         }
     )
     datahub_stage = next(
@@ -472,9 +476,10 @@ def test_acme_run_is_deterministic_pinned_and_stops_at_approval():
     calendar_stage = next(
         item for item in chain["stages"] if item["id"] == "calendar_obligations"
     )
-    assert "exact_obligation_type_resolved_from_approved_source_evidence" in (
+    assert "exact_unique_calendar_global_content_obligation_match" in (
         calendar_stage["readiness"]["requirements"]
     )
+    assert calendar_stage["approval"]["required"] is False
     assert all(item["verification"]["status"] == "not_started" for item in chain["stages"])
     assert all(
         item["evidence"]["status"] == "planning_evidence_only"

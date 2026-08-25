@@ -231,6 +231,7 @@ class AcmeOnboardingCockpitTests(unittest.TestCase):
                     "api_application_client_access",
                     "osr_readiness",
                     "datahub_readiness",
+                    "calendar_obligations",
                 }
             )
         )

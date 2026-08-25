@@ -60,10 +60,12 @@ feature, adapter, or source-context drift blocks the write. Evidence retains the
 source evidence IDs, approval grant, readiness evidence, request identifier and
 detail/history verification without storing credentials.
 
-Calendar provisioning is conditional on an exact obligation and deadline basis;
-generic events remain forbidden. Data Hub now exposes a separate read-only readiness
-inventory of existing blueprints, collections, integrations, ingestions, jobs,
-templates and topics, but provisioning remains blocked because discovery/query
-semantics are not canonical business creation. Workflow creation remains blocked
-because no canonical create operation is registered. OTP Classic policy and global
-write defaults are unchanged.
+Calendar now derives a plan-only obligation basis from HighQ scope, Platform
+jurisdiction and the existing OSR/OCT period context. External scheduling remains
+blocked until exact content selection, operation-specific scope validation and a
+positive-readback adapter are available.
+Data Hub exposes a separate read-only inventory of existing blueprints, collections,
+integrations, ingestions, jobs, templates and topics, but provisioning remains
+blocked because discovery/query semantics are not canonical business creation.
+Workflow creation remains blocked because no canonical create operation is
+registered. OTP Classic policy and global write defaults are unchanged.

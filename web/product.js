@@ -597,7 +597,7 @@
     "tax_provision_classic.entity.configure": "Configure Tax Provision Classic",
     "datahub.onboarding.readiness.assess": "Assess Data Hub readiness",
     "dataflow.request.create": "Create DataFlow request",
-    "calendar.obligation.create": "Create calendar obligation",
+    "calendar.obligation.create": "Prepare Calendar obligation basis",
     "workflow.create": "Create delivery workflow",
   };
 

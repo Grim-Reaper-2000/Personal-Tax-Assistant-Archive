@@ -25,6 +25,7 @@
     "api_application_client_access": "../adapters/api_application_client_access.yaml",
     "client_visibility_capabilities": "../adapters/client_visibility_capabilities.yaml",
     "dataflow_request_capabilities": "../adapters/dataflow_request_capabilities.yaml",
+    "calendar_onboarding_capabilities": "../adapters/calendar_onboarding_capabilities.yaml",
     "help_support_process_knowledge": "../knowledge/help_support_process_knowledge.json",
     "acme_fixture": "../../../tests/fixtures/acme_onboarding_demo.json"
   },
@@ -268,7 +269,7 @@
       "execution_time_context_drift_check_required": true,
       "idempotency_read_required": true,
       "positive_detail_readback_required": true,
-      "region_gate": "AMERS_only",
+      "region_gate": "runtime_evidence_and_live_gates",
       "app_api_only": true,
       "platform_request_create_forbidden": true,
       "operations": [
@@ -282,6 +283,27 @@
         "dataflow.requests.list",
         "dataflow.requests.create",
         "dataflow.requests.get"
+      ]
+    },
+    "onesource.firm.calendar.obligation.plan": {
+      "binding_id": "agent-josh.onesource.firm-calendar-obligation.plan.v1",
+      "implementation": "portal_watcher.acme_onboarding.derive_calendar_obligation_basis",
+      "global_default_enabled": false,
+      "live_adapter_installed": false,
+      "workspace_designation_allowlist": [],
+      "status": "server_derived_plan_only",
+      "execution_authority_issued": false,
+      "server_owned_context_derivation_required": true,
+      "manual_reentry_allowed": false,
+      "caller_supplied_obligation_id_allowed": false,
+      "exact_unique_canonical_obligation_match_required": true,
+      "calendar_content_and_due_dates_scopes_live_validation_required": true,
+      "external_create_and_readback_adapter_installed": false,
+      "operations": [
+        "calendar.obligations.list",
+        "calendar.obligations.calculate_due_dates",
+        "calendar.due_dates.list",
+        "calendar.due_dates.create"
       ]
     }
   },

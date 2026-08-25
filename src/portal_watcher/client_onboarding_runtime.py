@@ -405,26 +405,33 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "calendar_obligations",
-        "label": "Calendar obligations and deadlines",
+        "label": "Calendar obligation basis",
         "product": "Calendar",
         "capability": "calendar.obligation.create",
-        "handoff": "onesource.firm.calendar.obligation.provision",
+        "handoff": "onesource.firm.calendar.obligation.plan",
         "readiness_requirements": [
-            "verified_platform_entity_association",
-            "exact_obligation_type_resolved_from_approved_source_evidence",
-            "exact_statutory_deadline_resolved_from_approved_source_evidence",
-            "jurisdiction_domain_and_reference_data_ready",
-            "live_calendar_adapter_installed",
+            "approved_service_scope_from_highq",
+            "verified_platform_client_entity_and_jurisdiction",
+            "verified_osr_or_oct_period_context",
+            "exact_unique_calendar_global_content_obligation_match",
+            "calendar_content_and_due_dates_operation_scopes_live_validated",
         ],
         "verification_assertions": [
-            "obligation_exists_for_exact_entity_and_basis",
-            "deadline_matches_approved_statutory_basis",
-            "generic_calendar_event_was_not_substituted",
+            "obligation_basis_derived_without_manual_reentry",
+            "calendar_calculated_dates_correlate_to_verified_period",
+            "scheduled_due_dates_match_exact_obligation_entity_client_and_year",
         ],
         "evidence_requirements": [
-            "exact_obligation_and_deadline_basis",
-            "adapter_receipt_if_executed",
-            "positive_obligation_and_deadline_readback",
+            "highq_scope_lineage",
+            "platform_entity_and_jurisdiction_readback",
+            "osr_or_oct_period_evidence",
+            "canonical_obligation_discovery_result",
+            "positive_due_date_readback_before_execution_success",
+        ],
+        "presentation_blockers": [
+            "calendar_content_taxonomy_match_not_bound",
+            "calendar_operation_scopes_not_live_validated",
+            "calendar_create_and_readback_adapter_not_installed",
         ],
     },
     {
@@ -460,7 +467,7 @@ _ONBOARDING_CHAIN_STAGES: tuple[dict[str, Any], ...] = (
             "approved_data_collection_scope",
             "explicit_document_or_prior_year_evidence",
             "exact_client_entity_period_year_tax_type_template_and_owner",
-            "AMERS_region_gate_satisfied",
+            "routed_tenant_region_supported_by_runtime_evidence",
             "DataFlow_app_API_route_selected",
             "idempotency_read_complete",
         ],
@@ -591,13 +598,13 @@ _ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
     "calendar_obligations": {
         "phase": "product_readiness",
         "operator_action": (
-            "Confirm the exact entity, obligation type, statutory deadline and "
-            "Calendar reference-data basis; keep provisioning blocked if any element "
-            "is missing or the live governed adapter is unavailable."
+            "Review the server-derived Calendar basis; bind and live-validate the exact "
+            "Calendar obligation/scopes before any due date can be scheduled."
         ),
         "why_manual": (
-            "Calendar due-date APIs do not supply the business obligation basis. "
-            "A generic event is not a truthful substitute for a supported obligation."
+            "HighQ scope, Platform jurisdiction and OSR/OCT period context are derived "
+            "without re-entry, but the exact Calendar content taxonomy and operation-"
+            "specific scopes do not yet have positive live evidence."
         ),
         "unlocks": [],
     },
@@ -642,8 +649,9 @@ _ONBOARDING_STAGE_EXPERIENCE: Mapping[str, dict[str, Any]] = {
     "dataflow_requests": {
         "phase": "product_readiness",
         "operator_action": (
-            "In an eligible AMERS route, approve each exact DataFlow app request "
-            "after governed client, entity, period, tax type, template and owner discovery."
+            "In an eligible runtime-evidenced route, approve each exact DataFlow app "
+            "request after governed client, entity, period, tax type, template and "
+            "owner discovery."
         ),
         "unlocks": [],
     },
@@ -757,6 +765,7 @@ def _onboarding_chain_projection(
                     in {
                         "osr.reporting_entity.resolve",
                         "datahub.onboarding.readiness.assess",
+                        "calendar.obligation.create",
                     }
                     else {
                         "required": True,
@@ -939,6 +948,7 @@ class ClientOnboardingCoordinator:
             "onesource.firm.calendar.obligation.provision",
             "onesource.firm.datahub.readiness.assess",
             "onesource.firm.dataflow.request.provision",
+            "onesource.firm.calendar.obligation.plan",
         }:
             raise ClientOnboardingRuntimeError(
                 "runtime wiring contains an unapproved controlled handoff"
@@ -1232,7 +1242,8 @@ class ClientOnboardingCoordinator:
             or dataflow_handoff.get("idempotency_read_required") is not True
             or dataflow_handoff.get("positive_detail_readback_required")
             is not True
-            or dataflow_handoff.get("region_gate") != "AMERS_only"
+            or dataflow_handoff.get("region_gate")
+            != "runtime_evidence_and_live_gates"
             or dataflow_handoff.get("app_api_only") is not True
             or dataflow_handoff.get("platform_request_create_forbidden")
             is not True
@@ -1252,6 +1263,39 @@ class ClientOnboardingCoordinator:
         ):
             raise ClientOnboardingRuntimeError(
                 "controlled DataFlow handoff safety scope drifted"
+            )
+        calendar_handoff = handoffs[
+            "onesource.firm.calendar.obligation.plan"
+        ]
+        if (
+            calendar_handoff.get("global_default_enabled") is not False
+            or calendar_handoff.get("live_adapter_installed") is not False
+            or calendar_handoff.get("workspace_designation_allowlist") != []
+            or calendar_handoff.get("status") != "server_derived_plan_only"
+            or calendar_handoff.get("execution_authority_issued") is not False
+            or calendar_handoff.get("server_owned_context_derivation_required")
+            is not True
+            or calendar_handoff.get("manual_reentry_allowed") is not False
+            or calendar_handoff.get("caller_supplied_obligation_id_allowed")
+            is not False
+            or calendar_handoff.get("exact_unique_canonical_obligation_match_required")
+            is not True
+            or calendar_handoff.get(
+                "calendar_content_and_due_dates_scopes_live_validation_required"
+            )
+            is not True
+            or calendar_handoff.get("external_create_and_readback_adapter_installed")
+            is not False
+            or calendar_handoff.get("operations")
+            != [
+                "calendar.obligations.list",
+                "calendar.obligations.calculate_due_dates",
+                "calendar.due_dates.list",
+                "calendar.due_dates.create",
+            ]
+        ):
+            raise ClientOnboardingRuntimeError(
+                "controlled Calendar planning handoff safety scope drifted"
             )
         missing_inputs = [
             reference
@@ -1595,7 +1639,7 @@ class ClientOnboardingCoordinator:
         trial_balance_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.osr.trial_balance.import"
         ]
-        calendar_handoff = self.wiring["controlled_execution_handoffs"][
+        calendar_provisioning_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.calendar.obligation.provision"
         ]
         datahub_handoff = self.wiring["controlled_execution_handoffs"][
@@ -1603,6 +1647,9 @@ class ClientOnboardingCoordinator:
         ]
         dataflow_handoff = self.wiring["controlled_execution_handoffs"][
             "onesource.firm.dataflow.request.provision"
+        ]
+        calendar_plan_handoff = self.wiring["controlled_execution_handoffs"][
+            "onesource.firm.calendar.obligation.plan"
         ]
         binding_digest = _digest(highq_binding)
         workspace_product_route_id = _stable_id(
@@ -1979,13 +2026,14 @@ class ClientOnboardingCoordinator:
                 "highest_priority_blocked_seam": (
                     "osr_reporting_entity_activation_association"
                 ),
-                "controlled_calendar_handoff_id": calendar_handoff[
+                "conditional_calendar_provisioning_handoff_id": calendar_provisioning_handoff[
                     "binding_id"
                 ],
                 "controlled_datahub_readiness_handoff_id": datahub_handoff[
                     "binding_id"
                 ],
                 "controlled_dataflow_handoff_id": dataflow_handoff["binding_id"],
+                "controlled_calendar_handoff_id": calendar_plan_handoff["binding_id"],
                 "help_support_process_knowledge_status": process_knowledge[
                     "status"
                 ],

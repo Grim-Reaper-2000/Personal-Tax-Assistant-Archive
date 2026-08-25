@@ -1,0 +1,57 @@
+# Canonical Calendar operations used by the plan-only onboarding derivation.
+
+contract:
+  id: agent-josh.calendar-onboarding-capabilities
+  version: 1
+  caller_selectable_transport: false
+
+canonical_sources:
+  - catalogue: ONESOURCE Calendar Global Content
+    operation: obligations.list
+    method: GET
+    path: /calendar/obligations/v1
+    canonical_capability_id: tr-public:8997f56e322dbf8ffa79d65ee1c106c0fbf022b57ad16900d6e2acbc7f083c89
+    regional_servers: [global, APAC, EMEA]
+  - catalogue: ONESOURCE Calendar Global Content
+    operation: obligations.calculate_due_dates
+    method: POST
+    path: /calendar/obligations/v1/{id}/calculated-due-dates
+    canonical_capability_id: tr-public:5a22d322ee64098819462ae5cf92e2ddf27f6e927969e0ec8770f054cf3409ec
+    regional_servers: [global, APAC, EMEA]
+  - catalogue: ONESOURCE Calendar Due Date Management
+    operation: due_dates.list
+    method: GET
+    path: /calendar/due-dates/v1
+    canonical_capability_id: tr-public:b6b945213c3c2754a4caf3bbdbfb534d5f7bc2844200917281448d7421e08040
+    regional_servers: [global, APAC, EMEA]
+  - catalogue: ONESOURCE Calendar Due Date Management
+    operation: due_dates.create
+    method: POST
+    path: /calendar/due-dates/v1
+    canonical_capability_id: tr-public:271c7df465c560b90f735f6797b382298edb25684e2e654a5ffba27214648f16
+    regional_servers: [global, APAC, EMEA]
+
+runtime_status:
+  mode: server_derived_plan_only
+  live_adapter_installed: false
+  execution_authority_issued: false
+  candidate_scopes_present_in_gxj_inventory:
+    - urn:tr:onesource:auth:api:calendar.content
+    - urn:tr:onesource:auth:api:calendar.duedates
+  positive_operation_specific_live_validation_retained: false
+  retained_generic_scope_result: AUTH_SCOPE_BLOCKED
+
+derivation_policy:
+  scope_source: approved HighQ entity service scope
+  jurisdiction_source: positive Platform entity readback
+  period_source: verified OSR or OCT setup context
+  exact_obligation_source: Calendar Global Content discovery
+  calculated_date_source: Calendar Global Content calculation
+  caller_supplied_obligation_id_allowed: false
+  manual_deadline_reentry_allowed: false
+
+invariants:
+  - HighQ deadline values are evidence only and never replace canonical Calendar calculation.
+  - No due date may be created until one exact canonical obligation is selected.
+  - No due date may be created until the operation-specific Calendar scopes are positively live-validated.
+  - Completion requires positive due-date readback for the exact client, entity, obligation and year.

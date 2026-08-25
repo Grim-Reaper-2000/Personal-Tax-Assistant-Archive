@@ -328,6 +328,214 @@ def _scope_for_entity(context: Mapping[str, Any], entity_name: str) -> Mapping[s
     return {}
 
 
+def derive_calendar_obligation_basis(
+    context: Mapping[str, Any],
+    *,
+    entity_name: str,
+    jurisdiction: str | None,
+    financial_period: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Derive a Calendar discovery/calculation basis without inventing content IDs.
+
+    HighQ establishes which services are in scope and can carry deadline evidence.
+    The Platform handoff must positively read back the entity/jurisdiction, while the
+    existing OSR/OCT setup supplies the same accounting/tax period.  Calendar Global
+    Content remains authoritative for the exact obligation and calculated dates.
+    """
+
+    scope = _scope_for_entity(context, entity_name)
+    engagement = context.get("engagement") or {}
+    matching_deadlines = [
+        dict(item)
+        for item in engagement.get("deadlines") or []
+        if isinstance(item, Mapping)
+        and _normalised_identity(item.get("entity_name"))
+        == _normalised_identity(entity_name)
+    ]
+
+    period = dict(financial_period or {})
+    period_start = str(period.get("start_date") or "").strip()
+    period_end = str(period.get("end_date") or "").strip()
+    try:
+        parsed_start = date.fromisoformat(period_start)
+        parsed_end = date.fromisoformat(period_end)
+        period_valid = parsed_start <= parsed_end
+    except ValueError:
+        period_valid = False
+    jurisdiction_value = str(jurisdiction or "").strip()
+
+    service_definitions = (
+        {
+            "scope_key": "corporation_tax_return",
+            "service": "corporation_tax_return",
+            "required_due_date_kinds": ["return_filing", "tax_payment"],
+            "highq_deadline_key": "corporation_tax_filing_deadline",
+            "deadline_type": "Corporation Tax Filing",
+            "product_context": "OCT",
+        },
+        {
+            "scope_key": "statutory_accounts",
+            "service": "statutory_accounts",
+            "required_due_date_kinds": ["statutory_accounts_filing"],
+            "highq_deadline_key": "statutory_accounts_deadline",
+            "deadline_type": "Statutory Accounts Filing",
+            "product_context": "OSR",
+        },
+        {
+            "scope_key": "income_tax_return",
+            "service": "income_tax_return",
+            "required_due_date_kinds": ["return_filing", "tax_payment"],
+            "highq_deadline_key": "income_tax_filing_deadline",
+            "deadline_type": "Income Tax Filing",
+            "product_context": "Income Tax",
+        },
+    )
+    bases: list[dict[str, Any]] = []
+    for definition in service_definitions:
+        if not _truthy(scope.get(definition["scope_key"])):
+            continue
+        deadline = str(scope.get(definition["highq_deadline_key"]) or "").strip()
+        deadline_source = (
+            f"engagement.entity_scopes.{definition['highq_deadline_key']}"
+            if deadline
+            else None
+        )
+        if not deadline:
+            matching = next(
+                (
+                    item
+                    for item in matching_deadlines
+                    if _normalised_identity(item.get("deadline_type"))
+                    == _normalised_identity(definition["deadline_type"])
+                ),
+                None,
+            )
+            if matching is not None:
+                deadline = str(matching.get("statutory_deadline") or "").strip()
+                deadline_source = "engagement.deadlines.statutory_deadline"
+        try:
+            date.fromisoformat(deadline)
+        except ValueError:
+            deadline = ""
+            deadline_source = None
+
+        blockers = [
+            "verified_platform_client_id_required",
+            "verified_platform_entity_and_jurisdiction_readback_required",
+            "exact_unique_calendar_obligation_id_required",
+            "calendar_content_and_due_dates_scopes_live_validation_required",
+            "calendar_create_and_positive_readback_adapter_not_installed",
+        ]
+        if not jurisdiction_value:
+            blockers.append("verified_jurisdiction_required")
+        if not period_valid:
+            blockers.append("verified_accounting_or_tax_period_required")
+        bases.append(
+            {
+                "basis_id": _stable_id(
+                    "calendar-basis",
+                    [entity_name, definition["service"], jurisdiction_value, period],
+                ),
+                "service": definition["service"],
+                "scope": {
+                    "confirmed": True,
+                    "source": f"engagement.entity_scopes.{definition['scope_key']}",
+                },
+                "required_due_date_kinds": list(
+                    definition["required_due_date_kinds"]
+                ),
+                "jurisdiction": {
+                    "value": jurisdiction_value or None,
+                    "source": "verified_platform_entity.jurisdiction",
+                    "positive_platform_readback_required": True,
+                },
+                "period": {
+                    "start_date": period_start or None,
+                    "end_date": period_end or None,
+                    "source": f"verified_{definition['product_context'].casefold().replace(' ', '_')}_period_context",
+                },
+                "mapped_highq_deadline_evidence": {
+                    "date": deadline or None,
+                    "source": deadline_source,
+                    "used_as_calendar_calculation_authority": False,
+                },
+                "canonical_discovery": {
+                    "capability": "calendar.obligations.list",
+                    "method": "GET",
+                    "path": "/calendar/obligations/v1",
+                    "derived_filters": {
+                        "Jurisdiction": "verified_platform_jurisdiction_id",
+                        "TaxYearStartDate": (
+                            period_start + "T00:00:00Z" if period_valid else None
+                        ),
+                        "TaxYearEndDate": (
+                            period_end + "T00:00:00Z" if period_valid else None
+                        ),
+                    },
+                    "selection_policy": "exact_unique_canonical_content_match",
+                    "caller_supplied_obligation_id_allowed": False,
+                },
+                "canonical_calculation": {
+                    "capability": "calendar.obligations.calculate_due_dates",
+                    "method": "POST",
+                    "path": "/calendar/obligations/v1/{id}/calculated-due-dates",
+                    "derived_request": {
+                        "TaxYearStartDate": (
+                            period_start + "T00:00:00Z" if period_valid else None
+                        ),
+                        "TaxYearEndDate": (
+                            period_end + "T00:00:00Z" if period_valid else None
+                        ),
+                        "PeriodEndDate": (
+                            period_end + "T00:00:00Z" if period_valid else None
+                        ),
+                    },
+                    "manual_due_date_entry_required": False,
+                },
+                "canonical_schedule": {
+                    "capability": "calendar.due_dates.create",
+                    "method": "POST",
+                    "path": "/calendar/due-dates/v1",
+                    "request_derivation": {
+                        "ObligationId": "exact_discovery_output",
+                        "Year": int(period_end[:4]) if period_valid else None,
+                        "YearType": "end",
+                        "Entity": "verified_platform_entity_id",
+                        "Client": "verified_platform_client_id",
+                    },
+                    "readback_capability": "calendar.due_dates.list",
+                    "readback_path": "/calendar/due-dates/v1",
+                    "execution_bound": False,
+                },
+                "manual_reentry_required": False,
+                "status": "derived_awaiting_verified_calendar_dependencies",
+                "blockers": list(dict.fromkeys(blockers)),
+            }
+        )
+
+    income_tax_mapping_present = any(
+        key in scope for key in ("income_tax_return", "income_tax_filing_deadline")
+    )
+    return {
+        "status": "basis_derived" if bases else "no_supported_calendar_scope",
+        "entity_name": entity_name,
+        "manual_reentry_required": False,
+        "external_write_authorized": False,
+        "bases": bases,
+        "current_highq_mapping_gaps": (
+            []
+            if income_tax_mapping_present
+            else ["income_tax_scope_not_present_in_current_site_248_mapping"]
+        ),
+        "canonical_operations": [
+            "GET /calendar/obligations/v1",
+            "POST /calendar/obligations/v1/{id}/calculated-due-dates",
+            "GET /calendar/due-dates/v1",
+            "POST /calendar/due-dates/v1",
+        ],
+    }
+
+
 def _plan_action(
     *,
     plan_id: str,
@@ -795,44 +1003,56 @@ def build_provisioning_plan(
                 )
             )
         product_associations.extend(["Calendar", "Workflow"])
-        calendar_deadlines = [
-            item
-            for item in ((context.get("engagement") or {}).get("deadlines") or [])
-            if _normalised_identity(item.get("entity_name"))
-            == _normalised_identity(entity_name)
-        ]
-        exact_calendar_basis = bool(calendar_deadlines) and all(
-            str(item.get("deadline_type") or "").strip()
-            and str(item.get("statutory_deadline") or "").strip()
-            for item in calendar_deadlines
+        calendar_basis = derive_calendar_obligation_basis(
+            context,
+            entity_name=entity_name,
+            jurisdiction=intelligent_entity["jurisdiction"],
+            financial_period=period,
         )
-        actions.append(
-            _plan_action(
-                plan_id=plan_id,
-                action_id=f"create-calendar-obligations-{suffix}",
-                capability="calendar.obligation.create",
-                subject_type="operational_control",
-                subject_key=entity_key,
-                reason=(
-                    "Create Calendar obligations only when mapped HighQ evidence "
-                    "provides the exact entity, obligation type and statutory deadline; "
-                    "otherwise retain a visible blocked plan action."
-                ),
-                inputs={
-                    "deadlines": calendar_deadlines,
-                    "exact_obligation_and_deadline_basis_required": True,
-                    "exact_basis_present": exact_calendar_basis,
+        calendar_dependencies = [entity_action_id]
+        if _truthy(scope.get("statutory_accounts")):
+            calendar_dependencies.append(f"create-osr-financial-period-{suffix}")
+        if _truthy(scope.get("corporation_tax_return")):
+            calendar_dependencies.append(f"create-oct-dataset-{suffix}")
+        calendar_action = _plan_action(
+            plan_id=plan_id,
+            action_id=f"create-calendar-obligations-{suffix}",
+            capability="calendar.obligation.create",
+            subject_type="operational_control",
+            subject_key=entity_key,
+            reason=(
+                "Derive the Calendar obligation basis from approved HighQ service "
+                "scope, positively read Platform jurisdiction and the existing "
+                "OCT/OSR period context; Calendar content remains authoritative "
+                "for the exact obligation and calculated deadlines."
+            ),
+            inputs={
+                "obligation_basis": calendar_basis,
+                "caller_supplied_obligation_id_allowed": False,
+                "manual_deadline_reentry_required": False,
+            },
+            dependencies=calendar_dependencies,
+        )
+        calendar_action.update(
+            {
+                "approval": {"required": False, "status": "not_required_for_plan_only_derivation"},
+                "resolution": {
+                    "status": "canonical_basis_derived_execution_not_bound",
+                    "canonical_capability_id": "calendar.obligation.create",
+                    "canonical_operations": calendar_basis["canonical_operations"],
+                    "execution_mode": "server_derived_plan_only",
+                    "external_create_adapter_installed": False,
                 },
-                dependencies=[entity_action_id],
-                resolved=exact_calendar_basis,
-                readiness_effect={
+                "readiness_effect": {
                     "product": "Calendar",
-                    "verified_transition": "exact_obligation_and_deadline_read_back",
+                    "verified_transition": "canonical_obligation_and_due_dates_read_back",
                     "requires_positive_readback": True,
                     "generic_calendar_events_allowed": False,
+                    "does_not_prove_provisioning": True,
                 },
-            )
+            }
         )
+        actions.append(calendar_action)
         planned_entities.append(
             {
                 "entity_key": entity_key,

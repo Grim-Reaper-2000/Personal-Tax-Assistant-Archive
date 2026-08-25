@@ -91,9 +91,9 @@ Platform client
   -> Platform entity and product association
   -> OSR exact read-only resolution -> association evidence -> OSR financial period -> OSR reporting accounts
   -> OCT readiness/hydration -> OCT dataset
-  -> Calendar obligations only from an exact obligation/deadline basis
+  -> Calendar obligation basis derived from HighQ + Platform + OSR/OCT (plan-only)
   -> Data Hub read-only onboarding readiness (never provisioning by query inference)
-  -> DataFlow app requests through the governed AMERS-only path
+  -> DataFlow app requests through the governed, runtime-evidenced route
 ```
 
 This is Agent Josh's flagship implementation priority: **HighQ -> ONESOURCE Platform

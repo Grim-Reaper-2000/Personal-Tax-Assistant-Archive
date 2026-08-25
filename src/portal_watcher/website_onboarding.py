@@ -874,6 +874,7 @@ class AcmeOnboardingCockpit:
             "calendar_obligations": "verified_platform_entity_association_required",
             "datahub_readiness": "verified_platform_entity_association_required",
             "dataflow_requests": "approved_data_collection_scope_required",
+            "calendar_obligations": "verified_platform_entity_and_product_period_context_required",
         }
         projected_stages: list[dict[str, Any]] = []
         for item in source.get("stages") or []:

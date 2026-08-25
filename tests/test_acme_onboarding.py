@@ -207,17 +207,40 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             datahub["resolution"]["execution_mode"],
             "read_only_existing_state_assessment",
         )
-        calendar = actions["calendar.obligation.create"]
-        self.assertTrue(calendar["inputs"]["exact_basis_present"])
-        self.assertTrue(
-            calendar["inputs"]["exact_obligation_and_deadline_basis_required"]
-        )
-        self.assertFalse(
-            calendar["readiness_effect"]["generic_calendar_events_allowed"]
-        )
         self.assertIn("Data Hub", plan["entities"][0]["product_associations"])
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["status"], "blocked")
         self.assertEqual(actions["tax_provision_classic.entity.configure"]["resolution"]["status"], "pending")
+        calendar = actions["calendar.obligation.create"]
+        self.assertEqual(
+            calendar["dependencies"],
+            [
+                "create-entity-uk001",
+                "create-osr-financial-period-uk001",
+                "create-oct-dataset-uk001",
+            ],
+        )
+        self.assertFalse(calendar["approval"]["required"])
+        self.assertEqual(
+            calendar["resolution"]["status"],
+            "canonical_basis_derived_execution_not_bound",
+        )
+        basis = calendar["inputs"]["obligation_basis"]
+        self.assertFalse(basis["manual_reentry_required"])
+        self.assertEqual(
+            [item["service"] for item in basis["bases"]],
+            ["corporation_tax_return", "statutory_accounts"],
+        )
+        self.assertEqual(
+            basis["bases"][1]["mapped_highq_deadline_evidence"]["date"],
+            "2026-12-31",
+        )
+        self.assertEqual(
+            basis["current_highq_mapping_gaps"],
+            ["income_tax_scope_not_present_in_current_site_248_mapping"],
+        )
+        self.assertFalse(
+            basis["bases"][0]["canonical_schedule"]["execution_bound"]
+        )
         self.assertTrue(all(item["evidence_required"] for item in plan["actions"]))
 
         highq_action = first["prepared_highq_action"]
@@ -258,9 +281,12 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
         self.assertTrue(completed["applications"]["oct"]["ready"])
         self.assertFalse(completed["cross_product_inference_allowed"])
 
-    def test_calendar_action_blocks_without_exact_obligation_and_deadline_basis(self) -> None:
+    def test_calendar_basis_does_not_require_manual_highq_deadline_reentry(self) -> None:
         scenario = _scenario()
         scenario["highq_records"]["Deadline Tracker"][0]["Statutory Deadline"] = ""
+        scenario["highq_records"]["Scoping Form"][0][
+            "Statutory Accounts Deadline"
+        ] = ""
 
         result = run_acme_onboarding_demo(scenario)
         calendar = next(
@@ -269,9 +295,20 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             if item["capability"] == "calendar.obligation.create"
         )
 
-        self.assertEqual(calendar["status"], "blocked")
-        self.assertFalse(calendar["inputs"]["exact_basis_present"])
-        self.assertIsNone(calendar["resolution"]["canonical_capability_id"])
+        self.assertEqual(calendar["status"], "pending")
+        statutory_accounts = next(
+            item
+            for item in calendar["inputs"]["obligation_basis"]["bases"]
+            if item["service"] == "statutory_accounts"
+        )
+        self.assertIsNone(
+            statutory_accounts["mapped_highq_deadline_evidence"]["date"]
+        )
+        self.assertFalse(
+            statutory_accounts["canonical_calculation"][
+                "manual_due_date_entry_required"
+            ]
+        )
         self.assertFalse(
             calendar["readiness_effect"]["generic_calendar_events_allowed"]
         )
@@ -302,6 +339,7 @@ class AcmeOnboardingDemoTests(unittest.TestCase):
             [
                 "ensure-api-application-client-access",
                 "configure-tax-provision-uk001",
+                "create-calendar-obligations-uk001",
             ],
         )
         self.assertEqual(evidence["execution"]["external_write_count"], 0)
