@@ -605,12 +605,7 @@ def test_website_projection_uses_canonical_contract_and_persona_grants_nothing()
     }
     assert payload["shell"]["commanderName"] == "Alex"
     assert payload["shell"]["commanderNameGrantsPermissions"] is False
-    workspaces = next(
-        item for item in payload["shell"]["navigation"]
-        if item["id"] == "workspaces"
-    )
-    assert workspaces["label"] == "Workspaces"
-    assert workspaces["state"]["available"] is True
+    assert "workspaces" not in {item["id"] for item in payload["shell"]["navigation"]}
 
 
 def test_commander_handoff_uses_authenticated_mutation_and_cannot_bypass_readiness():
@@ -1038,11 +1033,19 @@ def test_workspace_creation_selection_and_corporate_skill_gate_are_server_owned(
     assert payload["activeWorkspaceId"] == workspace["workspaceId"]
     assert payload["permissionScope"]["selectionGrantsAuthority"] is False
 
+    legacy_workspace_page = _request(
+        app, "/app/workspaces", csrf=False, origin=None, contract=False
+    )
+    assert legacy_workspace_page["status"] == "303 See Other"
+    assert legacy_workspace_page["headers"]["Location"] == (
+        "/app/administration?section=workspace"
+    )
+
     firm_only_surface = _request(
         app, "/app/client-onboarding", csrf=False, origin=None, contract=False
     )
     assert firm_only_surface["status"] == "303 See Other"
-    assert firm_only_surface["headers"]["Location"] == "/app/workspaces"
+    assert firm_only_surface["headers"]["Location"] == "/app/administration?section=workspace"
 
     firm_only_api = _request(
         app, "/api/onboarding/cockpit", csrf=False, origin=None, contract=False

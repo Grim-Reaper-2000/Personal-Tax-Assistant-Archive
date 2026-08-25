@@ -22,6 +22,8 @@
   background: var(--tr-white);
 }
 
+[hidden] { display: none !important; }
+
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -1001,8 +1003,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .workspace-skill-state span { color: var(--tr-muted); font-size: 0.64rem; line-height: 1.45; }
 .workspace-record > footer { justify-content: flex-end; }
 .workspace-record > footer a { text-decoration: none; }
+.workspace-current-note { align-self: center; color: var(--tr-muted); font-size: 0.58rem; }
 .workspace-create { margin: 1rem 0; border-top: 4px solid var(--tr-orange); }
 .workspace-create[hidden] { display: none; }
+.workspace-settings-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0.85rem 0; padding: 0.75rem 0.9rem; color: var(--tr-green); border-left: 3px solid var(--tr-orange); background: var(--tr-soft-green); }
+.workspace-settings-summary strong { font-size: 0.72rem; }
+.workspace-settings-summary span { color: var(--tr-muted); font-size: 0.58rem; }
+.workspace-list-in-settings { margin-bottom: 1rem; }
+.workspace-list-in-settings .workspace-record { padding: 1rem; box-shadow: none; }
+.workspace-create-in-settings { padding: 1rem; }
 .workspace-template-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1rem 0; border: 1px solid var(--tr-line); }
 .workspace-template-tabs button { padding: 0.85rem; border: 0; color: var(--tr-muted); background: var(--tr-paper); cursor: pointer; }
 .workspace-template-tabs button[aria-selected="true"] { color: var(--tr-white); background: var(--tr-green); font-weight: 700; }

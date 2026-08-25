@@ -821,13 +821,15 @@ class WebsiteHost:
             if path == "/app/workspaces":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
-                return self._static(start_response, "workspaces.html", html=True)
+                if self.workspaces.active(principal.subject) is None:
+                    return self._static(start_response, "workspaces.html", html=True)
+                return self._redirect(start_response, "/app/administration?section=workspace")
             if path == "/app/client-onboarding":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
                 active_workspace = self.workspaces.active(principal.subject)
                 if active_workspace and active_workspace.get("workspaceKind") != "firm_engagement":
-                    return self._redirect(start_response, "/app/workspaces")
+                    return self._redirect(start_response, "/app/administration?section=workspace")
                 return self._static(start_response, "client-onboarding.html", html=True)
             if path == "/app/rehearsal/acme":
                 if not setup_complete:

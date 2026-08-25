@@ -123,22 +123,23 @@ def test_acme_rehearsal_remains_explicit_and_separate_from_live_intake():
     assert 'id="client-intake-form"' not in html
 
 
-def test_workspaces_are_primary_and_cover_firm_and_corporate_modes():
-    html = _read("workspaces.html")
+def test_workspace_management_is_in_settings_with_a_setup_only_fallback():
+    html = _read("administration.html")
+    fallback = _read("workspaces.html")
     script = _read("product.js")
-    assert 'data-surface="workspaces"' in html
+    assert 'data-admin-panel="workspace"' in html
     assert "Firm client engagement" in html
     assert "Internal tax function" in html
-    assert "No client object is needed" in html
     assert 'id="workspace-create-form"' in html
     assert 'data-workspace-kind="corporate_tax_function"' in html
+    assert 'id="workspace-list"' in html
+    assert 'data-surface="workspaces"' in fallback
     assert 'workspaceMutation("/api/workspaces"' in script
-    assert '"/app/client-onboarding"' in script
     assert "corporate skills not implemented" in script
     assert "workspaceSetup" in script
     assert "External business-system writes: disabled" in script
     assert "Continue workspace setup" in script
-    assert 'if (surface === "workspaces") startWorkspaces();' in script
+    assert '["workspaces", "Workspaces"' not in script
 
 
 def test_main_product_sections_are_workspace_aware_and_interactive():

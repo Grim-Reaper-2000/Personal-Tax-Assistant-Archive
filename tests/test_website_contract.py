@@ -115,7 +115,6 @@ def test_product_navigation_is_implemented_while_global_capabilities_remain_trut
         ("skills", "Skills"),
         ("workflows", "Workflows"),
         ("dashboards", "Dashboards"),
-        ("workspaces", "Workspaces"),
         ("client_onboarding", "Client onboarding"),
         ("activity", "Evidence"),
         ("administration", "Settings"),

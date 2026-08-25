@@ -474,7 +474,7 @@
     const groups = [
       ["Work", [["my_work", "My Work", "/app/my-work"], ["chat", "Chat", "/app/my-work?view=chat"], ["workflows", "Workflows", "/app/workflows"]]],
       ["Library", [["tools", "Tools", "/app/tools"], ["skills", "Skills", "/app/skills"], ["dashboards", "Dashboards", "/app/dashboards"]]],
-      ["Manage", [["workspaces", "Workspaces", "/app/workspaces"], ["client_onboarding", "Client onboarding", null], ["activity", "Evidence", "/app/activity"], ["administration", "Settings", "/app/administration"]]],
+      ["Manage", [["client_onboarding", "Client onboarding", null], ["activity", "Evidence", "/app/activity"], ["administration", "Settings", "/app/administration"]]],
     ];
     groups.forEach(([groupLabel, entries]) => {
       const heading = document.createElement("span");
@@ -1378,7 +1378,7 @@
         <div class="workspace-setup-state ${setup.state === "complete" ? "is-complete" : "is-in-progress"}"><strong>${escapeHtml(setup.state === "complete" ? "Workspace setup complete" : `Workspace setup · ${completedStages}/${setupStages.length} stages`)}</strong><span>${escapeHtml(setup.message || "")}</span><small>External business-system writes: disabled</small></div>
         <div class="workspace-skill-state ${corporate ? "is-honest-gap" : ""}"><strong>${corporate ? "Configuration supported; corporate skills not implemented" : "Firm skill available"}</strong><span>${escapeHtml(item.skillMaturity?.message || "")}</span></div>
         <footer>
-          ${item.active ? `<a class="secondary" href="/app/administration">${setup.state === "complete" ? "Workspace Settings" : "Continue workspace setup"}</a>` : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
+          ${item.active ? (surface === "administration" ? `<span class="workspace-current-note">Current configuration is shown below.</span>` : `<a class="secondary" href="/app/administration?section=workspace">${setup.state === "complete" ? "Workspace settings" : "Continue workspace setup"}</a>`) : `<button class="secondary" type="button" data-select-workspace="${escapeHtml(item.workspaceId)}">Switch here</button>`}
           ${item.active && skill?.available ? `<a class="primary" href="${cockpitPath}">Open client onboarding</a>` : ""}
         </footer>
       </article>`;
@@ -1415,6 +1415,10 @@
       setWorkspaceNotice("Loading the selected workspace configuration and clearing the prior working context.");
       try {
         await workspaceMutation("/api/workspaces/select", { workspaceId: button.dataset.selectWorkspace });
+        if (surface === "administration") {
+          window.location.assign("/app/administration?section=workspace");
+          return;
+        }
         await loadWebsite();
         renderShell();
         renderWorkspaceIndex();
@@ -1644,6 +1648,8 @@
     document.querySelector("#admin-products").innerHTML = productChecks(profile.enabled_products || []);
     const activity = administration.activity;
     document.querySelector("#activity-state").innerHTML = `<p>${activity.providerConfigured ? "The canonical append-only Activity provider is configured." : "No canonical Activity store is installed. Configuration remains governed, but event persistence is truthfully unavailable."}</p>${activity.blocker ? chip(false, "Available", activity.blocker) : chip(true, "Available", "Unavailable")}`;
+    document.querySelector("#workspace-products").innerHTML = productChecks([]);
+    renderWorkspaceIndex();
   }
 
   async function refreshAdministration(message = "") {
@@ -1867,6 +1873,8 @@
         },
       );
     });
+    const requestedSection = new URLSearchParams(window.location.search).get("section");
+    if (requestedSection) document.querySelector(`[data-admin-tab="${CSS.escape(requestedSection)}"]`)?.click();
   }
 
   function bindMobileNavigation() {
@@ -2235,10 +2243,10 @@
     document.querySelector("#application-hero-actions").innerHTML = surface === "activity"
       ? `${skillPath ? `<a class="primary" href="${skillPath}">Open onboarding</a>` : ""}<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/workspaces">Change workspace</a>`
       : surface === "my_work"
-        ? `<a class="secondary" href="/app/workspaces">Change workspace</a>`
+        ? `<a class="secondary" href="/app/administration?section=workspace">Workspace settings</a>`
         : surface === "chat"
           ? `<a class="secondary" href="/app/administration">Intelligence settings</a><a class="ghost" href="/app/my-work">My Work</a>`
-          : `<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/workspaces">Change workspace</a>`;
+          : `<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/administration?section=workspace">Workspace settings</a>`;
     document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · configuration v${escapeHtml(workspace.configurationVersion)}</p>`;
     const renderers = { my_work: renderActualMyWork, chat: renderChat, tools: renderActualTools, skills: renderActualSkills, workflows: renderActualWorkflows, dashboards: renderActualDashboards, activity: renderActivity };
     document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderActualMyWork)(workspace, skillPath);
@@ -2308,6 +2316,7 @@
       settingsContract = await jsonFetch("/api/settings/contract");
       await refreshAdministration();
       bindAdministrationEvents();
+      bindWorkspaceEvents();
       bindMobileNavigation();
     } catch (error) {
       showFatal(error);
