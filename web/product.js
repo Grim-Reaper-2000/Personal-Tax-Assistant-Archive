@@ -2,9 +2,10 @@
   "use strict";
 
   const routeSurface = window.location.pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-", "_");
-  const surface = document.body.dataset.surface === "application"
+  let surface = document.body.dataset.surface === "application"
     ? routeSurface
     : document.body.dataset.surface;
+  if (surface === "my_work" && new URLSearchParams(window.location.search).get("view") === "chat") surface = "chat";
   let session = null;
   let website = null;
   let schema = null;
@@ -12,6 +13,7 @@
   let settingsContract = null;
   let cockpit = null;
   let workspaceIndex = null;
+  let productLibrary = null;
   let commanderLabel = "Commander";
 
   const escapeHtml = (value) => String(value ?? "")
@@ -468,37 +470,41 @@
     landingLink.className = "landing-link";
     nav.append(landingLink);
     const navigationById = new Map(shell.navigation.map((item) => [item.id, item]));
-    const navigationLabels = {
-      my_work: "Home",
-      workspaces: "Workspaces",
-      client_onboarding: "Client onboarding",
-      activity: "Evidence",
-      administration: "Settings",
-    };
-    const taskNavigation = Object.keys(navigationLabels).map((itemId) => {
-      const item = navigationById.get(itemId)
-        || (itemId === "client_onboarding" ? navigationById.get("workflows") : null);
-      return item ? { ...item, id: itemId, label: navigationLabels[itemId] } : null;
-    }).filter(Boolean);
-    taskNavigation.forEach((item) => {
-      if (item.state?.implemented && item.state?.available) {
+    const availableState = { implemented: true, available: true };
+    const groups = [
+      ["Work", [["my_work", "My Work", "/app/my-work"], ["chat", "Chat", "/app/my-work?view=chat"], ["workflows", "Workflows", "/app/workflows"]]],
+      ["Library", [["tools", "Tools", "/app/tools"], ["skills", "Skills", "/app/skills"], ["dashboards", "Dashboards", "/app/dashboards"]]],
+      ["Manage", [["workspaces", "Workspaces", "/app/workspaces"], ["client_onboarding", "Client onboarding", null], ["activity", "Evidence", "/app/activity"], ["administration", "Settings", "/app/administration"]]],
+    ];
+    groups.forEach(([groupLabel, entries]) => {
+      const heading = document.createElement("span");
+      heading.className = "shell-nav-group";
+      heading.textContent = groupLabel;
+      nav.append(heading);
+      entries.forEach(([itemId, label, path]) => {
+        const backendItem = navigationById.get(itemId)
+          || (itemId === "client_onboarding" ? navigationById.get("workflows") : null);
+        const item = backendItem || { id: itemId, label, state: availableState };
+        if (itemId === "administration" && !shell.administrationVisible) return;
+        if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
         const onboardingPath = applicationSkillPath(workspaceIndex?.activeWorkspace);
-        link.href = item.id === "client_onboarding"
+        link.href = itemId === "client_onboarding"
           ? (onboardingPath || "/app/client-onboarding")
-          : `/app/${item.id.replaceAll("_", "-")}`;
-        link.textContent = item.label;
+          : path;
+        link.textContent = label;
         const activeSurface = ["client_onboarding", "acme_rehearsal"].includes(surface) ? "client_onboarding" : surface;
-        if (item.id === activeSurface) link.setAttribute("aria-current", "page");
+        if (itemId === activeSurface) link.setAttribute("aria-current", "page");
         nav.append(link);
-      } else {
+        } else {
         const placeholder = document.createElement("a");
-        placeholder.href = `/app/${item.id.replaceAll("_", "-")}`;
-        placeholder.textContent = `${item.label} - not yet implemented`;
+        placeholder.href = path || "#";
+        placeholder.textContent = `${label} - unavailable`;
         placeholder.setAttribute("aria-disabled", "true");
         placeholder.addEventListener("click", (event) => event.preventDefault());
         nav.append(placeholder);
-      }
+        }
+      });
     });
     const context = shell.workingContext || {};
     const contextIndicator = document.querySelector("#working-context");
@@ -1876,49 +1882,58 @@
 
   const applicationSurfaceCopy = {
     my_work: {
-      label: "Home",
-      eyebrow: "Command centre",
-      heading: "What do you want Agent Josh to do?",
-      lede: "Start or continue client onboarding, change the active workspace, review evidence, or update the connections Agent Josh uses.",
-      kicker: "Start here",
-      sectionHeading: "Choose an action",
-      note: "Every action opens a specific piece of work",
+      label: "My Work",
+      eyebrow: "Your work queue",
+      heading: "Actions and statuses that need your attention.",
+      lede: "Assigned actions, work you have saved, and product-process statuses belong here. Agent Josh will not turn configuration into pretend work.",
+      kicker: "Current work",
+      sectionHeading: "Actions and watched work",
+      note: "Only connected or explicitly saved items",
+    },
+    chat: {
+      label: "Chat",
+      eyebrow: "Agent Josh intelligence",
+      heading: "Talk to Agent Josh.",
+      lede: "Model chat is separate from deterministic workflow planning. A successful connection rehearsal does not prove that a model adapter is installed.",
+      kicker: "Conversation",
+      sectionHeading: "Intelligence runtime",
+      note: "No simulated model replies",
     },
     tools: {
       label: "Tools",
-      eyebrow: "Capability catalogue",
-      heading: "Use the right tool at the right boundary.",
-      lede: "Josh keeps simulation, read-only discovery, manual checkpoints, and live-capable operations visibly separate.",
-      kicker: "Connected ecosystem",
-      sectionHeading: "Workspace tool readiness",
-      note: "Status is product specific",
+      eyebrow: "Tool library",
+      heading: "Find the operations available in the ecosystem.",
+      lede: "Search the canonical API capability catalogue by product, operation, method or path. Configuration belongs in Settings, not here.",
+      kicker: "Canonical catalogue",
+      sectionHeading: "Tools",
+      note: "Repository registry, not workspace readiness",
     },
     skills: {
       label: "Skills",
-      eyebrow: "Reusable intelligence",
-      heading: "Run only skills that fit this workspace.",
-      lede: "Compatibility, implementation, permission, and execution readiness are evaluated independently.",
-      kicker: "Available skills",
-      sectionHeading: "What Josh can do here",
-      note: "Selection never grants permission",
+      eyebrow: "Skill library",
+      heading: "Find and save reusable Agent Josh skills.",
+      lede: "Skills are user-operable registered capabilities. Search them, see their supported workspace, and favourite them into My Work.",
+      kicker: "Registered skills",
+      sectionHeading: "Skills",
+      note: "Exact skill registry",
     },
     workflows: {
       label: "Workflows",
-      eyebrow: "Governed orchestration",
-      heading: "See the whole onboarding chain before it moves.",
-      lede: "HighQ context flows into ONESOURCE Platform, then each product advances through its own readiness and evidence gates.",
-      kicker: "Flagship workflow",
-      sectionHeading: "HighQ to ONESOURCE onboarding",
-      note: "Global writes remain disabled",
+      eyebrow: "Workflow library",
+      heading: "Browse the governed business workflows.",
+      lede: "Each workflow comes from the canonical registry and shows whether it is runnable, blocked, contract-tested or live-validated.",
+      kicker: "Governed registry",
+      sectionHeading: "Workflows",
+      note: "Runnable does not mean live-validated",
     },
     dashboards: {
       label: "Dashboards",
-      eyebrow: "Operational posture",
-      heading: "Read workspace readiness at a glance.",
-      lede: "Configuration, routing, and skill readiness come from the active workspace rather than browser-held assumptions.",
-      kicker: "Workspace dashboard",
-      sectionHeading: "Configuration and routing",
-      note: "Backend-derived snapshot",
+      eyebrow: "Dashboard library",
+      heading: "Open process views, not repeated setup cards.",
+      lede: "Configuration and routing is one dashboard. Statutory reporting, returns, DataFlow and Calendar dashboards appear only when their real status sources exist.",
+      kicker: "Available views",
+      sectionHeading: "Dashboards",
+      note: "Missing status feeds are explicit",
     },
     activity: {
       label: "Evidence",
@@ -1981,6 +1996,60 @@
     }).join("");
   }
 
+  function embeddedProductLibrary() {
+    const productCounts = [
+      ["HighQ", 300, 132, 168, 42, 15], ["ONESOURCE", 8, 5, 3, 1, 0],
+      ["ONESOURCE Administration", 101, 51, 50, 5, 9], ["ONESOURCE Calendar", 9, 5, 4, 0, 9],
+      ["ONESOURCE Corporate Tax", 33, 14, 19, 0, 8], ["ONESOURCE Data Hub", 182, 123, 59, 8, 5],
+      ["ONESOURCE DataFlow", 53, 24, 29, 3, 10], ["ONESOURCE General Ledger Manager", 86, 56, 30, 5, 2],
+      ["ONESOURCE Income Tax", 150, 75, 75, 14, 56], ["ONESOURCE Tax Provision", 22, 21, 1, 0, 21],
+      ["ONESOURCE Tax Provision Classic", 49, 27, 22, 5, 49], ["ONESOURCE Workflow", 2, 0, 2, 0, 2],
+    ].map(([product, operationCount, readCount, writeCount, destructiveCount, reviewNeededCount]) => ({ product, operationCount, readCount, writeCount, destructiveCount, reviewNeededCount }));
+    const workflowRows = [
+      ["calendar.calculate_obligation_due_dates.v1", "ONESOURCE Calendar", "Calculate due dates for a discovered obligation without persisting unapproved calendar state.", false, "blocked_unresolved_semantics"],
+      ["calendar.schedule_due_date.v1", "ONESOURCE Calendar", "Discover an obligation and schedule a scoped due date, then read it back from the calendar.", true, "contract_tested_synthetic"],
+      ["corporate_tax.download_generated_print.v1", "ONESOURCE Corporate Tax", "Retrieve a generated print without initiating unapproved persistent work.", false, "blocked_unresolved_semantics"],
+      ["corporate_tax.run_report.v1", "ONESOURCE Corporate Tax", "Discover a report definition, run it with explicit parameters, wait conservatively, and retrieve its result.", true, "contract_tested_synthetic"],
+      ["corporate_tax.submit_return_for_efiling.v1", "ONESOURCE Corporate Tax", "Submit exactly one tax return for e-filing and verify filing status and receipt.", true, "contract_tested_synthetic"],
+      ["dataflow.create_request.v1", "ONESOURCE DataFlow", "Discover business context and a template, create one DataFlow request, and verify its persisted metadata.", true, "contract_tested_synthetic"],
+      ["general_ledger_manager.publish_master_trial_balance.v1", "ONESOURCE General Ledger Manager", "Create and publish a Master Trial Balance, then verify the published query view.", true, "contract_tested_synthetic"],
+      ["highq.create_isheet_record.v1", "HighQ", "Create one externally identifiable iSheet record and verify it by external ID and audit history.", true, "contract_tested_synthetic"],
+      ["highq.generate_impersonation_context.v1", "HighQ", "Obtain an impersonation context only when token side effects and authority are resolved.", false, "blocked_unresolved_semantics"],
+      ["income_tax.generate_tax_return_document.v1", "ONESOURCE Income Tax", "Generate one tax return document, wait for completion, and retrieve the final artifact.", true, "contract_tested_synthetic"],
+      ["tax_provision_classic.assign_units_to_subconsolidation.v1", "ONESOURCE Tax Provision Classic", "Assign discovered units to a subconsolidation and verify the assignment set.", false, "blocked_unresolved_semantics"],
+      ["tax_provision_classic.export_single_data_type.v1", "ONESOURCE Tax Provision Classic", "Export one selected data type without initiating unapproved persistent work.", false, "blocked_unresolved_semantics"],
+      ["tax_provision_classic.run_bridge_import.v1", "ONESOURCE Tax Provision Classic", "Create a bridge import, upload one approved CSV, and retrieve the import log.", true, "contract_tested_synthetic"],
+      ["tax_provision_classic.run_report.v1", "ONESOURCE Tax Provision Classic", "Submit one report and retrieve the JSON results.", true, "contract_tested_synthetic"],
+    ];
+    const workflowLabel = (id) => id.split(".").slice(1, -1).join(" ").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    return {
+      contract: "embedded_registry_projection_v1",
+      sources: {
+        tools: { path: "specs/tr-public-portal/capability-registry/registry.json" },
+        workflows: { path: "specs/tr-public-portal/business-workflows/registry.json" },
+        skills: { path: "specs/agent-josh/skills/registry.json" },
+      },
+      tools: { summary: { productCount: 12, operationCount: 995, reviewNeededOperationCount: 186 }, products: productCounts, items: [] },
+      workflows: { summary: { workflowCount: 14, runnableCount: 9, blockedCount: 5 }, items: workflowRows.map(([id, product, businessGoal, runnable, maturity]) => ({ id, label: workflowLabel(id), product, businessGoal, runnable, maturity, liveExecutionValidated: false })) },
+      skills: { items: [
+        { id: "client.onboarding", version: "1.2.0", label: "Client Onboarding", status: "enabled_controlled_runtime", definition: "client_onboarding.yaml", supportedWorkspaceKinds: ["firm_engagement"], triggerTypes: ["engagement.signed"] },
+        { id: "onesource.client_visibility.admin", version: "1.0.0", label: "ONESOURCE Client Visibility Admin", status: "enabled_controlled_deployment_seam", definition: "onesource_client_visibility_admin.yaml", supportedWorkspaceKinds: ["firm_engagement"], triggerTypes: ["admin.client_visibility.requested"] },
+      ] },
+      work: { sources: [
+        ["HighQ Workflow actions", "highq_task_status_provider_not_installed"], ["Statutory reporting statuses", "osr_status_provider_not_installed"],
+        ["Corporate tax return statuses", "oct_status_provider_not_installed"], ["DataFlow request statuses", "dataflow_status_provider_not_installed"],
+        ["Calendar obligations and payments", "calendar_status_provider_not_installed"],
+      ].map(([label, blocker]) => ({ label, available: false, blocker })) },
+      dashboards: { items: [
+        { id: "configuration-routing", label: "Configuration and routing", description: "Workspace configuration, connected environments and product routing.", available: true, href: "/app/administration", source: "/api/administration" },
+        { id: "onboarding-evidence", label: "Client onboarding evidence", description: "Current governed onboarding run and recorded artifacts.", available: true, href: "/app/client-onboarding", source: "/api/onboarding/cockpit" },
+        ["Statutory reporting process", "osr_status_provider_not_installed"], ["Tax return process", "tax_return_status_provider_not_installed"],
+        ["DataFlow requests", "dataflow_status_provider_not_installed"], ["Calendar obligations", "calendar_status_provider_not_installed"],
+      ].map((item) => Array.isArray(item) ? { label: item[0], available: false, blocker: item[1], description: "This dashboard will appear when its real process-status feed is connected." } : item) },
+      intelligence: { chatAvailable: false, blocker: "model_chat_adapter_not_installed", connectionTestsProveChat: false },
+    };
+  }
+
   function renderMyWork(workspace, skillPath) {
     const run = cockpit?.run || {};
     const runStarted = run.started === true;
@@ -2035,6 +2104,109 @@
     return `<div class="application-metric-grid"><article><strong>${escapeHtml(config.intelligenceProviderCount || 0)}</strong><span>Intelligence providers</span></article><article><strong>${escapeHtml(config.onesourceTenantCount || 0)}</strong><span>ONESOURCE tenants</span></article><article><strong>${escapeHtml(config.productRouteCount || 0)}</strong><span>Product routes</span></article><article><strong>${escapeHtml(`${completeStages}/${setupStages.length}`)}</strong><span>Setup gates</span></article></div><div class="application-route-grid">${applicationRouteCards(workspace) || `<article class="application-empty"><h3>No product routes</h3><p>Open Workspace Settings to add explicit product-to-tenant routes.</p></article>`}</div>`;
   }
 
+  function renderActualMyWork(workspace, skillPath) {
+    const run = cockpit?.run || {};
+    const runStarted = run.started === true;
+    const favoriteSkills = (productLibrary?.skills?.items || []).filter((item) => item.favorite);
+    const saved = favoriteSkills.map((item) => `<article class="application-work-card"><p class="eyebrow">Saved skill</p><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)} @ ${escapeHtml(item.version)}</p><a class="secondary" href="/app/skills">Open skill library</a></article>`).join("");
+    const onboarding = runStarted ? `<article class="application-work-card is-featured"><div><p class="eyebrow">Action in progress</p><h3>Continue client onboarding</h3><p>This is a real current run for the active workspace, with ${escapeHtml(run.runtimeArtifactCount || 0)} recorded artifacts.</p></div><div class="application-work-status"><span>Current state</span><strong>${escapeHtml(titleCase(run.controlledActionState || run.state))}</strong><small>Source: onboarding cockpit</small></div>${skillPath ? `<a class="primary" href="${skillPath}">Continue</a>` : ""}</article>` : "";
+    const unavailableSources = productLibrary?.work?.sources || [];
+    const sources = unavailableSources.length ? `<article class="application-work-card is-unavailable"><p class="eyebrow">Work sources not connected</p><h3>${escapeHtml(unavailableSources.length)} status feeds are unavailable</h3><p>${escapeHtml(unavailableSources.map((item) => item.label).join(" · "))}.</p><small>Configured products and connections are not treated as work items. Each feed will appear here only when a real status provider is installed.</small></article>` : "";
+    const empty = !onboarding && !saved ? `<article class="application-empty"><h3>No assigned or saved actions</h3><p>Agent Josh has no connected HighQ tasks, active product-status items, or favourited skills to show for this workspace.</p><a class="secondary" href="/app/skills">Browse skills</a></article>` : "";
+    return `${onboarding}${saved ? `<div class="application-work-grid">${saved}</div>` : ""}${empty}${sources ? `<div class="application-source-grid">${sources}</div>` : ""}`;
+  }
+
+  function renderActualTools() {
+    const tools = productLibrary?.tools || {};
+    const source = productLibrary?.sources?.tools?.path || "Capability registry unavailable";
+    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, operation, method or API path"><span>${escapeHtml(tools.summary?.operationCount || 0)} operations across ${escapeHtml(tools.summary?.productCount || 0)} products</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Catalogue presence does not prove tenant entitlement, permission or live validation.</p><div class="application-tool-grid" id="tool-results">${(tools.products || []).map((item) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}"><header><div><p class="eyebrow">API catalogue</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Read</dt><dd>${escapeHtml(item.readCount)}</dd></div><div><dt>Write</dt><dd>${escapeHtml(item.writeCount)}</dd></div><div><dt>Destructive</dt><dd>${escapeHtml(item.destructiveCount)}</dd></div><div><dt>Needs review</dt><dd>${escapeHtml(item.reviewNeededCount)}</dd></div></dl></article>`).join("")}</div>`;
+  }
+
+  function renderActualSkills(workspace, skillPath) {
+    const source = productLibrary?.sources?.skills?.path || "Skill registry unavailable";
+    return `<div class="application-library-controls"><label for="skill-search">Search skills</label><input id="skill-search" type="search" placeholder="Skill name, trigger or workspace"><span>${escapeHtml(productLibrary?.skills?.items?.length || 0)} registered skills</span></div><p class="application-provenance">Source: ${escapeHtml(source)}</p><div class="application-skill-grid" id="skill-results">${(productLibrary?.skills?.items || []).map((item) => {
+      const compatible = (item.supportedWorkspaceKinds || []).includes(workspace.workspaceKind);
+      const canOpen = compatible && item.id === "client.onboarding" && skillPath;
+      return `<article class="application-skill-card ${compatible ? "is-ready" : ""}" data-search="${escapeHtml([item.label, item.id, ...(item.triggerTypes || []), ...(item.supportedWorkspaceKinds || [])].join(" "))}"><p class="eyebrow">${escapeHtml(item.id)} @ ${escapeHtml(item.version)}</p><h3>${escapeHtml(item.label)}</h3><p>Status: ${escapeHtml(item.status.replaceAll("_", " "))}. Trigger: ${escapeHtml((item.triggerTypes || []).join(", "))}. Workspace: ${escapeHtml((item.supportedWorkspaceKinds || []).join(", "))}.</p><div class="actions">${canOpen ? `<a class="primary" href="${skillPath}">Open skill</a>` : applicationStateChip(compatible ? "Deployment seam" : "Not compatible")}<button class="secondary" type="button" data-favorite-skill="${escapeHtml(item.id)}" aria-pressed="${item.favorite ? "true" : "false"}">${item.favorite ? "Remove from My Work" : "Favourite to My Work"}</button></div><small>Definition: ${escapeHtml(item.definition)}</small></article>`;
+    }).join("")}</div>`;
+  }
+
+  function renderActualWorkflows() {
+    const source = productLibrary?.sources?.workflows?.path || "Workflow registry unavailable";
+    const workflows = productLibrary?.workflows || {};
+    return `<div class="application-library-controls"><label for="workflow-search">Search workflows</label><input id="workflow-search" type="search" placeholder="Product, outcome or workflow ID"><span>${escapeHtml(workflows.summary?.runnableCount || 0)} runnable / ${escapeHtml(workflows.summary?.blockedCount || 0)} blocked</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Runnable means contract-executable in the governed engine; it does not mean live execution was validated.</p><div class="application-workflow-grid" id="workflow-results">${(workflows.items || []).map((item) => `<article class="application-workflow-card" data-search="${escapeHtml([item.id, item.product, item.businessGoal].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.product)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.runnable, "Runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Maturity</dt><dd>${escapeHtml(item.maturity.replaceAll("_", " "))}</dd></div><div><dt>Live validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd></div></dl><small>${escapeHtml(item.id)}</small></article>`).join("")}</div>`;
+  }
+
+  function renderActualDashboards() {
+    return `<div class="application-dashboard-grid">${(productLibrary?.dashboards?.items || []).map((item) => `<article class="application-dashboard-card ${item.available ? "is-ready" : "is-unavailable"}"><header><div><p class="eyebrow">${item.available ? "Available" : "Status source not installed"}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.available, "Open", "Unavailable")}</header><p>${escapeHtml(item.description)}</p>${item.available ? `<a class="secondary" href="${escapeHtml(item.href)}">Open dashboard</a><small>Source: ${escapeHtml(item.source)}</small>` : `<small>Blocker: ${escapeHtml(item.blocker.replaceAll("_", " "))}</small>`}</article>`).join("")}</div>`;
+  }
+
+  function renderChat() {
+    const intelligence = productLibrary?.intelligence || {};
+    if (!intelligence.chatAvailable) return `<article class="application-empty is-attention"><h3>Model chat is not installed in this demo runtime</h3><p>The configured Intelligence record and its “rehearsal connected” check prove only that setup metadata passed a local rehearsal test. They do not call an LLM. Agent Josh will not generate a scripted reply and label it as chat.</p><dl><div><dt>Blocker</dt><dd>${escapeHtml((intelligence.blocker || "model_chat_adapter_not_installed").replaceAll("_", " "))}</dd></div><div><dt>Connection check proves chat</dt><dd>No</dd></div></dl><a class="secondary" href="/app/administration">Review Intelligence settings</a></article>`;
+    return `<div class="application-chat"><div class="application-messages" id="chat-messages" aria-live="polite"></div><form id="chat-composer"><label for="chat-message">Message Agent Josh</label><textarea id="chat-message" rows="4" maxlength="12000" required></textarea><button class="primary" type="submit">Send</button></form></div>`;
+  }
+
+  function bindLibraryEvents(workspace, skillPath) {
+    const bindFilter = (inputId, containerId) => {
+      const input = document.querySelector(`#${inputId}`);
+      const container = document.querySelector(`#${containerId}`);
+      if (!input || !container) return;
+      input.addEventListener("input", () => {
+        const query = input.value.trim().toLowerCase();
+        container.querySelectorAll("[data-search]").forEach((card) => { card.hidden = Boolean(query) && !card.dataset.search.toLowerCase().includes(query); });
+      });
+    };
+    bindFilter("skill-search", "skill-results");
+    bindFilter("workflow-search", "workflow-results");
+    const toolSearch = document.querySelector("#tool-search");
+    if (toolSearch) toolSearch.addEventListener("input", () => {
+      const query = toolSearch.value.trim().toLowerCase();
+      const target = document.querySelector("#tool-results");
+      const operations = productLibrary?.tools?.items || [];
+      if (!query || !operations.length) {
+        target.querySelectorAll("[data-search]").forEach((card) => { card.hidden = Boolean(query) && !card.dataset.search.toLowerCase().includes(query); });
+        return;
+      }
+      const matches = operations.filter((item) => [item.product, item.label, item.operationId, item.method, item.path].join(" ").toLowerCase().includes(query)).slice(0, 80);
+      target.innerHTML = matches.length ? matches.map((item) => `<article class="application-tool-card"><header><div><p class="eyebrow">${escapeHtml(item.product)} · ${escapeHtml(item.method)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(!item.reviewNeeded, item.readWrite || "Classified", "Review")}</header><code>${escapeHtml(item.path)}</code><footer><span>${escapeHtml(item.operationId || item.id)}</span>${item.catalogueUrl ? `<a href="${escapeHtml(item.catalogueUrl)}" target="_blank" rel="noreferrer">API reference</a>` : ""}</footer></article>`).join("") : `<article class="application-empty"><h3>No matching operations</h3><p>Try a product name, HTTP method, operation ID or path.</p></article>`;
+    });
+    document.querySelectorAll("[data-favorite-skill]").forEach((button) => button.addEventListener("click", async () => {
+      const id = button.dataset.favoriteSkill;
+      const favorites = new Set((productLibrary?.skills?.items || []).filter((item) => item.favorite).map((item) => item.id));
+      favorites.has(id) ? favorites.delete(id) : favorites.add(id);
+      button.disabled = true;
+      try {
+        const saved = await settings("profile.update", { favorite_skill_ids: [...favorites] });
+        if (!Array.isArray(saved.favorite_skill_ids)) throw new Error("favorite_skill_storage_unavailable");
+        productLibrary.skills.items.forEach((item) => { item.favorite = saved.favorite_skill_ids.includes(item.id); });
+        renderApplication();
+      } catch (error) {
+        button.disabled = false;
+        window.alert(`The favourite was not saved (${error.code || error.message || "request_failed"}).`);
+      }
+    }));
+    const chatForm = document.querySelector("#chat-composer");
+    if (chatForm) chatForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = document.querySelector("#chat-message");
+      const messages = document.querySelector("#chat-messages");
+      const message = input.value.trim();
+      if (!message) return;
+      chatForm.querySelector("button").disabled = true;
+      messages.insertAdjacentHTML("beforeend", `<article><strong>${escapeHtml(commanderLabel)}</strong><p>${escapeHtml(message)}</p></article>`);
+      try {
+        const result = await jsonFetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) }, body: JSON.stringify({ message }) });
+        messages.insertAdjacentHTML("beforeend", `<article class="is-josh"><strong>Agent Josh</strong><p>${escapeHtml(result.message)}</p></article>`);
+        input.value = "";
+      } catch (error) {
+        messages.insertAdjacentHTML("beforeend", `<article class="is-josh"><strong>Agent Josh</strong><p>Model chat is unavailable (${escapeHtml(error.code || "request_failed")}). No scripted response was substituted.</p></article>`);
+      } finally {
+        chatForm.querySelector("button").disabled = false;
+      }
+    });
+  }
+
   function renderActivity(workspace) {
     const activity = administration?.activity;
     const providerReady = activity?.providerConfigured === true;
@@ -2061,14 +2233,17 @@
     document.querySelector("#application-section-note").textContent = copy.note;
     document.querySelector("#application-topbar-status").textContent = `Configuration v${workspace.configurationVersion}`;
     document.querySelector("#application-hero-actions").innerHTML = surface === "activity"
-      ? `${skillPath ? `<a class="primary" href="${skillPath}">Open onboarding</a>` : ""}<a class="secondary" href="/app/my-work">Back to home</a><a class="ghost" href="/app/workspaces">Change workspace</a>`
-      : skillPath
-        ? `<a class="primary" href="${skillPath}">Open client onboarding</a>`
-        : `<a class="primary" href="/app/workspaces">Choose a firm workspace</a>`;
+      ? `${skillPath ? `<a class="primary" href="${skillPath}">Open onboarding</a>` : ""}<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/workspaces">Change workspace</a>`
+      : surface === "my_work"
+        ? `<a class="secondary" href="/app/workspaces">Change workspace</a>`
+        : surface === "chat"
+          ? `<a class="secondary" href="/app/administration">Intelligence settings</a><a class="ghost" href="/app/my-work">My Work</a>`
+          : `<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/workspaces">Change workspace</a>`;
     document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · configuration v${escapeHtml(workspace.configurationVersion)}</p>`;
-    const renderers = { my_work: renderMyWork, tools: renderTools, skills: renderSkills, workflows: renderWorkflows, dashboards: renderDashboards, activity: renderActivity };
-    document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderMyWork)(workspace, skillPath);
-    document.querySelector("#application-command").hidden = surface !== "my_work";
+    const renderers = { my_work: renderActualMyWork, chat: renderChat, tools: renderActualTools, skills: renderActualSkills, workflows: renderActualWorkflows, dashboards: renderActualDashboards, activity: renderActivity };
+    document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderActualMyWork)(workspace, skillPath);
+    document.querySelector("#application-command").hidden = true;
+    bindLibraryEvents(workspace, skillPath);
     document.querySelectorAll("[data-focus-application-prompt]").forEach((button) => button.addEventListener("click", () => document.querySelector("#application-prompt")?.focus()));
   }
 
@@ -2112,6 +2287,7 @@
     try {
       await bootstrapSession();
       await loadWebsite();
+      productLibrary = await jsonFetch("/api/library").catch(() => embeddedProductLibrary());
       if (session.canAdminister) administration = await jsonFetch("/api/administration").catch(() => null);
       if (workspaceIndex?.activeWorkspace?.workspaceKind === "firm_engagement") cockpit = await jsonFetch("/api/onboarding/cockpit").catch(() => null);
       renderShell();
@@ -2142,5 +2318,5 @@
   if (surface === "workspaces") startWorkspaces();
   if (["josh", "client_onboarding"].includes(surface)) startJosh();
   if (surface === "administration") startAdministration();
-  if (["my_work", "tools", "skills", "workflows", "dashboards", "activity"].includes(surface)) startApplication();
+  if (["my_work", "chat", "tools", "skills", "workflows", "dashboards", "activity"].includes(surface)) startApplication();
 })();

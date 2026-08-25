@@ -150,23 +150,25 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert 'id="application-section-body"' in html
     for surface in ("my_work", "tools", "skills", "workflows", "dashboards", "activity"):
         assert f"{surface}:" in script
-    assert "What do you want Agent Josh to do?" in script
-    assert "Choose an action" in script
-    assert "Open client onboarding" in script
-    assert "Review evidence" in script
-    assert 'my_work: "Home"' in script
-    assert 'activity: "Evidence"' in script
+    assert "Actions and statuses that need your attention." in script
+    assert "Only connected or explicitly saved items" in script
+    assert "Favourite to My Work" in script
+    assert "Search tools" in script
+    assert "Search skills" in script
+    assert "Search workflows" in script
+    assert "Model chat is not installed in this demo runtime" in script
     assert "Tools" not in html
     assert "Dashboards" not in html
-    assert "Simulation" in script
-    assert "Read-only" in script
-    assert "Manual checkpoint" in script
-    assert "Live-capable" in script
+    assert "995" in script
+    assert "14" in script
+    assert "client.onboarding" in script
     assert "evidenced EMEA reads" in script
     assert "AMERS-only region constraint" not in script
     assert "Calendar Global Content remains authoritative" in script
     assert "Opening work is not the same as approving a change" in html
     assert 'jsonFetch("/api/josh/plan"' in script
+    assert 'jsonFetch("/api/chat"' in script
+    assert 'jsonFetch("/api/library"' in script
     assert ".application-flow" in css
     assert ".application-tool-grid" in css
     assert "localStorage" not in script
