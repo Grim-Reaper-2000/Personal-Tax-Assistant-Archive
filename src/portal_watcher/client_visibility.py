@@ -194,6 +194,39 @@ class ClientVisibilityCapability(Protocol):
         client_id: str,
     ) -> Mapping[str, Any]: ...
 
+    def list_products(
+        self, *, route: "ClientVisibilityRoute"
+    ) -> Sequence[Mapping[str, Any]]: ...
+
+    def read_group_products(
+        self, *, route: "ClientVisibilityRoute", group_id: str
+    ) -> Sequence[Mapping[str, Any]]: ...
+
+    def read_group_permissions(
+        self,
+        *,
+        route: "ClientVisibilityRoute",
+        group_id: str,
+        product_id: str,
+        client_id: str,
+    ) -> Sequence[Mapping[str, Any]]: ...
+
+    def patch_group_products(
+        self,
+        *,
+        route: "ClientVisibilityRoute",
+        group_id: str,
+        operations: Sequence[Mapping[str, str]],
+    ) -> Mapping[str, Any]: ...
+
+    def patch_group_permissions(
+        self,
+        *,
+        route: "ClientVisibilityRoute",
+        group_id: str,
+        operations: Sequence[Mapping[str, str]],
+    ) -> Mapping[str, Any]: ...
+
 
 @dataclass(frozen=True)
 class ClientVisibilityRoute:
@@ -272,6 +305,20 @@ class _ChangePlan:
     scope_digest: str
 
 
+@dataclass(frozen=True)
+class _GroupAccessPlan:
+    plan_id: str
+    principal_subject: str
+    route: ClientVisibilityRoute
+    resource_kind: str
+    group_id: str
+    product_id: str
+    client_id: str | None
+    operation: str
+    permission_path: str | None
+    scope_digest: str
+
+
 def client_visibility_scope_digest(
     *,
     route: ClientVisibilityRoute,
@@ -316,6 +363,7 @@ class GovernedClientVisibilityAdministration:
         self.deployment_policy = deployment_policy or ClientVisibilityDeploymentPolicy()
         self.clock = clock or (lambda: datetime.now(UTC))
         self._plans: dict[str, _ChangePlan] = {}
+        self._group_access_plans: dict[str, _GroupAccessPlan] = {}
         self._used_plans: set[str] = set()
         self._used_approvals: set[str] = set()
 
@@ -418,6 +466,216 @@ class GovernedClientVisibilityAdministration:
                 "positiveReadback": True,
             },
         }
+
+    def inspect_subject_clients(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        subject_kind: str,
+        subject_id: str,
+    ) -> dict[str, Any]:
+        self._require_permissions(
+            principal, HUMAN_READ_PERMISSION, (MACHINE_ACCESS_READ_PERMISSION,)
+        )
+        subject = str(subject_kind).casefold()
+        if subject not in {"user", "group"}:
+            raise ClientVisibilityError(
+                "client visibility subject must be a human user or group"
+            )
+        identifier = self._identifier(subject, subject_id)
+        capability = self._require_capability()
+        self._require_read_ready(capability, route)
+        rows = capability.read_subject_clients(
+            route=route, subject_kind=subject, subject_id=identifier
+        )
+        return self._read_result("assigned_clients", rows, route)
+
+    def list_products(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+    ) -> dict[str, Any]:
+        self._require_permissions(
+            principal, HUMAN_READ_PERMISSION, (MACHINE_ACCESS_READ_PERMISSION,)
+        )
+        capability = self._require_capability()
+        self._require_read_ready(capability, route)
+        return self._read_result(
+            "products", capability.list_products(route=route), route
+        )
+
+    def inspect_group_products(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        group_id: str,
+    ) -> dict[str, Any]:
+        self._require_permissions(
+            principal, HUMAN_READ_PERMISSION, (MACHINE_ACCESS_READ_PERMISSION,)
+        )
+        group = self._identifier("group", group_id)
+        capability = self._require_capability()
+        self._require_read_ready(capability, route)
+        return self._read_result(
+            "assigned_products",
+            capability.read_group_products(route=route, group_id=group),
+            route,
+        )
+
+    def inspect_group_permissions(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        group_id: str,
+        product_id: str,
+        client_id: str,
+    ) -> dict[str, Any]:
+        self._require_permissions(
+            principal, HUMAN_READ_PERMISSION, (MACHINE_ACCESS_READ_PERMISSION,)
+        )
+        group = self._identifier("group", group_id)
+        product = self._identifier("product", product_id)
+        client = self._client_target(client_id)
+        capability = self._require_capability()
+        self._require_read_ready(capability, route)
+        return self._read_result(
+            "permissions",
+            capability.read_group_permissions(
+                route=route,
+                group_id=group,
+                product_id=product,
+                client_id=client,
+            ),
+            route,
+        )
+
+    def plan_group_product_change(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        group_id: str,
+        product_id: str,
+        operation: str,
+    ) -> dict[str, Any]:
+        group = self._identifier("group", group_id)
+        product = self._identifier("product", product_id)
+        op = self._operation(operation)
+        return self._plan_group_access_change(
+            principal,
+            route=route,
+            resource_kind="product",
+            group_id=group,
+            product_id=product,
+            client_id=None,
+            operation=op,
+            permission_path=None,
+        )
+
+    def plan_group_permission_change(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        group_id: str,
+        product_id: str,
+        container_identifier: str,
+        permission_identifier: str,
+        client_id: str,
+        operation: str,
+    ) -> dict[str, Any]:
+        group = self._identifier("group", group_id)
+        product = self._identifier("product", product_id)
+        container = self._identifier("permission container", container_identifier)
+        permission = self._identifier("permission", permission_identifier)
+        client = self._client_target(client_id)
+        op = self._operation(operation)
+        return self._plan_group_access_change(
+            principal,
+            route=route,
+            resource_kind="permission",
+            group_id=group,
+            product_id=product,
+            client_id=client,
+            operation=op,
+            permission_path=f"/{product}/{container}/{permission}/{client}",
+        )
+
+    def execute_group_access_change(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        plan_id: str,
+        approval: ClientVisibilityApproval,
+    ) -> dict[str, Any]:
+        plan = self._group_access_plans.get(plan_id)
+        if plan is None or plan_id in self._used_plans:
+            raise ClientVisibilityError("client visibility plan is unknown or consumed")
+        if (
+            principal.subject != plan.principal_subject
+            or approval.principal_subject != plan.principal_subject
+            or approval.scope_digest != plan.scope_digest
+            or approval.grant_id in self._used_approvals
+            or approval.expires_at <= self.clock()
+        ):
+            raise ClientVisibilityError("client visibility approval scope is invalid")
+        self._require_permissions(
+            principal,
+            HUMAN_MANAGE_PERMISSION,
+            (MACHINE_ACCESS_READ_PERMISSION, MACHINE_ACCESS_MANAGE_PERMISSION),
+        )
+        capability = self._require_capability()
+        readiness = self._readiness(capability, plan.route)
+        if readiness["blockers"] or not self.deployment_policy.allows(plan.route):
+            raise ClientVisibilityError("client visibility route is no longer write-ready")
+        self._used_plans.add(plan_id)
+        self._used_approvals.add(approval.grant_id)
+        assigned_before = self._group_access_assigned(capability, plan)
+        desired = plan.operation == "add"
+        if assigned_before == desired:
+            return self._group_access_result(
+                plan, "verified_no_change", (), 0, True
+            )
+        if plan.resource_kind == "product":
+            receipt = capability.patch_group_products(
+                route=plan.route,
+                group_id=plan.group_id,
+                operations=({"op": plan.operation, "productId": plan.product_id},),
+            )
+        else:
+            assert plan.permission_path is not None
+            receipt = capability.patch_group_permissions(
+                route=plan.route,
+                group_id=plan.group_id,
+                operations=({"op": plan.operation, "path": plan.permission_path},),
+            )
+        self._reject_sensitive(receipt)
+        try:
+            status = int(receipt.get("httpStatus"))
+        except (TypeError, ValueError):
+            status = None
+        assigned_after = self._group_access_assigned(capability, plan)
+        readback_matches = assigned_after == desired
+        if status == 207:
+            blockers = ("partial_success_requires_item_level_review",)
+        elif status != 204:
+            blockers = ("canonical_patch_did_not_return_204",)
+        elif not readback_matches:
+            blockers = ("group_access_readback_mismatch",)
+        else:
+            blockers = ()
+        return self._group_access_result(
+            plan,
+            "verified" if not blockers else "verification_failed",
+            blockers,
+            1,
+            not blockers,
+            http_status=status,
+        )
 
     def plan_change(
         self,
@@ -617,6 +875,207 @@ class GovernedClientVisibilityAdministration:
         }
         return result
 
+    def _plan_group_access_change(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        route: ClientVisibilityRoute,
+        resource_kind: str,
+        group_id: str,
+        product_id: str,
+        client_id: str | None,
+        operation: str,
+        permission_path: str | None,
+    ) -> dict[str, Any]:
+        self._require_permissions(
+            principal,
+            HUMAN_MANAGE_PERMISSION,
+            (MACHINE_ACCESS_READ_PERMISSION, MACHINE_ACCESS_MANAGE_PERMISSION),
+        )
+        capability = self._require_capability()
+        readiness = self._readiness(capability, route)
+        digest = self._group_access_scope_digest(
+            route=route,
+            resource_kind=resource_kind,
+            group_id=group_id,
+            product_id=product_id,
+            client_id=client_id,
+            operation=operation,
+            permission_path=permission_path,
+        )
+        candidate = _GroupAccessPlan(
+            "",
+            principal.subject,
+            route,
+            resource_kind,
+            group_id,
+            product_id,
+            client_id,
+            operation,
+            permission_path,
+            digest,
+        )
+        assigned = self._group_access_assigned(capability, candidate)
+        desired = operation == "add"
+        if assigned == desired:
+            return self._group_access_result(
+                candidate, "verified_no_change", (), 0, True
+            )
+        blockers = [
+            *readiness["blockers"],
+            *(
+                ()
+                if self.deployment_policy.allows(route)
+                else ("global_or_route_write_policy_disabled",)
+            ),
+        ]
+        if blockers:
+            return self._group_access_result(
+                candidate, "blocked", blockers, 0, False
+            )
+        plan_id = secrets.token_urlsafe(24)
+        plan = _GroupAccessPlan(
+            plan_id,
+            principal.subject,
+            route,
+            resource_kind,
+            group_id,
+            product_id,
+            client_id,
+            operation,
+            permission_path,
+            digest,
+        )
+        self._group_access_plans[plan_id] = plan
+        return self._group_access_result(
+            plan, "awaiting_exact_scope_approval", (), 0, False
+        )
+
+    def _group_access_assigned(
+        self,
+        capability: ClientVisibilityCapability,
+        plan: _GroupAccessPlan,
+    ) -> bool:
+        if plan.resource_kind == "product":
+            rows = self._bounded_rows(
+                capability.read_group_products(
+                    route=plan.route, group_id=plan.group_id
+                )
+            )
+            return self._contains_value(
+                rows, plan.product_id, ("ssoProductId", "productId", "id")
+            )
+        assert plan.client_id is not None and plan.permission_path is not None
+        rows = self._bounded_rows(
+            capability.read_group_permissions(
+                route=plan.route,
+                group_id=plan.group_id,
+                product_id=plan.product_id,
+                client_id=plan.client_id,
+            )
+        )
+        wanted = plan.permission_path.split("/")
+        matches = []
+        for row in rows:
+            container = row.get("container")
+            if not isinstance(container, Mapping):
+                continue
+            if (
+                str(container.get("identifier") or "") == wanted[2]
+                and str(row.get("identifier") or "") == wanted[3]
+            ):
+                matches.append(row)
+        if len(matches) != 1:
+            raise ClientVisibilityError(
+                "canonical group permission was not resolved exactly once"
+            )
+        value = matches[0].get("value")
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int) and value in {0, 1}:
+            return bool(value)
+        normalized = str(value).strip().casefold()
+        if normalized in {"true", "1", "on", "enabled", "yes"}:
+            return True
+        if normalized in {"false", "0", "off", "disabled", "no"}:
+            return False
+        raise ClientVisibilityError("canonical group permission value is not boolean")
+
+    @staticmethod
+    def _group_access_scope_digest(
+        *,
+        route: ClientVisibilityRoute,
+        resource_kind: str,
+        group_id: str,
+        product_id: str,
+        client_id: str | None,
+        operation: str,
+        permission_path: str | None,
+    ) -> str:
+        payload = {
+            "action_id": CLIENT_VISIBILITY_ACTION_ID,
+            "workspace_id": route.workspace_id,
+            "workspace_configuration_version": route.workspace_configuration_version,
+            "workspace_product_route_id": route.workspace_product_route_id,
+            "tenant_id": route.tenant_id,
+            "resource_kind": resource_kind,
+            "group_id": group_id,
+            "product_id": product_id,
+            "client_id": client_id,
+            "operation": operation,
+            "permission_path": permission_path,
+        }
+        return hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+
+    @staticmethod
+    def _contains_value(
+        rows: Sequence[Mapping[str, Any]], wanted: str, keys: Sequence[str]
+    ) -> bool:
+        return any(str(row.get(key) or "") == wanted for row in rows for key in keys)
+
+    @staticmethod
+    def _group_access_result(
+        plan: _GroupAccessPlan,
+        state: str,
+        blockers: Sequence[str],
+        external_writes: int,
+        verified: bool,
+        *,
+        http_status: int | None = None,
+    ) -> dict[str, Any]:
+        return {
+            "schemaVersion": CLIENT_VISIBILITY_SCHEMA_VERSION,
+            "actionId": CLIENT_VISIBILITY_ACTION_ID,
+            "state": state,
+            "planId": plan.plan_id or None,
+            "workspaceId": plan.route.workspace_id,
+            "tenantId": plan.route.tenant_id,
+            "resourceKind": plan.resource_kind,
+            "groupId": plan.group_id,
+            "productId": plan.product_id,
+            "clientId": plan.client_id,
+            "operation": plan.operation,
+            "permissionPath": plan.permission_path,
+            "scopeDigest": plan.scope_digest,
+            "blockers": list(blockers),
+            "approval": {
+                "required": state == "awaiting_exact_scope_approval",
+                "kind": "exact_scope_single_use",
+                "approvalIsPermission": False,
+            },
+            "evidence": {
+                "externalWritesPerformed": external_writes,
+                "readbackVerified": verified,
+                "httpStatus": http_status,
+                "partialSuccessAccepted": False,
+                "apiApplicationPermissionsChanged": False,
+                "automaticRetryOrRollbackUsed": False,
+                "credentialsOrTokensReturned": False,
+            },
+        }
+
     def _require_permissions(
         self,
         principal: AuthenticatedPrincipal,
@@ -642,12 +1101,29 @@ class GovernedClientVisibilityAdministration:
         route: ClientVisibilityRoute,
     ) -> dict[str, Any]:
         raw = dict(capability.readiness(route=route))
+        tenant_route = bool(raw.get("tenantRouteReady"))
+        scope_ready = bool(raw.get("scopeReady"))
         required = {
             "configured": bool(raw.get("configured")),
-            "tenantRouteReady": bool(raw.get("tenantRouteReady")),
+            "workspaceRouteResolved": bool(
+                raw.get("workspaceRouteResolved", tenant_route)
+            ),
+            "workspaceKindReady": bool(
+                raw.get("workspaceKindReady", route.workspace_kind == "firm_engagement")
+            ),
+            "correctTenantReady": bool(raw.get("correctTenantReady", tenant_route)),
+            "tenantRouteReady": tenant_route,
             "entitlementReady": bool(raw.get("entitlementReady")),
-            "scopeReady": bool(raw.get("scopeReady")),
+            "organizationsScopeReady": bool(
+                raw.get("organizationsScopeReady", scope_ready)
+            ),
+            "accessControlScopeReady": bool(
+                raw.get("accessControlScopeReady", scope_ready)
+            ),
             "featureReady": bool(raw.get("featureReady")),
+            "machineReadPermissionReady": bool(
+                raw.get("machineReadPermissionReady", True)
+            ),
         }
         return {
             **required,
@@ -699,9 +1175,22 @@ class GovernedClientVisibilityAdministration:
         return (
             subject,
             self._identifier(subject, subject_id),
-            self._identifier("client", client_id),
+            self._client_target(client_id),
             op,
         )
+
+    @staticmethod
+    def _operation(value: str) -> str:
+        operation = str(value).casefold()
+        if operation not in {"add", "remove"}:
+            raise ClientVisibilityError("client visibility operation must be add or remove")
+        return operation
+
+    def _client_target(self, value: str) -> str:
+        client = self._identifier("client", value)
+        if client in {"0", "SYS_FIRM"}:
+            raise ClientVisibilityError("a non-firm client identifier is required")
+        return client
 
     def _read_result(
         self,

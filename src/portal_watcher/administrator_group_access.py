@@ -293,17 +293,38 @@ class GovernedAdministratorGroupAccess:
         client_id: str,
     ) -> dict[str, Any]:
         readiness = dict(capability.readiness(route=route))
-        blockers = [
-            key
-            for key in (
-                "configured",
-                "tenantRouteReady",
-                "entitlementReady",
-                "scopeReady",
-                "featureReady",
-            )
-            if not readiness.get(key)
-        ]
+        tenant_route = bool(readiness.get("tenantRouteReady"))
+        scope_ready = bool(readiness.get("scopeReady"))
+        required_readiness = {
+            "configured": bool(readiness.get("configured")),
+            "workspaceRouteResolved": bool(
+                readiness.get("workspaceRouteResolved", tenant_route)
+            ),
+            "workspaceKindReady": bool(
+                readiness.get(
+                    "workspaceKindReady", route.workspace_kind == "firm_engagement"
+                )
+            ),
+            "correctTenantReady": bool(
+                readiness.get("correctTenantReady", tenant_route)
+            ),
+            "tenantRouteReady": tenant_route,
+            "entitlementReady": bool(readiness.get("entitlementReady")),
+            "organizationsScopeReady": bool(
+                readiness.get("organizationsScopeReady", scope_ready)
+            ),
+            "accessControlScopeReady": bool(
+                readiness.get("accessControlScopeReady", scope_ready)
+            ),
+            "featureReady": bool(readiness.get("featureReady")),
+            "machineReadPermissionReady": bool(
+                readiness.get("machineReadPermissionReady", True)
+            ),
+            "machineManagePermissionReady": bool(
+                readiness.get("machineManagePermissionReady", True)
+            ),
+        }
+        blockers = [key for key, ready in required_readiness.items() if not ready]
         groups = [
             dict(row)
             for row in capability.search_groups(

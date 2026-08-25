@@ -327,6 +327,22 @@ class WorkspaceService:
         active = self.active(subject)
         return str(active["workspaceId"]) if active else None
 
+    def describe(self, workspace_id: str, *, subject: str | None = None) -> dict[str, Any]:
+        """Return server-owned workspace facts for an internal deployment composition."""
+
+        registry = self._load()
+        record = registry["workspaces"].get(workspace_id)
+        if record is None or (
+            subject is not None and subject not in record["member_subjects"]
+        ):
+            raise WorkspaceError("workspace_not_found")
+        return self._projection(
+            record,
+            active=registry["active_by_subject"].get(subject) == workspace_id
+            if subject is not None
+            else False,
+        )
+
     def configuration(self, workspace_id: str) -> AppConfig:
         registry = self._load()
         record = registry["workspaces"].get(workspace_id)

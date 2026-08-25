@@ -44,6 +44,17 @@ class Capability:
             ("user", "alice@example.test"): set(),
             ("group", "11111111-1111-1111-1111-111111111111"): {"101"},
         }
+        self.products = [
+            {"ssoProductId": "CorporateTax", "name": "Corporate Tax"}
+        ]
+        self.group_products = {"CorporateTax"}
+        self.permissions = [
+            {
+                "identifier": "Admin",
+                "value": False,
+                "container": {"identifier": "Security"},
+            }
+        ]
         self.writes = []
 
     def readiness(self, *, route):
@@ -96,6 +107,32 @@ class Capability:
         else:
             target.discard(client_id)
         return {"outcome": "accepted", "httpStatus": 204}
+
+    def list_products(self, *, route):
+        return self.products
+
+    def read_group_products(self, *, route, group_id):
+        return [{"productId": item} for item in sorted(self.group_products)]
+
+    def read_group_permissions(
+        self, *, route, group_id, product_id, client_id
+    ):
+        return self.permissions
+
+    def patch_group_products(self, *, route, group_id, operations):
+        self.writes.append(("products", list(operations)))
+        for item in operations:
+            if item["op"] == "add":
+                self.group_products.add(item["productId"])
+            else:
+                self.group_products.discard(item["productId"])
+        return {"httpStatus": 204}
+
+    def patch_group_permissions(self, *, route, group_id, operations):
+        self.writes.append(("permissions", list(operations)))
+        for item in operations:
+            self.permissions[0]["value"] = item["op"] == "add"
+        return {"httpStatus": 204}
 
 
 def _route():
@@ -296,6 +333,100 @@ def test_partial_success_response_is_not_promoted_even_when_readback_matches():
     assert result["state"] == "verification_failed"
     assert result["blockers"] == ["partial_success_requires_item_level_review"]
     assert result["evidence"]["adapterReceipt"]["partialSuccessAccepted"] is False
+
+
+def test_standalone_product_and_permission_reads_work_while_writes_are_disabled():
+    capability = Capability()
+    service = _service(capability)
+    principal = AuthenticatedPrincipal("admin@example.test")
+    products = service.list_products(principal, route=_route())
+    assigned = service.inspect_group_products(
+        principal,
+        route=_route(),
+        group_id="11111111-1111-1111-1111-111111111111",
+    )
+    permissions = service.inspect_group_permissions(
+        principal,
+        route=_route(),
+        group_id="11111111-1111-1111-1111-111111111111",
+        product_id="CorporateTax",
+        client_id="101",
+    )
+    assert products["items"][0]["ssoProductId"] == "CorporateTax"
+    assert assigned["items"] == [{"productId": "CorporateTax"}]
+    assert permissions["items"][0]["value"] is False
+    plan = service.plan_group_permission_change(
+        principal,
+        route=_route(),
+        group_id="11111111-1111-1111-1111-111111111111",
+        product_id="CorporateTax",
+        container_identifier="Security",
+        permission_identifier="Admin",
+        client_id="101",
+        operation="add",
+    )
+    assert plan["state"] == "blocked"
+    assert plan["blockers"] == ["global_or_route_write_policy_disabled"]
+    assert capability.writes == []
+
+
+def test_standalone_group_permission_change_has_exact_approval_and_readback():
+    capability = Capability()
+    service = _service(capability, write_enabled=True)
+    principal = AuthenticatedPrincipal("admin@example.test")
+    plan = service.plan_group_permission_change(
+        principal,
+        route=_route(),
+        group_id="11111111-1111-1111-1111-111111111111",
+        product_id="CorporateTax",
+        container_identifier="Security",
+        permission_identifier="Admin",
+        client_id="101",
+        operation="add",
+    )
+    assert plan["permissionPath"] == "/CorporateTax/Security/Admin/101"
+    with pytest.raises(ClientVisibilityError, match="approval scope"):
+        service.execute_group_access_change(
+            principal,
+            plan_id=plan["planId"],
+            approval=ClientVisibilityApproval(
+                grant_id="wrong-grant",
+                scope_digest="0" * 64,
+                principal_subject=principal.subject,
+                expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+            ),
+        )
+    result = service.execute_group_access_change(
+        principal,
+        plan_id=plan["planId"],
+        approval=ClientVisibilityApproval(
+            grant_id="permission-grant",
+            scope_digest=plan["scopeDigest"],
+            principal_subject=principal.subject,
+            expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+        ),
+    )
+    assert result["state"] == "verified"
+    assert result["evidence"]["readbackVerified"] is True
+    assert capability.writes == [
+        (
+            "permissions",
+            [{"op": "add", "path": "/CorporateTax/Security/Admin/101"}],
+        )
+    ]
+
+
+@pytest.mark.parametrize("client_id", ["0", "SYS_FIRM"])
+def test_standalone_client_targets_block_firm_context(client_id):
+    with pytest.raises(ClientVisibilityError, match="non-firm"):
+        _service(Capability(), write_enabled=True).plan_change(
+            AuthenticatedPrincipal("admin@example.test"),
+            route=_route(),
+            subject_kind="user",
+            subject_id="alice@example.test",
+            client_id=client_id,
+            operation="add",
+        )
 
 
 def test_skill_and_runtime_pin_canonical_deployment_seam_without_endpoint_invention():
