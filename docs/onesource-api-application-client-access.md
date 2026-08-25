@@ -145,29 +145,61 @@ has `availableItems` and `selectedItems`, each containing `data` and
 `ClientSource`. The transfer widget binds identity to `ClientId`. This makes the
 read application-scoped despite the `ClientManagerUser` route name.
 
-The loaded UI source exposes two immediate POST mutations through unresolved
-endpoint constants:
+The loaded UI source exposes two immediate POST mutations:
 
-- `SaveSelectedClients` with `{ universalId, cmcidlist: ClientId[] }`;
-- `UnassignClientsForUser` with `{ universalId, cmcidlist: ClientId[] }`.
+- `POST /emea1/useradmin-service/api/ClientManager/SaveSelectedClients`
+  with `{ universalId, cmcidlist: ClientId[] }`;
+- `POST /emea1/useradmin-service/api/userpermissions/UnassignClientsForUser`
+  with `{ universalId, cmcidlist: ClientId[] }`.
 
 Moving rows between the grids invokes the corresponding mutation immediately;
 wizard navigation is not the commit boundary. The removal path filters the
 selection to rows whose `ClientSource` is absent or contains `individual`
-(case-insensitive), and warns when other sources cannot be removed. Exact URLs,
-response contracts, status semantics, authentication requirements, and
-positive readback behavior for both writes remain unobserved and must not be
-guessed from the constant names.
+(case-insensitive), and warns when other sources cannot be removed. Response
+contracts, status semantics, authentication requirements, and positive
+readback behavior for both writes remain unobserved. A future experimental
+adapter would have to re-run `GetClientsOfUser` and require the exact client ID
+to appear in the intended collection before reporting success.
 
 The same source exposes an API Administration permission route,
-`api-admin/permission-setup/:universalId/:mode`. It loads products through the
-logical `GetTenantProductsListByUniversalId` operation with `{ uid: universalId
-}`, obtains product/client context through `getClientsOfUserByProductId`, and
-passes permission changes to `saveUserProductPermissions(universalId,
-currentProductSSOId, permissions)`. The imported service implementations and
-their concrete URLs/schemas were not present in the supplied module, so the
-product/module permission catalogue, mutation, and readback seams remain
-unresolved.
+`api-admin/permission-setup/:universalId/:mode`. Its common discovery calls are:
+
+- `POST /emea1/useradmin-service/api/Product/GetTenantProductsListByUniversalId`
+  with `{ uid: universalId }`;
+- `POST /emea1/useradmin-service/api/ClientManagerUser/GetClientsOfUserByProductId`
+  with a filter containing `universalId`, `ssoProductId`,
+  `associatedWithProductOnly`, `havePermissionsOnly`, `noPermissionsOnly`,
+  paging, sorting, and search fields. The response is expected to contain
+  `data` and `totalRecords`; rendered rows use at least `ClientId`,
+  `ClientNumber`, `ClientName`, `IsAssociatedWithProduct`, and
+  `HasPermissions`.
+
+API Administration filters `Platform`, `api-admin`, and `ProductAssignments`
+from the returned product list. Product rows expose at least `spi` (routing
+identifier), `pn` (display name), `producttype`, `region`, and `gactive`.
+
+There is not one generic write for all product/module permissions. The UI
+selects one of three product-specific paths:
+
+1. `UserAdministration` uses
+   `POST /emea1/useradmin-service/api/userpermissions/GetUserProductPermissions`
+   with `{ iu: { cmcid: "0", n: "UserAdministration", id: universalId },
+   cs: containerIds[] }`, then
+   `POST /emea1/useradmin-service/api/userpermissions/SaveUserProductPermissions`
+   with `{ iu: { n: productId, id: universalId, cmcid: "0" }, c:
+   permissionContainers[] }`.
+2. Configured modern products use a separately loaded product-permissions
+   module.
+3. Legacy products use a permissions iframe and message-based save navigation.
+
+Consequently, the UserAdministration write must not be generalized to other
+products. The product/module catalogue, mutation, and positive readback remain
+unresolved for every routed product until its concrete modern module or legacy
+iframe traffic is captured. The optional common-client-permission feature also
+has a distinct `GET`/`PATCH`
+`/emea1/useradmin-service/api/UserPermissions/common-client-permission-status`
+contract and must not be interpreted as the ordinary per-client permission
+write without live evidence.
 
 Separately, Users Setup issued:
 
