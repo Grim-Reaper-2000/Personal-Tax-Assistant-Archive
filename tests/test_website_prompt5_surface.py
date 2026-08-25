@@ -77,3 +77,34 @@ def test_administration_readiness_and_mobile_layout_are_explicit():
     assert "env(safe-area-inset-bottom)" in css
     assert "--tr-orange: #D64000" in css
     assert "--tr-green: #123015" in css
+
+
+def test_administration_sections_match_the_workspace_configuration_journey():
+    html = _read("administration.html")
+    tabs = re.findall(r'data-admin-tab="([^"]+)"', html)
+    assert tabs == [
+        "workspace",
+        "intelligence",
+        "operations",
+        "onesource",
+        "routing",
+        "platform",
+        "skills",
+    ]
+    assert 'data-admin-panel="intelligence"' in html
+    assert 'id="intelligence-form-host"' in html
+    assert 'data-admin-panel="operations"' in html
+    assert 'id="operations-form-host"' in html
+    assert "Intelligence &amp; optional HighQ" not in html
+
+
+def test_tenant_settings_explain_identifiers_and_confirm_mutations_inline():
+    script = _read("product.js")
+    assert 'data-admin-action="edit"' in script
+    assert "e.g. gfn-emea" in script
+    assert "e.g. GFN · Corporate EMEA" in script
+    assert "e.g. GFN" in script
+    assert "form.getAttribute(\"id\")" in script
+    assert "saved and confirmed by server readback" in script
+    assert "no external API call was made" in script
+    assert "rehearsal_connected" not in script

@@ -1411,6 +1411,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .record-card header { display: flex; align-items: start; justify-content: space-between; gap: 0.7rem; }
 .record-card h3, .admin-card h3 { margin: 0; color: var(--tr-green); font-size: 0.82rem; }
 .record-card p, .admin-card p, .panel-intro { margin: 0; color: var(--tr-muted); font-size: 0.64rem; line-height: 1.55; }
+.record-card .connection-test-explanation { padding: 0.65rem; border-left: 2px solid var(--tr-line-strong); background: var(--tr-gray-1); font-size: 0.58rem; }
 .record-card dl { display: grid; gap: 0.55rem; margin: 0; }
 .record-card dl div { display: flex; justify-content: space-between; gap: 0.7rem; padding-top: 0.45rem; border-top: 1px solid var(--tr-line); }
 .record-card dt { color: var(--tr-muted); font-size: 0.55rem; }
@@ -1443,10 +1444,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .admin-form-host:not(:empty) { margin-top: 1rem; }
 .admin-form { display: grid; gap: 0.85rem; padding: 1rem; border: 1px solid var(--tr-line-strong); border-top: 3px solid var(--tr-orange); background: var(--tr-white); }
 .admin-form h3 { margin: 0; color: var(--tr-green); font-size: 1rem; }
+.admin-form .form-intro { max-width: 52rem; margin: 0; color: var(--tr-muted); font-size: 0.64rem; line-height: 1.55; }
+.admin-form input[readonly] { color: var(--tr-muted); background: var(--tr-gray-1); cursor: not-allowed; }
 .admin-form fieldset { margin: 0; padding: 0; border: 0; }
 .admin-form legend { margin-bottom: 0.55rem; color: var(--tr-green); font-size: 0.66rem; font-weight: 700; }
 .admin-form .form-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .admin-form .actions { margin-top: 0.4rem; }
+.admin-inline-notice { grid-column: 1 / -1; margin: 0; padding: 0.7rem 0.8rem; border-left: 3px solid var(--tr-success); color: var(--tr-green); background: var(--tr-soft-green); font-size: 0.62rem; line-height: 1.5; }
+.admin-inline-notice.is-error { border-color: var(--tr-danger); background: #fff2f0; }
 
 .tool-summary { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 0.8rem; border: 1px solid var(--tr-line); }
 .tool-summary div { padding: 0.7rem; border-right: 1px solid var(--tr-line); }

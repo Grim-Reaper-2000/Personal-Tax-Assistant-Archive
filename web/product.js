@@ -1501,7 +1501,10 @@
     const resourceType = kind === "tenant" ? "onesource_tenant" : kind === "provider" ? "ai_provider" : "highq";
     const tester = item.tester || {};
     const testLabel = !tester.installed ? "Test adapter unavailable" : tester.externalCallPossible ? "Run bounded live test" : "Run rehearsal check";
-    return `<article class="record-card ${item.connectionReady ? "is-ready" : "is-blocked"}">
+    const testExplanation = tester.externalCallPossible
+      ? "This invokes the installed bounded read-only connection adapter."
+      : "This exercises Agent Josh's local connection workflow; no external API call is made.";
+    return `<article class="record-card ${item.connectionReady ? "is-ready" : "is-blocked"}" data-connection-kind="${escapeHtml(kind)}" data-connection-id="${escapeHtml(id)}">
       <header><div><h3>${escapeHtml(label)}</h3><p>${escapeHtml(item.provider_type || item.region || item.base_url || kind)}</p></div>${chip(item.connectionReady, "Connected", item.blocker || "Not ready")}</header>
       <dl>
         <div><dt>Credential</dt><dd>${item.configured ? "Stored via reference" : "Not configured"}</dd></div>
@@ -1511,8 +1514,10 @@
       </dl>
       ${kind === "tenant" ? oauthScopeInventory(item) : ""}
       <p>${escapeHtml(item.nextSafeStep || "The latest bounded connection test succeeded.")}</p>
+      <p class="connection-test-explanation">${escapeHtml(testExplanation)}</p>
       <div class="card-actions">
-        <button type="button" data-admin-action="test" data-operation="${escapeHtml(testOperation)}" data-field="${idField}" data-id="${escapeHtml(id)}" ${item.boundedTestAvailable ? "" : "disabled"}>${escapeHtml(testLabel)}</button>
+        <button type="button" data-admin-action="edit" data-kind="${escapeHtml(kind)}" data-id="${escapeHtml(id)}">Edit details</button>
+        <button type="button" data-admin-action="test" data-operation="${escapeHtml(testOperation)}" data-field="${idField}" data-id="${escapeHtml(id)}" data-kind="${escapeHtml(kind)}" data-test-mode="${escapeHtml(tester.mode || "unavailable")}" data-test-external="${tester.externalCallPossible ? "true" : "false"}" ${item.boundedTestAvailable ? "" : "disabled"}>${escapeHtml(testLabel)}</button>
         ${item.is_default ? "" : `<button type="button" data-admin-action="default" data-operation="${defaultOperation}" data-field="${idField}" data-id="${escapeHtml(id)}" ${operationAvailable(defaultOperation) ? "" : "disabled"}>Set default</button>`}
         <button class="danger" type="button" data-admin-action="delete" data-operation="${deleteOperation}" data-field="${idField}" data-resource="${resourceType}" data-id="${escapeHtml(id)}" ${operationAvailable(deleteOperation) ? "" : "disabled"}>Review removal</button>
       </div>
@@ -1623,30 +1628,97 @@
     if (message) setAdminNotice(message, "success");
   }
 
-  async function adminMutation(operation, payload, message) {
+  function connectionCardElement(kind, id) {
+    return [...document.querySelectorAll("[data-connection-kind][data-connection-id]")]
+      .find((item) => item.dataset.connectionKind === kind && item.dataset.connectionId === id) || null;
+  }
+
+  function setInlineAdminNotice(anchor, message, kind = "success") {
+    if (!anchor) return;
+    let notice = anchor.querySelector(".admin-inline-notice");
+    if (!notice) {
+      notice = document.createElement("p");
+      notice.className = "admin-inline-notice";
+      notice.setAttribute("role", "status");
+      notice.setAttribute("aria-live", "polite");
+      anchor.append(notice);
+    }
+    notice.className = `admin-inline-notice is-${kind}`;
+    notice.textContent = message;
+    notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function testOutcomeMessage(result, context) {
+    const test = result?.connection_test || result || {};
+    const status = test.status || "result unavailable";
+    const disposition = test.connected ? "Connected" : "Not connected";
+    if (context.testExternal === false) {
+      return `Rehearsal check completed. The local read-only adapter ran; no external API call was made. Result: ${disposition} (${status}).`;
+    }
+    return `Bounded connection test completed. Result: ${disposition} (${status}).`;
+  }
+
+  async function adminMutation(operation, payload, message, context = {}) {
     setAdminNotice("");
+    const button = context.button || context.form?.querySelector('button[type="submit"]');
+    const originalLabel = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = context.pendingLabel || (operation.endsWith(".test") ? "Checking..." : "Saving...");
+    }
     try {
-      await settings(operation, payload);
+      const result = await settings(operation, payload);
       await loadWebsite();
-      await refreshAdministration(message);
+      await refreshAdministration();
+      const outcome = operation.endsWith(".test") ? testOutcomeMessage(result, context) : message;
+      setAdminNotice(outcome, "success");
+      const anchor = context.formId
+        ? document.querySelector(`#${context.formId}`)
+        : connectionCardElement(context.connectionKind, context.connectionId);
+      setInlineAdminNotice(anchor, outcome, "success");
+      return result;
     } catch (error) {
-      setAdminNotice(`The governed operation was rejected (${error.code || "request_failed"}). No local success state was created.`, "error");
+      const detail = error.code === "invalid_request"
+        ? "Check the field examples and required values. Stable IDs must be lowercase; tenant codes are normally uppercase."
+        : "No local success state was created.";
+      const outcome = `The governed operation was rejected (${error.code || "request_failed"}). ${detail}`;
+      setAdminNotice(outcome, "error");
+      const anchor = context.form || connectionCardElement(context.connectionKind, context.connectionId);
+      setInlineAdminNotice(anchor, outcome, "error");
+      return null;
+    } finally {
+      if (button?.isConnected) {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
     }
   }
 
-  function tenantForm() {
-    document.querySelector("#tenant-form-host").innerHTML = `<form class="admin-form" id="admin-tenant-form" autocomplete="off"><h3>Add or update an ONESOURCE tenant</h3><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" required></div><div class="form-row"><label>Label</label><input name="label" required></div><div class="form-row"><label>Tenant code</label><input name="code" maxlength="32" required></div><div class="form-row"><label>Region</label><select name="region">${optionList(schema.regions)}</select><small>The API origin is derived and cannot be overridden.</small></div><div class="form-row"><label>OAuth client ID</label><input name="client_id" autocomplete="off"></div><div class="form-row"><label>OAuth client secret</label><input name="secret" type="password" autocomplete="new-password"><small>Write-only; never returned to this browser.</small></div></div><label class="check-option"><input type="checkbox" name="client_manager_enabled"><span>Tenant makes Client Manager available</span></label><label class="check-option"><input type="checkbox" name="is_default"><span>Default ONESOURCE tenant</span></label><div class="actions"><button class="primary" type="submit">Save tenant</button></div></form>`;
-    document.querySelector("#admin-tenant-form").scrollIntoView({ behavior: "smooth", block: "start" });
+  function tenantForm(id = null) {
+    const current = administration.connections.onesource.find((item) => item.id === id);
+    const region = current?.region || schema.regions[0];
+    const regionOptions = (schema.regions || []).map((item) => `<option value="${escapeHtml(item)}" ${item === region ? "selected" : ""}>${escapeHtml(item)}</option>`).join("");
+    document.querySelector("#tenant-form-host").innerHTML = `<form class="admin-form" id="admin-tenant-form" autocomplete="off"><h3>${current ? "Edit" : "Add"} an ONESOURCE tenant</h3><p class="form-intro">The stable ID is Agent Josh's internal key. The label is the human-readable name. The tenant code is the code shown for the ONESOURCE environment.</p><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" value="${escapeHtml(current?.id || "")}" placeholder="e.g. gfn-emea" pattern="[a-z0-9][a-z0-9_.-]{1,63}" ${current ? "readonly" : ""} required><small>Lowercase internal key; fixed after creation. Example: gfn-emea.</small></div><div class="form-row"><label>Label</label><input name="label" value="${escapeHtml(current?.label || "")}" placeholder="e.g. GFN · Corporate EMEA" required><small>The name people will see on cards and selectors.</small></div><div class="form-row"><label>Tenant code</label><input name="code" value="${escapeHtml(current?.code || "")}" placeholder="e.g. GFN" maxlength="32" required><small>The ONESOURCE tenant/environment code, usually uppercase.</small></div><div class="form-row"><label>Region</label><select name="region">${regionOptions}</select><small>The API origin is derived and cannot be overridden.</small></div><div class="form-row"><label>OAuth client ID</label><input name="client_id" value="${escapeHtml(current?.client_id || "")}" placeholder="e.g. 7f3c..." autocomplete="off"></div><div class="form-row"><label>OAuth client secret</label><input name="secret" type="password" autocomplete="new-password" placeholder="${current?.configured ? "Leave blank to retain stored secret" : "Paste the client secret"}"><small>Write-only; ${current?.configured ? "leave blank to keep the existing stored credential" : "never returned to this browser"}.</small></div></div><label class="check-option"><input type="checkbox" name="client_manager_enabled" ${current?.client_manager_enabled ? "checked" : ""}><span>Tenant makes Client Manager available</span></label><label class="check-option"><input type="checkbox" name="is_default" ${current?.is_default ? "checked" : ""}><span>Default ONESOURCE tenant</span></label><div class="actions"><button class="primary" type="submit">Save tenant</button></div></form>`;
+    const form = document.querySelector("#admin-tenant-form");
+    bindAdminForm(form);
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function providerForm() {
-    document.querySelector("#connection-form-host").innerHTML = `<form class="admin-form" id="admin-provider-form" autocomplete="off"><h3>Add or update an intelligence provider</h3><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" required></div><div class="form-row"><label>Label</label><input name="label" required></div><div class="form-row"><label>Provider type</label><select name="provider_type">${optionList(schema.provider_types)}</select></div><div class="form-row"><label>Model</label><input name="model" required></div><div class="form-row"><label>Approved base URL</label><input name="base_url" type="url" placeholder="https://"></div><div class="form-row"><label>Credential</label><input name="secret" type="password" autocomplete="new-password"><small>Write-only; never echoed or persisted in browser storage.</small></div></div><label class="check-option"><input type="checkbox" name="enabled" checked><span>Enabled</span></label><label class="check-option"><input type="checkbox" name="is_default"><span>Default provider</span></label><div class="actions"><button class="primary" type="submit">Save provider</button></div></form>`;
-    document.querySelector("#admin-provider-form").scrollIntoView({ behavior: "smooth", block: "start" });
+  function providerForm(id = null) {
+    const current = administration.connections.intelligence.find((item) => item.id === id);
+    const providerOptions = (schema.provider_types || []).map((item) => `<option value="${escapeHtml(item)}" ${item === current?.provider_type ? "selected" : ""}>${escapeHtml(item)}</option>`).join("");
+    document.querySelector("#intelligence-form-host").innerHTML = `<form class="admin-form" id="admin-provider-form" autocomplete="off"><h3>${current ? "Edit" : "Add"} an intelligence provider</h3><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" value="${escapeHtml(current?.id || "")}" placeholder="e.g. approved-openarena" pattern="[a-z0-9][a-z0-9_.-]{1,63}" ${current ? "readonly" : ""} required><small>Lowercase internal key; fixed after creation.</small></div><div class="form-row"><label>Label</label><input name="label" value="${escapeHtml(current?.label || "")}" placeholder="e.g. Approved OpenArena" required></div><div class="form-row"><label>Provider type</label><select name="provider_type">${providerOptions}</select></div><div class="form-row"><label>Model</label><input name="model" value="${escapeHtml(current?.model || "")}" placeholder="e.g. approved-model-name" required></div><div class="form-row"><label>Approved base URL</label><input name="base_url" type="url" value="${escapeHtml(current?.base_url || "")}" placeholder="https://approved-provider.example"></div><div class="form-row"><label>Credential</label><input name="secret" type="password" autocomplete="new-password" placeholder="${current?.configured ? "Leave blank to retain stored credential" : "Paste credential"}"><small>Write-only; ${current?.configured ? "leave blank to retain the current value" : "never echoed or persisted in browser storage"}.</small></div></div><label class="check-option"><input type="checkbox" name="enabled" ${current ? (current.enabled ? "checked" : "") : "checked"}><span>Enabled</span></label><label class="check-option"><input type="checkbox" name="is_default" ${current?.is_default ? "checked" : ""}><span>Default provider</span></label><div class="actions"><button class="primary" type="submit">Save provider</button></div></form>`;
+    const form = document.querySelector("#admin-provider-form");
+    bindAdminForm(form);
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function highqForm() {
-    document.querySelector("#connection-form-host").innerHTML = `<form class="admin-form" id="admin-highq-form" autocomplete="off"><h3>Add or update optional HighQ</h3><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" required></div><div class="form-row"><label>Label</label><input name="label" required></div><div class="form-row"><label>HTTPS base URL</label><input name="base_url" type="url" required></div><div class="form-row"><label>Site ID</label><input name="site_id" required></div><div class="form-row"><label>Credential</label><input name="secret" type="password" autocomplete="new-password"><small>Write-only.</small></div></div><label class="check-option"><input type="checkbox" name="rest_available" checked><span>REST available</span></label><label class="check-option"><input type="checkbox" name="mcp_available"><span>MCP documented as available</span></label><label class="check-option"><input type="checkbox" name="is_default"><span>Default HighQ connection</span></label><div class="actions"><button class="primary" type="submit">Save HighQ</button></div></form>`;
-    document.querySelector("#admin-highq-form").scrollIntoView({ behavior: "smooth", block: "start" });
+  function highqForm(id = null) {
+    const current = administration.connections.highq.find((item) => item.id === id);
+    document.querySelector("#operations-form-host").innerHTML = `<form class="admin-form" id="admin-highq-form" autocomplete="off"><h3>${current ? "Edit" : "Add"} a HighQ connection</h3><div class="form-columns"><div class="form-row"><label>Stable ID</label><input name="id" value="${escapeHtml(current?.id || "")}" placeholder="e.g. firm-highq-site-248" pattern="[a-z0-9][a-z0-9_.-]{1,63}" ${current ? "readonly" : ""} required><small>Lowercase internal key; fixed after creation.</small></div><div class="form-row"><label>Label</label><input name="label" value="${escapeHtml(current?.label || "")}" placeholder="e.g. Firm HighQ · Site 248" required></div><div class="form-row"><label>HTTPS base URL</label><input name="base_url" type="url" value="${escapeHtml(current?.base_url || "")}" placeholder="https://firm.highq.com/site" required></div><div class="form-row"><label>Site ID</label><input name="site_id" value="${escapeHtml(current?.site_id || "")}" placeholder="e.g. 248" required></div><div class="form-row"><label>Credential</label><input name="secret" type="password" autocomplete="new-password" placeholder="${current?.configured ? "Leave blank to retain stored credential" : "Paste credential"}"><small>Write-only; ${current?.configured ? "leave blank to retain the current value" : "never returned to the browser"}.</small></div></div><label class="check-option"><input type="checkbox" name="rest_available" ${current ? (current.rest_available ? "checked" : "") : "checked"}><span>REST available</span></label><label class="check-option"><input type="checkbox" name="mcp_available" ${current?.mcp_available ? "checked" : ""}><span>MCP documented as available</span></label><label class="check-option"><input type="checkbox" name="is_default" ${current?.is_default ? "checked" : ""}><span>Default HighQ connection</span></label><div class="actions"><button class="primary" type="submit">Save HighQ</button></div></form>`;
+    const form = document.querySelector("#admin-highq-form");
+    bindAdminForm(form);
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function routeForm(product = null) {
@@ -1656,7 +1728,57 @@
     const selected = (values, labels, value) => (values || []).map((item) => `<option value="${escapeHtml(item)}" ${item === value ? "selected" : ""}>${escapeHtml(labels?.[item] || item)}</option>`).join("");
     const selectedProduct = product || schema.product_families[0];
     document.querySelector("#route-form-host").innerHTML = `<form class="admin-form" id="admin-route-form"><h3>${current?.configured ? "Edit" : "Set"} product route</h3>${tenants.length ? `<div class="form-columns"><div class="form-row"><label>Product</label><select name="product">${selected(schema.product_families, schema.product_labels, selectedProduct)}</select><small>OTP and Tax Provision route Tax Provision Classic only. The newer product is disabled and unavailable.</small></div><div class="form-row"><label>Tenant</label><select name="tenant_id">${tenants.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === route.tenant_id ? "selected" : ""}>${escapeHtml(item.label)} · ${escapeHtml(item.region)}</option>`).join("")}</select></div><div class="form-row"><label>Client Manager support</label><select name="client_manager_support">${selected(schema.client_manager_support, null, route.client_manager_support || "runtime_detect")}</select></div><div class="form-row"><label>Discovery mode</label><select name="discovery_mode">${selected(schema.discovery_modes, null, route.discovery_mode || "runtime_detect")}</select></div><div class="form-row"><label>Feature readiness</label><select name="feature_readiness_status">${selected(schema.feature_readiness_statuses, null, route.feature_readiness_status || "unknown")}</select><small>Confirm only from product/tenant evidence; OAuth scopes do not count.</small></div><div class="form-row"><label>Product instance ID</label><input name="instance_id" value="${escapeHtml(route.instance_id || "")}"><small>Required for Tax Provision Classic; never invented.</small></div><div class="form-row"><label>Edition / mode</label><input name="edition" placeholder="Edition" value="${escapeHtml(route.edition || "")}"><input name="mode" placeholder="Mode" value="${escapeHtml(route.mode || "")}"></div></div><div class="actions"><button class="primary" type="submit">Save explicit route</button></div>` : `<p>Add an ONESOURCE tenant before setting product routes.</p>`}</form>`;
-    document.querySelector("#admin-route-form").scrollIntoView({ behavior: "smooth", block: "start" });
+    const form = document.querySelector("#admin-route-form");
+    bindAdminForm(form);
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function submitAdministrationForm(form) {
+    const data = new FormData(form);
+    const formId = form.getAttribute("id");
+    if (formId === "admin-tenant-form") {
+      const payload = { id: data.get("id").trim().toLowerCase(), label: data.get("label").trim(), code: data.get("code").trim().toUpperCase(), region: data.get("region"), client_id: data.get("client_id").trim() || null, client_manager_enabled: data.get("client_manager_enabled") === "on", is_default: data.get("is_default") === "on" };
+      if (data.get("secret")) payload.secret = data.get("secret");
+      return adminMutation("tenants.upsert", payload, `ONESOURCE tenant ${payload.code} saved and confirmed by server readback.`, { form, formId, pendingLabel: "Saving tenant..." });
+    }
+    if (formId === "admin-provider-form") {
+      const payload = { id: data.get("id").trim().toLowerCase(), label: data.get("label").trim(), provider_type: data.get("provider_type"), model: data.get("model").trim(), base_url: data.get("base_url").trim() || null, enabled: data.get("enabled") === "on", is_default: data.get("is_default") === "on" };
+      if (data.get("secret")) payload.secret = data.get("secret");
+      return adminMutation("providers.upsert", payload, "Intelligence provider saved and confirmed by server readback.", { form, formId, pendingLabel: "Saving provider..." });
+    }
+    if (formId === "admin-highq-form") {
+      const payload = { id: data.get("id").trim().toLowerCase(), label: data.get("label").trim(), base_url: data.get("base_url").trim(), site_id: data.get("site_id").trim(), rest_available: data.get("rest_available") === "on", mcp_available: data.get("mcp_available") === "on", is_default: data.get("is_default") === "on" };
+      if (data.get("secret")) payload.secret = data.get("secret");
+      return adminMutation("highq.upsert", payload, "HighQ connection saved and confirmed by server readback.", { form, formId, pendingLabel: "Saving HighQ..." });
+    }
+    if (formId === "admin-route-form") {
+      const payload = { product: data.get("product"), tenant_id: data.get("tenant_id"), client_manager_support: data.get("client_manager_support"), discovery_mode: data.get("discovery_mode"), feature_readiness_status: data.get("feature_readiness_status") };
+      for (const field of ["instance_id", "edition", "mode"]) payload[field] = data.get(field)?.trim() || null;
+      return adminMutation("product_routes.set", payload, "Product-specific route saved and re-resolved by the backend.", { form, formId, pendingLabel: "Saving route..." });
+    }
+    if (formId === "preferences-form") {
+      const products = data.getAll("products");
+      if (!products.length) return setAdminNotice("Select at least one enabled product.", "error");
+      return adminMutation("profile.update", { commander_name: data.get("commander_name").trim(), enabled_products: products }, "Workspace preferences saved; authority is unchanged.", { form, formId, pendingLabel: "Saving preferences..." });
+    }
+    return null;
+  }
+
+  function handleAdministrationSubmit(event) {
+    event.preventDefault();
+    return submitAdministrationForm(event.currentTarget);
+  }
+
+  function bindAdminForm(form) {
+    if (!form || form.dataset.adminSubmitBound === "true") return;
+    form.dataset.adminSubmitBound = "true";
+    const idInput = form.elements.namedItem("id");
+    if (idInput && !idInput.readOnly) {
+      idInput.addEventListener("input", () => {
+        idInput.value = idInput.value.toLowerCase().replace(/\s+/g, "-");
+      });
+    }
+    form.addEventListener("submit", handleAdministrationSubmit);
   }
 
   async function reviewDeletion(button) {
@@ -1689,42 +1811,27 @@
     document.querySelectorAll("[data-open-form]").forEach((button) => button.addEventListener("click", () => {
       ({ tenant: tenantForm, provider: providerForm, highq: highqForm, route: routeForm })[button.dataset.openForm]?.();
     }));
+    bindAdminForm(document.querySelector("#preferences-form"));
     document.querySelector("#administration-content").addEventListener("click", async (event) => {
       const button = event.target.closest("[data-admin-action]");
       if (!button || button.disabled) return;
       if (button.dataset.adminAction === "delete") return reviewDeletion(button);
       if (button.dataset.adminAction === "edit-route") return routeForm(button.dataset.id);
-      await adminMutation(button.dataset.operation, { [button.dataset.field]: button.dataset.id }, button.dataset.adminAction === "test" ? "Connection test completed; readiness reflects the safe result." : "Default selection updated.");
-    });
-    document.querySelector("#administration-content").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const form = event.target;
-      const data = new FormData(form);
-      if (form.id === "admin-tenant-form") {
-        const payload = { id: data.get("id").trim(), label: data.get("label").trim(), code: data.get("code").trim().toUpperCase(), region: data.get("region"), client_id: data.get("client_id").trim() || null, client_manager_enabled: data.get("client_manager_enabled") === "on", is_default: data.get("is_default") === "on" };
-        if (data.get("secret")) payload.secret = data.get("secret");
-        return adminMutation("tenants.upsert", payload, "ONESOURCE tenant saved through SettingsTransport.");
+      if (button.dataset.adminAction === "edit") {
+        return ({ tenant: tenantForm, provider: providerForm, highq: highqForm })[button.dataset.kind]?.(button.dataset.id);
       }
-      if (form.id === "admin-provider-form") {
-        const payload = { id: data.get("id").trim(), label: data.get("label").trim(), provider_type: data.get("provider_type"), model: data.get("model").trim(), base_url: data.get("base_url").trim() || null, enabled: data.get("enabled") === "on", is_default: data.get("is_default") === "on" };
-        if (data.get("secret")) payload.secret = data.get("secret");
-        return adminMutation("providers.upsert", payload, "Intelligence provider saved through the write-only settings boundary.");
-      }
-      if (form.id === "admin-highq-form") {
-        const payload = { id: data.get("id").trim(), label: data.get("label").trim(), base_url: data.get("base_url").trim(), site_id: data.get("site_id").trim(), rest_available: data.get("rest_available") === "on", mcp_available: data.get("mcp_available") === "on", is_default: data.get("is_default") === "on" };
-        if (data.get("secret")) payload.secret = data.get("secret");
-        return adminMutation("highq.upsert", payload, "Optional HighQ connection saved.");
-      }
-      if (form.id === "admin-route-form") {
-        const payload = { product: data.get("product"), tenant_id: data.get("tenant_id"), client_manager_support: data.get("client_manager_support"), discovery_mode: data.get("discovery_mode"), feature_readiness_status: data.get("feature_readiness_status") };
-        for (const field of ["instance_id", "edition", "mode"]) payload[field] = data.get(field)?.trim() || null;
-        return adminMutation("product_routes.set", payload, "Product-specific route saved and re-resolved by the backend.");
-      }
-      if (form.id === "preferences-form") {
-        const products = data.getAll("products");
-        if (!products.length) return setAdminNotice("Select at least one enabled product.", "error");
-        return adminMutation("profile.update", { commander_name: data.get("commander_name").trim(), enabled_products: products }, "Presentation preferences saved; authority is unchanged.");
-      }
+      await adminMutation(
+        button.dataset.operation,
+        { [button.dataset.field]: button.dataset.id },
+        button.dataset.adminAction === "test" ? "Connection test completed." : "Default selection updated.",
+        {
+          button,
+          connectionKind: button.dataset.kind,
+          connectionId: button.dataset.id,
+          testExternal: button.dataset.testExternal === "true",
+          pendingLabel: button.dataset.adminAction === "test" ? "Checking..." : "Updating...",
+        },
+      );
     });
   }
 

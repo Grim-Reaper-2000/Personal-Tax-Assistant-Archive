@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#123015">
     <title>Settings &amp; connections | Agent Josh | Thomson Reuters&trade;</title>
-    <link rel="stylesheet" href="/product.css">
-    <script src="/product.js" defer></script>
+    <link rel="stylesheet" href="/product.css?v=workspace-settings-10">
+    <script src="/product.js?v=workspace-settings-10" defer></script>
   </head>
   <body class="product-page" data-surface="administration">
     <a class="skip-link" href="#administration-content">Skip to settings and connections</a>
@@ -46,35 +46,47 @@
 
           <div class="administration-layout">
             <nav class="administration-tabs" aria-label="Settings sections">
-              <button type="button" data-admin-tab="overview" aria-current="page">Overview</button>
-              <button type="button" data-admin-tab="tenancy">Organisation &amp; tenancy</button>
-              <button type="button" data-admin-tab="connections">Connections</button>
+              <button type="button" data-admin-tab="workspace" aria-current="page">Workspace</button>
+              <button type="button" data-admin-tab="intelligence">Intelligence</button>
+              <button type="button" data-admin-tab="operations">Operations</button>
+              <button type="button" data-admin-tab="onesource">ONESOURCE</button>
               <button type="button" data-admin-tab="routing">Product routing</button>
               <button type="button" data-admin-tab="platform">Platform &amp; access</button>
               <button type="button" data-admin-tab="skills">Skills</button>
-              <button type="button" data-admin-tab="preferences">Preferences</button>
             </nav>
 
             <div class="administration-panels">
               <div class="admin-notice" id="admin-notice" role="status" aria-live="polite"></div>
-              <section class="admin-panel is-active" data-admin-panel="overview" aria-labelledby="admin-overview-heading">
-                <div class="section-heading"><div><p class="eyebrow">Current posture</p><h2 id="admin-overview-heading">What is ready now</h2></div></div>
+              <section class="admin-panel is-active" data-admin-panel="workspace" aria-labelledby="admin-workspace-heading">
+                <div class="section-heading"><div><p class="eyebrow">Workspace boundary</p><h2 id="admin-workspace-heading">Workspace configuration</h2></div></div>
                 <div class="metric-grid" id="admin-counts"></div>
                 <div class="split-grid"><article class="admin-card"><h3>Blockers</h3><div id="admin-blockers"></div></article><article class="admin-card"><h3>Next safe steps</h3><div id="admin-next-steps"></div></article></div>
+                <h3 class="group-heading">Authoritative organisation</h3>
+                <div id="organization-state"></div>
+                <h3 class="group-heading">Presentation &amp; products</h3>
+                <form class="admin-form" id="preferences-form"><div class="form-row"><label for="admin-commander-name">Commander name</label><input id="admin-commander-name" name="commander_name" maxlength="80" autocomplete="name"><small>This changes presentation only and grants no permissions.</small></div><fieldset><legend>Enabled products</legend><div class="check-grid" id="admin-products"></div></fieldset><div class="actions"><button class="primary" type="submit">Save workspace preferences</button></div></form>
+                <article class="admin-card activity-card"><h3>Activity provider</h3><div id="activity-state"></div></article>
               </section>
 
-              <section class="admin-panel" data-admin-panel="tenancy" aria-labelledby="admin-tenancy-heading" hidden>
-                <div class="section-heading"><div><p class="eyebrow">Authoritative context</p><h2 id="admin-tenancy-heading">Organisation &amp; ONESOURCE tenants</h2></div><button class="secondary" type="button" data-open-form="tenant">Add tenant</button></div>
-                <div id="organization-state"></div>
+              <section class="admin-panel" data-admin-panel="intelligence" aria-labelledby="admin-intelligence-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">LLM connection</p><h2 id="admin-intelligence-heading">Intelligence</h2></div><button class="secondary" type="button" data-open-form="provider">Add provider</button></div>
+                <p class="panel-intro">Configure the approved language-model connection used by Agent Josh. Credentials remain write-only.</p>
+                <div class="record-grid" id="provider-list"></div>
+                <div class="admin-form-host" id="intelligence-form-host"></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="operations" aria-labelledby="admin-operations-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Operational systems</p><h2 id="admin-operations-heading">Operations</h2></div><button class="secondary" type="button" data-open-form="highq">Add HighQ</button></div>
+                <p class="panel-intro">HighQ supplies firm operational context such as client acceptance and engagement scope. It remains optional outside firm workflows.</p>
+                <div class="record-grid" id="highq-list"></div>
+                <div class="admin-form-host" id="operations-form-host"></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="onesource" aria-labelledby="admin-onesource-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Product environments</p><h2 id="admin-onesource-heading">ONESOURCE tenants</h2></div><button class="secondary" type="button" data-open-form="tenant">Add tenant</button></div>
+                <p class="panel-intro">Add each ONESOURCE environment once, test its connection, then route products explicitly.</p>
                 <div class="record-grid" id="tenant-list"></div>
                 <div class="admin-form-host" id="tenant-form-host"></div>
-              </section>
-
-              <section class="admin-panel" data-admin-panel="connections" aria-labelledby="admin-connections-heading" hidden>
-                <div class="section-heading"><div><p class="eyebrow">Credentials stay write-only</p><h2 id="admin-connections-heading">Intelligence &amp; optional HighQ</h2></div><div class="button-pair"><button class="secondary" type="button" data-open-form="provider">Add provider</button><button class="secondary" type="button" data-open-form="highq">Add HighQ</button></div></div>
-                <h3 class="group-heading">Intelligence / OpenArena</h3><div class="record-grid" id="provider-list"></div>
-                <h3 class="group-heading">HighQ <span>Optional</span></h3><div class="record-grid" id="highq-list"></div>
-                <div class="admin-form-host" id="connection-form-host"></div>
               </section>
 
               <section class="admin-panel" data-admin-panel="routing" aria-labelledby="admin-routing-heading" hidden>
@@ -98,11 +110,6 @@
                 <article class="admin-card"><h3>Implementation maturity</h3><div id="workspace-skill-maturity"></div></article>
               </section>
 
-              <section class="admin-panel" data-admin-panel="preferences" aria-labelledby="admin-preferences-heading" hidden>
-                <div class="section-heading"><div><p class="eyebrow">Presentation only</p><h2 id="admin-preferences-heading">Profile &amp; product preferences</h2></div></div>
-                <form class="admin-form" id="preferences-form"><div class="form-row"><label for="admin-commander-name">Commander name</label><input id="admin-commander-name" name="commander_name" maxlength="80" autocomplete="name"><small>This changes presentation only and grants no permissions.</small></div><fieldset><legend>Enabled products</legend><div class="check-grid" id="admin-products"></div></fieldset><div class="actions"><button class="primary" type="submit">Save preferences</button></div></form>
-                <article class="admin-card activity-card"><h3>Activity provider</h3><div id="activity-state"></div></article>
-              </section>
             </div>
           </div>
         </div>
