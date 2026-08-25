@@ -29,9 +29,38 @@ The other public OSR catalogue entries had no recoverable API Reference in the
 local portal extraction. Their executable semantics come from the pinned raw
 OpenAPI files, not from catalogue descriptions. The Help and Support provider
 contract is installed only as a read-only normalization boundary; no live
-adapter or normalized OSR article is persisted. No execution claim below is
-derived from Help and Support content. The broader query is ready for a future
-provider and will keep workflow claims separately sourced.
+adapter or provider-normalized OSR article is persisted.
+
+Official OSR release notes are now retained separately as static product and
+workflow evidence. They do not add API methods, schemas, identifiers,
+permissions or execution authority. The [2026.07 release notes](https://www.thomsonreuters.com/en-us/help/statutory-reporting/release-notes/2026/2026-07)
+are currently labelled internal-use-only and are particularly important because
+they document Client Manager enablement for
+multi-client segregation in one tenant, cross-entity report-element sharing,
+Netherlands KvK filing through Digiport, richer data-capture behavior and fixes
+across roll-forward, Excel trial-balance import, validation downloads,
+templating backups, account assignment and report rendering. The neighbouring
+[2026.05 release notes](https://www.thomsonreuters.com/en-us/help/statutory-reporting/release-notes/2026/2026-05)
+also document journal API enhancements, including advertised bulk journal
+create/edit operations, and enhanced review-comment behavior.
+
+No execution claim below is derived from those release notes. Their claims are
+reconciled with the pinned OpenAPI contracts and retained as workflow context or
+as a precise missing-canonical-operation seam.
+
+## Release-note reconciliation
+
+| Official product evidence | Canonical reconciliation | Roadmap effect |
+|---|---|---|
+| Client Manager manages segregated client data in one tenant | Common Entities can prove that a Platform entity has OSR in `related_apps`; the OSR entity contract still has no Platform `id`/`unit_guid` or association readback | Confirms the firm-level product direction, but does not close reporting-entity activation |
+| Report elements can be shared across entities | No matching operation exists in the pinned OSR OpenAPI set | Manual/blocked; do not infer an entity-sharing request |
+| Netherlands accounts can be filed with KvK through Digiport | No filing, KvK or Digiport operation exists in the pinned OSR OpenAPI set | Filing remains manual/blocked and jurisdiction-specific |
+| Data-capture smart tables support in-table editing and improved prior-period behavior | The Data API exposes control-path reads/writes, but not smart-table edit semantics, row authority or review completion | Keep the diagnostic read-only and data writes blocked |
+| Financial Period Roll Forward is an observed product workflow | The Operations API exposes comparative-period commands, not an authoritative end-to-end roll-forward contract | Comparative-period reads remain useful; roll-forward writes stay blocked |
+| Excel trial-balance imports are an active product workflow | Journals GET/POST are canonical; the UI Excel importer is not | Reinforces the governed journal import, without treating UI behavior as an API contract |
+| Validation report/download and templating backup behavior exist in the product | No dedicated validation-download or template-backup operation exists in the pinned OSR contracts | Add diagnostic context only; validation and backup remain manual/blocked |
+| 2026.05 advertises journal PUT, POST and bulk create/edit APIs | The pinned Journals OpenAPI contains GET/POST collection, PUT/DELETE by ID, tags PUT and classifications GET; it contains no bulk journal paths | Existing single-journal governed write remains valid; bulk create/edit is a precise registry-refresh seam |
+| Review comments support resolve/reject/delete/hide/unhide behavior | No review-comment operation exists in the pinned OSR OpenAPI set | Review/approval stays manual/blocked |
 
 ## Why activation remains blocked
 
@@ -62,7 +91,7 @@ weaken that gate.
 
 | Lifecycle area | Canonical operation/evidence | Posture | Reason or control |
 |---|---|---|---|
-| Client/common entity | Platform Common Entities GET/list and entity GET | Read-only | Reads client identity, `unit_guid`, related apps/status and versions; no OSR record link |
+| Client/common entity | Platform Common Entities GET/list and entity GET plus 2026.07 Client Manager workflow evidence | Read-only | Reads client identity, `unit_guid`, related apps/status and versions; Client Manager confirms multi-client tenancy but exposes no OSR record link |
 | Reporting-entity resolution | OSR entity search plus ID detail GET | Runnable read-only | Bounded exact code/name search, unique match, ID readback, explicit non-template check |
 | Reporting-entity activation/create | OSR entity POST | Blocked | Request contains only code/name; no common-entity identifier or association readback |
 | Financial-period creation | OSR period POST plus operation GET and entity/categories/currencies readback | Runnable governed write | Existing exact-scope runner; route, entitlement, permission, approval, async status and positive readback gates |
@@ -81,14 +110,14 @@ weaken that gate.
 | Journal update/delete/tags | Journal PUT/DELETE and tags PUT | Blocked | Amendment/destructive workflow and review authority are not established |
 | Disclosure/input data | Control-path GET | Runnable read-only | Diagnostic returns counts only; financial values are not emitted in evidence |
 | Disclosure/input update | Control-path PUT and non-transactional command POST | Blocked | Needs exact source-of-truth, row identity and review/approval semantics |
-| Validation | No dedicated canonical validate operation | Read-only diagnostic | Structural readiness can be checked; product validity cannot be invented from counts |
-| Review/approval | No canonical OSR review/approval operation | Blocked/manual | UI/process behavior cannot be converted into API execution semantics |
+| Validation | No dedicated canonical validate operation; 2026.07 documents a validation-report download in the product | Read-only diagnostic | Structural readiness can be checked; product validity and download IDs cannot be invented from product behavior |
+| Review/approval | No canonical OSR review/approval operation; 2026.05 documents richer review-comment behavior | Blocked/manual | Product behavior cannot be converted into API execution semantics |
 | Report catalogue | Report attributes GET | Runnable read-only | Included in lifecycle diagnostic |
 | Report generation | Reports POST | Blocked | No request list or external idempotency key supports retry-safe generation |
 | Report progress/download | Report status GET and binary document GET | Read-only roadmap | Requires a known request ID; status reports pending/in-progress/success/failed |
-| Comparative periods/roll-forward | Bulk operations commands | Mixed read-only/blocked | Get is read-only; create/edit/delete are oldest-period-sensitive and lack a governed idempotency workflow |
+| Comparative periods/roll-forward | Bulk operations commands plus 2026.07 product workflow evidence | Mixed read-only/blocked | The product has Financial Period Roll Forward; canonical get is read-only while create/edit/delete are oldest-period-sensitive and lack a governed idempotency workflow |
 | Workpapers/documents | Cross-product ODMS search/get/file GET | Read-only seam only | The file in the OSR folder is ODMS; its product-specific uploads cover Calendar, DataFlow and Workflow, not OSR |
-| Filing/publishing/export | No canonical OSR filing/publish operation | Blocked | Report download is output generation, not filing; the OSR-folder Exports and Reports-v2 specs are OCT contracts |
+| Filing/publishing/export | 2026.07 documents Netherlands KvK filing through Digiport, but no canonical OSR filing/publish operation exists | Blocked | Report download is output generation, not filing; KvK behavior supplies workflow context only; the OSR-folder Exports and Reports-v2 specs are OCT contracts |
 
 The machine-readable binding and exact source hashes are in
 `specs/agent-josh/adapters/osr_lifecycle_capabilities.yaml`.
@@ -121,17 +150,20 @@ but omit the financial amounts.
 
 The OSR roadmap now proceeds in this order:
 
-1. Obtain a canonical shared identifier or association readback to close
+1. Refresh the canonical Administration/Statutory Reporting registry for Client
+   Manager association identifiers and the advertised bulk journal APIs; do not
+   infer either from release-note wording.
+2. Obtain a canonical shared identifier or association readback to close
    reporting-entity activation without guessing.
-2. Exercise the implemented lifecycle diagnostic and trial-balance runner in an
+3. Exercise the implemented lifecycle diagnostic and trial-balance runner in an
    approved non-production tenant, preserving zero production writes.
-3. Add category-assignment diagnostics and retry-safe report status/download for
+4. Add category-assignment diagnostics and retry-safe report status/download for
    known request IDs.
-4. Govern disclosure control-path updates only after field provenance and review
+5. Govern disclosure control-path updates only after field provenance and review
    authority are explicit.
-5. Govern report generation only after an external idempotency or authoritative
+6. Govern report generation only after an external idempotency or authoritative
    request-correlation mechanism is available.
-6. Treat review/approval, filing/publishing and destructive roll-forward actions
+7. Treat review/approval, filing/publishing and destructive roll-forward actions
    as manual/blocked until canonical operations and business authority both exist.
 
 The API-application manual checkpoint, human-access separation, DataFlow

@@ -2,7 +2,7 @@
 
 contract:
   id: agent-josh.osr-lifecycle-capabilities
-  version: 1
+  version: 2
   product_priority: primary
   caller_selectable_transport: false
   global_write_default: disabled
@@ -71,6 +71,59 @@ help_support_process_evidence:
   live_adapter_installed: false
   execution_claims_derived_from_help_support: false
   planned_query: OSR recurring lifecycle reporting entity financial period accounts trial balance journals disclosures validation review approval reports roll forward filing prerequisites workflow
+
+official_static_help_evidence:
+  authority: documented_product_behavior_and_user_workflow_context_only
+  may_authorize_execution: false
+  raw_article_content_persisted: false
+  sources:
+    - evidence_id: osr.help.release-notes.2026-07
+      title: "2026.07"
+      product: ONESOURCE Statutory Reporting
+      source_type: official_release_notes
+      article_visibility_label: internal_use_only
+      source_uri: https://www.thomsonreuters.com/en-us/help/statutory-reporting/release-notes/2026/2026-07
+      published_at: "2026-08-17"
+      retrieved_at: "2026-08-25"
+      release_dates:
+        AMER: "2026-08-15"
+        APAC: "2026-08-22"
+        EMEA: "2026-08-23"
+      documented_product_signals:
+        - client_manager_multi_client_data_segregation_in_one_tenant
+        - report_element_sharing_across_entities
+        - netherlands_kvk_filing_through_digiport
+        - smart_table_data_capture_and_prior_period_enhancements
+        - financial_period_roll_forward_product_workflow
+        - excel_trial_balance_import_product_workflow
+        - validation_report_download_product_behavior
+        - templating_entity_backup_product_behavior
+        - entity_specific_account_assignment_product_behavior
+        - report_rendering_product_behavior
+      canonical_reconciliation:
+        client_manager_specific_osr_record_link: absent
+        report_element_sharing_operation: absent
+        kvk_or_digiport_filing_operation: absent
+        end_to_end_financial_period_roll_forward_operation: absent
+        validation_download_operation: absent
+        templating_entity_backup_operation: absent
+        trial_balance_disposition: use_governed_journals_api_not_ui_excel_importer
+    - evidence_id: osr.help.release-notes.2026-05
+      title: "2026.05"
+      product: ONESOURCE Statutory Reporting
+      source_type: official_release_notes
+      source_uri: https://www.thomsonreuters.com/en-us/help/statutory-reporting/release-notes/2026/2026-05
+      retrieved_at: "2026-08-25"
+      documented_product_signals:
+        - granular_data_capture_grid_permissions
+        - journals_api_put_and_post_enhancements
+        - advertised_bulk_journal_create_and_edit_apis
+        - review_comment_resolve_reject_delete_hide_unhide_behavior
+      canonical_reconciliation:
+        single_journal_get_post_put_delete: present
+        bulk_journal_create_edit_paths: absent_from_pinned_registry
+        review_comment_operation: absent
+        disposition: preserve_existing_single_journal_runner_and_block_bulk_or_review_automation_pending_canonical_refresh
 
 operations:
   - id: osr.reporting_entity.platform_association.diagnose
@@ -177,6 +230,9 @@ operations:
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals
     posture: runnable_governed_write
     implementation: portal_watcher.osr_lifecycle_adapters.OneSourceOsrLifecycleCapability.ensure_trial_balance_journal
+  - id: osr.period.journals.bulk.create_edit
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_05_release_notes_advertise_bulk_create_and_edit_but_no_bulk_journal_path_exists_in_the_pinned_openapi_registry
   - id: osr.period.journals.update
     method: PUT
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/financial-periods/{financial-period-id}/journals/{id}
@@ -202,6 +258,21 @@ operations:
     method: GET
     path: /statutory-reporting/v1/reporting-entities/{entity-id}/reports/{id}
     posture: read_only_roadmap_binary
+  - id: osr.review_comments.manage
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_05_release_notes_document_review_comment_actions_but_the_pinned_osr_openapi_set_has_no_review_comment_operation
+  - id: osr.report_elements.share_across_entities
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_07_release_notes_document_product_behavior_but_the_pinned_osr_openapi_set_has_no_report_element_sharing_operation
+  - id: osr.validation_report.download
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_07_release_notes_document_product_behavior_but_the_pinned_osr_openapi_set_has_no_validation_download_operation
+  - id: osr.template_entity.backup
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_07_release_notes_document_product_behavior_but_the_pinned_osr_openapi_set_has_no_template_backup_operation
+  - id: osr.filing.netherlands.kvk_digiport
+    posture: blocked_missing_canonical_operation
+    seam: official_2026_07_release_notes_document_kvk_digiport_filing_but_the_pinned_osr_openapi_set_has_no_filing_operation
   - id: osr.operations.get
     method: GET
     path: /statutory-reporting/v1/reporting-entities/operations/{operation-id}
