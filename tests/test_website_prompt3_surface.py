@@ -90,10 +90,11 @@ def test_live_client_onboarding_surface_starts_empty_and_has_no_acme_fixture():
         "evidence-download",
     ):
         assert f'id="{identifier}"' in html
-    assert 'jsonFetch("/api/onboarding/cockpit")' in script
-    assert '"/api/onboarding/company/lookup"' in script
-    assert '"/api/onboarding/highq/prepare"' in script
-    assert '"/api/onboarding/highq/approve"' in script
+    assert 'const onboardingApiBase = surface === "josh"' in script
+    assert '`${onboardingApiBase}/cockpit`' in script
+    assert '`${onboardingApiBase}/company/lookup`' in script
+    assert '`${onboardingApiBase}/highq/prepare`' in script
+    assert '`${onboardingApiBase}/highq/approve`' in script
     assert 'decision: "approved"' in script
     approve_handler = script.split(
         'document.querySelector("#approve-highq-action").addEventListener', 1

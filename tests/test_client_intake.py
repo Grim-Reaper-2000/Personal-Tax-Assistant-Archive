@@ -8,6 +8,7 @@ from portal_watcher.acme_onboarding import HighQActionError, HighQApprovalGrant
 from portal_watcher.client_intake import (
     ControlledHighQClientAcceptanceCreator,
     build_intake_view,
+    list_client_acceptance,
     prepare_verified_intake,
     scan_client_acceptance,
 )
@@ -97,6 +98,37 @@ def test_existing_company_enriches_only_empty_verified_fields():
     result = executor.execute(action, approval(action))
     assert result["readback_verified"] is True
     assert highq.writes == [("update", 71)]
+
+
+def test_client_register_list_is_read_only_bounded_and_searchable():
+    highq = HighQ({
+        71: {
+            "Client Name": "Example Trading",
+            "Client Legal Name": "Example Trading Limited",
+            "Companies House Number": "01234567",
+            "Onboarding Stage": "Accepted",
+        },
+        72: {
+            "Client Name": "Northwind Holdings",
+            "Companies House Number": "99887766",
+            "Onboarding Stage": "New Prospect",
+        },
+    })
+
+    result = list_client_acceptance(highq, query="Example", limit=50)
+
+    assert result["matchedCount"] == 1
+    assert result["observedCount"] == 2
+    assert result["items"] == [{
+        "itemId": 71,
+        "clientName": "Example Trading",
+        "legalName": "Example Trading Limited",
+        "companyNumber": "01234567",
+        "onboardingStage": "Accepted",
+    }]
+    assert result["readOnly"] is True
+    assert result["externalWrites"] == 0
+    assert highq.writes == []
 
 
 def test_create_is_stopped_when_duplicate_appears_after_approval_was_prepared():

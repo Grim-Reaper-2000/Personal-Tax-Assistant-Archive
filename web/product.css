@@ -1019,7 +1019,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .workspace-truth strong { color: var(--tr-green); font-size: 0.72rem; }
 .workspace-truth span { color: var(--tr-muted); font-size: 0.66rem; line-height: 1.5; }
 
-.client-intake { grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr); }
+.client-intake { grid-template-columns: 1fr; align-items: start; }
+.intake-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.intake-path { display: grid; align-content: start; gap: 0.75rem; padding: 1rem; border: 1px solid var(--tr-line); border-top: 3px solid var(--tr-green); background: var(--tr-white); }
+.intake-path h3 { margin: 0; color: var(--tr-green); font-size: 1.05rem; }
+.intake-path > p:not(.eyebrow) { min-height: 3rem; margin: 0; color: var(--tr-muted); font-size: 0.65rem; line-height: 1.5; }
 .client-intake-form { display: grid; gap: 0.75rem; align-content: start; }
 .client-intake-form label { display: grid; gap: 0.35rem; color: var(--tr-green); font-size: 0.75rem; font-weight: 700; }
 .client-intake-form label small { color: var(--tr-muted); font-weight: 500; }
@@ -1029,6 +1033,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 }
 .client-intake-form input:focus { outline: 3px solid rgba(255, 128, 65, 0.22); border-color: var(--tr-orange); }
 .client-intake .notice, .intake-result { grid-column: 1 / -1; }
+.highq-client-list { display: grid; gap: 0.45rem; max-height: 20rem; overflow: auto; }
+.highq-client-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.7rem; border: 1px solid var(--tr-line); background: var(--tr-paper); }
+.highq-client-choice strong, .highq-client-choice small { display: block; }
+.highq-client-choice strong { color: var(--tr-green); font-size: 0.68rem; }
+.highq-client-choice small { margin-top: 0.18rem; color: var(--tr-muted); font-size: 0.55rem; }
+.highq-client-choice button { white-space: nowrap; }
 .intake-result { border-top: 1px solid var(--tr-line); padding-top: 1rem; }
 .intake-result header { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
 .intake-result h3 { margin: 0.2rem 0; color: var(--tr-green); font-size: 1.35rem; }
@@ -1706,6 +1716,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 }
 
 @media (max-width: 1100px) {
+  .intake-paths { grid-template-columns: 1fr; }
   .shell-body { grid-template-columns: minmax(0, 1fr); }
   .work-context-panel {
     position: static;

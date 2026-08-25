@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#123015">
     <title>Client onboarding | Agent Josh | Thomson Reuters&trade;</title>
-    <link rel="stylesheet" href="/product.css?v=command-centre-3">
-    <script src="/product.js?v=command-centre-3" defer></script>
+    <link rel="stylesheet" href="/product.css?v=command-centre-4">
+    <script src="/product.js?v=command-centre-4" defer></script>
   </head>
   <body class="product-page run-not-started" data-surface="client_onboarding">
     <a class="skip-link" href="#onboarding-workspace">Skip to client onboarding</a>
@@ -44,16 +44,34 @@
 
             <section class="run-launch client-intake" id="client-intake" aria-labelledby="client-intake-heading">
               <div>
-                <p class="eyebrow">Companies House &rarr; HighQ</p>
-                <h2 id="client-intake-heading">Find or add a client</h2>
-                <p>The company number is authoritative. Agent Josh searches the configured HighQ Client Acceptance Register and retrieves the current public Companies House profile. Until both reads complete, no client result is displayed.</p>
+                <p class="eyebrow">Live HighQ intake</p>
+                <h2 id="client-intake-heading">Which client do you want to onboard or update?</h2>
+                <p>Start from the configured HighQ Client Acceptance Register. Choose an existing client, or verify a new company before preparing a governed HighQ draft. Nothing below is preloaded.</p>
               </div>
-              <form class="client-intake-form" id="client-intake-form">
-                <label><span>Companies House number</span><input id="company-number" name="companyNumber" autocomplete="off" maxlength="10" placeholder="e.g. 01234567" required></label>
-                <label><span>Client name <small>(optional comparison)</small></span><input id="client-name" name="clientName" autocomplete="organization" maxlength="200" placeholder="Name supplied by the client"></label>
-                <button class="primary" id="lookup-company" type="submit">Check Companies House and HighQ</button>
-              </form>
-              <div class="notice" id="client-intake-notice" hidden aria-live="polite"></div>
+              <div class="intake-paths">
+                <article class="intake-path">
+                  <p class="eyebrow">Existing HighQ client</p>
+                  <h3>Choose from the register</h3>
+                  <p>Read the current client records from HighQ, then select the client whose ONESOURCE position should be checked.</p>
+                  <form class="client-intake-form" id="highq-client-search-form">
+                    <label><span>Search client name or company number</span><input id="highq-client-search" autocomplete="off" maxlength="200" placeholder="Leave blank to show recent clients"></label>
+                    <button class="secondary" id="load-highq-clients" type="submit">Load clients from HighQ</button>
+                  </form>
+                  <div class="notice" id="highq-client-list-notice" hidden aria-live="polite"></div>
+                  <div class="highq-client-list" id="highq-client-list" hidden></div>
+                </article>
+                <article class="intake-path">
+                  <p class="eyebrow">New HighQ client</p>
+                  <h3>Verify and prepare a draft</h3>
+                  <p>Company number drives the Companies House check. The proposed mandatory register values are shown before any create action is approved.</p>
+                  <form class="client-intake-form" id="client-intake-form">
+                    <label><span>Companies House number</span><input id="company-number" name="companyNumber" autocomplete="off" maxlength="10" placeholder="e.g. 01234567" required></label>
+                    <label><span>Client name <small>(optional comparison)</small></span><input id="client-name" name="clientName" autocomplete="organization" maxlength="200" placeholder="e.g. Example Holdings Ltd"></label>
+                    <button class="primary" id="lookup-company" type="submit">Verify and check HighQ</button>
+                  </form>
+                  <div class="notice" id="client-intake-notice" hidden aria-live="polite"></div>
+                </article>
+              </div>
               <article class="intake-result" id="client-intake-result" hidden></article>
             </section>
 

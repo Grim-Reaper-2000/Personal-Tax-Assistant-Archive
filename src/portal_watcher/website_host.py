@@ -90,8 +90,10 @@ class WebsiteHost:
         *,
         josh_planner: PlanOnlyJosh | None = None,
         onboarding_cockpit: AcmeOnboardingCockpit | None = None,
+        rehearsal_cockpit: AcmeOnboardingCockpit | None = None,
         administration: AdministrationService | None = None,
         firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
+        rehearsal_firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
         workspaces: WorkspaceService | None = None,
         product_library: ProductLibrary | None = None,
         chat_responder: Callable[[str, str], Mapping[str, Any]] | None = None,
@@ -114,7 +116,9 @@ class WebsiteHost:
         self.authorizer = authorizer
         self.josh_planner = josh_planner
         self.onboarding_cockpit = onboarding_cockpit
+        self.rehearsal_cockpit = rehearsal_cockpit
         self.firm_onesource_provisioning = firm_onesource_provisioning
+        self.rehearsal_firm_onesource_provisioning = rehearsal_firm_onesource_provisioning
         self.administration = administration or AdministrationService(
             self.transport,
             authorizer,
@@ -144,6 +148,12 @@ class WebsiteHost:
             if session is None:
                 return self._error(start_response, "401 Unauthorized", "authentication_required")
         principal = session.principal if session else None
+        requested_cockpit = self._cockpit()
+        requested_firm_provisioning = self.firm_onesource_provisioning
+        if path.startswith("/api/rehearsal/acme/"):
+            path = "/api/onboarding/" + path.removeprefix("/api/rehearsal/acme/")
+            requested_cockpit = self._rehearsal_cockpit()
+            requested_firm_provisioning = self.rehearsal_firm_onesource_provisioning
 
         if path == "/api/session/bootstrap":
             if method != "GET":
@@ -343,7 +353,7 @@ class WebsiteHost:
             if readiness is None or not readiness.get("setup_complete"):
                 return self._error(start_response, "409 Conflict", "setup_incomplete")
             try:
-                result = self._cockpit().snapshot(
+                result = requested_cockpit.snapshot(
                     principal.subject,
                     can_write_highq=self.authorizer.has_human_permission(
                         principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
@@ -351,6 +361,41 @@ class WebsiteHost:
                 )
             except OnboardingCockpitError:
                 return self._error(start_response, "503 Service Unavailable", "cockpit_unavailable")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/onboarding/highq/clients":
+            if method != "GET":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            readiness = self._readiness(principal)
+            if readiness is None or not readiness.get("setup_complete"):
+                return self._error(start_response, "409 Conflict", "setup_incomplete")
+            permissions = self.authorizer.permission_snapshot(principal)
+            if (
+                permissions is None
+                or CLIENT_ONBOARDING_PLAN_PERMISSION not in permissions.human_permissions
+                or "highq:isheet:item:read"
+                not in permissions.machine_permissions.get("highq", frozenset())
+            ):
+                return self._error(start_response, "403 Forbidden", "authorization_required")
+            query_values = parse_qs(
+                str(environ.get("QUERY_STRING") or ""),
+                keep_blank_values=True,
+            )
+            if set(query_values) - {"query"} or len(query_values.get("query", [""])) != 1:
+                return self._error(start_response, "400 Bad Request", "invalid_client_query")
+            try:
+                result = requested_cockpit.list_highq_clients(
+                    principal.subject,
+                    query=query_values.get("query", [""])[0],
+                    limit=50,
+                )
+            except OnboardingCockpitError as exc:
+                if exc.code in {
+                    "client_register_discovery_unavailable",
+                    "live_integrations_required",
+                }:
+                    return self._error(start_response, "503 Service Unavailable", exc.code)
+                return self._error(start_response, "400 Bad Request", exc.code)
             return self._json(start_response, "200 OK", result)
 
         if path == "/api/onboarding/start":
@@ -374,7 +419,7 @@ class WebsiteHost:
                 if payload:
                     raise OnboardingCockpitError("browser_supplied_run_scope_rejected")
                 active_workspace = self.workspaces.active(principal.subject)
-                bind_workspace = getattr(self._cockpit(), "bind_workspace", None)
+                bind_workspace = getattr(requested_cockpit, "bind_workspace", None)
                 if active_workspace and callable(bind_workspace):
                     bind_workspace(
                         principal.subject,
@@ -384,13 +429,13 @@ class WebsiteHost:
                             active_workspace["configurationVersion"]
                         ),
                         onesource_execution_enabled=(
-                            self.firm_onesource_provisioning is not None
+                            requested_firm_provisioning is not None
                         ),
                     )
                 machine_permissions = sorted(
                     permissions.machine_permissions.get("highq", frozenset())
                 )
-                result = self._cockpit().start(
+                result = requested_cockpit.start(
                     principal.subject,
                     human_permissions=tuple(sorted(permissions.human_permissions)),
                     machine_permissions=tuple(machine_permissions),
@@ -427,7 +472,7 @@ class WebsiteHost:
                     {"companyNumber", "clientName"}
                 ):
                     raise OnboardingCockpitError("invalid_company_lookup")
-                result = self._cockpit().lookup_company(
+                result = requested_cockpit.lookup_company(
                     principal.subject,
                     company_number=str(payload.get("companyNumber") or ""),
                     client_name=str(payload.get("clientName") or ""),
@@ -470,7 +515,7 @@ class WebsiteHost:
                 payload = self._request_payload(environ)
                 if payload:
                     raise OnboardingCockpitError("browser_supplied_run_scope_rejected")
-                result = self._cockpit().reset_rehearsal(
+                result = requested_cockpit.reset_rehearsal(
                     principal.subject,
                     can_write_highq=self.authorizer.has_human_permission(
                         principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
@@ -489,7 +534,7 @@ class WebsiteHost:
             if readiness is None or not readiness.get("setup_complete"):
                 return self._error(start_response, "409 Conflict", "setup_incomplete")
             try:
-                result = self._cockpit().evidence(principal.subject)
+                result = requested_cockpit.evidence(principal.subject)
             except OnboardingCockpitError as exc:
                 if exc.code == "onboarding_run_not_started":
                     return self._error(start_response, "409 Conflict", exc.code)
@@ -528,11 +573,11 @@ class WebsiteHost:
                 if path.endswith("/prepare"):
                     if payload:
                         raise OnboardingCockpitError("browser_supplied_write_scope_rejected")
-                    result = self._cockpit().prepare_highq(principal.subject)
+                    result = requested_cockpit.prepare_highq(principal.subject)
                 else:
                     if set(payload) != {"actionId", "scopeFingerprint", "decision"}:
                         raise OnboardingCockpitError("invalid_highq_approval")
-                    result = self._cockpit().approve_and_execute(
+                    result = requested_cockpit.approve_and_execute(
                         principal.subject,
                         action_id=str(payload.get("actionId") or ""),
                         scope_fingerprint=str(payload.get("scopeFingerprint") or ""),
@@ -581,7 +626,7 @@ class WebsiteHost:
             if gate is not None:
                 status, code = gate
                 return self._error(start_response, status, code)
-            coordinator = self.firm_onesource_provisioning
+            coordinator = requested_firm_provisioning
             if coordinator is None:
                 return self._error(
                     start_response,
@@ -593,7 +638,7 @@ class WebsiteHost:
                 return self._error(start_response, "409 Conflict", "active_workspace_required")
             if active.get("workspaceKind") != "firm_engagement":
                 return self._error(start_response, "409 Conflict", "firm_workspace_required")
-            cockpit = self._cockpit()
+            cockpit = requested_cockpit
             try:
                 payload = self._request_payload(environ)
                 if path.endswith("/plan"):
@@ -834,7 +879,8 @@ class WebsiteHost:
             if path == "/app/rehearsal/acme":
                 if not setup_complete:
                     return self._redirect(start_response, "/app/onboarding")
-                if not self._cockpit().rehearsal_enabled:
+                rehearsal = self.rehearsal_cockpit or self.onboarding_cockpit
+                if rehearsal is None or not rehearsal.rehearsal_enabled:
                     return self._error(start_response, "404 Not Found", "not_found")
                 return self._static(start_response, "josh.html", html=True)
             if not setup_complete:
@@ -924,6 +970,12 @@ class WebsiteHost:
         if self.onboarding_cockpit is None:
             self.onboarding_cockpit = AcmeOnboardingCockpit()
         return self.onboarding_cockpit
+
+    def _rehearsal_cockpit(self) -> AcmeOnboardingCockpit:
+        candidate = self.rehearsal_cockpit or self.onboarding_cockpit
+        if candidate is None or not candidate.rehearsal_enabled:
+            raise OnboardingCockpitError("rehearsal_mode_required")
+        return candidate
 
     def _readiness(self, principal: Any) -> Mapping[str, Any] | None:
         return self._transport_mapping("onboarding.readiness", principal)

@@ -26,6 +26,7 @@ from .highq_credentials import HighQCredentialError, HighQCredentialStore
 from .highq_live import HighQConfig, HighQConfigError
 from .client_intake import (
     build_intake_view,
+    list_client_acceptance,
     prepare_verified_intake,
     scan_client_acceptance,
 )
@@ -551,6 +552,34 @@ class AcmeOnboardingCockpit:
         self._onesource_evidence.pop(principal_subject, None)
         return self.snapshot(principal_subject, can_write_highq=can_write_highq)
 
+    def list_highq_clients(
+        self,
+        principal_subject: str,
+        *,
+        query: str = "",
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """List selectable clients from the configured live HighQ register."""
+
+        if self._rehearsal_mode:
+            raise OnboardingCockpitError("live_integrations_required")
+        if len(query) > 200:
+            raise OnboardingCockpitError("invalid_client_query")
+        try:
+            projection = list_client_acceptance(
+                self._transport_factory(),
+                query=query.strip(),
+                limit=limit,
+            )
+        except (HighQActionError, HighQConfigError, HighQCredentialError, OSError) as exc:
+            raise OnboardingCockpitError("client_register_discovery_unavailable") from exc
+        return {
+            "contract": "agent_josh_highq_client_register_v1",
+            "principalBound": bool(principal_subject.strip()),
+            "source": "configured_highq_client_acceptance_register",
+            **projection,
+        }
+
     def prepare_highq(self, principal_subject: str) -> dict[str, Any]:
         """Perform the pre-write HighQ read and store its exact action server-side."""
 
@@ -817,6 +846,7 @@ class AcmeOnboardingCockpit:
             "blockers": list(((plan or {}).get("gates") or {}).get("blockers") or []),
             "stages": stages,
             "readinessGates": readiness_gates,
+            "clientDiscovery": deepcopy((plan or {}).get("clientDiscovery") or {}),
             "evidence": deepcopy(evidence),
             "manualPlatformAdminStep": deepcopy(
                 (evidence or {}).get("manualPlatformAdminStep")

@@ -393,6 +393,50 @@ class GovernedFirmOneSourceProvisioning:
         client, entity, oct_values = specs
         gates = self._gates(principal, workspace_id, workspace_kind)
         product_readiness = self._product_readiness_plan(entity, oct_values)
+        client_discovery: dict[str, Any] = {
+            "state": "blocked_by_readiness",
+            "checked": False,
+            "exists": None,
+            "capabilityId": None,
+            "credentialsOrTokensReturned": False,
+        }
+        discovery_blockers: list[str] = []
+        finder = getattr(self.platform, "find_client", None)
+        platform_product = gates.get("products", {}).get(ProductFamily.PLATFORM.value, {})
+        if not gates["blockers"] and callable(finder):
+            try:
+                existing = finder(
+                    workspace_id=workspace_id,
+                    tenant_id=str(platform_product.get("tenantId") or ""),
+                    client_number=client["number"],
+                )
+                client_discovery = {
+                    "state": "existing_client_found" if existing else "not_found",
+                    "checked": True,
+                    "exists": existing is not None,
+                    "clientId": existing.get("id") if existing else None,
+                    "clientNumber": existing.get("number") if existing else client["number"],
+                    "clientName": existing.get("name") if existing else None,
+                    "capabilityId": (
+                        existing.get("capability_id")
+                        if existing
+                        else "platform.clients.list"
+                    ),
+                    "credentialsOrTokensReturned": False,
+                }
+                if existing:
+                    discovery_blockers.append(
+                        "platform_client_already_exists_update_path_required"
+                    )
+            except Exception:
+                client_discovery = {
+                    **client_discovery,
+                    "state": "discovery_failed",
+                    "checked": True,
+                }
+                discovery_blockers.append("platform_client_discovery_failed")
+        elif not callable(finder):
+            client_discovery["state"] = "adapter_does_not_expose_discovery"
         digest = firm_provisioning_scope_digest(
             workspace_id=workspace_id,
             client_spec=client,
@@ -401,6 +445,7 @@ class GovernedFirmOneSourceProvisioning:
         )
         blockers = [
             *gates["blockers"],
+            *discovery_blockers,
             *(
                 ["oct_platform_association_not_planned"]
                 if not product_readiness["applications"]["oct"][
@@ -451,6 +496,7 @@ class GovernedFirmOneSourceProvisioning:
             },
             "gates": gates,
             "readinessGates": product_readiness,
+            "clientDiscovery": client_discovery,
             "approval": {
                 "required": True,
                 "kind": "exact_scope_single_use",

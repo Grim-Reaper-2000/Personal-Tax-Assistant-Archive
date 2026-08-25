@@ -25,6 +25,7 @@ CLIENT_ACCEPTANCE_CREATE_FIELDS = {
     "Onboarding Stage": 5732,
 }
 MAX_REGISTER_ITEMS = 1_000
+CLIENT_ACCEPTANCE_LIST_LIMIT = 100
 
 
 class ClientIntakeTransport(Protocol):
@@ -84,6 +85,106 @@ def scan_client_acceptance(
         if len(page) < 100:
             break
     return match, _fingerprint(observed)
+
+
+def list_client_acceptance(
+    transport: ClientIntakeTransport,
+    *,
+    query: str = "",
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Return a bounded, read-only projection of the real HighQ register.
+
+    Only the fields needed to choose a client are returned. The result carries
+    an observation fingerprint so a later selection can be checked again
+    rather than treating the browser's copy as authority.
+    """
+
+    bounded_limit = min(max(int(limit), 1), CLIENT_ACCEPTANCE_LIST_LIMIT)
+    normal_query = _normal_identity(query)
+    observed: list[dict[str, Any]] = []
+    matches: list[dict[str, Any]] = []
+    for offset in range(0, MAX_REGISTER_ITEMS, 100):
+        page = list(
+            transport.list_items(
+                CLIENT_ACCEPTANCE_SHEET_ID,
+                limit=100,
+                offset=offset,
+            )
+        )
+        for record in page:
+            projected = {
+                "itemId": _item_id(record),
+                "clientName": str(
+                    _value(record, "Client Name", CLIENT_ACCEPTANCE_CREATE_FIELDS["Client Name"])
+                    or _value(
+                        record,
+                        "Client Legal Name",
+                        CLIENT_ACCEPTANCE_CREATE_FIELDS["Client Legal Name"],
+                    )
+                    or ""
+                ).strip(),
+                "legalName": str(
+                    _value(
+                        record,
+                        "Client Legal Name",
+                        CLIENT_ACCEPTANCE_CREATE_FIELDS["Client Legal Name"],
+                    )
+                    or ""
+                ).strip(),
+                "companyNumber": str(
+                    _value(
+                        record,
+                        "Companies House Number",
+                        CLIENT_ACCEPTANCE_CREATE_FIELDS["Companies House Number"],
+                    )
+                    or ""
+                ).strip(),
+                "onboardingStage": str(
+                    _value(
+                        record,
+                        "Onboarding Stage",
+                        CLIENT_ACCEPTANCE_CREATE_FIELDS["Onboarding Stage"],
+                    )
+                    or ""
+                ).strip(),
+            }
+            observed.append(projected)
+            haystack = _normal_identity(
+                " ".join(
+                    (
+                        projected["clientName"],
+                        projected["legalName"],
+                        projected["companyNumber"],
+                    )
+                )
+            )
+            if normal_query and normal_query not in haystack:
+                continue
+            if projected["itemId"] is None:
+                continue
+            matches.append(projected)
+        if len(page) < 100:
+            break
+
+    matches.sort(
+        key=lambda item: (
+            str(item["clientName"] or item["legalName"]).casefold(),
+            str(item["companyNumber"]),
+        )
+    )
+    return {
+        "sheetId": CLIENT_ACCEPTANCE_SHEET_ID,
+        "sheetName": CLIENT_ACCEPTANCE_SHEET_NAME,
+        "query": query.strip() or None,
+        "items": matches[:bounded_limit],
+        "matchedCount": len(matches),
+        "observedCount": len(observed),
+        "truncated": len(matches) > bounded_limit,
+        "registerFingerprint": _fingerprint(observed),
+        "readOnly": True,
+        "externalWrites": 0,
+    }
 
 
 def build_intake_view(

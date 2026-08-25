@@ -389,6 +389,38 @@ class OneSourceFirmPlatformCapability:
             "credentials_or_tokens_returned": False,
         }
 
+    def find_client(
+        self,
+        *,
+        workspace_id: str,
+        tenant_id: str,
+        client_number: str,
+    ) -> Mapping[str, Any] | None:
+        """Read the canonical client collection for one exact client number."""
+
+        tenant = self._authorized_tenant(workspace_id, tenant_id)
+        number = self._client_number(client_number)
+        response = self._transport.list_clients(
+            url=tenant.api_base_url.rstrip("/") + PLATFORM_CLIENTS_PATH,
+            token=self._token(tenant, (PLATFORM_ORGANIZATIONS_SCOPE,)),
+            query={"number": number, "offset": 0, "limit": 2},
+        )
+        self._require_json(response, {200}, "platform_client_list")
+        exact = [
+            item
+            for item in self._items(response.body)
+            if str(item.get("number") or "") == number
+        ]
+        if len(exact) > 1:
+            raise FirmOneSourceAdapterError("platform_client_match_not_unique")
+        if not exact:
+            return None
+        return {
+            **self._client(exact[0]),
+            "capability_id": PLATFORM_CLIENT_LIST_CAPABILITY,
+            "credentials_or_tokens_returned": False,
+        }
+
     def read_client(
         self,
         *,

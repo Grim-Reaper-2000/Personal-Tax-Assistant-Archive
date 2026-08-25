@@ -6,6 +6,9 @@
     ? routeSurface
     : document.body.dataset.surface;
   if (surface === "my_work" && new URLSearchParams(window.location.search).get("view") === "chat") surface = "chat";
+  const onboardingApiBase = surface === "josh"
+    ? "/api/rehearsal/acme"
+    : "/api/onboarding";
   let session = null;
   let website = null;
   let schema = null;
@@ -78,7 +81,7 @@
   }
 
   async function loadCockpit() {
-    cockpit = await jsonFetch("/api/onboarding/cockpit");
+    cockpit = await jsonFetch(`${onboardingApiBase}/cockpit`);
     return cockpit;
   }
 
@@ -764,10 +767,10 @@
       if (!cockpit.intake) {
         document.querySelector("#josh-heading").textContent = rehearsalSurface
           ? "Start the isolated Acme rehearsal."
-          : "Find the client to begin.";
+          : "Choose the HighQ client to begin.";
         document.querySelector("#cockpit-lede").textContent = rehearsalSurface
           ? "This page contains committed rehearsal evidence and simulated HighQ writes. It is separate from the live firm-engagement Client onboarding flow."
-          : "Nothing is assumed or preloaded. Agent Josh checks live Companies House and HighQ sources before returning any client context.";
+          : "Nothing is assumed or preloaded. Agent Josh first reads the configured HighQ Client Acceptance Register, then verifies the selected company before checking ONESOURCE.";
       }
       const decision = document.querySelector("#cockpit-decision");
       if (!cockpit.intake) {
@@ -981,7 +984,11 @@
       const accessApprovalReady = onesource.state === "awaiting_human_client_visibility_approval"
         && accessApproval.required === true;
       const exactApprovalReady = osPlanReady || accessApprovalReady;
-      document.querySelector("#onesource-stage-list").innerHTML = onesource.stages.map((item, index) => {
+      const discovery = onesource.clientDiscovery || {};
+      const discoveryRow = discovery.checked === true
+        ? `<article class="provisioning-item"><span class="provisioning-index">00</span><div><strong>Check existing ONESOURCE client</strong><small>${escapeHtml(discovery.exists ? `Existing client found (${discovery.clientNumber}). Duplicate creation is blocked; a supported scope-update path is required.` : "No exact client-number match found. New client creation may proceed when the remaining gates pass.")}</small></div>${chip(!discovery.exists, discovery.exists ? "Exists" : "Checked", discovery.exists ? "Update path required" : "Checked")}</article>`
+        : "";
+      document.querySelector("#onesource-stage-list").innerHTML = discoveryRow + onesource.stages.map((item, index) => {
         const complete = item.state === "verified" && item.readbackPassed === true;
         const missing = item.missingRequiredFields || [];
         const detail = item.state === "manual_platform_admin_step_required"
@@ -1139,7 +1146,76 @@
     });
   }
 
+  function clientDiscoveryError(error) {
+    return {
+      client_register_discovery_unavailable: "The live HighQ Client Acceptance Register is not available to this deployment. A saved or rehearsal connection is not sufficient: the server still needs the live HighQ runtime credential and Client Acceptance Register mapping. No client data was invented or changed.",
+      live_integrations_required: "This is an isolated rehearsal runtime, not the live HighQ client register. Open the real Client onboarding skill.",
+      companies_house_not_configured: "Companies House is not configured, so the selected client cannot yet be verified.",
+      company_not_found: "Companies House did not return a company for that number.",
+    }[error?.code] || `The client source could not be read (${error?.code || "request_failed"}). No write was attempted.`;
+  }
+
+  async function verifySelectedClient(companyNumber, clientName, notice) {
+    notice.hidden = false;
+    notice.className = "notice";
+    notice.textContent = "Verifying the selected company and re-reading its HighQ record. No write will be attempted.";
+    try {
+      cockpit = await cockpitMutation(`${onboardingApiBase}/company/lookup`, { companyNumber, clientName });
+      renderCockpit();
+      notice.className = "notice is-success";
+      notice.textContent = cockpit.intake.highq.matched
+        ? "Company verified and the current HighQ client record was matched. Review what Agent Josh found before preparing any action."
+        : "Company verified. No HighQ record has this company number; review the proposed New Prospect draft.";
+      return true;
+    } catch (error) {
+      notice.className = "notice is-error";
+      notice.textContent = clientDiscoveryError(error);
+      return false;
+    }
+  }
+
   function bindCockpitEvents() {
+    const clientSearchForm = document.querySelector("#highq-client-search-form");
+    if (clientSearchForm) clientSearchForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.querySelector("#load-highq-clients");
+      const notice = document.querySelector("#highq-client-list-notice");
+      const list = document.querySelector("#highq-client-list");
+      const query = document.querySelector("#highq-client-search").value.trim();
+      button.disabled = true;
+      notice.hidden = false;
+      notice.className = "notice";
+      notice.textContent = "Reading the configured HighQ Client Acceptance Register. This is a read-only operation.";
+      list.hidden = true;
+      try {
+        const register = await jsonFetch(`${onboardingApiBase}/highq/clients?query=${encodeURIComponent(query)}`);
+        notice.className = "notice is-success";
+        notice.textContent = `${register.matchedCount} matching HighQ client${register.matchedCount === 1 ? "" : "s"} found from ${register.observedCount} observed register records. No write was attempted.`;
+        list.innerHTML = register.items.length ? register.items.map((item) => {
+          const selectable = Boolean(item.companyNumber);
+          const name = item.clientName || item.legalName || "Unnamed HighQ client";
+          const detail = [item.companyNumber || "Company number missing", item.onboardingStage].filter(Boolean).join(" · ");
+          return `<article class="highq-client-choice"><div><strong>${escapeHtml(name)}</strong><small>${escapeHtml(detail)}</small></div><button class="secondary select-highq-client" type="button" data-company-number="${escapeHtml(item.companyNumber)}" data-client-name="${escapeHtml(name)}" ${selectable ? "" : "disabled"}>${selectable ? "Select client" : "Needs company number"}</button></article>`;
+        }).join("") : `<div class="application-empty"><h3>No matching HighQ clients</h3><p>Change the search, or use the new-client path. No draft has been created.</p></div>`;
+        list.hidden = false;
+        list.querySelectorAll(".select-highq-client").forEach((selectButton) => {
+          selectButton.addEventListener("click", async () => {
+            selectButton.disabled = true;
+            await verifySelectedClient(
+              selectButton.dataset.companyNumber || "",
+              selectButton.dataset.clientName || "",
+              notice,
+            );
+            selectButton.disabled = false;
+          });
+        });
+      } catch (error) {
+        notice.className = "notice is-error";
+        notice.textContent = clientDiscoveryError(error);
+      } finally {
+        button.disabled = false;
+      }
+    });
     const intakeForm = document.querySelector("#client-intake-form");
     if (intakeForm) intakeForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -1148,29 +1224,15 @@
       const companyNumber = document.querySelector("#company-number").value.trim();
       const clientName = document.querySelector("#client-name").value.trim();
       button.disabled = true;
-      notice.hidden = false;
-      notice.className = "notice";
-      notice.textContent = "Checking Companies House and searching the Client Acceptance Register. No write will be attempted.";
-      try {
-        cockpit = await cockpitMutation("/api/onboarding/company/lookup", { companyNumber, clientName });
-        renderCockpit();
-        notice.className = "notice is-success";
-        notice.textContent = cockpit.intake.highq.matched
-          ? "Company verified and an existing HighQ client record was found."
-          : "Company verified. No HighQ record has this company number; review the proposed New Prospect draft.";
-      } catch (error) {
-        notice.className = "notice is-error";
-        notice.textContent = `The client could not be verified (${error.code || "request_failed"}). No write was attempted.`;
-      } finally {
-        button.disabled = false;
-      }
+      await verifySelectedClient(companyNumber, clientName, notice);
+      button.disabled = false;
     });
     const restartButton = document.querySelector("#restart-rehearsal");
     if (restartButton) restartButton.addEventListener("click", async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
       try {
-        cockpit = await cockpitMutation("/api/onboarding/rehearsal/reset", {});
+        cockpit = await cockpitMutation(`${onboardingApiBase}/rehearsal/reset`, {});
         renderCockpit();
         setApprovalNotice("");
         setRunStartNotice("Scenario reset. Start Acme onboarding when you are ready to rehearse again.", "success");
@@ -1199,7 +1261,7 @@
       button.disabled = true;
       setRunStartNotice("Starting the pinned skill and validating its runtime artifacts. No external write will be attempted.");
       try {
-        cockpit = await cockpitMutation("/api/onboarding/start", {});
+        cockpit = await cockpitMutation(`${onboardingApiBase}/start`, {});
         renderCockpit();
         setRunStartNotice("");
       } catch (error) {
@@ -1213,7 +1275,7 @@
       const simulated = cockpit?.rehearsal?.enabled === true;
       setApprovalNotice(`${simulated ? "Reading the simulated" : "Reading the current"} Client Acceptance record and fixing the exact update scope.`);
       try {
-        await cockpitMutation("/api/onboarding/highq/prepare", {});
+        await cockpitMutation(`${onboardingApiBase}/highq/prepare`, {});
         await loadCockpit();
         renderCockpit();
         setApprovalNotice(`${simulated ? "Simulated" : "Live"} read complete. Review the exact values, confirm the scope, then approve the single-use update.`, "success");
@@ -1231,7 +1293,7 @@
       const simulated = cockpit?.rehearsal?.enabled === true;
       setApprovalNotice(`Approval accepted. ${simulated ? "Applying the simulated HighQ update" : "Updating HighQ"} and verifying the readback.`);
       try {
-        await cockpitMutation("/api/onboarding/highq/approve", {
+        await cockpitMutation(`${onboardingApiBase}/highq/approve`, {
           actionId: button.dataset.actionId,
           scopeFingerprint: button.dataset.scopeFingerprint,
           decision: "approved",
@@ -1251,7 +1313,7 @@
       button.disabled = true;
       setOneSourceNotice("Rechecking route, entitlement, scopes, feature readiness, permissions and the fixed deployment allowlist. Planning performs no write.");
       try {
-        cockpit = await cockpitMutation("/api/onboarding/onesource/plan", {});
+        cockpit = await cockpitMutation(`${onboardingApiBase}/onesource/plan`, {});
         renderCockpit();
         setOneSourceNotice("All gates passed. Review and approve the exact single-use ONESOURCE scope.", "success");
       } catch (error) {
@@ -1275,8 +1337,8 @@
       try {
         cockpit = await cockpitMutation(
           accessApprovalReady
-            ? "/api/onboarding/onesource/access-approve"
-            : "/api/onboarding/onesource/approve",
+            ? `${onboardingApiBase}/onesource/access-approve`
+            : `${onboardingApiBase}/onesource/approve`,
           accessApprovalReady
             ? {
                 ticketId: button.dataset.ticketId,
@@ -1365,7 +1427,7 @@
       const setup = item.workspaceSetup || {};
       const setupStages = Object.values(setup.stages || {});
       const completedStages = setupStages.filter(Boolean).length;
-      const cockpitPath = item.workspaceId.includes("rehearsal") ? "/app/rehearsal/acme" : "/app/client-onboarding";
+      const cockpitPath = "/app/client-onboarding";
       return `<article class="workspace-record ${item.active ? "is-active" : ""}">
         <header><div><p class="eyebrow">${escapeHtml(workspaceKindLabel(item.workspaceKind))}</p><h2>${escapeHtml(item.displayName)}</h2><p>${escapeHtml(item.owningOrganisation)}</p></div>${item.active ? chip(true, "Active", "") : chip(false, "", "Available")}</header>
         <div class="workspace-context-line">${Object.entries(item.context || {}).filter(([, value]) => value).map(([key, value]) => `<span><small>${escapeHtml(titleCase(key))}</small><strong>${escapeHtml(value)}</strong></span>`).join("")}</div>
@@ -1979,7 +2041,7 @@
 
   function applicationSkillPath(workspace) {
     if (workspace?.workspaceKind !== "firm_engagement") return null;
-    return workspace.workspaceId.includes("rehearsal") ? "/app/rehearsal/acme" : "/app/client-onboarding";
+    return "/app/client-onboarding";
   }
 
   function applicationStateChip(label) {

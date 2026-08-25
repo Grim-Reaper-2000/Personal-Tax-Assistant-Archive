@@ -115,6 +115,7 @@ class FakeCockpit:
     def __init__(self):
         self.started = []
         self.lookups = []
+        self.client_lists = []
         self.prepared_for = []
         self.approvals = []
 
@@ -145,6 +146,22 @@ class FakeCockpit:
                 "mutationKind": "create_new_prospect",
                 "company": {"companyNumber": company_number},
             },
+        }
+
+    def list_highq_clients(self, principal_subject, *, query, limit):
+        self.client_lists.append((principal_subject, query, limit))
+        return {
+            "contract": "agent_josh_highq_client_register_v1",
+            "source": "configured_highq_client_acceptance_register",
+            "items": [{
+                "itemId": 71,
+                "clientName": "Example Limited",
+                "companyNumber": "01234567",
+            }],
+            "matchedCount": 1,
+            "observedCount": 1,
+            "readOnly": True,
+            "externalWrites": 0,
         }
 
     def prepare_highq(self, principal_subject):
@@ -798,6 +815,32 @@ def test_company_lookup_accepts_only_identity_input_and_requires_highq_read_gran
     assert cockpit.lookups == [
         ("user-1", "01234567", "Example Limited", False)
     ]
+
+
+def test_highq_client_register_list_is_permission_gated_and_read_only():
+    cockpit = FakeCockpit()
+    app = _secured_app(
+        setup_complete=True,
+        permissions={SETTINGS_READ_PERMISSION, CLIENT_ONBOARDING_PLAN_PERMISSION},
+        machine_permissions={"highq": frozenset({"highq:isheet:item:read"})},
+        onboarding_cockpit=cockpit,
+    )
+
+    response = _request(
+        app,
+        "/api/onboarding/highq/clients",
+        csrf=False,
+        origin=None,
+        contract=False,
+        query="query=Example",
+    )
+
+    payload = json.loads(response["body"])
+    assert response["status"] == "200 OK"
+    assert payload["source"] == "configured_highq_client_acceptance_register"
+    assert payload["readOnly"] is True
+    assert payload["externalWrites"] == 0
+    assert cockpit.client_lists == [("user-1", "Example", 50)]
 
 
 def test_rehearsal_reset_rejects_browser_scope_and_is_disabled_in_production():

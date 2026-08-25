@@ -259,6 +259,33 @@ def test_exact_platform_client_and_common_entity_operations_are_bound_and_read_b
     )
 
 
+def test_platform_client_discovery_reads_one_exact_number_before_any_write():
+    tokens = Tokens()
+    transport = Transport()
+    adapter = OneSourceFirmPlatformCapability(
+        config_for_workspace=lambda workspace_id: _config(),
+        token_provider=tokens,
+        policy=_policy(),
+        transport=transport,
+    )
+
+    found = adapter.find_client(
+        workspace_id=WORKSPACE,
+        tenant_id=TENANT,
+        client_number="NORTHSTAR",
+    )
+
+    assert found == {
+        "id": "client-17",
+        "name": "Northstar",
+        "number": "NORTHSTAR",
+        "capability_id": PLATFORM_CLIENT_LIST_CAPABILITY,
+        "credentials_or_tokens_returned": False,
+    }
+    assert [name for name, _ in transport.calls] == ["list_clients"]
+    assert tokens.calls == [(TENANT, (PLATFORM_ORGANIZATIONS_SCOPE,))]
+
+
 def test_oct_edit_entities_updates_existing_platform_associated_entity_then_reads_back():
     tokens = Tokens()
     transport = Transport()

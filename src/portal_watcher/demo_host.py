@@ -219,6 +219,7 @@ class _RehearsalFirmOneSourceTransport:
     """Stateful fixed-operation simulation behind the production adapters."""
 
     def __init__(self) -> None:
+        self.client_created = False
         self.client = {
             "id": "rehearsal-client-4101",
             "name": "Acme Global Ltd",
@@ -245,10 +246,12 @@ class _RehearsalFirmOneSourceTransport:
         }
 
     def create_client(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
+        self.client_created = True
         return FirmOneSourceHttpResponse(201, "", None)
 
     def list_clients(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
-        return FirmOneSourceHttpResponse(200, "application/json", {"items": [dict(self.client)]})
+        items = [dict(self.client)] if self.client_created else []
+        return FirmOneSourceHttpResponse(200, "application/json", {"items": items})
 
     def get_client(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
         return FirmOneSourceHttpResponse(200, "application/json", dict(self.client))
@@ -971,7 +974,8 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
             "taxFunction": "Group tax function",
         },
     )
-    cockpit = AcmeOnboardingCockpit(
+    live_cockpit = AcmeOnboardingCockpit()
+    rehearsal_cockpit = AcmeOnboardingCockpit(
         transport_factory=RehearsalHighQTransport,
         companies_house_factory=RehearsalCompaniesHouseClient,
         rehearsal_mode=True,
@@ -1040,9 +1044,10 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         transport,
         LocalRehearsalAuthenticator(origin),
         authorizer,
-        onboarding_cockpit=cockpit,
+        onboarding_cockpit=live_cockpit,
+        rehearsal_cockpit=rehearsal_cockpit,
         administration=administration,
-        firm_onesource_provisioning=firm_provisioning,
+        rehearsal_firm_onesource_provisioning=firm_provisioning,
         workspaces=workspaces,
     )
 
@@ -1066,7 +1071,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Agent Josh local experience")
             print(f"Open {url} to begin at the cinematic landing page.")
             print(f"Direct rehearsal: {rehearsal_url}. This is not live client onboarding.")
-            print("HighQ and governed ONESOURCE operations are simulated; real external writes: 0.")
+            print("Live onboarding uses only installed live adapters and fails closed when absent.")
+            print("Only the explicit rehearsal simulates HighQ/ONESOURCE; real external writes: 0.")
             print("Press Ctrl+C to stop.")
             server.serve_forever()
     except OSError:

@@ -594,6 +594,39 @@ def test_full_platform_client_entity_then_oct_path_requires_approval_and_positiv
     assert activity.events[0]["containsCredentials"] is False
 
 
+def test_existing_platform_client_is_discovered_and_create_path_is_blocked():
+    class ExistingPlatform(PlatformCapability):
+        def find_client(self, **kwargs):
+            self.calls.append("find_client")
+            return {
+                "id": "client-existing",
+                "name": "Northstar",
+                "number": kwargs["client_number"],
+                "capability_id": "platform.clients.list",
+            }
+
+    platform = ExistingPlatform()
+    service, _, _ = _service(platform=platform)
+
+    plan = _plan(service)
+
+    assert plan["state"] == "blocked"
+    assert plan["gates"]["readyToApprove"] is False
+    assert "platform_client_already_exists_update_path_required" in plan["gates"]["blockers"]
+    assert plan["clientDiscovery"] == {
+        "state": "existing_client_found",
+        "checked": True,
+        "exists": True,
+        "clientId": "client-existing",
+        "clientNumber": "NORTHSTAR",
+        "clientName": "Northstar",
+        "capabilityId": "platform.clients.list",
+        "credentialsOrTokensReturned": False,
+    }
+    assert platform.calls == ["find_client"]
+    assert plan["externalWritesPerformed"] == 0
+
+
 def test_platform_entity_waits_for_separate_human_visibility_approval_and_membership_is_unchanged():
     platform = PlatformCapability()
     oct_capability = OctCapability()

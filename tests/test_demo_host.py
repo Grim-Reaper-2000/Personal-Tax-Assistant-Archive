@@ -54,16 +54,16 @@ def _configured_app():
 
 def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_resets():
     app = _configured_app()
-    initial = _request(app, "/api/onboarding/cockpit")
+    initial = _request(app, "/api/rehearsal/acme/cockpit")
     assert initial["status"] == "200 OK"
     assert _json(initial)["run"]["started"] is False
     assert _json(initial)["rehearsal"]["highqTransport"] == "simulated"
 
-    started = _request(app, "/api/onboarding/start", method="POST", payload={})
+    started = _request(app, "/api/rehearsal/acme/start", method="POST", payload={})
     assert _json(started)["run"]["state"] == "awaiting_approval"
 
     prepared = _request(
-        app, "/api/onboarding/highq/prepare", method="POST", payload={}
+        app, "/api/rehearsal/acme/highq/prepare", method="POST", payload={}
     )
     action = _json(prepared)
     assert action["approvalRequired"] is True
@@ -71,7 +71,7 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
 
     approved = _request(
         app,
-        "/api/onboarding/highq/approve",
+        "/api/rehearsal/acme/highq/approve",
         method="POST",
         payload={
             "actionId": action["id"],
@@ -85,28 +85,42 @@ def test_local_rehearsal_runs_real_skill_flow_with_zero_external_writes_and_rese
     assert evidence["simulatedWrites"] == {"highq": 1, "onesource": 0}
 
     reset = _request(
-        app, "/api/onboarding/rehearsal/reset", method="POST", payload={}
+        app, "/api/rehearsal/acme/rehearsal/reset", method="POST", payload={}
     )
     assert _json(reset)["run"]["started"] is False
-    restarted = _request(app, "/api/onboarding/start", method="POST", payload={})
+    restarted = _request(app, "/api/rehearsal/acme/start", method="POST", payload={})
     assert _json(restarted)["summary"]["externalWriteCount"] == 0
     assert _json(restarted)["provisioning"]["onesourceExecutionEnabled"] is True
 
 
+def test_rehearsal_state_never_appears_in_the_live_client_onboarding_api():
+    app = _configured_app()
+    started = _json(
+        _request(app, "/api/rehearsal/acme/start", method="POST", payload={})
+    )
+    assert started["client"]["legalName"] == "Acme Global Ltd"
+
+    live = _json(_request(app, "/api/onboarding/cockpit"))
+    assert live["mode"] == "not_started"
+    assert live["run"]["started"] is False
+    assert live["client"]["legalName"] is None
+    assert live["scenarioId"] is None
+
+
 def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     app = _configured_app()
-    _request(app, "/api/onboarding/start", method="POST", payload={})
+    _request(app, "/api/rehearsal/acme/start", method="POST", payload={})
 
     rejected = _request(
         app,
-        "/api/onboarding/onesource/plan",
+        "/api/rehearsal/acme/onesource/plan",
         method="POST",
         payload={"clientSpec": {"name": "Browser supplied"}},
     )
     assert rejected["status"] == "409 Conflict"
 
     planned = _json(
-        _request(app, "/api/onboarding/onesource/plan", method="POST", payload={})
+        _request(app, "/api/rehearsal/acme/onesource/plan", method="POST", payload={})
     )
     onesource = planned["provisioning"]["onesource"]
     assert onesource["enabled"] is True
@@ -133,7 +147,7 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     checkpointed = _json(
         _request(
             app,
-            "/api/onboarding/onesource/approve",
+            "/api/rehearsal/acme/onesource/approve",
             method="POST",
             payload={
                 "planId": onesource["planId"],
@@ -228,7 +242,7 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     continued = _json(
         _request(
             app,
-            "/api/onboarding/onesource/machine-access-verify",
+            "/api/rehearsal/acme/onesource/machine-access-verify",
             method="POST",
             payload={
                 "ticketId": onesource["evidence"]["ticketId"],
@@ -249,7 +263,7 @@ def test_designated_demo_workspace_pauses_at_manual_machine_access_checkpoint():
     completed = _json(
         _request(
             app,
-            "/api/onboarding/onesource/access-approve",
+            "/api/rehearsal/acme/onesource/access-approve",
             method="POST",
             payload={
                 "ticketId": onesource["evidence"]["ticketId"],
@@ -529,9 +543,8 @@ def test_local_rehearsal_connects_landing_setup_settings_and_cockpit():
     }
 
     workspaces = _request(app, "/app/workspaces")
-    assert workspaces["status"] == "200 OK"
-    assert "Firm client engagement" in workspaces["body"].decode()
-    assert "Internal tax function" in workspaces["body"].decode()
+    assert workspaces["status"] == "303 See Other"
+    assert workspaces["headers"]["Location"] == "/app/administration?section=workspace"
 
     live_workspace = _request(app, "/app/client-onboarding")
     assert live_workspace["status"] == "200 OK"
