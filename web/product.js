@@ -1985,11 +1985,11 @@
     workflows: {
       label: "Workflows",
       eyebrow: "Workflow library",
-      heading: "Browse the governed business workflows.",
-      lede: "Each workflow comes from the canonical registry and shows whether it is runnable, blocked, contract-tested or live-validated.",
-      kicker: "Governed registry",
+      heading: "Find the process you need to run or build.",
+      lede: "Browse registered workflows alongside evidence-linked candidates for imports, collection, compliance lifecycles, period transitions and cross-product controls.",
+      kicker: "Process catalogue",
       sectionHeading: "Workflows",
-      note: "Runnable does not mean live-validated",
+      note: "Candidates are never presented as runnable",
     },
     dashboards: {
       label: "Dashboards",
@@ -2095,7 +2095,7 @@
         skills: { path: "specs/agent-josh/skills/registry.json" },
       },
       tools: { summary: { productCount: 12, operationCount: 995, reviewNeededOperationCount: 186 }, products: productCounts, items: [] },
-      workflows: { summary: { workflowCount: 14, runnableCount: 9, blockedCount: 5 }, items: workflowRows.map(([id, product, businessGoal, runnable, maturity]) => ({ id, label: workflowLabel(id), product, businessGoal, runnable, maturity, liveExecutionValidated: false })) },
+      workflows: { summary: { workflowCount: 14, runnableCount: 9, blockedCount: 5 }, items: workflowRows.map(([id, product, businessGoal, runnable, maturity]) => ({ id, label: workflowLabel(id), product, businessGoal, runnable, maturity, liveExecutionValidated: false })), candidates: [], candidatePolicy: {} },
       skills: { items: [
         { id: "client.onboarding", version: "1.2.0", label: "Client Onboarding", status: "enabled_controlled_runtime", definition: "client_onboarding.yaml", supportedWorkspaceKinds: ["firm_engagement"], triggerTypes: ["engagement.signed"] },
         { id: "onesource.client_visibility.admin", version: "1.0.0", label: "ONESOURCE Client Visibility Admin", status: "enabled_controlled_deployment_seam", definition: "onesource_client_visibility_admin.yaml", supportedWorkspaceKinds: ["firm_engagement"], triggerTypes: ["admin.client_visibility.requested"] },
@@ -2198,8 +2198,14 @@
 
   function renderActualWorkflows() {
     const source = productLibrary?.sources?.workflows?.path || "Workflow registry unavailable";
+    const candidateSource = productLibrary?.sources?.workflowCandidates?.path || "Candidate catalogue unavailable";
     const workflows = productLibrary?.workflows || {};
-    return `<div class="application-library-controls"><label for="workflow-search">Search workflows</label><input id="workflow-search" type="search" placeholder="Product, outcome or workflow ID"><span>${escapeHtml(workflows.summary?.runnableCount || 0)} runnable / ${escapeHtml(workflows.summary?.blockedCount || 0)} blocked</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Runnable means contract-executable in the governed engine; it does not mean live execution was validated.</p><div class="application-workflow-grid" id="workflow-results">${(workflows.items || []).map((item) => `<article class="application-workflow-card" data-search="${escapeHtml([item.id, item.product, item.businessGoal].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.product)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.runnable, "Runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Maturity</dt><dd>${escapeHtml(item.maturity.replaceAll("_", " "))}</dd></div><div><dt>Live validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd></div></dl><small>${escapeHtml(item.id)}</small></article>`).join("")}</div>`;
+    const registered = workflows.items || [];
+    const candidates = workflows.candidates || [];
+    const categories = new Set(candidates.map((item) => item.category));
+    const registeredCards = registered.map((item) => `<article class="application-workflow-card" data-search="${escapeHtml([item.id, item.label, item.product, item.businessGoal, "registered"].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.product)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.runnable, "Runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Maturity</dt><dd>${escapeHtml((item.maturity || "unknown").replaceAll("_", " "))}</dd></div><div><dt>Live validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd></div></dl><small>${escapeHtml(item.id)}</small></article>`).join("");
+    const candidateCards = candidates.map((item) => `<article class="application-workflow-card is-candidate" data-search="${escapeHtml([item.id, item.label, item.category, ...(item.products || []), item.businessGoal, item.gap, "candidate"].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.category)} · ${escapeHtml((item.products || []).join(" + "))}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(false, "", "Candidate")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Canonical operations evidenced</dt><dd>${escapeHtml(item.evidenceOperationCount)}</dd></div><div><dt>Runnable</dt><dd>No — not registered</dd></div></dl><div class="application-workflow-gap"><strong>What remains to prove</strong><span>${escapeHtml(item.gap)}</span></div><small>${escapeHtml(item.id)}</small></article>`).join("");
+    return `<div class="application-library-controls"><label for="workflow-search">Search workflows</label><input id="workflow-search" type="search" placeholder="Product, process, outcome or workflow ID"><span>${escapeHtml(registered.length)} registered · ${escapeHtml(candidates.length)} evidenced candidates</span></div><div class="application-workflow-summary"><article><strong>${escapeHtml(workflows.summary?.runnableCount || 0)}</strong><span>Contract-runnable</span></article><article><strong>${escapeHtml(workflows.summary?.blockedCount || 0)}</strong><span>Registered but blocked</span></article><article><strong>${escapeHtml(candidates.length)}</strong><span>Candidate workflows</span></article><article><strong>${escapeHtml(categories.size)}</strong><span>Candidate process families</span></article></div><p class="application-provenance">Registered source: ${escapeHtml(source)}. Candidate source: ${escapeHtml(candidateSource)}. Candidates are tied to canonical operations but remain non-runnable until their sequence, approvals, readback and failure semantics are registered.</p><div id="workflow-results"><div class="application-library-heading"><div><p class="eyebrow">Governed runtime</p><h2>Registered workflows</h2></div><span>${escapeHtml(registered.length)} exact workflow contracts</span></div><div class="application-workflow-grid">${registeredCards}</div><div class="application-library-heading"><div><p class="eyebrow">Evidenced design backlog</p><h2>Workflow candidates</h2></div><span>${escapeHtml(candidates.length)} candidates across ${escapeHtml(categories.size)} process families</span></div><div class="application-workflow-grid">${candidateCards || `<article class="application-empty"><h3>No candidate catalogue loaded</h3><p>The registered workflow list remains authoritative.</p></article>`}</div></div>`;
   }
 
   function renderActualDashboards() {

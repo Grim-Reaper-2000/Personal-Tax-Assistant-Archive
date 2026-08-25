@@ -28,11 +28,13 @@ class ProductLibrary:
         self.repository_root = repository_root.resolve()
         self.capability_path = self.repository_root / "specs/tr-public-portal/capability-registry/registry.json"
         self.workflow_path = self.repository_root / "specs/tr-public-portal/business-workflows/registry.json"
+        self.workflow_candidate_path = self.repository_root / "specs/agent-josh/workflow-candidates/registry.json"
         self.skill_path = self.repository_root / "specs/agent-josh/skills/registry.json"
 
     def projection(self, *, favorite_skill_ids: tuple[str, ...] = ()) -> dict[str, Any]:
         capabilities = _load_json(self.capability_path)
         workflows = _load_json(self.workflow_path)
+        workflow_candidates = _load_json(self.workflow_candidate_path)
         skills = _load_json(self.skill_path)
         favorites = set(favorite_skill_ids)
         operations = capabilities.get("operations") or []
@@ -44,6 +46,7 @@ class ProductLibrary:
             "sources": {
                 "tools": self._source(self.capability_path),
                 "workflows": self._source(self.workflow_path),
+                "workflowCandidates": self._source(self.workflow_candidate_path),
                 "skills": self._source(self.skill_path),
             },
             "tools": {
@@ -54,6 +57,12 @@ class ProductLibrary:
             "workflows": {
                 "summary": self._workflow_summary(workflows.get("summary")),
                 "items": [self._workflow(item) for item in workflows.get("workflows") or () if isinstance(item, Mapping)],
+                "candidatePolicy": dict(workflow_candidates.get("policy") or {}),
+                "candidates": [
+                    self._workflow_candidate(item, operations)
+                    for item in workflow_candidates.get("candidates") or ()
+                    if isinstance(item, Mapping)
+                ],
             },
             "skills": {
                 "contractVersion": skills.get("contract_version"),
@@ -167,6 +176,67 @@ class ProductLibrary:
             "approvalBoundaryCount": source.get("approval_boundary_count", 0),
             "verificationStepCount": source.get("verification_step_count", 0),
         }
+
+    @staticmethod
+    def _workflow_candidate(
+        item: Mapping[str, Any], operations: list[Any]
+    ) -> dict[str, Any]:
+        selectors = [
+            value
+            for value in item.get("evidence_selectors") or ()
+            if isinstance(value, Mapping)
+        ]
+        evidence: dict[str, dict[str, Any]] = {}
+        for selector in selectors:
+            matches = [
+                operation
+                for operation in operations
+                if isinstance(operation, Mapping)
+                and ProductLibrary._operation_matches(operation, selector)
+            ]
+            if not matches:
+                raise ValueError(
+                    f"workflow candidate evidence selector did not resolve: "
+                    f"{item.get('id')} {dict(selector)}"
+                )
+            for operation in matches:
+                capability_id = str(operation.get("capabilityId") or "")
+                if capability_id:
+                    evidence[capability_id] = {
+                        "capabilityId": capability_id,
+                        "product": list(operation.get("products") or ())[0],
+                        "operationId": operation.get("operationId"),
+                        "method": operation.get("method"),
+                        "path": operation.get("path"),
+                    }
+        if not evidence:
+            raise ValueError(f"workflow candidate has no canonical evidence: {item.get('id')}")
+        return {
+            "id": item.get("id"),
+            "label": item.get("label"),
+            "category": item.get("category"),
+            "products": list(item.get("products") or ()),
+            "businessGoal": item.get("outcome"),
+            "gap": item.get("gap"),
+            "status": "candidate_evidenced_not_registered",
+            "runnable": False,
+            "liveExecutionValidated": False,
+            "evidenceOperationCount": len(evidence),
+            "evidence": [evidence[key] for key in sorted(evidence)],
+        }
+
+    @staticmethod
+    def _operation_matches(
+        operation: Mapping[str, Any], selector: Mapping[str, Any]
+    ) -> bool:
+        products = list(operation.get("products") or ())
+        expected = {
+            "product": products[0] if products else None,
+            "operation_id": operation.get("operationId"),
+            "method": operation.get("method"),
+            "path": operation.get("path"),
+        }
+        return all(expected.get(key) == value for key, value in selector.items())
 
     @staticmethod
     def _skill(item: Mapping[str, Any], favorites: set[str]) -> dict[str, Any]:

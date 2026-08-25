@@ -162,6 +162,11 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert "Search tools" in script
     assert "Search skills" in script
     assert "Search workflows" in script
+    assert "registered ·" in script
+    assert "evidenced candidates" in script
+    assert "Candidate process families" in script
+    assert "What remains to prove" in script
+    assert "Candidates are never presented as runnable" in script
     assert "Model chat is not installed in this demo runtime" in script
     assert "Tools" not in html
     assert "Dashboards" not in html

@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "authority": "candidate_design_backlog",
+  "policy": {
+    "runnable": false,
+    "live_execution_validated": false,
+    "evidence_rule": "Every candidate must resolve at least one operation from the committed public capability registry. Catalogue presence does not prove sequence semantics, tenant entitlement, scope, permission or live validation.",
+    "promotion_rule": "Promote only through the canonical workflow generator after discovery, approval, execution, verification, failure and retry semantics are evidenced."
+  },
+  "candidates": [
+    {
+      "id": "candidate.osr.bulk_accounts_import_and_readback.v1",
+      "label": "Import or update OSR accounts and verify the period",
+      "category": "Data imports",
+      "products": ["OSR / Statutory Reporting"],
+      "outcome": "Load an approved account set into one entity and financial period, then compare the readback with the submitted source.",
+      "gap": "The import modes, idempotency key and reconciliation tolerance still need a registered workflow contract.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE", "operation_id": "Create Accounts"},
+        {"product": "ONESOURCE", "operation_id": "Update Accounts"},
+        {"product": "ONESOURCE", "operation_id": "Get List of Accounts"}
+      ]
+    },
+    {
+      "id": "candidate.osr.account_assignment_review.v1",
+      "label": "Review OSR account assignments and exceptions",
+      "category": "Data quality",
+      "products": ["OSR / Statutory Reporting"],
+      "outcome": "Read categories and account assignments for a reporting period and surface unmapped or unexpected accounts for action.",
+      "gap": "Exception rules and an authoritative assignment-completeness definition are not registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE", "operation_id": "Get Categories"},
+        {"product": "ONESOURCE", "method": "GET", "path": "/{entity-id}/financial-periods/{financial-period-id}/categories/{category-id}/assignments"}
+      ]
+    },
+    {
+      "id": "candidate.oct.chart_of_accounts_import.v1",
+      "label": "Import an OCT chart of accounts and verify it",
+      "category": "Data imports",
+      "products": ["OCT / Corporate Tax"],
+      "outcome": "Select the exact OCT chart, submit its approved import and read the chart back before downstream return work continues.",
+      "gap": "The public catalogue does not by itself settle import replacement semantics or row-level readback equivalence.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "ChartOfAccounts_GetChartOfAccounts"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "ChartOfAccounts_ImportChartOfAccount"}
+      ]
+    },
+    {
+      "id": "candidate.oct.efiling_monitor_and_receipt.v1",
+      "label": "Monitor OCT e-filing through receipt",
+      "category": "Compliance lifecycle",
+      "products": ["OCT / Corporate Tax"],
+      "outcome": "Track one submitted return from filing status through the final e-filer receipt and raise stalled or rejected submissions.",
+      "gap": "Polling cadence, terminal statuses and escalation ownership require canonical confirmation.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "Submissions_SearchSubmissions"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "Submissions_GetFilingActionStatus"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "Submissions_GetEFilerReceipt"}
+      ]
+    },
+    {
+      "id": "candidate.dataflow.request_monitor_and_chase.v1",
+      "label": "Monitor and chase DataFlow requests",
+      "category": "Data collection",
+      "products": ["DataFlow"],
+      "outcome": "Find live requests, monitor metadata and status, and prepare governed follow-up when a request is overdue or incomplete.",
+      "gap": "Notification delivery, ownership and status-transition rules are not yet bound to a governed workflow.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE DataFlow", "method": "POST", "path": "/platform/requests/query"},
+        {"product": "ONESOURCE DataFlow", "method": "GET", "path": "/platform/requests/{id}"},
+        {"product": "ONESOURCE DataFlow", "method": "PATCH", "path": "/platform/requests/{id}"}
+      ]
+    },
+    {
+      "id": "candidate.dataflow.request_roll_forward.v1",
+      "label": "Roll a DataFlow request into the next period",
+      "category": "Period transition",
+      "products": ["DataFlow"],
+      "outcome": "Select a completed request, roll it forward to the approved period and verify the new request and its history.",
+      "gap": "Carry-forward rules, duplicate prevention and post-roll-forward verification are not registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE DataFlow", "method": "POST", "path": "/requests/{id}/rollforward"},
+        {"product": "ONESOURCE DataFlow", "method": "GET", "path": "/requests/{id}"},
+        {"product": "ONESOURCE DataFlow", "method": "GET", "path": "/requests/{id}/history"}
+      ]
+    },
+    {
+      "id": "candidate.dataflow.review_and_checkin.v1",
+      "label": "Review collected DataFlow data and check it in",
+      "category": "Data collection",
+      "products": ["DataFlow"],
+      "outcome": "Read collected tables and values, identify exceptions, apply an approved correction and check the request in with evidence.",
+      "gap": "Validation rules and the exact meaning of check-in versus check-out require product evidence.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE DataFlow", "method": "POST", "path": "/platform/requests/query/data"},
+        {"product": "ONESOURCE DataFlow", "method": "PATCH", "path": "/platform/requests/values/bulk"},
+        {"product": "ONESOURCE DataFlow", "method": "POST", "path": "/platform/requests/{id}/checkout"}
+      ]
+    },
+    {
+      "id": "candidate.data_hub.file_ingest_and_preview.v1",
+      "label": "Ingest a file into Data Hub and review its preview",
+      "category": "Data imports",
+      "products": ["Data Hub"],
+      "outcome": "Create an exact file record, upload the approved source, locate its ingestion and review parsed records before publishing anything.",
+      "gap": "File-to-ingestion linkage and acceptance criteria need live contract confirmation.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Data Hub", "method": "POST", "path": "/files"},
+        {"product": "ONESOURCE Data Hub", "method": "POST", "path": "/files/{id}/upload"},
+        {"product": "ONESOURCE Data Hub", "method": "GET", "path": "/ingestions"},
+        {"product": "ONESOURCE Data Hub", "method": "GET", "path": "/extensions/readers/delimited-ingestions/{ingestion_id}/records"}
+      ]
+    },
+    {
+      "id": "candidate.data_hub.collection_publish_and_readback.v1",
+      "label": "Build and publish a Data Hub collection",
+      "category": "Data publishing",
+      "products": ["Data Hub"],
+      "outcome": "Create a collection, attach the intended recordset, publish one version and verify its records and version metadata.",
+      "gap": "Recordset compatibility, publish approval and rollback rules are not registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Data Hub", "method": "POST", "path": "/collections"},
+        {"product": "ONESOURCE Data Hub", "method": "POST", "path": "/collections/{id}/recordsets"},
+        {"product": "ONESOURCE Data Hub", "method": "POST", "path": "/collections/{id}/publish"},
+        {"product": "ONESOURCE Data Hub", "method": "GET", "path": "/collections/{id}/records"}
+      ]
+    },
+    {
+      "id": "candidate.data_hub.compare_collection_versions.v1",
+      "label": "Compare Data Hub collection versions",
+      "category": "Data quality",
+      "products": ["Data Hub"],
+      "outcome": "Create a comparison for two governed collection versions, retrieve the results and preserve the downloadable evidence.",
+      "gap": "Comparison configuration and materiality thresholds need a business-owned contract.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Data Hub", "operation_id": "createQueryComparison"},
+        {"product": "ONESOURCE Data Hub", "operation_id": "getQueryComparisonResults"},
+        {"product": "ONESOURCE Data Hub", "operation_id": "getQueryComparisonDownload"}
+      ]
+    },
+    {
+      "id": "candidate.glm.collection_publish_and_verify.v1",
+      "label": "Publish a GLM collection and verify its version",
+      "category": "Ledger processing",
+      "products": ["GLM"],
+      "outcome": "Create or update the intended collection, publish it and verify the resulting records and version metadata.",
+      "gap": "Source recordset selection, replacement semantics and acceptable control totals are not registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE General Ledger Manager", "method": "POST", "path": "/collections"},
+        {"product": "ONESOURCE General Ledger Manager", "method": "POST", "path": "/collections/{id}/publish"},
+        {"product": "ONESOURCE General Ledger Manager", "method": "GET", "path": "/collections/{id}/records"},
+        {"product": "ONESOURCE General Ledger Manager", "method": "GET", "path": "/collections/{collectionId}/versions"}
+      ]
+    },
+    {
+      "id": "candidate.glm.topic_reprocess_and_download.v1",
+      "label": "Reprocess a GLM topic and collect its output",
+      "category": "Ledger processing",
+      "products": ["GLM"],
+      "outcome": "Reprocess one selected topic, create its download task and retrieve the completed output for review.",
+      "gap": "Safe reprocessing prerequisites, completion states and retry behaviour are not registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE General Ledger Manager", "method": "POST", "path": "/topics/{id}/reprocess"},
+        {"product": "ONESOURCE General Ledger Manager", "method": "POST", "path": "/topics/{id}/tasks/download"},
+        {"product": "ONESOURCE General Ledger Manager", "method": "GET", "path": "/topics/{id}/tasks/download/{task_id}"}
+      ]
+    },
+    {
+      "id": "candidate.income_tax.adjustment_chart_import.v1",
+      "label": "Import Income Tax adjustment-chart data and monitor it",
+      "category": "Data imports",
+      "products": ["Income Tax / OIT"],
+      "outcome": "Submit an approved adjustment-chart import and wait for its canonical status before releasing downstream return work.",
+      "gap": "Payload replace/merge semantics and terminal import statuses require confirmation.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Income Tax", "method": "POST", "path": "/v1/federal-account-charts/{fcoaChartId}/adjustment-charts/{adjustmentchartId}/chart-import-processes"},
+        {"product": "ONESOURCE Income Tax", "method": "GET", "path": "/v1/chart-import-processes/{processId}/import-statuses"}
+      ]
+    },
+    {
+      "id": "candidate.income_tax.efile_submit_and_acknowledge.v1",
+      "label": "Prepare, submit and acknowledge Income Tax e-files",
+      "category": "Compliance lifecycle",
+      "products": ["Income Tax / OIT"],
+      "outcome": "Create validation evidence, generate the intended e-file, submit the approved filing and monitor acknowledgement events.",
+      "gap": "Jurisdiction-specific submission selection and acknowledgement terminal states need a canonical workflow.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Income Tax", "method": "POST", "path": "/v1/binders/{binderId}/e-file-validations"},
+        {"product": "ONESOURCE Income Tax", "method": "POST", "path": "/v1/binders/{binderId}/e-files"},
+        {"product": "ONESOURCE Income Tax", "method": "POST", "path": "/v1/years/{year}/e-file-submissions"},
+        {"product": "ONESOURCE Income Tax", "method": "GET", "path": "/v1/jurisdictions/{jurisdictionId}/binders/{binderId}/types/{eFileTypeId}/acknowledgements"}
+      ]
+    },
+    {
+      "id": "candidate.income_tax.return_export_and_status.v1",
+      "label": "Export an Income Tax return and verify completion",
+      "category": "Compliance lifecycle",
+      "products": ["Income Tax / OIT"],
+      "outcome": "Trigger the exact return export, monitor its event status and retrieve the resulting JSON or CSV artifact.",
+      "gap": "Event names, process correlation and completion semantics need product-owned evidence.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Income Tax", "method": "POST", "path": "/v2/binders/{binderId}/tax-returns-events/{eventName}"},
+        {"product": "ONESOURCE Income Tax", "method": "GET", "path": "/v1/years/{year}/tax-return-statuses"},
+        {"product": "ONESOURCE Income Tax", "method": "GET", "path": "/v1/binders/{binderId}/processes/{processId}/tax-return"}
+      ]
+    },
+    {
+      "id": "candidate.tax_provision.bulk_import_and_results.v1",
+      "label": "Run a multi-data-type Tax Provision import",
+      "category": "Data imports",
+      "products": ["Tax Provision Classic"],
+      "outcome": "Select approved data types, submit one bulk import, monitor its job and reconcile the result set.",
+      "gap": "Per-data-type replacement rules and partial-failure recovery are unresolved.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Tax Provision Classic", "method": "POST", "path": "/import/bulk"},
+        {"product": "ONESOURCE Tax Provision Classic", "method": "GET", "path": "/import-jobs/{jobId}"},
+        {"product": "ONESOURCE Tax Provision Classic", "method": "GET", "path": "/import-jobs/{jobId}/results"}
+      ]
+    },
+    {
+      "id": "candidate.tax_provision.dataset_regen_and_signoff_review.v1",
+      "label": "Regenerate a Tax Provision dataset and review sign-off readiness",
+      "category": "Provision lifecycle",
+      "products": ["Tax Provision Classic"],
+      "outcome": "Select one dataset, run regeneration and read its available sign-off transitions and assignments before proposing the next action.",
+      "gap": "The catalogue exposes transition discovery but not enough evidence to execute a sign-off transition.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Tax Provision Classic", "method": "PUT", "path": "/datasets/{datasetId}/regen"},
+        {"product": "ONESOURCE Tax Provision Classic", "method": "GET", "path": "/datasets/{datasetId}/signoff-transitions"},
+        {"product": "ONESOURCE Tax Provision Classic", "method": "GET", "path": "/datasets/{datasetId}/unit-assignments"}
+      ]
+    },
+    {
+      "id": "candidate.calendar.obligation_monitor_and_update.v1",
+      "label": "Monitor Calendar obligations, due dates and status",
+      "category": "Compliance lifecycle",
+      "products": ["Calendar"],
+      "outcome": "Discover obligations, monitor scheduled due dates and prepare an approved status update when filing or payment evidence changes.",
+      "gap": "Obligation-to-client/entity matching and authoritative filing/payment evidence still need binding.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE Calendar", "method": "GET", "path": "/calendar/obligations/v1"},
+        {"product": "ONESOURCE Calendar", "method": "GET", "path": "/calendar/due-dates/v1"},
+        {"product": "ONESOURCE Calendar", "method": "PATCH", "path": "/calendar/due-dates/v1/{id}"}
+      ]
+    },
+    {
+      "id": "candidate.cross_product.dataflow_to_highq_tracking.v1",
+      "label": "Collect data in DataFlow and surface progress in HighQ",
+      "category": "Cross-product orchestration",
+      "products": ["HighQ", "DataFlow"],
+      "outcome": "Create or locate the data request, monitor progress and update the exact HighQ tracking record with verified status and evidence.",
+      "gap": "Cross-system identity, status mapping and write ownership require an explicit orchestration contract.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE DataFlow", "operation_id": "CreateDataCollectionRequest"},
+        {"product": "ONESOURCE DataFlow", "method": "GET", "path": "/platform/requests/{id}"},
+        {"product": "HighQ", "operation_id": "getISheetItemByExternalId"},
+        {"product": "HighQ", "operation_id": "editIsheetItemByExternalID"}
+      ]
+    },
+    {
+      "id": "candidate.cross_product.osr_oct_period_tie_out.v1",
+      "label": "Tie OCT data to OSR for the same entity and period",
+      "category": "Cross-product controls",
+      "products": ["OSR / Statutory Reporting", "OCT / Corporate Tax"],
+      "outcome": "Resolve the same Platform entity and financial period, compare the OSR account population with the OCT chart/report data and produce an exception-led reconciliation.",
+      "gap": "The common key, account mapping, control totals and tolerance rules are not yet a canonical cross-product contract.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE", "operation_id": "Get List of Accounts"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "ChartOfAccounts_GetChartOfAccounts"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "Reports_GetData"}
+      ]
+    },
+    {
+      "id": "candidate.cross_product.period_close_source_to_report.v1",
+      "label": "Control the period-close path from ledger data to returns and accounts",
+      "category": "Cross-product controls",
+      "products": ["GLM", "Data Hub", "OSR / Statutory Reporting", "OCT / Corporate Tax"],
+      "outcome": "Pin one entity and period, preserve source-version lineage, compare control totals through GLM/Data Hub and stop OSR/OCT progression when the populations diverge.",
+      "gap": "No canonical source-version-to-product-period lineage or shared control-total model is registered.",
+      "evidence_selectors": [
+        {"product": "ONESOURCE General Ledger Manager", "method": "GET", "path": "/collections/{id}/records"},
+        {"product": "ONESOURCE Data Hub", "operation_id": "getCollectionLatestVersion_1"},
+        {"product": "ONESOURCE", "operation_id": "Get List of Accounts"},
+        {"product": "ONESOURCE Corporate Tax", "operation_id": "Reports_GetData"}
+      ]
+    }
+  ]
+}

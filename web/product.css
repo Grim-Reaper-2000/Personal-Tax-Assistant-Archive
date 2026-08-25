@@ -1662,6 +1662,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .application-library-controls span,
 .application-provenance { color: var(--tr-muted); font-size: 0.56rem; }
 .application-provenance { margin: 0 0 0.8rem; }
+.application-workflow-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0.8rem; border: 1px solid var(--tr-line); background: var(--tr-white); }
+.application-workflow-summary article { display: grid; gap: 0.2rem; padding: 0.8rem; border-right: 1px solid var(--tr-line); }
+.application-workflow-summary article:last-child { border-right: 0; }
+.application-workflow-summary strong { color: var(--tr-green); font-size: 1.35rem; font-weight: 500; }
+.application-workflow-summary span { color: var(--tr-muted); font-size: 0.54rem; }
+.application-library-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 1.4rem 0 0.65rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--tr-line); }
+.application-library-heading h2 { margin: 0.15rem 0 0; color: var(--tr-green); font-size: 1.2rem; font-weight: 500; }
+.application-library-heading span { color: var(--tr-muted); font-size: 0.54rem; }
 .application-tool-card > strong,
 .application-tool-card header > strong { color: var(--tr-orange); font-size: 1.5rem; font-weight: 500; }
 .application-tool-card dl,
@@ -1683,6 +1691,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .application-source-grid { margin-top: 0.8rem; }
 .application-workflow-card,
 .application-dashboard-card { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--tr-line); border-top: 3px solid var(--tr-orange); background: var(--tr-white); }
+.application-workflow-card.is-candidate { border-top-color: var(--tr-line); background: var(--tr-gray-1, #f5f5f5); }
+.application-workflow-gap { display: grid; gap: 0.25rem; padding: 0.65rem; border-left: 3px solid var(--tr-orange); background: var(--tr-white); }
+.application-workflow-gap strong { color: var(--tr-green); font-size: 0.56rem; }
+.application-workflow-gap span { color: var(--tr-muted); font-size: 0.56rem; line-height: 1.45; }
 .application-workflow-card header,
 .application-dashboard-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
 .application-workflow-card h3,
@@ -1851,6 +1863,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
   .application-tool-grid,
   .application-route-grid { grid-template-columns: 1fr; }
   .application-workflow-grid,
+  .application-workflow-summary,
   .application-dashboard-grid,
   .application-source-grid { grid-template-columns: 1fr; }
   .application-library-controls { grid-template-columns: 1fr; }
