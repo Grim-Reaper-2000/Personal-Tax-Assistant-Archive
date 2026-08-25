@@ -201,6 +201,7 @@ class FakeFirmProvisioning:
         self.plans = []
         self.approvals = []
         self.executions = []
+        self.access_continuations = []
 
     def plan(self, principal, **kwargs):
         self.plans.append((principal.subject, dict(kwargs)))
@@ -218,6 +219,19 @@ class FakeFirmProvisioning:
 
     def execute(self, principal, ticket_id):
         self.executions.append((principal.subject, ticket_id))
+        return {
+            "actionId": "onesource.firm.client_entity.provision",
+            "state": "succeeded",
+            "success": True,
+            "credentialsOrTokensReturned": False,
+        }
+
+    def continue_after_human_visibility(
+        self, principal, *, ticket_id, plan_id, approval
+    ):
+        self.access_continuations.append(
+            (principal.subject, ticket_id, plan_id, approval)
+        )
         return {
             "actionId": "onesource.firm.client_entity.provision",
             "state": "succeeded",
@@ -378,6 +392,27 @@ def test_firm_provisioning_api_uses_server_workspace_and_host_issued_exact_appro
     assert approval.scope_digest == "a" * 64
     assert approval.grant_id.startswith("firm-provisioning:")
     assert coordinator.executions == [("user-1", "firm-ticket-1")]
+
+    access_response = _request(
+        app,
+        "/api/onesource/firm-provisioning/access-approve",
+        method="POST",
+        payload={
+            "ticketId": "firm-ticket-1",
+            "planId": "human-access-plan-1",
+            "scopeDigest": "b" * 64,
+            "decision": "approve",
+        },
+    )
+    assert access_response["status"] == "200 OK"
+    continuation = coordinator.access_continuations[0]
+    assert continuation[:3] == (
+        "user-1",
+        "firm-ticket-1",
+        "human-access-plan-1",
+    )
+    assert continuation[3].scope_digest == "b" * 64
+    assert continuation[3].grant_id.startswith("human-client-visibility:")
 
 
 def test_firm_provisioning_api_is_unavailable_without_installed_coordinator():

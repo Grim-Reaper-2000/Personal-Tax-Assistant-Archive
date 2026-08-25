@@ -737,6 +737,11 @@ class AcmeOnboardingCockpit:
         for action_id, label, readiness_gate in (
             ("platform.client.create", "ONESOURCE client", None),
             (
+                "onesource.human_client_visibility.ensure",
+                "Administrator human client visibility",
+                "human_client_visibility",
+            ),
+            (
                 "platform.entity.create_associate",
                 "Platform entity and product association",
                 "platform",
@@ -827,6 +832,7 @@ class AcmeOnboardingCockpit:
         handoff_state = str(onesource.get("state") or "disabled")
         initial_action_by_stage = {
             "platform_client": "platform.client.create",
+            "human_client_visibility": "onesource.human_client_visibility.ensure",
             "platform_entity": "platform.entity.create_associate",
             "oct_hydration": "oct.edit_entities.hydrate",
         }
@@ -856,7 +862,18 @@ class AcmeOnboardingCockpit:
                 )
                 approval_status = "awaiting_approval"
                 blockers = list(onesource.get("blockers") or [])
-            if executed_stage and evidence:
+            if (
+                stage_id == "human_client_visibility"
+                and handoff_state
+                == "awaiting_human_client_visibility_approval"
+            ):
+                readiness_status = "ready_for_approval"
+                approval_status = "awaiting_approval"
+                verification_status = "not_started"
+                evidence_status = "precondition_readback_verified"
+                evidence_id = evidence.get("ticketId")
+                blockers = []
+            elif executed_stage and evidence:
                 stage_verified = (
                     executed_stage.get("state") == "verified"
                     and executed_stage.get("readbackPassed") is True

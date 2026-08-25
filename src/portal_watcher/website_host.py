@@ -14,6 +14,7 @@ import secrets
 from typing import Any, Callable, Iterable, Mapping
 
 from .administration import AdministrationService
+from .administrator_group_access import AdministratorGroupApproval
 from .configuration import UserProfile
 from .firm_onesource_execution import (
     FirmProvisioningApproval,
@@ -524,6 +525,7 @@ class WebsiteHost:
         if path in {
             "/api/onboarding/onesource/plan",
             "/api/onboarding/onesource/approve",
+            "/api/onboarding/onesource/access-approve",
         }:
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
@@ -559,6 +561,34 @@ class WebsiteHost:
                         oct_spec=specs["oct_spec"],
                     )
                     cockpit.record_onesource_plan(principal.subject, result)
+                elif path.endswith("/access-approve"):
+                    if set(payload) != {
+                        "ticketId",
+                        "planId",
+                        "scopeDigest",
+                        "decision",
+                    }:
+                        raise FirmProvisioningError(
+                            "invalid human client visibility approval"
+                        )
+                    if payload.get("decision") != "approve":
+                        raise FirmProvisioningError(
+                            "human client visibility approval declined"
+                        )
+                    approval = AdministratorGroupApproval(
+                        grant_id="human-client-visibility:"
+                        + secrets.token_urlsafe(18),
+                        scope_digest=str(payload.get("scopeDigest") or ""),
+                        principal_subject=principal.subject,
+                        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+                    )
+                    result = coordinator.continue_after_human_visibility(
+                        principal,
+                        ticket_id=str(payload.get("ticketId") or ""),
+                        plan_id=str(payload.get("planId") or ""),
+                        approval=approval,
+                    )
+                    cockpit.record_onesource_outcome(principal.subject, result)
                 else:
                     if set(payload) != {"planId", "scopeDigest", "decision"}:
                         raise FirmProvisioningError("invalid firm provisioning approval")
@@ -592,6 +622,7 @@ class WebsiteHost:
         if path in {
             "/api/onesource/firm-provisioning/plan",
             "/api/onesource/firm-provisioning/approve",
+            "/api/onesource/firm-provisioning/access-approve",
         }:
             if method != "POST":
                 return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
@@ -623,6 +654,38 @@ class WebsiteHost:
                     record_plan = getattr(self._cockpit(), "record_onesource_plan", None)
                     if callable(record_plan):
                         record_plan(principal.subject, result)
+                elif path.endswith("/access-approve"):
+                    if set(payload) != {
+                        "ticketId",
+                        "planId",
+                        "scopeDigest",
+                        "decision",
+                    }:
+                        raise FirmProvisioningError(
+                            "invalid human client visibility approval"
+                        )
+                    if payload.get("decision") != "approve":
+                        raise FirmProvisioningError(
+                            "human client visibility approval declined"
+                        )
+                    approval = AdministratorGroupApproval(
+                        grant_id="human-client-visibility:"
+                        + secrets.token_urlsafe(18),
+                        scope_digest=str(payload.get("scopeDigest") or ""),
+                        principal_subject=principal.subject,
+                        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+                    )
+                    result = coordinator.continue_after_human_visibility(
+                        principal,
+                        ticket_id=str(payload.get("ticketId") or ""),
+                        plan_id=str(payload.get("planId") or ""),
+                        approval=approval,
+                    )
+                    record_outcome = getattr(
+                        self._cockpit(), "record_onesource_outcome", None
+                    )
+                    if callable(record_outcome):
+                        record_outcome(principal.subject, result)
                 else:
                     if set(payload) != {"planId", "scopeDigest", "decision"}:
                         raise FirmProvisioningError("invalid firm provisioning approval")

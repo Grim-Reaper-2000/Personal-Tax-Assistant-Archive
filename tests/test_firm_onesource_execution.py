@@ -13,6 +13,18 @@ from portal_watcher.configuration import (
     ProductRoute,
     Region,
 )
+from portal_watcher.administrator_group_access import (
+    AdministratorGroupApproval,
+    GovernedAdministratorGroupAccess,
+)
+from portal_watcher.client_visibility import (
+    HUMAN_MANAGE_PERMISSION,
+    MACHINE_ACCESS_MANAGE_PERMISSION,
+    MACHINE_ACCESS_READ_PERMISSION,
+    MACHINE_ADMIN_READ_PERMISSION,
+    ClientVisibilityDeploymentPolicy,
+    ClientVisibilityRoute,
+)
 from portal_watcher.firm_onesource_execution import (
     FIRM_PROVISIONING_ACTION_ID,
     OCT_EDIT_ENTITIES_PERMISSION,
@@ -28,7 +40,18 @@ from portal_watcher.website_security import AuthenticatedPrincipal, HostAuthoriz
 NOW = datetime(2026, 8, 24, 10, 0, tzinfo=UTC)
 WORKSPACE = "workspace:firm"
 SUBJECT = "firm-admin"
-REQUIRED = (PLATFORM_CLIENT_PERMISSION, PLATFORM_ENTITY_PERMISSION, OCT_EDIT_ENTITIES_PERMISSION)
+BASE_REQUIRED = (
+    PLATFORM_CLIENT_PERMISSION,
+    PLATFORM_ENTITY_PERMISSION,
+    OCT_EDIT_ENTITIES_PERMISSION,
+)
+HUMAN_REQUIRED = (*BASE_REQUIRED, HUMAN_MANAGE_PERMISSION)
+MACHINE_REQUIRED = (
+    *BASE_REQUIRED,
+    MACHINE_ADMIN_READ_PERMISSION,
+    MACHINE_ACCESS_READ_PERMISSION,
+    MACHINE_ACCESS_MANAGE_PERMISSION,
+)
 
 
 def _config():
@@ -61,7 +84,7 @@ def _config():
 
 
 class Permissions:
-    def __init__(self, *, human=REQUIRED, machine=REQUIRED):
+    def __init__(self, *, human=HUMAN_REQUIRED, machine=MACHINE_REQUIRED):
         self.human = human
         self.machine = machine
 
@@ -189,18 +212,119 @@ class Activity:
         self.events.append(dict(event))
 
 
-def _service(*, config=None, permissions=None, readiness=None, platform=None, oct_capability=None):
+class HumanAccessCapability:
+    def __init__(self, *, permission_value=True):
+        self.clients = set()
+        self.users = {"user-1", "user-2"}
+        self.permission_value = permission_value
+        self.writes = []
+
+    def readiness(self, *, route):
+        return {
+            "configured": True,
+            "workspaceRouteResolved": True,
+            "workspaceKindReady": True,
+            "correctTenantReady": True,
+            "tenantRouteReady": True,
+            "entitlementReady": True,
+            "organizationsScopeReady": True,
+            "accessControlScopeReady": True,
+            "scopeReady": True,
+            "featureReady": True,
+            "machineReadPermissionReady": True,
+            "machineManagePermissionReady": True,
+        }
+
+    def search_groups(self, *, route, query, limit):
+        return [{"id": "group-1", "name": "Administrator"}]
+
+    def read_group_clients(self, *, route, group_id):
+        return [{"clientId": item} for item in sorted(self.clients)]
+
+    def read_group_users(self, *, route, group_id):
+        return [{"userId": item} for item in sorted(self.users)]
+
+    def list_products(self, *, route):
+        return [{"ssoProductId": "CorporateTax"}]
+
+    def read_group_products(self, *, route, group_id):
+        return [{"productId": "CorporateTax"}]
+
+    def read_group_permissions(
+        self, *, route, group_id, product_id, client_id
+    ):
+        return [
+            {
+                "identifier": "Admin",
+                "value": self.permission_value,
+                "container": {"identifier": "Security"},
+            }
+        ]
+
+    def patch_group_clients(self, *, route, group_id, operations):
+        self.writes.append(("clients", list(operations)))
+        self.clients.update(
+            item["clientId"] for item in operations if item["op"] == "add"
+        )
+        return {"httpStatus": 204}
+
+    def patch_group_products(self, *, route, group_id, operations):
+        self.writes.append(("products", list(operations)))
+        return {"httpStatus": 204}
+
+    def patch_group_permissions(self, *, route, group_id, operations):
+        self.writes.append(("permissions", list(operations)))
+        self.permission_value = True
+        return {"httpStatus": 204}
+
+
+def _access_route(principal, workspace_id):
+    assert workspace_id == WORKSPACE
+    return ClientVisibilityRoute(
+        workspace_id=WORKSPACE,
+        workspace_kind="firm_engagement",
+        workspace_configuration_version="config:v1",
+        workspace_product_route_id="route:platform-access-control",
+        tenant_id="gxj",
+        region="EMEA",
+        designation="test",
+    )
+
+
+def _service(
+    *,
+    config=None,
+    permissions=None,
+    readiness=None,
+    platform=None,
+    oct_capability=None,
+    human_access_capability=None,
+):
     current = config or _config()
     activity = Activity()
+    authorizer = HostAuthorizer(permissions or Permissions())
+    human_capability = human_access_capability or HumanAccessCapability()
+    human_access = GovernedAdministratorGroupAccess(
+        authorizer=authorizer,
+        capability=human_capability,
+        deployment_policy=ClientVisibilityDeploymentPolicy(
+            global_write_enabled=True,
+            workspace_allowlist=(WORKSPACE,),
+            tenant_allowlist=("gxj",),
+        ),
+        clock=lambda: NOW,
+    )
     return GovernedFirmOneSourceProvisioning(
         config_for_workspace=lambda workspace_id: current,
-        authorizer=HostAuthorizer(permissions or Permissions()),
+        authorizer=authorizer,
         readiness=readiness or Readiness(),
         platform=platform or PlatformCapability(),
         oct_edit_entities=oct_capability or OctCapability(),
+        administrator_group_access=human_access,
+        access_route_for=_access_route,
         activity_sink=activity,
         clock=lambda: NOW,
-    ), activity
+    ), activity, human_capability
 
 
 def _plan(service, *, workspace_kind="firm_engagement"):
@@ -228,29 +352,56 @@ def _approval(plan, *, digest=None):
     )
 
 
+def _execute_all(service, plan):
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+    pending = service.execute(principal, ticket["ticketId"])
+    assert pending["state"] == "awaiting_human_client_visibility_approval"
+    access = pending["humanClientVisibilityApproval"]
+    outcome = service.continue_after_human_visibility(
+        principal,
+        ticket_id=ticket["ticketId"],
+        plan_id=access["planId"],
+        approval=AdministratorGroupApproval(
+            grant_id="human-access-approval",
+            scope_digest=access["scopeDigest"],
+            principal_subject=SUBJECT,
+            expires_at=NOW + timedelta(minutes=5),
+        ),
+    )
+    return pending, outcome
+
+
 def test_full_platform_client_entity_then_oct_path_requires_approval_and_positive_readbacks():
     platform = PlatformCapability()
     oct_capability = OctCapability()
-    service, activity = _service(platform=platform, oct_capability=oct_capability)
+    service, activity, human_access = _service(
+        platform=platform, oct_capability=oct_capability
+    )
     plan = _plan(service)
     assert plan["state"] == "awaiting_exact_scope_approval"
     assert plan["gates"]["readyToApprove"] is True
     assert plan["externalWritesPerformed"] == 0
     assert platform.calls == [] and oct_capability.calls == []
 
-    ticket = service.authorize(AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan))
-    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    pending, outcome = _execute_all(service, plan)
+    assert pending["externalWritesAttempted"] == 1
+    assert platform.calls == ["create_client", "read_client", "create_entity", "read_entity"]
     assert outcome["state"] == "succeeded"
     assert outcome["success"] is True
-    assert outcome["externalWritesAttempted"] == 3
+    assert outcome["externalWritesAttempted"] == 4
     assert outcome["allReadbacksPassed"] is True
     assert [item["actionId"] for item in outcome["stages"]] == [
         "platform.client.create",
+        "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",
         "oct.edit_entities.hydrate",
     ]
     assert platform.calls == ["create_client", "read_client", "create_entity", "read_entity"]
+    assert human_access.writes == [
+        ("clients", [{"op": "add", "clientId": "client-1"}])
+    ]
     assert oct_capability.calls == [
         "read_entity_readiness",
         "hydrate_entity",
@@ -274,7 +425,7 @@ def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed()
         (_config(), Permissions(), Readiness(), PlatformCapability(), OctCapability(ready=False), "oct_edit_entities_disabled"),
     ]
     for config, permissions, readiness, platform, oct_capability, expected in scenarios:
-        service, _ = _service(
+        service, _, _ = _service(
             config=config,
             permissions=permissions,
             readiness=readiness,
@@ -290,14 +441,14 @@ def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed()
     config = _config()
     routes = dict(config.product_routes)
     routes.pop(ProductFamily.PLATFORM)
-    service, _ = _service(config=replace(config, product_routes=routes))
+    service, _, _ = _service(config=replace(config, product_routes=routes))
     plan = _plan(service)
     assert "platform_administration_explicit_route_required" in plan["gates"]["blockers"]
 
 
 def test_wrong_workspace_or_wrong_exact_scope_approval_never_executes():
     platform = PlatformCapability()
-    service, _ = _service(platform=platform)
+    service, _, _ = _service(platform=platform)
     blocked = _plan(service, workspace_kind="corporate_tax_function")
     assert blocked["state"] == "blocked"
     assert "firm_workspace_required" in blocked["gates"]["blockers"]
@@ -319,16 +470,25 @@ def test_wrong_workspace_or_wrong_exact_scope_approval_never_executes():
 def test_platform_entity_readback_failure_stops_before_oct_completion_and_ticket_is_single_use():
     platform = PlatformCapability(readback_name="Wrong entity")
     oct_capability = OctCapability()
-    service, _ = _service(platform=platform, oct_capability=oct_capability)
+    service, _, _ = _service(platform=platform, oct_capability=oct_capability)
     plan = _plan(service)
-    ticket = service.authorize(AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan))
-    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    pending, outcome = _execute_all(service, plan)
     assert outcome["state"] == "verification_failed"
     assert outcome["success"] is False
-    assert outcome["externalWritesAttempted"] == 2
+    assert outcome["externalWritesAttempted"] == 3
     assert oct_capability.calls == []
     try:
-        service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+        service.continue_after_human_visibility(
+            AuthenticatedPrincipal(SUBJECT),
+            ticket_id=pending["ticketId"],
+            plan_id=pending["humanClientVisibilityApproval"]["planId"],
+            approval=AdministratorGroupApproval(
+                grant_id="reused",
+                scope_digest=pending["humanClientVisibilityApproval"]["scopeDigest"],
+                principal_subject=SUBJECT,
+                expires_at=NOW + timedelta(minutes=5),
+            ),
+        )
     except FirmProvisioningError as error:
         assert "unknown or consumed" in str(error)
     else:
@@ -337,19 +497,16 @@ def test_platform_entity_readback_failure_stops_before_oct_completion_and_ticket
 
 def test_oct_entity_already_ready_is_read_only_and_skips_hydration():
     oct_capability = OctCapability(initially_ready=True)
-    service, _ = _service(oct_capability=oct_capability)
+    service, _, _ = _service(oct_capability=oct_capability)
     plan = _plan(service)
-    ticket = service.authorize(
-        AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan)
-    )
-
-    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    _, outcome = _execute_all(service, plan)
 
     assert outcome["success"] is True
-    assert outcome["externalWritesAttempted"] == 2
+    assert outcome["externalWritesAttempted"] == 3
     assert oct_capability.calls == ["read_entity_readiness"]
     assert [item["actionId"] for item in outcome["stages"]] == [
         "platform.client.create",
+        "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",
     ]
@@ -357,7 +514,7 @@ def test_oct_entity_already_ready_is_read_only_and_skips_hydration():
 
 
 def test_unresolved_oct_required_context_blocks_before_approval():
-    service, _ = _service()
+    service, _, _ = _service()
     plan = service.plan(
         AuthenticatedPrincipal(SUBJECT),
         workspace_id=WORKSPACE,
@@ -383,7 +540,7 @@ def test_unresolved_oct_required_context_blocks_before_approval():
 
 
 def test_osr_readiness_remains_separate_after_verified_oct_hydration():
-    service, _ = _service()
+    service, _, _ = _service()
     plan = service.plan(
         AuthenticatedPrincipal(SUBJECT),
         workspace_id=WORKSPACE,
@@ -397,11 +554,7 @@ def test_osr_readiness_remains_separate_after_verified_oct_hydration():
         },
         oct_spec={"jurisdiction_id": "gb", "legal_entity_type": "Company"},
     )
-    ticket = service.authorize(
-        AuthenticatedPrincipal(SUBJECT), plan["planId"], _approval(plan)
-    )
-
-    outcome = service.execute(AuthenticatedPrincipal(SUBJECT), ticket["ticketId"])
+    _, outcome = _execute_all(service, plan)
 
     assert outcome["success"] is True
     assert outcome["readinessGates"]["platformReady"] is True
@@ -416,7 +569,7 @@ def test_osr_readiness_remains_separate_after_verified_oct_hydration():
 
 def test_sensitive_spec_keys_are_rejected_before_plan_or_adapter_call():
     platform = PlatformCapability()
-    service, _ = _service(platform=platform)
+    service, _, _ = _service(platform=platform)
     try:
         service.plan(
             AuthenticatedPrincipal(SUBJECT),

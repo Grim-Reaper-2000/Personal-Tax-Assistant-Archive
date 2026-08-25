@@ -908,6 +908,10 @@
     if (onesourcePanel) {
       onesourcePanel.hidden = !onesource.enabled;
       const osPlanReady = onesource.readyToApprove === true && onesource.state === "awaiting_exact_scope_approval";
+      const accessApproval = onesource.evidence?.humanClientVisibilityApproval || {};
+      const accessApprovalReady = onesource.state === "awaiting_human_client_visibility_approval"
+        && accessApproval.required === true;
+      const exactApprovalReady = osPlanReady || accessApprovalReady;
       document.querySelector("#onesource-stage-list").innerHTML = onesource.stages.map((item, index) => {
         const complete = item.state === "verified" && item.readbackPassed === true;
         const missing = item.missingRequiredFields || [];
@@ -934,12 +938,14 @@
       const checkbox = document.querySelector("#onesource-scope-confirm");
       const planButton = document.querySelector("#plan-onesource-action");
       const approveButton = document.querySelector("#approve-onesource-action");
-      confirm.hidden = !osPlanReady;
-      if (!osPlanReady) checkbox.checked = false;
-      planButton.disabled = onesourceVerified || onesource.state === "awaiting_exact_scope_approval";
-      approveButton.disabled = !osPlanReady || !checkbox.checked;
-      approveButton.dataset.planId = onesource.planId || "";
-      approveButton.dataset.scopeDigest = onesource.scopeDigest || "";
+      confirm.hidden = !exactApprovalReady;
+      if (!exactApprovalReady) checkbox.checked = false;
+      planButton.disabled = onesourceVerified || osPlanReady || accessApprovalReady;
+      approveButton.disabled = !exactApprovalReady || !checkbox.checked;
+      approveButton.dataset.planId = accessApprovalReady ? accessApproval.planId || "" : onesource.planId || "";
+      approveButton.dataset.scopeDigest = accessApprovalReady ? accessApproval.scopeDigest || "" : onesource.scopeDigest || "";
+      approveButton.dataset.ticketId = accessApprovalReady ? onesource.evidence?.ticketId || "" : "";
+      approveButton.textContent = accessApprovalReady ? "Approve human visibility" : "Approve ONESOURCE action";
       if (onesourceVerified && onesource.nextAction) {
         const gates = onesource.readinessGates || {};
         const readiness = gates.overallReady === true
@@ -1106,7 +1112,10 @@
     const onesourceConfirm = document.querySelector("#onesource-scope-confirm");
     if (onesourceConfirm) onesourceConfirm.addEventListener("change", (event) => {
       const os = cockpit?.provisioning?.onesource;
-      document.querySelector("#approve-onesource-action").disabled = !os?.readyToApprove || !event.currentTarget.checked;
+      const ready = os?.readyToApprove === true
+        || (os?.state === "awaiting_human_client_visibility_approval"
+          && os?.evidence?.humanClientVisibilityApproval?.required === true);
+      document.querySelector("#approve-onesource-action").disabled = !ready || !event.currentTarget.checked;
     });
     const startRunButton = document.querySelector("#start-onboarding-run");
     if (startRunButton) startRunButton.addEventListener("click", async (event) => {
@@ -1180,16 +1189,36 @@
       const button = event.currentTarget;
       const checkbox = document.querySelector("#onesource-scope-confirm");
       const os = cockpit?.provisioning?.onesource;
-      if (!checkbox.checked || !os?.readyToApprove) return;
+      const accessApprovalReady = os?.state === "awaiting_human_client_visibility_approval"
+        && os?.evidence?.humanClientVisibilityApproval?.required === true;
+      if (!checkbox.checked || (!os?.readyToApprove && !accessApprovalReady)) return;
       button.disabled = true;
-      setOneSourceNotice("Approval accepted. Creating and associating the Platform entity, reading OCT Entity Manager readiness, hydrating only supported missing fields, and verifying readback.");
+      setOneSourceNotice(accessApprovalReady
+        ? "Approval accepted. Applying the exact Administrator group client/product/permission scope, verifying membership preservation and readback, then continuing to Platform Entity only if visibility is verified."
+        : "Approval accepted. Creating the Platform client and reading it back before preparing the separate exact Administrator human-visibility scope.");
       try {
-        cockpit = await cockpitMutation("/api/onboarding/onesource/approve", {
-          planId: button.dataset.planId,
-          scopeDigest: button.dataset.scopeDigest,
-          decision: "approve",
-        });
+        cockpit = await cockpitMutation(
+          accessApprovalReady
+            ? "/api/onboarding/onesource/access-approve"
+            : "/api/onboarding/onesource/approve",
+          accessApprovalReady
+            ? {
+                ticketId: button.dataset.ticketId,
+                planId: button.dataset.planId,
+                scopeDigest: button.dataset.scopeDigest,
+                decision: "approve",
+              }
+            : {
+                planId: button.dataset.planId,
+                scopeDigest: button.dataset.scopeDigest,
+                decision: "approve",
+              },
+        );
         renderCockpit();
+        if (cockpit?.provisioning?.onesource?.state === "awaiting_human_client_visibility_approval") {
+          setOneSourceNotice("The Platform client readback passed. Review and separately approve the exact Administrator group visibility scope before Platform Entity creation.", "success");
+          return;
+        }
         const gates = cockpit?.provisioning?.onesource?.readinessGates || {};
         setOneSourceNotice(
           gates.overallReady === true

@@ -101,7 +101,7 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
     assert onesource["browserSuppliedScopeAccepted"] is False
     assert all(item["state"] == "awaiting_approval" for item in onesource["stages"])
 
-    approved = _json(
+    first_approval = _json(
         _request(
             app,
             "/api/onboarding/onesource/approve",
@@ -113,17 +113,41 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
             },
         )
     )
+    pending = first_approval["provisioning"]["onesource"]
+    assert pending["state"] == "awaiting_human_client_visibility_approval"
+    assert [item["actionId"] for item in pending["stages"]] == [
+        "platform.client.create",
+        "onesource.human_client_visibility.ensure",
+        "platform.entity.create_associate",
+        "oct.entity.readiness.initial",
+    ]
+    assert pending["stages"][1]["state"] == "awaiting_exact_scope_approval"
+    access = pending["evidence"]["humanClientVisibilityApproval"]
+    approved = _json(
+        _request(
+            app,
+            "/api/onboarding/onesource/access-approve",
+            method="POST",
+            payload={
+                "ticketId": pending["evidence"]["ticketId"],
+                "planId": access["planId"],
+                "scopeDigest": access["scopeDigest"],
+                "decision": "approve",
+            },
+        )
+    )
     result = approved["provisioning"]["onesource"]
     assert result["state"] == "verified"
     assert result["nextAction"] == "Create OCT dataset"
     assert [item["actionId"] for item in result["stages"]] == [
         "platform.client.create",
+        "onesource.human_client_visibility.ensure",
         "platform.entity.create_associate",
         "oct.entity.readiness.initial",
         "oct.edit_entities.hydrate",
     ]
-    assert result["stages"][2]["state"] == "needs_hydration"
-    assert result["stages"][3]["state"] == "verified"
+    assert result["stages"][3]["state"] == "needs_hydration"
+    assert result["stages"][4]["state"] == "verified"
     assert all(item["readbackPassed"] is True for item in result["stages"])
     assert result["readinessGates"]["platformReady"] is True
     assert result["readinessGates"]["applications"]["oct"]["ready"] is True
@@ -139,7 +163,7 @@ def test_designated_demo_workspace_runs_server_scoped_onesource_create_readback_
     assert chain["osr_period"]["approval"]["status"] == "not_requested"
     assert chain["osr_accounts"]["readiness"]["status"] == "awaiting_approved_input"
     assert chain["dataflow_requests"]["verification"]["status"] == "not_started"
-    assert approved["summary"]["onesourceExternalWriteCount"] == 3
+    assert approved["summary"]["onesourceExternalWriteCount"] == 4
     assert approved["safety"]["onesourceWritesEnabled"] is True
     assert approved["safety"]["browserSuppliedValuesAccepted"] is False
 

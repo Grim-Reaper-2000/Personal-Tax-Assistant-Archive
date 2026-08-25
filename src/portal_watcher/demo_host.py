@@ -13,6 +13,18 @@ from typing import Any, Mapping, Sequence
 from wsgiref.simple_server import make_server
 
 from .administration import AdministrationDependencies, AdministrationService
+from .administration_access_composition import build_administration_access_deployment
+from .administration_access_live import (
+    CANONICAL_CAPABILITY_IDS,
+    AdministrationAccessHttpResponse,
+)
+from .client_visibility import (
+    HUMAN_MANAGE_PERMISSION,
+    HUMAN_READ_PERMISSION,
+    MACHINE_ACCESS_MANAGE_PERMISSION,
+    MACHINE_ACCESS_READ_PERMISSION,
+    MACHINE_ADMIN_READ_PERMISSION,
+)
 from .configuration import AppConfig, SecretReference
 from .firm_onesource_adapters import (
     FIRM_PROVISIONING_CAPABILITIES,
@@ -75,6 +87,8 @@ class _DemoPermissions:
                     PLATFORM_CLIENT_PERMISSION,
                     PLATFORM_ENTITY_PERMISSION,
                     OCT_EDIT_ENTITIES_PERMISSION,
+                    HUMAN_READ_PERMISSION,
+                    HUMAN_MANAGE_PERMISSION,
                 }
             ),
             machine_permissions={
@@ -84,6 +98,9 @@ class _DemoPermissions:
                         PLATFORM_CLIENT_PERMISSION,
                         PLATFORM_ENTITY_PERMISSION,
                         OCT_EDIT_ENTITIES_PERMISSION,
+                        MACHINE_ADMIN_READ_PERMISSION,
+                        MACHINE_ACCESS_READ_PERMISSION,
+                        MACHINE_ACCESS_MANAGE_PERMISSION,
                     }
                 ),
             },
@@ -238,6 +255,51 @@ class _RehearsalFirmOneSourceTransport:
     def update_oct_entity(self, **kwargs: Any) -> FirmOneSourceHttpResponse:
         self.oct_entity.update(dict(kwargs["body"]))
         return FirmOneSourceHttpResponse(204, "", None)
+
+
+class _RehearsalAdministrationAccessTransport:
+    """Canonical human-access simulation behind the shared production adapter."""
+
+    def __init__(self) -> None:
+        self.clients: set[str] = set()
+
+    def request(self, **kwargs: Any) -> AdministrationAccessHttpResponse:
+        url = str(kwargs["url"])
+        if kwargs["method"] == "PATCH":
+            if url.endswith("/groups/rehearsal-administrator/clients"):
+                for item in kwargs["body"]:
+                    if item["op"] == "add":
+                        self.clients.add(str(item["clientId"]))
+                    else:
+                        self.clients.discard(str(item["clientId"]))
+            return AdministrationAccessHttpResponse(204, "", None)
+        if url.endswith("/groups"):
+            body: Any = {
+                "items": [
+                    {"id": "rehearsal-administrator", "name": "Administrator"}
+                ]
+            }
+        elif url.endswith("/groups/rehearsal-administrator/assigned-clients"):
+            body = {"items": [{"clientId": item} for item in sorted(self.clients)]}
+        elif url.endswith("/groups/rehearsal-administrator/assigned-users"):
+            body = {"items": [{"userId": "local-rehearsal-user"}]}
+        elif url.endswith("/products"):
+            body = [{"ssoProductId": "CorporateTax", "name": "Corporate Tax"}]
+        elif url.endswith("/groups/rehearsal-administrator/assigned-products"):
+            body = {"items": [{"productId": "CorporateTax"}]}
+        elif url.endswith("/groups/rehearsal-administrator/permissions"):
+            body = {
+                "items": [
+                    {
+                        "identifier": "Admin",
+                        "value": True,
+                        "container": {"identifier": "Security"},
+                    }
+                ]
+            }
+        else:
+            body = {"items": []}
+        return AdministrationAccessHttpResponse(200, "application/json", body)
 
 
 class _RehearsalOneSourceReadiness:
@@ -896,14 +958,6 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         companies_house_factory=RehearsalCompaniesHouseClient,
         rehearsal_mode=True,
     )
-    administration = AdministrationService(
-        WorkspaceScopedSettingsTransport(transport, workspaces),
-        authorizer,
-        dependencies=AdministrationDependencies(
-            organization_provider=_RehearsalOrganizationProvider(workspaces),
-            activity_sink=_RehearsalActivitySink(),
-        ),
-    )
     governed_workspace_id = "workspace:acme-global-firm-engagement-rehearsal"
     policy = FirmProvisioningDeploymentPolicy(
         writes_enabled=True,
@@ -926,13 +980,43 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         policy=policy,
         transport=firm_transport,
     )
+    access_deployment = build_administration_access_deployment(
+        workspaces,
+        authorizer,
+        token_provider=token_provider,
+        live_readiness=_RehearsalOneSourceReadiness(),
+        deployment_designation="demo",
+        writes_enabled=True,
+        workspace_allowlist=(governed_workspace_id,),
+        tenant_allowlist=("gxj",),
+        capability_allowlist=tuple(sorted(CANONICAL_CAPABILITY_IDS)),
+        transport=_RehearsalAdministrationAccessTransport(),
+    )
+
+    def access_route_for(principal: AuthenticatedPrincipal, workspace_id: str):
+        route = access_deployment.route_for(principal)
+        if route.workspace_id != workspace_id:
+            raise RuntimeError("rehearsal_access_workspace_mismatch")
+        return route
+
     firm_provisioning = GovernedFirmOneSourceProvisioning(
         config_for_workspace=workspaces.configuration,
         authorizer=authorizer,
         readiness=_RehearsalOneSourceReadiness(),
         platform=platform_capability,
         oct_edit_entities=oct_capability,
+        administrator_group_access=access_deployment.administrator_group,
+        access_route_for=access_route_for,
         activity_sink=_RehearsalActivitySink(),
+    )
+    administration = AdministrationService(
+        WorkspaceScopedSettingsTransport(transport, workspaces),
+        authorizer,
+        dependencies=AdministrationDependencies(
+            organization_provider=_RehearsalOrganizationProvider(workspaces),
+            activity_sink=_RehearsalActivitySink(),
+            client_visibility=access_deployment.standalone,
+        ),
     )
     return WebsiteHost(
         transport,

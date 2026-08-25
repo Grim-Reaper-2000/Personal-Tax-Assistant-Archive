@@ -228,6 +228,39 @@ def test_complete_state_is_idempotent_and_needs_no_approval():
     assert capability.writes == []
 
 
+def test_permission_writes_are_chunked_at_canonical_maximum_100():
+    capability = Capability()
+    capability.clients.add("101")
+    capability.products = [{"ssoProductId": "CorporateTax"}]
+    capability.assigned_products = {"CorporateTax"}
+    capability.permissions = {
+        "CorporateTax": [
+            {
+                "identifier": f"Permission{index}",
+                "value": False,
+                "container": {"identifier": "Security"},
+            }
+            for index in range(205)
+        ]
+    }
+    coordinator = service(capability)
+    principal = AuthenticatedPrincipal("admin@example.test")
+    plan = coordinator.plan(principal, route=route(), client_id="101")
+    result = coordinator.execute(
+        principal,
+        plan_id=plan["planId"],
+        approval=AdministratorGroupApproval(
+            grant_id="grant-chunking",
+            scope_digest=plan["scopeDigest"],
+            principal_subject=principal.subject,
+            expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+        ),
+    )
+    assert result["state"] == "verified"
+    chunks = [operations for kind, operations in capability.writes if kind == "permissions"]
+    assert [len(chunk) for chunk in chunks] == [100, 100, 5]
+
+
 def test_partial_client_assignment_stops_later_writes_and_requires_review():
     class PartialCapability(Capability):
         def patch_group_clients(self, *, route, group_id, operations):
@@ -250,6 +283,31 @@ def test_partial_client_assignment_stops_later_writes_and_requires_review():
     )
     assert result["state"] == "verification_failed"
     assert "partial_success_requires_review:group_client" in result["blockers"]
+    assert [kind for kind, _ in capability.writes] == ["clients"]
+
+
+def test_http_204_without_positive_client_readback_stops_later_writes():
+    class NoReadbackCapability(Capability):
+        def patch_group_clients(self, *, route, group_id, operations):
+            self.writes.append(("clients", list(operations)))
+            return {"httpStatus": 204}
+
+    capability = NoReadbackCapability()
+    coordinator = service(capability)
+    principal = AuthenticatedPrincipal("admin@example.test")
+    plan = coordinator.plan(principal, route=route(), client_id="101")
+    result = coordinator.execute(
+        principal,
+        plan_id=plan["planId"],
+        approval=AdministratorGroupApproval(
+            grant_id="grant-no-readback",
+            scope_digest=plan["scopeDigest"],
+            principal_subject=principal.subject,
+            expires_at=datetime(2026, 8, 24, 12, 5, tzinfo=UTC),
+        ),
+    )
+    assert result["state"] == "verification_failed"
+    assert "positive_readback_failed:group_client" in result["blockers"]
     assert [kind for kind, _ in capability.writes] == ["clients"]
 
 

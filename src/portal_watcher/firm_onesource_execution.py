@@ -16,6 +16,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from .administrator_group_access import (
+    AdministratorGroupApproval,
+    GovernedAdministratorGroupAccess,
+)
+from .client_visibility import (
+    HUMAN_MANAGE_PERMISSION,
+    MACHINE_ACCESS_MANAGE_PERMISSION,
+    MACHINE_ACCESS_READ_PERMISSION,
+    MACHINE_ADMIN_READ_PERMISSION,
+    ClientVisibilityRoute,
+)
 from .configuration import (
     EXPECTED_OAUTH_SCOPES_BY_PRODUCT,
     AppConfig,
@@ -154,6 +165,17 @@ class _Ticket:
     expires_at: datetime
 
 
+@dataclass(frozen=True)
+class _PendingHumanAccess:
+    ticket: _Ticket
+    gates: Mapping[str, Any]
+    stages: tuple[Mapping[str, Any], ...]
+    writes: int
+    client: Mapping[str, Any]
+    access_plan_id: str
+    access_scope_digest: str
+
+
 def firm_provisioning_scope_digest(
     *,
     workspace_id: str,
@@ -191,6 +213,11 @@ class GovernedFirmOneSourceProvisioning:
         readiness: OneSourceReadinessProvider,
         platform: PlatformClientEntityCapability,
         oct_edit_entities: OctEditEntitiesCapability,
+        administrator_group_access: GovernedAdministratorGroupAccess | None = None,
+        access_route_for: Callable[
+            [AuthenticatedPrincipal, str], ClientVisibilityRoute
+        ]
+        | None = None,
         activity_sink: ProvisioningActivitySink | None = None,
         clock: Callable[[], datetime] | None = None,
         ticket_ttl: timedelta = timedelta(minutes=5),
@@ -202,6 +229,8 @@ class GovernedFirmOneSourceProvisioning:
         self.readiness_provider = readiness
         self.platform = platform
         self.oct_edit_entities = oct_edit_entities
+        self.administrator_group_access = administrator_group_access
+        self.access_route_for = access_route_for
         self.activity_sink = activity_sink
         self.clock = clock or (lambda: datetime.now(UTC))
         self.ticket_ttl = ticket_ttl
@@ -210,6 +239,8 @@ class GovernedFirmOneSourceProvisioning:
         self._used_plans: set[str] = set()
         self._used_tickets: set[str] = set()
         self._used_approvals: set[str] = set()
+        self._pending_human_access: dict[str, _PendingHumanAccess] = {}
+        self._used_human_access_continuations: set[str] = set()
 
     def plan(
         self,
@@ -365,7 +396,6 @@ class GovernedFirmOneSourceProvisioning:
         self._used_tickets.add(ticket_id)
         config = self.config_for_workspace(plan.workspace_id)
         platform_tenant = config.product_routes[ProductFamily.PLATFORM].tenant_id
-        oct_tenant = config.product_routes[ProductFamily.CORPORATE_TAX].tenant_id
         stages: list[dict[str, Any]] = []
         writes = 0
         try:
@@ -382,7 +412,182 @@ class GovernedFirmOneSourceProvisioning:
             )
             self._verify_object("client", plan.client_spec, created_client, client)
             stages.append(self._stage("platform.client.create", client))
+            if self.administrator_group_access is None or self.access_route_for is None:
+                raise FirmProvisioningError(
+                    "Administrator group access composition is unavailable"
+                )
+            route = self.access_route_for(principal, plan.workspace_id)
+            access_plan = self.administrator_group_access.plan(
+                principal,
+                route=route,
+                client_id=str(client.get("id") or ""),
+            )
+            if access_plan.get("state") == "verified_no_change":
+                stages.append(self._human_access_stage(access_plan, state="verified"))
+            elif access_plan.get("state") == "awaiting_exact_scope_approval":
+                access_plan_id = str(access_plan.get("planId") or "")
+                access_scope_digest = str(access_plan.get("scopeDigest") or "")
+                if not access_plan_id or len(access_scope_digest) != 64:
+                    raise FirmProvisioningError(
+                        "Administrator group access plan contract mismatch"
+                    )
+                stages.append(
+                    self._human_access_stage(
+                        access_plan, state="awaiting_exact_scope_approval"
+                    )
+                )
+                self._pending_human_access[ticket_id] = _PendingHumanAccess(
+                    ticket,
+                    current_gates,
+                    tuple(stages),
+                    writes,
+                    dict(client),
+                    access_plan_id,
+                    access_scope_digest,
+                )
+                outcome = self._outcome(
+                    ticket,
+                    "awaiting_human_client_visibility_approval",
+                    False,
+                    current_gates,
+                    stages,
+                    writes,
+                )
+                outcome["humanClientVisibilityApproval"] = {
+                    "required": True,
+                    "kind": "exact_scope_single_use",
+                    "planId": access_plan_id,
+                    "scopeDigest": access_scope_digest,
+                    "clientId": str(client.get("id") or ""),
+                }
+                return outcome
+            else:
+                stages.append(
+                    self._human_access_stage(access_plan, state="verification_failed")
+                )
+                return self._outcome(
+                    ticket, "verification_failed", False, current_gates, stages, writes
+                )
+        except Exception:
+            return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
+        return self._execute_after_human_visibility(
+            principal,
+            ticket,
+            current_gates,
+            stages,
+            writes,
+            client,
+        )
 
+    def continue_after_human_visibility(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        ticket_id: str,
+        plan_id: str,
+        approval: AdministratorGroupApproval,
+    ) -> dict[str, Any]:
+        pending = self._pending_human_access.get(ticket_id)
+        if (
+            pending is None
+            or ticket_id in self._used_human_access_continuations
+            or pending.access_plan_id != plan_id
+        ):
+            raise FirmProvisioningError(
+                "human client visibility continuation is unknown or consumed"
+            )
+        ticket = pending.ticket
+        if ticket.expires_at <= self.clock():
+            self._used_human_access_continuations.add(ticket_id)
+            raise FirmProvisioningError("human client visibility continuation expired")
+        if principal.subject != ticket.principal_subject:
+            raise FirmProvisioningError(
+                "human client visibility continuation principal mismatch"
+            )
+        if approval.scope_digest != pending.access_scope_digest:
+            raise FirmProvisioningError("human client visibility approval scope mismatch")
+        if self.administrator_group_access is None:
+            raise FirmProvisioningError(
+                "Administrator group access composition is unavailable"
+            )
+        self._used_human_access_continuations.add(ticket_id)
+        result = self.administrator_group_access.execute(
+            principal,
+            plan_id=plan_id,
+            approval=approval,
+        )
+        stages = [dict(item) for item in pending.stages[:-1]]
+        stages.append(
+            self._human_access_stage(
+                result,
+                state=(
+                    "verified"
+                    if result.get("state") in {"verified", "verified_no_change"}
+                    and (result.get("evidence") or {}).get("readbackVerified") is True
+                    else "verification_failed"
+                ),
+            )
+        )
+        writes = pending.writes + int(
+            (result.get("evidence") or {}).get("externalWritesPerformed") or 0
+        )
+        if stages[-1]["state"] != "verified":
+            return self._outcome(
+                ticket,
+                "verification_failed",
+                False,
+                pending.gates,
+                stages,
+                writes,
+            )
+        plan = self._plans[ticket.plan_id]
+        current_gates = self._gates(
+            principal,
+            plan.workspace_id,
+            plan.workspace_kind,
+            refresh_live=True,
+        )
+        if current_gates["blockers"]:
+            return self._outcome(
+                ticket,
+                "blocked_after_human_client_visibility",
+                False,
+                current_gates,
+                stages,
+                writes,
+            )
+        return self._execute_after_human_visibility(
+            principal,
+            ticket,
+            current_gates,
+            stages,
+            writes,
+            pending.client,
+        )
+
+    def _execute_after_human_visibility(
+        self,
+        principal: AuthenticatedPrincipal,
+        ticket: _Ticket,
+        current_gates: Mapping[str, Any],
+        stages: list[dict[str, Any]],
+        writes: int,
+        client: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        plan = self._plans[ticket.plan_id]
+        config = self.config_for_workspace(plan.workspace_id)
+        platform_tenant = config.product_routes[ProductFamily.PLATFORM].tenant_id
+        oct_tenant = config.product_routes[ProductFamily.CORPORATE_TAX].tenant_id
+        try:
+            if not any(
+                item.get("actionId") == "onesource.human_client_visibility.ensure"
+                and item.get("state") == "verified"
+                and item.get("readbackPassed") is True
+                for item in stages
+            ):
+                raise FirmProvisioningError(
+                    "human client visibility must be verified before Platform Entity"
+                )
             created_entity = self.platform.create_entity(
                 workspace_id=plan.workspace_id,
                 tenant_id=platform_tenant,
@@ -406,7 +611,6 @@ class GovernedFirmOneSourceProvisioning:
                     application_ready=False,
                 )
             )
-
             oct_initial = self.oct_edit_entities.read_entity_readiness(
                 workspace_id=plan.workspace_id,
                 tenant_id=oct_tenant,
@@ -422,16 +626,10 @@ class GovernedFirmOneSourceProvisioning:
                     readiness_gate="application",
                     platform_ready=True,
                     application_ready=initial_application_ready,
-                    state=(
-                        "verified"
-                        if initial_application_ready
-                        else "needs_hydration"
-                    ),
+                    state="verified" if initial_application_ready else "needs_hydration",
                     pre_edit_readback_passed=True,
                 )
             )
-            oct_readback = oct_initial
-            oct_write_capability = None
             if not initial_application_ready:
                 completed = self.oct_edit_entities.hydrate_entity(
                     workspace_id=plan.workspace_id,
@@ -442,7 +640,6 @@ class GovernedFirmOneSourceProvisioning:
                     readiness=oct_initial,
                 )
                 writes += 1
-                oct_write_capability = completed.get("capability_id")
                 oct_readback = self.oct_edit_entities.read_entity_completion(
                     workspace_id=plan.workspace_id,
                     tenant_id=oct_tenant,
@@ -458,14 +655,16 @@ class GovernedFirmOneSourceProvisioning:
                         readiness_gate="application",
                         platform_ready=True,
                         application_ready=True,
-                        write_capability_id=oct_write_capability,
+                        write_capability_id=completed.get("capability_id"),
                         pre_edit_readback_passed=True,
                         field_mappings=completed.get("field_mappings"),
                         unresolved_fields=completed.get("unresolved_fields"),
                     )
                 )
         except Exception:
-            return self._outcome(ticket, "verification_failed", False, current_gates, stages, writes)
+            return self._outcome(
+                ticket, "verification_failed", False, current_gates, stages, writes
+            )
         return self._outcome(ticket, "succeeded", True, current_gates, stages, writes)
 
     def _gates(
@@ -548,10 +747,80 @@ class GovernedFirmOneSourceProvisioning:
                 blockers.append(str(platform_ready["blocker"] or "platform_client_entity_capability_not_ready"))
             if not oct_ready["ready"]:
                 blockers.append(str(oct_ready["blocker"] or "oct_edit_entities_capability_not_ready"))
+        human_visibility = {
+            "configured": False,
+            "routeReady": False,
+            "writePolicyReady": False,
+            "readiness": {},
+        }
+        if self.administrator_group_access is None or self.access_route_for is None:
+            blockers.append("administrator_group_access_composition_required")
+        else:
+            try:
+                access_route = self.access_route_for(principal, workspace_id)
+                capability = self.administrator_group_access.capability
+                if capability is None:
+                    raise FirmProvisioningError(
+                        "Administrator group access capability is unavailable"
+                    )
+                access_readiness = dict(capability.readiness(route=access_route))
+                tenant_route = bool(access_readiness.get("tenantRouteReady"))
+                scope_ready = bool(access_readiness.get("scopeReady"))
+                readiness_gates = {
+                    "configured": bool(access_readiness.get("configured")),
+                    "workspaceRouteResolved": bool(
+                        access_readiness.get("workspaceRouteResolved", tenant_route)
+                    ),
+                    "workspaceKindReady": bool(
+                        access_readiness.get(
+                            "workspaceKindReady",
+                            access_route.workspace_kind == "firm_engagement",
+                        )
+                    ),
+                    "correctTenantReady": bool(
+                        access_readiness.get("correctTenantReady", tenant_route)
+                    ),
+                    "tenantRouteReady": tenant_route,
+                    "entitlementReady": bool(
+                        access_readiness.get("entitlementReady")
+                    ),
+                    "organizationsScopeReady": bool(
+                        access_readiness.get("organizationsScopeReady", scope_ready)
+                    ),
+                    "accessControlScopeReady": bool(
+                        access_readiness.get("accessControlScopeReady", scope_ready)
+                    ),
+                    "featureReady": bool(access_readiness.get("featureReady")),
+                    "machineReadPermissionReady": bool(
+                        access_readiness.get("machineReadPermissionReady", True)
+                    ),
+                    "machineManagePermissionReady": bool(
+                        access_readiness.get("machineManagePermissionReady", True)
+                    ),
+                }
+                for key, ready in readiness_gates.items():
+                    if not ready:
+                        blockers.append(f"human_client_visibility:{key}")
+                write_policy_ready = self.administrator_group_access.deployment_policy.allows(
+                    access_route
+                )
+                if not write_policy_ready:
+                    blockers.append("human_client_visibility:write_policy_disabled")
+                human_visibility = {
+                    "configured": True,
+                    "routeReady": all(readiness_gates.values()),
+                    "writePolicyReady": write_policy_ready,
+                    "readiness": readiness_gates,
+                    "workspaceId": access_route.workspace_id,
+                    "tenantId": access_route.tenant_id,
+                }
+            except Exception:
+                blockers.append("human_client_visibility:route_or_readiness_unavailable")
         return {
             "workspace": {"ready": workspace_kind == "firm_engagement", "kind": workspace_kind},
             "products": products,
             "permissions": permissions,
+            "humanClientVisibility": human_visibility,
             "approval": {"required": True, "passed": False},
             "blockers": list(dict.fromkeys(blockers)),
             "readyToApprove": not blockers,
@@ -640,16 +909,34 @@ class GovernedFirmOneSourceProvisioning:
 
     @staticmethod
     def _permissions(snapshot: PermissionSnapshot) -> dict[str, Any]:
-        required = (PLATFORM_CLIENT_PERMISSION, PLATFORM_ENTITY_PERMISSION, OCT_EDIT_ENTITIES_PERMISSION)
+        human_required = (
+            PLATFORM_CLIENT_PERMISSION,
+            PLATFORM_ENTITY_PERMISSION,
+            OCT_EDIT_ENTITIES_PERMISSION,
+            HUMAN_MANAGE_PERMISSION,
+        )
+        machine_required = (
+            PLATFORM_CLIENT_PERMISSION,
+            PLATFORM_ENTITY_PERMISSION,
+            OCT_EDIT_ENTITIES_PERMISSION,
+            MACHINE_ADMIN_READ_PERMISSION,
+            MACHINE_ACCESS_READ_PERMISSION,
+            MACHINE_ACCESS_MANAGE_PERMISSION,
+        )
         machine = {
             item
             for values in snapshot.machine_permissions.values()
             for item in values
         }
-        human_missing = [item for item in required if item not in snapshot.human_permissions]
-        machine_missing = [item for item in required if item not in machine]
+        human_missing = [
+            item for item in human_required if item not in snapshot.human_permissions
+        ]
+        machine_missing = [item for item in machine_required if item not in machine]
         return {
-            "required": list(required),
+            "required": {
+                "human": list(human_required),
+                "machine": list(machine_required),
+            },
             "human": {"complete": not human_missing, "missing": human_missing},
             "machine": {"complete": not machine_missing, "missing": machine_missing},
             "separatePrincipalEvaluation": True,
@@ -761,6 +1048,45 @@ class GovernedFirmOneSourceProvisioning:
                 if isinstance(item, Mapping)
             ],
             "unresolvedFields": [str(item) for item in (unresolved_fields or [])],
+            "credentialsOrTokensReturned": False,
+        }
+
+    @staticmethod
+    def _human_access_stage(
+        result: Mapping[str, Any], *, state: str
+    ) -> dict[str, Any]:
+        evidence = result.get("evidence") or {}
+        group = result.get("group") or {}
+        return {
+            "actionId": "onesource.human_client_visibility.ensure",
+            "state": state,
+            "objectId": group.get("id"),
+            "clientId": result.get("clientId"),
+            "readbackPassed": evidence.get("readbackVerified") is True,
+            "readbackCapabilityId": (
+                "onesource.access_control.group.permissions.list"
+                if evidence.get("readbackVerified") is True
+                else None
+            ),
+            "writeCapabilityId": (
+                "onesource.access_control.group.permissions.change"
+                if int(evidence.get("externalWritesPerformed") or 0) > 0
+                else None
+            ),
+            "readinessGate": "human_client_visibility",
+            "platformReady": False,
+            "applicationReady": False,
+            "scopeDigest": result.get("scopeDigest"),
+            "planId": result.get("planId"),
+            "blockers": list(result.get("blockers") or []),
+            "existingUserAssignmentsChanged": evidence.get(
+                "existingUserAssignmentsChanged"
+            )
+            is True,
+            "apiApplicationPermissionsChanged": evidence.get(
+                "apiApplicationPermissionsChanged"
+            )
+            is True,
             "credentialsOrTokensReturned": False,
         }
 

@@ -215,49 +215,86 @@ class GovernedAdministratorGroupAccess:
 
         receipts: list[dict[str, Any]] = []
         if not before["clientAssigned"]:
-            receipts.append(
-                self._receipt(
-                    "group_client",
-                    capability.patch_group_clients(
-                        route=plan.route,
-                        group_id=plan.group_id,
-                        operations=({"op": "add", "clientId": plan.client_id},),
-                    ),
-                )
+            receipt = self._receipt(
+                "group_client",
+                capability.patch_group_clients(
+                    route=plan.route,
+                    group_id=plan.group_id,
+                    operations=({"op": "add", "clientId": plan.client_id},),
+                ),
             )
+            if receipt["blocker"] is None and not self._has_id(
+                list(
+                    capability.read_group_clients(
+                        route=plan.route, group_id=plan.group_id
+                    )
+                ),
+                plan.client_id,
+                ("id", "clientId", "number"),
+            ):
+                receipt["blocker"] = "positive_readback_failed:group_client"
+            receipts.append(receipt)
         if not any(item["blocker"] for item in receipts) and before[
             "missingProductIds"
         ]:
-            receipts.append(
-                self._receipt(
-                    "group_products",
-                    capability.patch_group_products(
-                        route=plan.route,
-                        group_id=plan.group_id,
-                        operations=tuple(
-                            {"op": "add", "productId": product_id}
-                            for product_id in before["missingProductIds"]
-                        ),
+            receipt = self._receipt(
+                "group_products",
+                capability.patch_group_products(
+                    route=plan.route,
+                    group_id=plan.group_id,
+                    operations=tuple(
+                        {"op": "add", "productId": product_id}
+                        for product_id in before["missingProductIds"]
                     ),
+                ),
+            )
+            assigned_products = list(
+                capability.read_group_products(
+                    route=plan.route, group_id=plan.group_id
                 )
             )
+            if receipt["blocker"] is None and any(
+                not self._has_id(
+                    assigned_products,
+                    product_id,
+                    ("ssoProductId", "productId", "id"),
+                )
+                for product_id in before["missingProductIds"]
+            ):
+                receipt["blocker"] = "positive_readback_failed:group_products"
+            receipts.append(receipt)
         stop_writes = any(item["blocker"] for item in receipts)
         for product_id, paths in before["missingPermissionPathsByProduct"].items():
             if stop_writes:
                 break
             for start in range(0, len(paths), MAX_PERMISSION_PATCH_OPERATIONS):
                 chunk = paths[start : start + MAX_PERMISSION_PATCH_OPERATIONS]
-                receipts.append(
-                    self._receipt(
-                        f"permissions:{product_id}",
-                        capability.patch_group_permissions(
+                receipt = self._receipt(
+                    f"permissions:{product_id}",
+                    capability.patch_group_permissions(
+                        route=plan.route,
+                        group_id=plan.group_id,
+                        operations=tuple({"op": "add", "path": path} for path in chunk),
+                    ),
+                )
+                if receipt["blocker"] is None:
+                    readback = list(
+                        capability.read_group_permissions(
                             route=plan.route,
                             group_id=plan.group_id,
-                            operations=tuple({"op": "add", "path": path} for path in chunk),
-                        ),
+                            product_id=product_id,
+                            client_id=plan.client_id,
+                        )
                     )
-                )
-                if receipts[-1]["blocker"]:
+                    enabled_paths = self._enabled_permission_paths(
+                        readback, product_id, plan.client_id
+                    )
+                    if not set(chunk) <= enabled_paths:
+                        receipt["blocker"] = (
+                            f"positive_readback_failed:permissions:{product_id}"
+                        )
+                receipts.append(receipt)
+                if receipt["blocker"]:
                     stop_writes = True
                     break
 
@@ -505,6 +542,30 @@ class GovernedAdministratorGroupAccess:
         if any(not part or "/" in part or len(part) > 255 for part in parts):
             raise AdministratorGroupAccessError("canonical permission path segment is invalid")
         return "/" + "/".join(parts)
+
+    def _enabled_permission_paths(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        product_id: str,
+        client_id: str,
+    ) -> set[str]:
+        result: set[str] = set()
+        for row in rows:
+            container = row.get("container")
+            if not isinstance(container, Mapping):
+                continue
+            enabled = self._permission_value(row.get("value"))
+            if enabled is not True:
+                continue
+            container_id = self._optional_value(container, ("identifier",))
+            permission_id = self._optional_value(row, ("identifier",))
+            if container_id and permission_id:
+                result.add(
+                    self._permission_path(
+                        product_id, container_id, permission_id, client_id
+                    )
+                )
+        return result
 
     @staticmethod
     def _scope_digest(
