@@ -56,6 +56,7 @@ API_APPLICATION_REQUIRED_OPERATION_ROLES = frozenset(
         "clientAssignmentWrite",
         "permissionCatalogueRead",
         "permissionWrite",
+        "productPermissionDetailRead",
         "positiveReadback",
     }
 )
@@ -1144,6 +1145,8 @@ class GovernedFirmOneSourceProvisioning:
                         "clientAssignmentWriteReady",
                         "permissionCatalogueReady",
                         "permissionWriteReady",
+                        "productSpecificPermissionDetailReadbackReady",
+                        "permissionEvidencePolicyReady",
                         "positiveReadbackReady",
                         "workspacePolicyReady",
                     )
@@ -1535,8 +1538,71 @@ class GovernedFirmOneSourceProvisioning:
             and evidence.get("permissionCatalogueComplete") is True
             and evidence.get("permissionSetVerified") is True
             and evidence.get("positiveReadbackVerified") is True
+            and GovernedFirmOneSourceProvisioning._product_permission_detail_readbacks_verified(
+                result, canonical_ids
+            )
             and evidence.get("credentialsOrTokensReturned") is False
         )
+
+    @staticmethod
+    def _product_permission_detail_readbacks_verified(
+        result: Mapping[str, Any], canonical_ids: Mapping[str, str] | None
+    ) -> bool:
+        evidence = result.get("evidence") or {}
+        required = evidence.get("requiredPermissionTargets")
+        readbacks = evidence.get("productPermissionDetailReadbacks")
+        client_id = str(result.get("clientId") or "")
+        if (
+            canonical_ids is None
+            or not client_id
+            or not isinstance(required, Sequence)
+            or isinstance(required, (str, bytes))
+            or not required
+            or not isinstance(readbacks, Sequence)
+            or isinstance(readbacks, (str, bytes))
+            or evidence.get("permissionDetailReadbackAuthority")
+            != "canonical_openapi_registered_adapter"
+            or evidence.get("oauthScopesUsedAsPermissionProof") is not False
+            or evidence.get("uiIndicatorsUsedAsPermissionProof") is not False
+            or evidence.get("greenDotIndicatorsUsedAsPermissionProof") is not False
+        ):
+            return False
+
+        def target(item: Any) -> tuple[str, str] | None:
+            if not isinstance(item, Mapping) or "moduleId" not in item:
+                return None
+            product_id = str(item.get("productId") or "")
+            module_value = item.get("moduleId")
+            module_id = "" if module_value is None else str(module_value)
+            if not product_id or len(product_id) > 128 or len(module_id) > 128:
+                return None
+            return product_id, module_id
+
+        required_targets = [target(item) for item in required]
+        if any(item is None for item in required_targets) or len(
+            set(required_targets)
+        ) != len(required_targets):
+            return False
+
+        readback_targets: list[tuple[str, str] | None] = []
+        for item in readbacks:
+            readback_target = target(item)
+            readback_targets.append(readback_target)
+            if (
+                readback_target is None
+                or str(item.get("clientId") or "") != client_id
+                or item.get("permissionCatalogueComplete") is not True
+                or item.get("permissionSetVerified") is not True
+                or item.get("positiveReadbackVerified") is not True
+                or not re.fullmatch(
+                    r"tr-public:[0-9a-f]{64}",
+                    str(item.get("canonicalCapabilityId") or ""),
+                )
+            ):
+                return False
+        return len(set(readback_targets)) == len(readback_targets) and set(
+            readback_targets
+        ) == set(required_targets)
 
     @staticmethod
     def _api_application_access_stage(
@@ -1546,13 +1612,23 @@ class GovernedFirmOneSourceProvisioning:
         canonical_ids = GovernedFirmOneSourceProvisioning._canonical_machine_operation_ids(
             evidence.get("canonicalCapabilityIds")
         )
+        product_readback_passed = (
+            GovernedFirmOneSourceProvisioning._product_permission_detail_readbacks_verified(
+                result, canonical_ids
+            )
+        )
+        required_targets = evidence.get("requiredPermissionTargets")
+        detail_readbacks = evidence.get("productPermissionDetailReadbacks")
         return {
             "actionId": API_APPLICATION_CLIENT_ACCESS_ACTION_ID,
             "state": state,
             "clientId": result.get("clientId"),
             "applicationReference": result.get("applicationReference"),
             "permissionMode": API_APPLICATION_PERMISSION_MODE,
-            "readbackPassed": evidence.get("positiveReadbackVerified") is True,
+            "readbackPassed": (
+                evidence.get("positiveReadbackVerified") is True
+                and product_readback_passed
+            ),
             "idempotentPreReadPassed": evidence.get("idempotentPreReadPassed")
             is True,
             "clientAssignmentVerified": evidence.get("clientAssignmentVerified")
@@ -1562,6 +1638,26 @@ class GovernedFirmOneSourceProvisioning:
             )
             is True,
             "permissionSetVerified": evidence.get("permissionSetVerified") is True,
+            "productPermissionDetailReadbacksVerified": product_readback_passed,
+            "requiredPermissionTargetCount": (
+                len(required_targets)
+                if isinstance(required_targets, Sequence)
+                and not isinstance(required_targets, (str, bytes))
+                else 0
+            ),
+            "verifiedPermissionTargetCount": (
+                len(detail_readbacks)
+                if product_readback_passed
+                and isinstance(detail_readbacks, Sequence)
+                and not isinstance(detail_readbacks, (str, bytes))
+                else 0
+            ),
+            "oauthScopesUsedAsPermissionProof": evidence.get(
+                "oauthScopesUsedAsPermissionProof"
+            ),
+            "uiIndicatorsUsedAsPermissionProof": evidence.get(
+                "uiIndicatorsUsedAsPermissionProof"
+            ),
             "registeredAdapter": evidence.get("registeredAdapter") is True,
             "canonicalOperationsBound": evidence.get("canonicalOperationsBound")
             is True,

@@ -283,9 +283,24 @@ class HumanAccessCapability:
 
 
 class MachineAccessCapability:
-    def __init__(self, *, requires_change=False, readback_verified=True):
+    def __init__(
+        self,
+        *,
+        requires_change=False,
+        readback_verified=True,
+        required_products=("CorporateTax",),
+        readback_products=None,
+        oauth_scope_as_permission_proof=False,
+        ui_indicator_as_permission_proof=False,
+    ):
         self.requires_change = requires_change
         self.readback_verified = readback_verified
+        self.required_products = tuple(required_products)
+        self.readback_products = tuple(
+            required_products if readback_products is None else readback_products
+        )
+        self.oauth_scope_as_permission_proof = oauth_scope_as_permission_proof
+        self.ui_indicator_as_permission_proof = ui_indicator_as_permission_proof
         self.calls = []
         self.scope_digest = "a" * 64
         self.canonical_capability_ids = {
@@ -293,7 +308,8 @@ class MachineAccessCapability:
             "clientAssignmentWrite": "tr-public:" + "2" * 64,
             "permissionCatalogueRead": "tr-public:" + "3" * 64,
             "permissionWrite": "tr-public:" + "4" * 64,
-            "positiveReadback": "tr-public:" + "5" * 64,
+            "productPermissionDetailRead": "tr-public:" + "5" * 64,
+            "positiveReadback": "tr-public:" + "6" * 64,
         }
 
     def readiness(self, **kwargs):
@@ -308,6 +324,8 @@ class MachineAccessCapability:
             "clientAssignmentWriteReady": True,
             "permissionCatalogueReady": True,
             "permissionWriteReady": True,
+            "productSpecificPermissionDetailReadbackReady": True,
+            "permissionEvidencePolicyReady": True,
             "positiveReadbackReady": True,
             "workspacePolicyReady": True,
             "canonicalCapabilityIds": dict(self.canonical_capability_ids),
@@ -332,6 +350,38 @@ class MachineAccessCapability:
                 "permissionCatalogueComplete": True,
                 "permissionSetVerified": self.readback_verified,
                 "positiveReadbackVerified": self.readback_verified,
+                "requiredPermissionTargets": [
+                    {"productId": product_id, "moduleId": None}
+                    for product_id in self.required_products
+                ],
+                "productPermissionDetailReadbacks": [
+                    {
+                        "productId": product_id,
+                        "moduleId": None,
+                        "clientId": client_id,
+                        "permissionCatalogueComplete": self.readback_verified,
+                        "permissionSetVerified": self.readback_verified,
+                        "positiveReadbackVerified": self.readback_verified,
+                        "canonicalCapabilityId": (
+                            self.canonical_capability_ids[
+                                "productPermissionDetailRead"
+                            ]
+                        ),
+                    }
+                    for product_id in self.readback_products
+                ],
+                "permissionDetailReadbackAuthority": (
+                    "canonical_openapi_registered_adapter"
+                ),
+                "oauthScopesUsedAsPermissionProof": (
+                    self.oauth_scope_as_permission_proof
+                ),
+                "uiIndicatorsUsedAsPermissionProof": (
+                    self.ui_indicator_as_permission_proof
+                ),
+                "greenDotIndicatorsUsedAsPermissionProof": (
+                    self.ui_indicator_as_permission_proof
+                ),
                 "externalWritesPerformed": 1 if state == "verified" else 0,
                 "credentialsOrTokensReturned": False,
             },
@@ -636,6 +686,48 @@ def test_machine_access_unknown_or_negative_readback_stops_before_human_layer():
         for item in result["stages"]
     )
     assert human.writes == []
+
+
+def test_machine_access_requires_every_product_permission_detail_readback():
+    machine = MachineAccessCapability(
+        required_products=("CorporateTax", "DataHub"),
+        readback_products=("CorporateTax",),
+    )
+    service, _, human = _service(machine_access_capability=machine)
+    plan = _plan(service)
+    principal = AuthenticatedPrincipal(SUBJECT)
+    ticket = service.authorize(principal, plan["planId"], _approval(plan))
+
+    result = service.execute(principal, ticket["ticketId"])
+
+    assert result["state"] == "blocked_after_client_machine_access_unresolved"
+    machine_stage = result["stages"][-1]
+    assert machine_stage["readbackPassed"] is False
+    assert machine_stage["productPermissionDetailReadbacksVerified"] is False
+    assert machine_stage["requiredPermissionTargetCount"] == 2
+    assert machine_stage["verifiedPermissionTargetCount"] == 0
+    assert human.writes == []
+
+
+def test_oauth_scope_and_green_dot_cannot_prove_machine_permissions():
+    for machine in (
+        MachineAccessCapability(oauth_scope_as_permission_proof=True),
+        MachineAccessCapability(ui_indicator_as_permission_proof=True),
+    ):
+        service, _, human = _service(machine_access_capability=machine)
+        plan = _plan(service)
+        principal = AuthenticatedPrincipal(SUBJECT)
+        ticket = service.authorize(principal, plan["planId"], _approval(plan))
+
+        result = service.execute(principal, ticket["ticketId"])
+
+        assert result["state"] == (
+            "blocked_after_client_machine_access_unresolved"
+        )
+        machine_stage = result["stages"][-1]
+        assert machine_stage["readbackPassed"] is False
+        assert machine_stage["productPermissionDetailReadbacksVerified"] is False
+        assert human.writes == []
 
 
 def test_route_live_scope_feature_permission_and_adapter_gates_all_fail_closed():
