@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 from wsgiref.simple_server import WSGIServer, make_server
 
 from .administration import AdministrationDependencies, AdministrationService
+from .activity_ledger import MemoryActivityLedger
 from .administration_access_composition import build_administration_access_deployment
 from .administration_access_live import (
     CANONICAL_CAPABILITY_IDS,
@@ -1021,6 +1022,7 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
             raise RuntimeError("rehearsal_access_workspace_mismatch")
         return route
 
+    activity_ledger = MemoryActivityLedger()
     firm_provisioning = GovernedFirmOneSourceProvisioning(
         config_for_workspace=workspaces.configuration,
         authorizer=authorizer,
@@ -1029,14 +1031,14 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         oct_edit_entities=oct_capability,
         administrator_group_access=access_deployment.administrator_group,
         access_route_for=access_route_for,
-        activity_sink=_RehearsalActivitySink(),
+        activity_sink=activity_ledger,
     )
     administration = AdministrationService(
         WorkspaceScopedSettingsTransport(transport, workspaces),
         authorizer,
         dependencies=AdministrationDependencies(
             organization_provider=_RehearsalOrganizationProvider(workspaces),
-            activity_sink=_RehearsalActivitySink(),
+            activity_sink=activity_ledger,
             client_visibility=access_deployment.standalone,
         ),
     )
@@ -1049,6 +1051,8 @@ def build_demo_app(*, port: int = DEFAULT_PORT) -> WebsiteHost:
         administration=administration,
         rehearsal_firm_onesource_provisioning=firm_provisioning,
         workspaces=workspaces,
+        activity_ledger=activity_ledger,
+        demo_role_switching=True,
     )
 
 

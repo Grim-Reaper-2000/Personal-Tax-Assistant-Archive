@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from portal_watcher.configuration import AppConfig
+from portal_watcher.activity_ledger import MemoryActivityLedger
 from portal_watcher.settings_transport import SettingsTransport
 from portal_watcher.website_host import SURFACE_ROUTES, WEBSITE_HOST_CONTRACT, WebsiteHost
 from portal_watcher.website_onboarding import AcmeOnboardingCockpit
@@ -268,6 +269,7 @@ def _secured_app(
     onboarding_cockpit=None,
     firm_onesource_provisioning=None,
     workspaces=None,
+    activity_ledger=None,
 ):
     principal = AuthenticatedPrincipal("user-1")
     record = SessionRecord(
@@ -295,6 +297,7 @@ def _secured_app(
         onboarding_cockpit=onboarding_cockpit,
         firm_onesource_provisioning=firm_onesource_provisioning,
         workspaces=workspaces,
+        activity_ledger=activity_ledger,
     )
 
 
@@ -353,7 +356,7 @@ def test_public_landing_and_product_assets_are_served_without_authentication():
         assert response["headers"]["Content-Type"].startswith(content_type)
 
 
-def test_product_library_is_authenticated_and_chat_refuses_scripted_fallbacks():
+def test_product_library_exposes_governed_contextual_assistant_without_claiming_a_model():
     app = _secured_app(setup_complete=True)
 
     library = _request(app, "/api/library", csrf=False, origin=None, contract=False)
@@ -362,15 +365,21 @@ def test_product_library_is_authenticated_and_chat_refuses_scripted_fallbacks():
     assert result["tools"]["summary"]["operationCount"] == 995
     assert len(result["skills"]["items"]) == 2
     assert result["intelligence"] == {
-        "chatAvailable": False,
-        "adapter": None,
-        "blocker": "model_chat_adapter_not_installed",
+        "chatAvailable": True,
+        "modelChatAvailable": False,
+        "adapter": "deterministic_governed_assistant",
+        "blocker": None,
         "connectionTestsProveChat": False,
     }
 
-    chat = _request(app, "/api/chat", method="POST", payload={"message": "Hello"})
-    assert chat["status"] == "409 Conflict"
-    assert json.loads(chat["body"])["error"]["code"] == "model_chat_adapter_not_installed"
+    chat = _request(
+        app, "/api/chat", method="POST",
+        payload={"message": "What is this screen?", "context": {"page": "tools"}},
+    )
+    assert chat["status"] == "200 OK"
+    response = json.loads(chat["body"])
+    assert response["runtime"] == "deterministic_governed_assistant"
+    assert "canonical API-backed operation library" in response["message"]
 
 
 def test_firm_provisioning_api_uses_server_workspace_and_host_issued_exact_approval():

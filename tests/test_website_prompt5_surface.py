@@ -47,8 +47,10 @@ def test_administration_keeps_secrets_write_only_and_browser_ephemeral():
     script = _read("product.js")
     assert 'type="password"' in script
     assert "autocomplete=\"new-password\"" in script
-    assert "localStorage" not in script
-    assert "sessionStorage" not in script
+    assert "localStorage.setItem(key, JSON.stringify(order))" in script
+    assert "sessionStorage.setItem(`agent-josh-persona:" in script
+    assert "localStorage.setItem(key, secret" not in script
+    assert "sessionStorage.setItem(key, secret" not in script
     assert "indexedDB" not in script
     assert "client_secret_ref" not in script
     assert "secret_ref" not in script

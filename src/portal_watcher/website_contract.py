@@ -38,8 +38,7 @@ CORE_NAVIGATION = (
     ("skills", "Skills"),
     ("workflows", "Workflows"),
     ("dashboards", "Dashboards"),
-    ("client_onboarding", "Client onboarding"),
-    ("activity", "Evidence"),
+    ("activity", "Audit Trail"),
 )
 
 

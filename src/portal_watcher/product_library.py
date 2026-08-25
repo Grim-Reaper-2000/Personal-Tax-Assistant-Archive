@@ -132,6 +132,26 @@ class ProductLibrary:
         classification = item.get("classification") if isinstance(item.get("classification"), Mapping) else {}
         review = item.get("review") if isinstance(item.get("review"), Mapping) else {}
         catalogue = item.get("catalogue") if isinstance(item.get("catalogue"), Mapping) else {}
+        request_body = item.get("requestBody") if isinstance(item.get("requestBody"), Mapping) else {}
+        required_context = [
+            {
+                "name": value.get("name"),
+                "location": value.get("in"),
+                "type": value.get("type"),
+                "description": value.get("description"),
+            }
+            for value in item.get("parameters") or ()
+            if isinstance(value, Mapping)
+            and value.get("required")
+            and str(value.get("name") or "").casefold() != "version"
+        ]
+        if request_body.get("required"):
+            required_context.append(
+                {
+                    "name": "request_body", "location": "body", "type": "object",
+                    "description": "Canonical request body required by the API contract.",
+                }
+            )
         products = list(item.get("products") or ())
         return {
             "id": item.get("capabilityId"),
@@ -143,7 +163,10 @@ class ProductLibrary:
             "readWrite": classification.get("readWrite"),
             "destructive": bool(classification.get("destructive")),
             "reviewNeeded": bool(review.get("needed")),
+            "reviewReasons": list(review.get("reasons") or ()),
             "deprecated": bool(item.get("deprecated")),
+            "requiredContext": required_context,
+            "authorizationRequired": bool((item.get("security") or {}).get("required")) if isinstance(item.get("security"), Mapping) else False,
             "catalogueTitle": catalogue.get("title"),
             "catalogueUrl": catalogue.get("url"),
         }

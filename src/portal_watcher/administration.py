@@ -258,6 +258,10 @@ class AdministrationService:
         if sink is None:
             return False
         resource = self._resource_reference(result)
+        try:
+            summary = self._dispatch("summary", principal)
+        except Exception:
+            summary = {}
         event = {
             "schemaVersion": 1,
             "eventType": "settings.configuration.changed",
@@ -265,6 +269,10 @@ class AdministrationService:
             "operation": operation,
             "outcome": "succeeded",
             "resource": resource,
+            "workspace": {
+                "workspaceId": summary.get("workspace_id"),
+                "configurationVersion": summary.get("workspace_configuration_version"),
+            },
             "safeSummary": "A governed configuration operation completed through SettingsTransport.",
             "containsCredentialValues": False,
             "personaOrCommanderAuthorityUsed": False,

@@ -115,8 +115,7 @@ def test_product_navigation_is_implemented_while_global_capabilities_remain_trut
         ("skills", "Skills"),
         ("workflows", "Workflows"),
         ("dashboards", "Dashboards"),
-        ("client_onboarding", "Client onboarding"),
-        ("activity", "Evidence"),
+        ("activity", "Audit Trail"),
         ("administration", "Settings"),
     ]
     for item in shell["navigation"]:

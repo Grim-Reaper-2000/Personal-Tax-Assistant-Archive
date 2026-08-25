@@ -10,11 +10,13 @@ from datetime import UTC, datetime, timedelta
 import json
 import mimetypes
 from pathlib import Path
+import re
 import secrets
 from typing import Any, Callable, Iterable, Mapping
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, unquote
 
 from .administration import AdministrationService
+from .activity_ledger import MemoryActivityLedger, sanitize
 from .administrator_group_access import AdministratorGroupApproval
 from .configuration import UserProfile
 from .firm_onesource_execution import (
@@ -37,6 +39,7 @@ from .workspace_service import (
     WorkspaceScopedSettingsTransport,
     WorkspaceService,
 )
+from .workflow_compositions import MemoryWorkflowCompositionStore
 from .website_security import (
     ADMINISTRATION_PERMISSION,
     CLIENT_ONBOARDING_PLAN_PERMISSION,
@@ -97,6 +100,9 @@ class WebsiteHost:
         workspaces: WorkspaceService | None = None,
         product_library: ProductLibrary | None = None,
         chat_responder: Callable[[str, str], Mapping[str, Any]] | None = None,
+        activity_ledger: MemoryActivityLedger | None = None,
+        workflow_compositions: MemoryWorkflowCompositionStore | None = None,
+        demo_role_switching: bool = False,
         max_request_bytes: int = MAX_REQUEST_BYTES,
         web_root: Path | None = None,
     ) -> None:
@@ -128,6 +134,9 @@ class WebsiteHost:
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
         self.product_library = product_library or ProductLibrary(self.web_root.parent)
         self.chat_responder = chat_responder
+        self.activity_ledger = activity_ledger
+        self.workflow_compositions = workflow_compositions or MemoryWorkflowCompositionStore()
+        self.demo_role_switching = bool(demo_role_switching)
 
     def __call__(self, environ: Mapping[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         method = str(environ.get("REQUEST_METHOD") or "GET").upper()
@@ -218,6 +227,12 @@ class WebsiteHost:
                     payload,
                     profile=UserProfile.from_dict(profile if isinstance(profile, Mapping) else None),
                 )
+                self._record_activity(
+                    principal=principal, event_type="workspace.created", workspace=result,
+                    target={"type": "workspace", "id": result.get("workspaceId"), "label": result.get("displayName")},
+                    outcome="succeeded", inputs={"workspaceKind": result.get("workspaceKind")},
+                    readback={"configurationVersion": result.get("configurationVersion")},
+                )
             except WorkspaceError as exc:
                 return self._error(start_response, "400 Bad Request", exc.code)
             except (ValueError, TypeError, json.JSONDecodeError, UnicodeError):
@@ -238,6 +253,12 @@ class WebsiteHost:
                 result = self.workspaces.select(
                     principal.subject, str(payload.get("workspaceId") or "")
                 )
+                self._record_activity(
+                    principal=principal, event_type="workspace.selected", workspace=result,
+                    target={"type": "workspace", "id": result.get("workspaceId"), "label": result.get("displayName")},
+                    outcome="succeeded", inputs={},
+                    readback={"active": result.get("active"), "configurationVersion": result.get("configurationVersion")},
+                )
             except WorkspaceError as exc:
                 status = "404 Not Found" if exc.code == "workspace_not_found" else "400 Bad Request"
                 return self._error(start_response, status, exc.code)
@@ -254,9 +275,10 @@ class WebsiteHost:
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self._error(start_response, "503 Service Unavailable", "product_library_unavailable")
             result["intelligence"] = {
-                "chatAvailable": self.chat_responder is not None,
-                "adapter": "injected_runtime" if self.chat_responder is not None else None,
-                "blocker": None if self.chat_responder is not None else "model_chat_adapter_not_installed",
+                "chatAvailable": True,
+                "modelChatAvailable": self.chat_responder is not None,
+                "adapter": "injected_model_runtime" if self.chat_responder is not None else "deterministic_governed_assistant",
+                "blocker": None,
                 "connectionTestsProveChat": False,
             }
             return self._json(start_response, "200 OK", result)
@@ -268,23 +290,180 @@ class WebsiteHost:
             if gate is not None:
                 status, code = gate
                 return self._error(start_response, status, code)
-            if self.chat_responder is None:
-                return self._error(start_response, "409 Conflict", "model_chat_adapter_not_installed")
+            active_workspace = self.workspaces.active(principal.subject)
             try:
                 payload = self._request_payload(environ)
-                if set(payload) != {"message"}:
-                    raise ValueError("only message is accepted")
+                if not set(payload).issubset({"message", "context"}) or "message" not in payload:
+                    raise ValueError("message and optional context are accepted")
                 message = str(payload.get("message") or "").strip()
                 if not message or len(message) > 12000:
                     raise ValueError("invalid chat message")
-                result = dict(self.chat_responder(principal.subject, message))
+                raw_context = payload.get("context") or {}
+                if not isinstance(raw_context, Mapping):
+                    raise ValueError("invalid chat context")
+                context = sanitize(raw_context)
+                if self.chat_responder is not None:
+                    result = dict(self.chat_responder(principal.subject, message))
+                    result.setdefault("runtime", "injected_model_runtime")
+                else:
+                    result = self._contextual_assistant_response(
+                        principal, message, context if isinstance(context, Mapping) else {}
+                    )
                 if not isinstance(result.get("message"), str):
                     raise ValueError("chat runtime returned no message")
+                event = self._record_activity(
+                    principal=principal,
+                    event_type="assistant.response.completed",
+                    workspace=active_workspace,
+                    target={"type": "assistant", "id": result.get("runtime")},
+                    outcome="succeeded",
+                    context=context if isinstance(context, Mapping) else {},
+                    inputs={"request": message},
+                    decisions=[{"action": action} for action in result.get("actions") or ()],
+                    readback={"response": result.get("message"), "detail": result.get("detail")},
+                    diagnostics={"runtime": result.get("runtime"), "modelUsed": self.chat_responder is not None},
+                )
+                if event:
+                    result["activityId"] = event["id"]
             except (ValueError, TypeError, UnicodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_chat_request")
-            except Exception:
+            except Exception as exc:
+                self._record_activity(
+                    principal=principal,
+                    event_type="assistant.response.failed",
+                    workspace=active_workspace,
+                    target={"type": "assistant", "id": "chat"},
+                    outcome="failed",
+                    inputs={"requestLength": len(str(locals().get("message") or ""))},
+                    failure={"code": "model_chat_runtime_failed"},
+                    diagnostics={"exceptionType": type(exc).__name__},
+                )
                 return self._error(start_response, "503 Service Unavailable", "model_chat_runtime_failed")
             return self._json(start_response, "200 OK", result)
+
+        if path == "/api/activity" and method == "GET":
+            if self.activity_ledger is None:
+                return self._json(start_response, "200 OK", {
+                    "contract": "agent_josh_activity_ledger_v1", "appendOnly": True,
+                    "durable": False, "retention": "unavailable", "items": [],
+                    "blocker": "canonical_activity_store_not_configured",
+                })
+            active = self.workspaces.active(principal.subject)
+            return self._json(
+                start_response, "200 OK",
+                self.activity_ledger.list_for(
+                    principal.subject,
+                    workspace_id=active.get("workspaceId") if active else None,
+                ),
+            )
+
+        if path.startswith("/api/activity/"):
+            event_id = unquote(path.removeprefix("/api/activity/").removesuffix("/feedback"))
+            feedback_path = path.endswith("/feedback")
+            if self.activity_ledger is None:
+                return self._error(start_response, "503 Service Unavailable", "activity_store_not_configured")
+            if not feedback_path and method == "GET":
+                item = self.activity_ledger.get_for(principal.subject, event_id)
+                if item is None:
+                    return self._error(start_response, "404 Not Found", "activity_not_found")
+                return self._json(start_response, "200 OK", item)
+            if not feedback_path or method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            try:
+                payload = self._request_payload(environ)
+                if not set(payload).issubset({"sentiment", "comment"}) or "sentiment" not in payload:
+                    raise ValueError("invalid feedback")
+                item = self.activity_ledger.add_feedback(
+                    principal.subject, event_id,
+                    sentiment=str(payload.get("sentiment") or ""),
+                    comment=str(payload.get("comment") or "").strip() or None,
+                )
+            except (ValueError, TypeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_feedback")
+            if item is None:
+                return self._error(start_response, "404 Not Found", "activity_not_found")
+            return self._json(start_response, "200 OK", item)
+
+        if path == "/api/tools/resolve":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            try:
+                payload = self._request_payload(environ)
+                if not set(payload).issubset({"capabilityId", "context"}) or "capabilityId" not in payload:
+                    raise ValueError("invalid tool resolution request")
+                library = self.product_library.projection()
+                operation = next(
+                    (item for item in library["tools"]["items"] if item.get("id") == payload.get("capabilityId")),
+                    None,
+                )
+                if operation is None:
+                    return self._error(start_response, "404 Not Found", "tool_not_found")
+                active = self.workspaces.active(principal.subject)
+                browser_context = payload.get("context") if isinstance(payload.get("context"), Mapping) else {}
+                result = self._resolve_tool(active, operation, browser_context)
+                event = self._record_activity(
+                    principal=principal,
+                    event_type="tool.context.resolved",
+                    workspace=active,
+                    target={"type": "tool", "id": operation.get("id"), "label": operation.get("label")},
+                    outcome=result["outcome"],
+                    context=result["resolvedContext"],
+                    inputs={"missingContext": result["missingContext"]},
+                    canonical_api_calls=[result["canonicalApiCall"]],
+                    failure={"code": result["blocker"]} if result.get("blocker") else None,
+                    diagnostics={"secretsRemoved": True, "directExecutionAttempted": False},
+                )
+                if event:
+                    result["activityId"] = event["id"]
+            except (ValueError, TypeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_tool_resolution_request")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/workflow-compositions":
+            active = self.workspaces.active(principal.subject)
+            if active is None:
+                return self._error(start_response, "409 Conflict", "active_workspace_required")
+            if method == "GET":
+                return self._json(start_response, "200 OK", {
+                    "items": self.workflow_compositions.list_for(principal.subject, active["workspaceId"]),
+                    "durable": self.workflow_compositions.durable,
+                })
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            try:
+                payload = self._request_payload(environ)
+                if set(payload) != {"name", "steps"} or not isinstance(payload.get("steps"), list):
+                    raise ValueError("invalid workflow composition")
+                library = self.product_library.projection()
+                known_ids = {str(item.get("id")) for item in library["tools"]["items"]}
+                item = self.workflow_compositions.save(
+                    subject=principal.subject, workspace_id=active["workspaceId"],
+                    name=str(payload.get("name") or ""), steps=payload["steps"],
+                    known_capability_ids=known_ids,
+                )
+                event = self._record_activity(
+                    principal=principal, event_type="workflow.composition.saved",
+                    workspace=active, target={"type": "workflow", "id": item["id"], "label": item["name"]},
+                    outcome="validated_plan_only", inputs={"steps": item["steps"]},
+                    decisions=item["blockers"], diagnostics={"durable": item["durable"]},
+                )
+                if event:
+                    item["activityId"] = event["id"]
+            except (ValueError, TypeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_workflow_composition")
+            return self._json(start_response, "201 Created", item)
 
         if path == "/api/website":
             if method != "GET":
@@ -304,17 +483,33 @@ class WebsiteHost:
                     organisation=business.get("organisation"),
                     client=business.get("client"),
                 )
-            return self._json(
-                start_response,
-                "200 OK",
-                website_contract(
+            result = website_contract(
                     readiness=readiness,
                     schema=schema,
                     can_administer=self.authorizer.authorize_surface(principal, "administration"),
                     commander_name=self._commander_name(summary),
                     working_context=context,
-                ),
-            )
+                )
+            workspace_kind = active_workspace.get("workspaceKind") if active_workspace else None
+            personas = self._configured_personas(workspace_kind)
+            result["experience"] = {
+                "activePersona": personas[0]["id"] if personas else None,
+                "configuredPersonas": personas,
+                "demoRoleSwitchingAllowed": self.demo_role_switching,
+                "personaGrantsPermissions": False,
+                "clientContextVisible": workspace_kind == "firm_engagement",
+                "clientContextIsSeparateFromWorkspace": True,
+            }
+            if result.get("shell") is not None:
+                result["shell"]["persona"] = result["experience"]["activePersona"]
+                result["shell"]["globalCapabilities"]["activity"] = {
+                    "declared": True,
+                    "implemented": self.activity_ledger is not None,
+                    "available": self.activity_ledger is not None,
+                    "blocked": self.activity_ledger is None,
+                    "blockers": [] if self.activity_ledger is not None else [{"code": "activity_store_not_implemented"}],
+                }
+            return self._json(start_response, "200 OK", result)
 
         if path == "/api/josh/plan":
             if method != "POST":
@@ -330,7 +525,18 @@ class WebsiteHost:
                 payload = self._request_payload(environ)
                 if set(payload) != {"request"}:
                     raise WebsiteJoshError("only request is accepted by the plan-only endpoint")
-                result = self._josh().plan(str(payload.get("request") or ""))
+                request = str(payload.get("request") or "")
+                result = self._josh().plan(request)
+                active = self.workspaces.active(principal.subject)
+                event = self._record_activity(
+                    principal=principal, event_type="assistant.plan.completed", workspace=active,
+                    target={"type": "workflow_plan", "id": result.get("plan", {}).get("selection", {}).get("workflow_id")},
+                    outcome=str(result.get("plan", {}).get("state") or "planned"),
+                    inputs={"request": request}, readback={"plan": result.get("plan")},
+                    diagnostics={"executionAttempted": False},
+                )
+                if event:
+                    result["activityId"] = event["id"]
             except WebsiteJoshError:
                 return self._error(start_response, "400 Bad Request", "invalid_josh_request")
             except Exception:
@@ -440,6 +646,14 @@ class WebsiteHost:
                     human_permissions=tuple(sorted(permissions.human_permissions)),
                     machine_permissions=tuple(machine_permissions),
                 )
+                self._record_activity(
+                    principal=principal, event_type="skill.execution.started",
+                    workspace=active_workspace,
+                    target={"type": "skill", "id": "client.onboarding@1.2.0", "label": "Client onboarding"},
+                    outcome="started", inputs={},
+                    readback={"runId": result.get("run", {}).get("runId") if isinstance(result, Mapping) else None},
+                    diagnostics={"externalWriteAttempted": False},
+                )
             except OnboardingCockpitError as exc:
                 if exc.code == "onboarding_runtime_unavailable":
                     return self._error(start_response, "503 Service Unavailable", exc.code)
@@ -479,6 +693,18 @@ class WebsiteHost:
                     can_write_highq=self.authorizer.has_human_permission(
                         principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
                     ),
+                )
+                self._record_activity(
+                    principal=principal, event_type="skill.context.resolved",
+                    workspace=self.workspaces.active(principal.subject),
+                    target={"type": "skill", "id": "client.onboarding@1.2.0", "label": "Client onboarding"},
+                    outcome="context_resolved", inputs=payload,
+                    canonical_api_calls=[
+                        {"provider": "HighQ", "operation": "client_register_lookup", "attempted": True},
+                        {"provider": "Companies House", "operation": "company_profile_lookup", "attempted": True},
+                    ],
+                    readback={"clientVerified": result.get("identity", {}).get("clientVerified") if isinstance(result, Mapping) else None},
+                    diagnostics={"secretsRemoved": True},
                 )
             except OnboardingCockpitError as exc:
                 if exc.code in {
@@ -520,6 +746,12 @@ class WebsiteHost:
                     can_write_highq=self.authorizer.has_human_permission(
                         principal, HIGHQ_CLIENT_ACCEPTANCE_WRITE_PERMISSION
                     ),
+                )
+                self._record_activity(
+                    principal=principal, event_type="rehearsal.reset",
+                    workspace=self.workspaces.active(principal.subject),
+                    target={"type": "skill", "id": "client.onboarding@1.2.0"},
+                    outcome="reset", diagnostics={"rehearsal": True, "externalWrites": 0},
                 )
             except OnboardingCockpitError as exc:
                 if exc.code == "rehearsal_mode_required":
@@ -583,6 +815,20 @@ class WebsiteHost:
                         scope_fingerprint=str(payload.get("scopeFingerprint") or ""),
                         decision=str(payload.get("decision") or ""),
                     )
+                action = "prepare" if path.endswith("/prepare") else "approve_and_execute"
+                self._record_activity(
+                    principal=principal,
+                    event_type=f"skill.action.{action}",
+                    workspace=self.workspaces.active(principal.subject),
+                    target={"type": "skill", "id": "client.onboarding@1.2.0", "action": action},
+                    outcome="prepared" if action == "prepare" else "completed",
+                    inputs=payload,
+                    decisions=[{"decision": payload.get("decision")}] if payload.get("decision") else [],
+                    approval_reference=payload.get("scopeFingerprint"),
+                    canonical_api_calls=[{"provider": "HighQ", "operation": action, "attempted": action != "prepare"}],
+                    readback={"runState": result.get("run", {}).get("state") if isinstance(result, Mapping) else None},
+                    diagnostics={"secretsRemoved": True},
+                )
             except OnboardingCockpitError as exc:
                 if exc.code in {
                     "onboarding_run_not_started",
@@ -960,6 +1206,172 @@ class WebsiteHost:
         if csrf_required and not self.authenticator.csrf_valid(session, environ):
             return "403 Forbidden", "csrf_validation_failed"
         return None
+
+    def _record_activity(self, **values: Any) -> dict[str, Any] | None:
+        if self.activity_ledger is None:
+            return None
+        try:
+            principal = values.pop("principal")
+            return self.activity_ledger.record(subject=principal.subject, **values)
+        except Exception:
+            # Product execution must never be changed or fabricated because the
+            # separately configured audit provider failed.
+            return None
+
+    def _contextual_assistant_response(
+        self,
+        principal: Any,
+        message: str,
+        context: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        lower = message.casefold()
+        page = str(context.get("page") or context.get("section") or "current page")
+        workspace = self.workspaces.active(principal.subject) or {}
+        kind = workspace.get("workspaceKind")
+        actions: list[dict[str, str]] = []
+        if any(phrase in lower for phrase in ("what is this screen", "what is this page", "how do i use this")):
+            labels = {
+                "my_work": "Home brings together real current work, favourites, environment health and recent activity for this workspace and role.",
+                "tools": "Tools is the canonical API-backed operation library. Open a product, inspect required context, then resolve readiness before any run is offered.",
+                "skills": "Skills contains reusable governed actions. It does not configure connections or grant permissions.",
+                "workflows": "Workflows groups registered processes and evidenced candidates by business outcome. The builder validates real capability IDs without pretending the saved sequence is executable.",
+                "activity": "Audit Trail shows the request, context, governed target, outcome, verification, failures and feedback captured by this runtime.",
+                "administration": "Settings owns workspaces, connections, routing and permission diagnostics. It is the only configuration destination in the product shell.",
+            }
+            return {
+                "message": labels.get(page, f"This is the {page.replace('_', ' ')} surface for the active workspace."),
+                "detail": "I used the live screen and workspace context supplied by the product shell. No action was executed.",
+                "actions": actions,
+                "runtime": "deterministic_governed_assistant",
+            }
+        if "calendar" in lower and any(word in lower for word in ("live", "ready", "blocked", "why")):
+            route = None
+            try:
+                route = next(
+                    (item for item in self.administration.snapshot(principal).get("routing", {}).get("items", []) if item.get("product") == "calendar"),
+                    None,
+                )
+            except Exception:
+                route = None
+            blocker = (route or {}).get("blocker") or "calendar_live_execution_adapter_not_installed"
+            next_step = (route or {}).get("nextSafeStep") or "Confirm the routed tenant, live token health, Calendar entitlement and the exact obligation create/readback capability."
+            actions.append({"label": "Review Calendar route", "href": "/app/administration?section=routing"})
+            return {
+                "message": f"Calendar is not live because {str(blocker).replace('_', ' ')}.",
+                "detail": next_step,
+                "actions": actions,
+                "runtime": "deterministic_governed_assistant",
+            }
+        if "onboard" in lower:
+            if kind == "firm_engagement":
+                actions.append({"label": "Open onboarding skill", "href": "/app/client-onboarding"})
+                message_text = "I resolved this as the governed client onboarding skill for the active firm workspace."
+                detail = "Open it to select or verify the HighQ client, review context, and pass each product-specific gate. Opening the skill makes no external change."
+            else:
+                actions.append({"label": "Browse organisation skills", "href": "/app/skills"})
+                message_text = "Client onboarding is not compatible with this corporate workspace."
+                detail = "Corporate work uses organisation and entity context; Agent Josh will not reinterpret the organisation as a client."
+            return {
+                "message": message_text, "detail": detail, "actions": actions,
+                "runtime": "deterministic_governed_assistant",
+            }
+        try:
+            plan = self._josh().plan(message).get("plan", {})
+        except Exception:
+            plan = {}
+        selection = plan.get("selection") or {}
+        workflow_id = selection.get("workflow_id")
+        if workflow_id:
+            actions.append({"label": "Open workflows", "href": f"/app/workflows?workflow={workflow_id}"})
+            return {
+                "message": f"I matched this to {workflow_id}. The current governed state is {plan.get('state') or 'unknown'}.",
+                "detail": "I resolved known screen and workspace context first. Review the registered workflow and its exact blockers or approvals before execution.",
+                "actions": actions, "runtime": "deterministic_governed_assistant",
+            }
+        actions.append({"label": "Browse tools", "href": "/app/tools"})
+        return {
+            "message": "I could not safely match that request to a registered executable workflow.",
+            "detail": "Name the product and outcome, or choose a canonical tool so I can resolve its required context without inventing an execution path.",
+            "actions": actions, "runtime": "deterministic_governed_assistant",
+        }
+
+    @staticmethod
+    def _configured_personas(workspace_kind: str | None) -> list[dict[str, str]]:
+        if workspace_kind == "firm_engagement":
+            return [
+                {"id": "client_lead", "label": "Client lead"},
+                {"id": "compliance_manager", "label": "Compliance manager"},
+                {"id": "reviewer", "label": "Reviewer"},
+            ]
+        if workspace_kind == "corporate_tax_function":
+            return [
+                {"id": "tax_director", "label": "Tax director"},
+                {"id": "tax_manager", "label": "Tax manager"},
+                {"id": "reviewer", "label": "Reviewer"},
+            ]
+        return []
+
+    @staticmethod
+    def _resolve_tool(
+        workspace: Mapping[str, Any] | None,
+        operation: Mapping[str, Any],
+        browser_context: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        context = dict((workspace or {}).get("context") or {})
+        for key, value in sanitize(browser_context).items():
+            if value not in (None, ""):
+                context[str(key)] = value
+        path = str(operation.get("path") or "")
+        required = [
+            str(item.get("name")) for item in operation.get("requiredContext") or ()
+            if isinstance(item, Mapping) and item.get("name")
+        ] or [item for item in re.findall(r"\{([^{}]+)\}", path) if item.casefold() not in {"version"}]
+        aliases = {
+            "clientid": "client", "client-id": "client", "client_id": "client",
+            "entityid": "entity", "entity-id": "entity", "entity_id": "entity",
+            "accountid": "account", "account-id": "account", "account_id": "account",
+        }
+        available_keys = {str(key).casefold().replace(" ", ""): value for key, value in context.items() if value not in (None, "")}
+        missing = []
+        for key in required:
+            normal = key.casefold().replace(" ", "")
+            alias = aliases.get(normal, normal)
+            if normal not in available_keys and alias not in available_keys:
+                missing.append(key)
+        if operation.get("deprecated"):
+            state, blocker = "unavailable", "canonical_operation_deprecated"
+        elif operation.get("reviewNeeded"):
+            state, blocker = "manual_checkpoint", "canonical_operation_requires_semantic_review"
+        elif missing:
+            state, blocker = "blocked", "required_context_missing"
+        else:
+            state, blocker = "read_only" if str(operation.get("method")).upper() == "GET" else "unavailable", "direct_capability_execution_adapter_not_installed"
+        return {
+            "tool": dict(operation),
+            "state": state,
+            "accessMode": "read_only" if str(operation.get("method")).upper() == "GET" else "write",
+            "outcome": "context_incomplete" if missing else "execution_unavailable",
+            "canExecute": False,
+            "blocker": blocker,
+            "resolvedContext": context,
+            "resolutionSources": ["active_workspace", "live_screen_context"],
+            "requiredContext": required,
+            "missingContext": missing,
+            "availableOptions": [
+                {"kind": str(key), "value": value, "source": "active_context"}
+                for key, value in context.items() if value not in (None, "")
+            ],
+            "setupAction": {"label": "Find a setup skill", "href": "/app/skills"} if missing else None,
+            "canonicalApiCall": {
+                "capabilityId": operation.get("id"), "method": operation.get("method"),
+                "path": operation.get("path"), "attempted": False,
+            },
+            "message": (
+                "Known context was resolved, but genuine choices are still required."
+                if missing else
+                "Context is complete enough to identify the canonical call, but this deployment has no direct execution adapter for it."
+            ),
+        }
 
     def _josh(self) -> PlanOnlyJosh:
         if self.josh_planner is None:

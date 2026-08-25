@@ -5,7 +5,6 @@
   let surface = document.body.dataset.surface === "application"
     ? routeSurface
     : document.body.dataset.surface;
-  if (surface === "my_work" && new URLSearchParams(window.location.search).get("view") === "chat") surface = "chat";
   const onboardingApiBase = surface === "josh"
     ? "/api/rehearsal/acme"
     : "/api/onboarding";
@@ -17,6 +16,9 @@
   let cockpit = null;
   let workspaceIndex = null;
   let productLibrary = null;
+  let activityLedger = null;
+  let workflowCompositions = [];
+  let assistantSelection = {};
   let commanderLabel = "Commander";
 
   const escapeHtml = (value) => String(value ?? "")
@@ -475,9 +477,9 @@
     const navigationById = new Map(shell.navigation.map((item) => [item.id, item]));
     const availableState = { implemented: true, available: true };
     const groups = [
-      ["Work", [["my_work", "My Work", "/app/my-work"], ["chat", "Chat", "/app/my-work?view=chat"], ["workflows", "Workflows", "/app/workflows"]]],
+      ["Work", [["my_work", "Home", "/app/my-work"], ["workflows", "Workflows", "/app/workflows"]]],
       ["Library", [["tools", "Tools", "/app/tools"], ["skills", "Skills", "/app/skills"], ["dashboards", "Dashboards", "/app/dashboards"]]],
-      ["Manage", [["client_onboarding", "Client onboarding", null], ["activity", "Evidence", "/app/activity"], ["administration", "Settings", "/app/administration"]]],
+      ["Manage", [["activity", "Audit Trail", "/app/activity"], ["administration", "Settings", "/app/administration"]]],
     ];
     groups.forEach(([groupLabel, entries]) => {
       const heading = document.createElement("span");
@@ -485,18 +487,14 @@
       heading.textContent = groupLabel;
       nav.append(heading);
       entries.forEach(([itemId, label, path]) => {
-        const backendItem = navigationById.get(itemId)
-          || (itemId === "client_onboarding" ? navigationById.get("workflows") : null);
+        const backendItem = navigationById.get(itemId);
         const item = backendItem || { id: itemId, label, state: availableState };
         if (itemId === "administration" && !shell.administrationVisible) return;
         if (item.state?.implemented && item.state?.available) {
         const link = document.createElement("a");
-        const onboardingPath = applicationSkillPath(workspaceIndex?.activeWorkspace);
-        link.href = itemId === "client_onboarding"
-          ? (onboardingPath || "/app/client-onboarding")
-          : path;
+        link.href = path;
         link.textContent = label;
-        const activeSurface = ["client_onboarding", "acme_rehearsal"].includes(surface) ? "client_onboarding" : surface;
+        const activeSurface = ["client_onboarding", "acme_rehearsal"].includes(surface) ? "skills" : surface;
         if (itemId === activeSurface) link.setAttribute("aria-current", "page");
         nav.append(link);
         } else {
@@ -538,6 +536,136 @@
       const kind = row.querySelector("dt")?.textContent?.toLowerCase();
       row.querySelector("dd").textContent = values.get(kind) || "Not selected";
     });
+    ensureJoshPanel();
+  }
+
+  function currentAssistantContext() {
+    const workspace = workspaceIndex?.activeWorkspace || {};
+    const client = workspace.workspaceKind === "firm_engagement" && cockpit?.identity?.clientVerified
+      ? cockpit?.client?.legalName
+      : null;
+    const entity = cockpit?.entities?.[0]?.name || cockpit?.identity?.entityName || null;
+    const personaKey = `agent-josh-persona:${workspace.workspaceId || "none"}`;
+    const personas = website?.experience?.configuredPersonas || [];
+    const savedPersona = sessionStorage.getItem(personaKey);
+    const persona = personas.find((item) => item.id === savedPersona) || personas[0] || null;
+    return {
+      workspaceId: workspace.workspaceId,
+      workspace: workspace.displayName,
+      workspaceKind: workspace.workspaceKind,
+      configurationVersion: workspace.configurationVersion,
+      client,
+      entity,
+      persona: persona?.id || null,
+      page: surface,
+      section: document.querySelector("[data-admin-panel]:not([hidden])")?.dataset.adminPanel || surface,
+      selectedProduct: assistantSelection.product || null,
+      selectedTool: assistantSelection.tool || null,
+      selectedSkill: assistantSelection.skill || null,
+      selectedWorkflow: assistantSelection.workflow || null,
+      runtime: {
+        assistantAdapter: productLibrary?.intelligence?.adapter || "loading",
+        productRoutes: workspace.configuration?.productRouteCount || 0,
+        activityAvailable: Boolean(activityLedger && !activityLedger.blocker),
+      },
+    };
+  }
+
+  function ensureJoshPanel() {
+    const shell = document.querySelector(".shell");
+    if (!shell) return;
+    shell.classList.add("has-agent-panel");
+    let panel = document.querySelector("#agent-panel");
+    if (!panel) {
+      panel = document.createElement("aside");
+      panel.id = "agent-panel";
+      panel.className = "agent-panel";
+      panel.setAttribute("aria-label", "Agent Josh contextual assistant");
+      panel.innerHTML = `
+        <header class="agent-panel-header"><div class="agent-panel-title"><strong>Agent Josh</strong><small>Screen-aware assistant</small></div><button class="agent-panel-toggle" id="agent-panel-toggle" type="button" aria-expanded="true" aria-label="Collapse Agent Josh">›</button></header>
+        <section class="agent-panel-context" id="agent-panel-context" aria-label="Live assistant context"></section>
+        <div class="agent-panel-messages" id="agent-panel-messages" aria-live="polite"><article class="agent-panel-message is-josh"><strong>Agent Josh</strong><p>I know which workspace, role and screen you are using. Ask what this page does, why something is blocked, or name an outcome you want to run.</p><small>I use the governed planner and product actions; chat does not bypass approvals or permissions.</small></article></div>
+        <form class="agent-panel-composer" id="agent-panel-composer"><label class="sr-only" for="agent-panel-input">Ask Agent Josh</label><textarea id="agent-panel-input" maxlength="12000" placeholder="What is this screen?" required></textarea><button class="primary" type="submit">Ask or run</button></form>`;
+      shell.append(panel);
+    }
+    renderJoshPanelContext();
+    if (panel.dataset.bound === "true") return;
+    panel.dataset.bound = "true";
+    document.querySelector("#agent-panel-toggle").addEventListener("click", () => {
+      const collapsed = shell.classList.toggle("is-agent-panel-collapsed");
+      const button = document.querySelector("#agent-panel-toggle");
+      button.setAttribute("aria-expanded", String(!collapsed));
+      button.setAttribute("aria-label", collapsed ? "Expand Agent Josh" : "Collapse Agent Josh");
+      button.textContent = collapsed ? "‹" : "›";
+    });
+    document.querySelector("#agent-panel-composer").addEventListener("submit", sendPanelMessage);
+  }
+
+  function renderJoshPanelContext() {
+    const target = document.querySelector("#agent-panel-context");
+    if (!target) return;
+    const context = currentAssistantContext();
+    const personas = website?.experience?.configuredPersonas || [];
+    const roleSwitching = website?.experience?.demoRoleSwitchingAllowed && personas.length > 1;
+    const role = personas.find((item) => item.id === context.persona) || personas[0];
+    const roleControl = roleSwitching
+      ? `<select id="agent-persona" aria-label="Demo role">${personas.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === role?.id ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select>`
+      : escapeHtml(role?.label || "Authenticated role");
+    target.innerHTML = `<dl><div><dt>Workspace</dt><dd>${escapeHtml(context.workspace || "Not selected")}</dd></div>${context.workspaceKind === "firm_engagement" ? `<div><dt>Client</dt><dd>${escapeHtml(context.client || "Not selected")}</dd></div>` : `<div><dt>Organisation</dt><dd>${escapeHtml(workspaceIndex?.activeWorkspace?.owningOrganisation || "Not selected")}</dd></div>`}<div><dt>Role</dt><dd>${roleControl}</dd></div><div><dt>Screen</dt><dd>${escapeHtml(titleCase(context.section || context.page || "Loading"))}</dd></div></dl>`;
+    const selector = target.querySelector("#agent-persona");
+    if (selector) selector.addEventListener("change", () => {
+      sessionStorage.setItem(`agent-josh-persona:${context.workspaceId}`, selector.value);
+      renderJoshPanelContext();
+      if (surface === "my_work") renderApplication();
+    });
+  }
+
+  async function sendPanelMessage(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const input = form.querySelector("textarea");
+    const button = form.querySelector("button");
+    const list = document.querySelector("#agent-panel-messages");
+    const message = input.value.trim();
+    if (!message) return;
+    list.insertAdjacentHTML("beforeend", `<article class="agent-panel-message"><strong>${escapeHtml(commanderLabel)}</strong><p>${escapeHtml(message)}</p></article>`);
+    button.disabled = true;
+    try {
+      const result = await jsonFetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
+        body: JSON.stringify({ message, context: currentAssistantContext() }),
+      });
+      const actions = (result.actions || []).map((item) => `<a class="secondary" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join("");
+      const feedback = result.activityId ? `<div class="agent-panel-feedback"><span>Helpful?</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(result.activityId)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(result.activityId)}">👎</button></div>` : "";
+      list.insertAdjacentHTML("beforeend", `<article class="agent-panel-message is-josh"><strong>Agent Josh</strong><p>${escapeHtml(result.message)}</p>${result.detail ? `<small>${escapeHtml(result.detail)}</small>` : ""}${actions ? `<div class="actions">${actions}</div>` : ""}${feedback}</article>`);
+      input.value = "";
+      list.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => {
+        if (feedbackButton.dataset.bound === "true") return;
+        feedbackButton.dataset.bound = "true";
+        feedbackButton.addEventListener("click", sendPanelFeedback);
+      });
+    } catch (error) {
+      list.insertAdjacentHTML("beforeend", `<article class="agent-panel-message is-josh"><strong>Agent Josh</strong><p>I could not complete that request (${escapeHtml(error.code || "request_failed")}). No action was executed.</p></article>`);
+    } finally {
+      button.disabled = false;
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  async function sendPanelFeedback(event) {
+    const button = event.currentTarget;
+    const comment = window.prompt("Optional comment (leave blank for none):", "");
+    try {
+      await jsonFetch(`/api/activity/${encodeURIComponent(button.dataset.activityId)}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
+        body: JSON.stringify({ sentiment: button.dataset.panelFeedback, comment: comment || null }),
+      });
+      button.parentElement.innerHTML = "<span>Feedback recorded with the execution trace.</span>";
+    } catch (error) {
+      window.alert(`Feedback was not recorded (${error.code || "request_failed"}).`);
+    }
   }
 
   function setWorkingContextDetail(value) {
@@ -1378,9 +1506,12 @@
     try {
       await bootstrapSession();
       await loadWebsite();
+      productLibrary = await jsonFetch("/api/library").catch(() => embeddedProductLibrary());
+      activityLedger = await jsonFetch("/api/activity").catch(() => ({ items: [], blocker: "activity_store_unavailable" }));
       renderShell();
       await loadCockpit();
       renderCockpit();
+      renderJoshPanelContext();
       bindCockpitEvents();
       const form = document.querySelector("#composer");
       const input = document.querySelector("#message-input");
@@ -1595,20 +1726,23 @@
     const defaultOperation = kind === "tenant" ? "tenants.set_default" : kind === "provider" ? "providers.set_default" : "highq.set_default";
     const resourceType = kind === "tenant" ? "onesource_tenant" : kind === "provider" ? "ai_provider" : "highq";
     const tester = item.tester || {};
+    const liveConnected = item.connectionReady && tester.externalCallPossible && tested.connected;
+    const rehearsalPassed = item.connectionReady && !tester.externalCallPossible;
     const testLabel = !tester.installed ? "Test adapter unavailable" : tester.externalCallPossible ? "Run bounded live test" : "Run rehearsal check";
     const testExplanation = tester.externalCallPossible
       ? "This invokes the installed bounded read-only connection adapter."
       : "This exercises Agent Josh's local connection workflow; no external API call is made.";
-    return `<article class="record-card ${item.connectionReady ? "is-ready" : "is-blocked"}" data-connection-kind="${escapeHtml(kind)}" data-connection-id="${escapeHtml(id)}">
-      <header><div><h3>${escapeHtml(label)}</h3><p>${escapeHtml(item.provider_type || item.region || item.base_url || kind)}</p></div>${chip(item.connectionReady, "Connected", item.blocker || "Not ready")}</header>
+    return `<article class="record-card ${liveConnected ? "is-ready" : "is-blocked"}" data-connection-kind="${escapeHtml(kind)}" data-connection-id="${escapeHtml(id)}">
+      <header><div><h3>${escapeHtml(label)}</h3><p>${escapeHtml(item.provider_type || item.region || item.base_url || kind)}</p></div>${liveConnected ? chip(true, "Live connected", "") : rehearsalPassed ? chip(false, "", "Rehearsal passed") : chip(false, "", item.blocker || "Not ready")}</header>
       <dl>
         <div><dt>Credential</dt><dd>${item.configured ? "Stored via reference" : "Not configured"}</dd></div>
-        <div><dt>Last test</dt><dd>${escapeHtml(tested.status || "not_tested")}</dd></div>
+        <div><dt>Last test</dt><dd>${escapeHtml(tested.observed_at || tested.tested_at || tested.status || "not_tested")}</dd></div>
+        <div><dt>Token health</dt><dd>${escapeHtml(tested.token_health || tested.expiry_state || (tester.externalCallPossible ? "Not reported by adapter" : "Not tested externally"))}</dd></div>
         <div><dt>Test capability</dt><dd>${escapeHtml(tester.installed ? titleCase(tester.mode) : "Not installed")}</dd></div>
         <div><dt>Role</dt><dd>${escapeHtml(defaultLabel)}</dd></div>
       </dl>
       ${kind === "tenant" ? oauthScopeInventory(item) : ""}
-      <p>${escapeHtml(item.nextSafeStep || "The latest bounded connection test succeeded.")}</p>
+      <p>${escapeHtml(liveConnected ? "The installed adapter completed a bounded live API check." : rehearsalPassed ? "A local rehearsal check passed; no external credential or API health was validated." : item.nextSafeStep || "A bounded live check has not succeeded.")}</p>
       <p class="connection-test-explanation">${escapeHtml(testExplanation)}</p>
       <div class="card-actions">
         <button type="button" data-admin-action="edit" data-kind="${escapeHtml(kind)}" data-id="${escapeHtml(id)}">Edit details</button>
@@ -1617,6 +1751,44 @@
         <button class="danger" type="button" data-admin-action="delete" data-operation="${deleteOperation}" data-field="${idField}" data-resource="${resourceType}" data-id="${escapeHtml(id)}" ${operationAvailable(deleteOperation) ? "" : "disabled"}>Review removal</button>
       </div>
     </article>`;
+  }
+
+  function routeSettingsRow(item) {
+    const route = item.configuredRoute || {};
+    const tenant = item.tenant || {};
+    const validation = item.capabilityValidation || {};
+    const gateValue = (key) => {
+      const gate = validation[key] || {};
+      const live = gate.source === "live_capability_probe" ? " · live verified" : "";
+      return `${titleCase(gate.status || "unknown")}${live}`;
+    };
+    const liveCheck = item.liveDiscovery || validation.live_discovery || {};
+    const liveStatus = liveCheck.valid
+      ? `Live read checked${liveCheck.observed_at ? ` · ${liveCheck.observed_at}` : ""}`
+      : item.connectionReady ? "Route configured; live product read not proven" : "Not live";
+    return `<details class="record-card route-condensed ${item.capabilityExecutable ? "is-ready" : "is-blocked"}"><summary><span><strong>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</strong><small>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</small></span><span>${chip(item.capabilityExecutable, "Live-capable", item.blocker || "Blocked")}</span><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Quick reassign" : "Set route"}</button></summary><dl><div><dt>Live status</dt><dd>${escapeHtml(liveStatus)}</dd></div><div><dt>Workspace route</dt><dd>${escapeHtml(gateValue("workspace_routing"))}</dd></div><div><dt>Tenant entitlement</dt><dd>${escapeHtml(gateValue("tenant_availability"))}</dd></div><div><dt>OAuth scopes</dt><dd>${escapeHtml(gateValue("oauth_scopes"))}</dd></div><div><dt>Feature readiness</dt><dd>${escapeHtml(gateValue("feature_readiness"))}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${item.client_manager?.product_support || "unknown"} · ${item.client_manager?.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p><strong>Exact next step:</strong> ${escapeHtml(item.nextSafeStep || "All independent capability gates are confirmed.")}</p>${item.configured ? `<div class="card-actions"><button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button></div>` : ""}</details>`;
+  }
+
+  function renderWorkspaceEnvironmentDashboard(activeWorkspace) {
+    const target = document.querySelector("#workspace-environment-dashboard");
+    if (!target || !activeWorkspace) return;
+    const config = activeWorkspace.configuration || {};
+    if (activeWorkspace.workspaceKind === "firm_engagement") {
+      const highq = administration.connections.highq || [];
+      const tenants = administration.connections.onesource || [];
+      const clientVisibility = administration.access?.clientVisibility || administration.access?.client_visibility || {};
+      const highqCount = clientVisibility.highqClientCount ?? clientVisibility.highq_client_count;
+      const oneSourceCount = clientVisibility.onesourceClientCount ?? clientVisibility.onesource_client_count;
+      const variance = Number.isFinite(highqCount) && Number.isFinite(oneSourceCount) ? highqCount - oneSourceCount : null;
+      const highqOnly = clientVisibility.highqOnlyClients || clientVisibility.highq_only_clients || [];
+      target.innerHTML = `<div class="application-library-heading"><div><p class="eyebrow">Firm environment</p><h2>Client register health</h2></div><span>HighQ compared with ONESOURCE</span></div><div class="application-metric-grid"><article><strong>${escapeHtml(highqCount ?? "—")}</strong><span>HighQ clients</span></article><article><strong>${escapeHtml(oneSourceCount ?? "—")}</strong><span>ONESOURCE clients</span></article><article><strong>${escapeHtml(variance ?? "—")}</strong><span>Variance</span></article><article><strong>${escapeHtml(highqOnly.length || "—")}</strong><span>HighQ-only</span></article></div><article class="admin-card"><h3>${highqCount == null || oneSourceCount == null ? "Comparison source not installed" : "HighQ-only clients"}</h3>${highqCount == null || oneSourceCount == null ? `<p>The workspace has ${escapeHtml(highq.length)} HighQ connection record(s) and ${escapeHtml(tenants.length)} ONESOURCE tenant record(s), but no live client-register comparison provider. Connection records are not client counts.</p><p>Blocker: client_register_comparison_provider_not_installed.</p>` : highqOnly.length ? `<ul class="safe-list">${highqOnly.map((item) => `<li><strong>${escapeHtml(item.name || item.clientName || item.id)}</strong><br><span>${escapeHtml(item.engagementState || item.status || "Engagement state unavailable")}</span></li>`).join("")}</ul>` : "<p>No HighQ-only clients were reported by the live comparison provider.</p>"}</article>`;
+      return;
+    }
+    const platform = administration.platform || {};
+    const summary = platform.summary || {};
+    const domains = platform.domains || [];
+    const countFor = (pattern) => domains.filter((item) => pattern.test(String(item.label || ""))).reduce((total, item) => total + Number(item.liveValidated || 0), 0);
+    target.innerHTML = `<div class="application-library-heading"><div><p class="eyebrow">Corporate environment</p><h2>Organisation and product health</h2></div><span>No client concepts</span></div><div class="application-metric-grid"><article><strong>${escapeHtml(countFor(/entit/i) || "—")}</strong><span>Live-validated entity tools</span></article><article><strong>${escapeHtml(countFor(/user/i) || "—")}</strong><span>Live-validated user tools</span></article><article><strong>${escapeHtml(countFor(/group/i) || "—")}</strong><span>Live-validated group tools</span></article><article><strong>${escapeHtml(config.productRouteCount || 0)}</strong><span>Connected product routes</span></article></div><article class="admin-card"><h3>Environment truth</h3><p>${escapeHtml(summary.liveValidated ? "Live Platform read validations are present for this deployment." : "No live organisation summary provider is installed; catalogue tool counts are not presented as entity, user, group or obligation counts.")}</p>${summary.liveValidated ? "" : "<p>Blocker: corporate_environment_summary_provider_not_installed.</p>"}</article>`;
   }
 
   function renderAdministration() {
@@ -1644,6 +1816,7 @@
 
     const counts = administration.overview.configuredCounts;
     document.querySelector("#admin-counts").innerHTML = Object.entries(counts).map(([key, value]) => `<article class="metric-card"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(titleCase(key))}</span></article>`).join("");
+    renderWorkspaceEnvironmentDashboard(activeWorkspace);
     document.querySelector("#admin-blockers").innerHTML = safeList(administration.overview.blockers, "No blockers reported.");
     document.querySelector("#admin-next-steps").innerHTML = safeList(administration.overview.nextSafeSteps, "No next steps required.");
 
@@ -1683,6 +1856,9 @@
         }
         return `<article class="record-card ${item.capabilityExecutable ? "is-ready" : "is-blocked"}"><header><div><h3>${escapeHtml(administration.preferences.schema.productLabels[item.product] || item.product)}</h3><p>${escapeHtml(item.configured ? `${tenant.code || tenant.id} · ${tenant.region || "region unavailable"}` : "Explicit route required")}</p></div>${chip(item.capabilityExecutable, "Executable", item.blocker || "Blocked")}</header><dl><div><dt>Workspace route</dt><dd>${escapeHtml(titleCase(workspaceRouting.status || "not confirmed"))}</dd></div><div><dt>Tenant entitlement / availability</dt><dd>${escapeHtml(titleCase(tenantAvailability.status || "unknown"))}</dd></div><div><dt>Required OAuth scopes</dt><dd>${escapeHtml(titleCase(oauthScopes.status || "unknown"))}</dd></div><div><dt>Feature readiness</dt><dd>${escapeHtml(titleCase(featureReadiness.status || "unknown"))}</dd></div><div><dt>Connection</dt><dd>${escapeHtml(item.connectionReady ? "Connected and tested" : "Not ready")}</dd></div><div><dt>Client Manager</dt><dd>${escapeHtml(item.configured ? `${clientManager.product_support || "unknown"} · ${clientManager.effective_discovery_mode || "unresolved"}` : "Not evaluated")}</dd></div><div><dt>Entity context</dt><dd>${escapeHtml(entityContext)}</dd></div><div><dt>Instance / mode</dt><dd>${escapeHtml([route.instance_id, route.edition, route.mode].filter(Boolean).join(" · ") || "Not required")}</dd></div></dl><p>${escapeHtml(item.nextSafeStep || "All four capability dimensions are confirmed independently.")}</p><div class="card-actions"><button type="button" data-admin-action="edit-route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.set") ? "" : "disabled"}>${item.configured ? "Edit route" : "Set route"}</button>${item.configured ? `<button class="danger" type="button" data-admin-action="delete" data-operation="product_routes.delete" data-field="product" data-resource="product_route" data-id="${escapeHtml(item.product)}" ${operationAvailable("product_routes.delete") ? "" : "disabled"}>Review route removal</button>` : ""}</div></article>`;
       }).join("")
+      : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Agent Josh will not infer them from tenant defaults.</p></article>`;
+    document.querySelector("#route-list").innerHTML = administration.routing.items.length
+      ? administration.routing.items.map(routeSettingsRow).join("")
       : `<article class="admin-card"><h3>No product routes</h3><p>Routes must be configured explicitly; Agent Josh will not infer them from tenant defaults.</p></article>`;
 
     const toolSummary = administration.platform.summary;
@@ -1748,10 +1924,11 @@
   function testOutcomeMessage(result, context) {
     const test = result?.connection_test || result || {};
     const status = test.status || "result unavailable";
-    const disposition = test.connected ? "Connected" : "Not connected";
     if (context.testExternal === false) {
-      return `Rehearsal check completed. The local read-only adapter ran; no external API call was made. Result: ${disposition} (${status}).`;
+      const rehearsal = test.connected ? "Rehearsal passed" : "Rehearsal failed";
+      return `${rehearsal}. The local check ran; no external API call was made and no credential or token health was validated (${status}).`;
     }
+    const disposition = test.connected ? "Live connection validated" : "Not connected";
     return `Bounded connection test completed. Result: ${disposition} (${status}).`;
   }
 
@@ -1904,6 +2081,7 @@
       panel.hidden = false;
       panel.classList.add("is-active");
       panel.querySelector("h2")?.focus?.();
+      renderJoshPanelContext();
     }));
     document.querySelectorAll("[data-open-form]").forEach((button) => button.addEventListener("click", () => {
       ({ tenant: tenantForm, provider: providerForm, highq: highqForm, route: routeForm })[button.dataset.openForm]?.();
@@ -1947,22 +2125,13 @@
 
   const applicationSurfaceCopy = {
     my_work: {
-      label: "My Work",
-      eyebrow: "Your work queue",
-      heading: "Actions and statuses that need your attention.",
-      lede: "Assigned actions, work you have saved, and product-process statuses belong here. Agent Josh will not turn configuration into pretend work.",
-      kicker: "Current work",
-      sectionHeading: "Actions and watched work",
-      note: "Only connected or explicitly saved items",
-    },
-    chat: {
-      label: "Chat",
-      eyebrow: "Agent Josh intelligence",
-      heading: "Talk to Agent Josh.",
-      lede: "Model chat is separate from deterministic workflow planning. A successful connection rehearsal does not prove that a model adapter is installed.",
-      kicker: "Conversation",
-      sectionHeading: "Intelligence runtime",
-      note: "No simulated model replies",
+      label: "Home",
+      eyebrow: "Workspace home",
+      heading: "The work, health and controls relevant to you.",
+      lede: "Favourites, current activity, alerts and environment health adapt to the active workspace and configured role without turning setup into pretend work.",
+      kicker: "Your operational view",
+      sectionHeading: "Today",
+      note: "Workspace, role and live source aware",
     },
     tools: {
       label: "Tools",
@@ -2001,13 +2170,13 @@
       note: "Missing status feeds are explicit",
     },
     activity: {
-      label: "Evidence",
-      eyebrow: "Recorded outcomes",
-      heading: "What has Agent Josh actually recorded?",
-      lede: "Review the active workspace configuration and the current onboarding run. If no durable evidence exists, Agent Josh says so plainly.",
-      kicker: "Workspace evidence",
-      sectionHeading: "Available records",
-      note: "Only recorded evidence is shown",
+      label: "Audit Trail",
+      eyebrow: "Auditable activity",
+      heading: "Actions, conversations and outcomes.",
+      lede: "Inspect the initiator, context, governed target, canonical call, outcome, verification, failure diagnostics and feedback captured for this workspace.",
+      kicker: "Append-only runtime trail",
+      sectionHeading: "Recorded activity",
+      note: "Secrets removed before capture",
     },
   };
 
@@ -2173,18 +2342,48 @@
     const run = cockpit?.run || {};
     const runStarted = run.started === true;
     const favoriteSkills = (productLibrary?.skills?.items || []).filter((item) => item.favorite);
-    const saved = favoriteSkills.map((item) => `<article class="application-work-card"><p class="eyebrow">Saved skill</p><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)} @ ${escapeHtml(item.version)}</p><a class="secondary" href="/app/skills">Open skill library</a></article>`).join("");
-    const onboarding = runStarted ? `<article class="application-work-card is-featured"><div><p class="eyebrow">Action in progress</p><h3>Continue client onboarding</h3><p>This is a real current run for the active workspace, with ${escapeHtml(run.runtimeArtifactCount || 0)} recorded artifacts.</p></div><div class="application-work-status"><span>Current state</span><strong>${escapeHtml(titleCase(run.controlledActionState || run.state))}</strong><small>Source: onboarding cockpit</small></div>${skillPath ? `<a class="primary" href="${skillPath}">Continue</a>` : ""}</article>` : "";
+    const context = currentAssistantContext();
+    const persona = (website?.experience?.configuredPersonas || []).find((item) => item.id === context.persona);
+    const config = workspace.configuration || {};
+    const setupStages = Object.values(workspace.workspaceSetup?.stages || {});
+    const routeHealth = `${config.productRouteCount || 0}/${(config.enabledProducts || []).length}`;
+    const recent = (activityLedger?.items || []).slice(0, 3);
+    const saved = favoriteSkills.map((item) => `<article class="application-work-card"><p class="eyebrow">Favourite skill</p><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.id)} @ ${escapeHtml(item.version)}</p>${item.id === "client.onboarding" && skillPath ? `<a class="secondary" href="${skillPath}">Open skill</a>` : `<a class="secondary" href="/app/skills">Open skill</a>`}</article>`).join("");
+    const onboarding = runStarted ? `<article class="application-work-card is-featured"><div><p class="eyebrow">Recent workflow</p><h3>Continue client onboarding</h3><p>This current run has ${escapeHtml(run.runtimeArtifactCount || 0)} recorded artifacts and retains its governed product gates.</p></div><div class="application-work-status"><span>Current state</span><strong>${escapeHtml(titleCase(run.controlledActionState || run.state))}</strong><small>Source: onboarding cockpit</small></div>${skillPath ? `<a class="primary" href="${skillPath}">Continue</a>` : ""}</article>` : "";
     const unavailableSources = productLibrary?.work?.sources || [];
     const sources = unavailableSources.length ? `<article class="application-work-card is-unavailable"><p class="eyebrow">Work sources not connected</p><h3>${escapeHtml(unavailableSources.length)} status feeds are unavailable</h3><p>${escapeHtml(unavailableSources.map((item) => item.label).join(" · "))}.</p><small>Configured products and connections are not treated as work items. Each feed will appear here only when a real status provider is installed.</small></article>` : "";
-    const empty = !onboarding && !saved ? `<article class="application-empty"><h3>No assigned or saved actions</h3><p>Agent Josh has no connected HighQ tasks, active product-status items, or favourited skills to show for this workspace.</p><a class="secondary" href="/app/skills">Browse skills</a></article>` : "";
-    return `${onboarding}${saved ? `<div class="application-work-grid">${saved}</div>` : ""}${empty}${sources ? `<div class="application-source-grid">${sources}</div>` : ""}`;
+    const audience = workspace.workspaceKind === "firm_engagement"
+      ? `<article class="application-work-card"><p class="eyebrow">Client work</p><h3>Client dashboard</h3><p>${context.client ? `Current client: ${escapeHtml(context.client)}.` : "Choose a client inside a client-scoped skill before running client work."}</p><a class="secondary" href="/app/dashboards">Client dashboards</a></article><article class="application-work-card"><p class="eyebrow">Across the firm</p><h3>Cross-client tools and skills</h3><p>Use unscoped reads and portfolio workflows without pretending a client is selected.</p><a class="secondary" href="/app/tools">Cross-client library</a></article>`
+      : `<article class="application-work-card"><p class="eyebrow">Organisation</p><h3>Entity dashboard</h3><p>Entity and organisation work stays separate from firm-only client concepts.</p><a class="secondary" href="/app/dashboards">Organisation dashboards</a></article><article class="application-work-card"><p class="eyebrow">Tax function</p><h3>Cross-entity tools and skills</h3><p>Review organisation-wide capabilities and workflows for ${escapeHtml(workspace.owningOrganisation)}.</p><a class="secondary" href="/app/tools">Cross-entity library</a></article>`;
+    const recentCards = recent.map((item) => `<article class="application-work-card"><p class="eyebrow">Recent activity</p><h3>${escapeHtml(titleCase(item.eventType || "Recorded event"))}</h3><p>${escapeHtml(item.target?.label || item.target?.id || item.operation || item.outcome || "Recorded")}</p><a class="secondary" href="/app/activity">View audit trace</a></article>`).join("");
+    return `<div class="home-health"><article><strong>${escapeHtml(persona?.label || "Role")}</strong><span>Active configured role</span></article><article><strong>${escapeHtml(routeHealth)}</strong><span>Products explicitly routed</span></article><article><strong>${escapeHtml(`${setupStages.filter(Boolean).length}/${setupStages.length}`)}</strong><span>Environment health gates</span></article><article><strong>${escapeHtml(recent.length)}</strong><span>Recent audit records</span></article></div>${onboarding}<div class="application-work-grid">${audience}${saved}${recentCards}</div>${!onboarding && !saved && !recentCards ? `<article class="application-empty"><h3>No current assigned work</h3><p>Use the libraries or the Agent Josh panel to start a governed tool, skill or workflow.</p><a class="secondary" href="/app/skills">Browse skills</a></article>` : ""}${sources ? `<div class="application-source-grid">${sources}</div>` : ""}`;
   }
 
   function renderActualTools() {
     const tools = productLibrary?.tools || {};
     const source = productLibrary?.sources?.tools?.path || "Capability registry unavailable";
-    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, operation, method or API path"><span>${escapeHtml(tools.summary?.operationCount || 0)} operations across ${escapeHtml(tools.summary?.productCount || 0)} products</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Catalogue presence does not prove tenant entitlement, permission or live validation.</p><div class="application-tool-grid" id="tool-results">${(tools.products || []).map((item) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}"><header><div><p class="eyebrow">API catalogue</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Read</dt><dd>${escapeHtml(item.readCount)}</dd></div><div><dt>Write</dt><dd>${escapeHtml(item.writeCount)}</dd></div><div><dt>Destructive</dt><dd>${escapeHtml(item.destructiveCount)}</dd></div><div><dt>Needs review</dt><dd>${escapeHtml(item.reviewNeededCount)}</dd></div></dl></article>`).join("")}</div>`;
+    const orderKey = `agent-josh-tool-order:${workspaceIndex?.activeWorkspace?.workspaceId}`;
+    const available = tools.products || [];
+    let order = null;
+    try { order = JSON.parse(localStorage.getItem(orderKey) || "null"); } catch (_) { order = null; }
+    if (!Array.isArray(order)) order = available.map((item) => item.product);
+    const ordered = [...available].sort((a, b) => {
+      if (assistantSelection.toolSort === "alphabetical") return a.product.localeCompare(b.product);
+      const ai = order.indexOf(a.product); const bi = order.indexOf(b.product);
+      return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
+    });
+    const selectedProduct = assistantSelection.product;
+    const cards = ordered.map((item, index) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}" data-tool-product="${escapeHtml(item.product)}"><header><div><p class="eyebrow">Canonical API inventory</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Read</dt><dd>${escapeHtml(item.readCount)}</dd></div><div><dt>Write</dt><dd>${escapeHtml(item.writeCount)}</dd></div><div><dt>Destructive</dt><dd>${escapeHtml(item.destructiveCount)}</dd></div><div><dt>Needs semantic review</dt><dd>${escapeHtml(item.reviewNeededCount)}</dd></div></dl><div class="tool-product-actions"><button class="primary" type="button" data-open-product="${escapeHtml(item.product)}">Open tools</button><button type="button" data-move-product="up" data-product="${escapeHtml(item.product)}" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" data-move-product="down" data-product="${escapeHtml(item.product)}" ${index === ordered.length - 1 ? "disabled" : ""}>↓</button></div></article>`).join("");
+    const operations = selectedProduct ? (tools.items || []).filter((item) => item.product === selectedProduct).slice(0, 100) : [];
+    const detail = selectedProduct ? `<section class="application-tool-detail"><div class="application-library-heading"><div><p class="eyebrow">${escapeHtml(selectedProduct)}</p><h2>Runnable tool inventory</h2></div><button class="ghost" type="button" data-close-product>Close</button></div><div class="application-tool-grid">${operations.map(toolOperationCard).join("")}</div></section>` : "";
+    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, operation, method or API path"><select id="tool-sort" aria-label="Sort product cards"><option value="custom" ${assistantSelection.toolSort !== "alphabetical" ? "selected" : ""}>My order</option><option value="alphabetical" ${assistantSelection.toolSort === "alphabetical" ? "selected" : ""}>Alphabetical</option></select><span>${escapeHtml(tools.summary?.operationCount || 0)} operations across ${escapeHtml(tools.summary?.productCount || 0)} products</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Read/write classification, semantic-review state and context are registry-derived; a route or catalogue entry is never presented as execution proof.</p><div class="application-tool-grid" id="tool-results">${cards}${detail}</div>`;
+  }
+
+  function toolOperationCard(item) {
+    const mode = item.reviewNeeded ? "Manual checkpoint" : item.deprecated ? "Unavailable" : String(item.method).toUpperCase() === "GET" ? "Read-only" : "Context check";
+    const positive = mode === "Read-only";
+    const required = (item.requiredContext || []).map((value) => value.name).filter(Boolean);
+    return `<article class="application-tool-card" data-operation-id="${escapeHtml(item.id)}"><header><div><p class="eyebrow">${escapeHtml(item.method)} · ${escapeHtml(mode)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(positive, mode, mode)}</header><code>${escapeHtml(item.path)}</code><p><strong>Required context:</strong> ${escapeHtml(required.join(", ") || "No operation-specific values declared")}</p><footer><span>${escapeHtml(item.operationId || item.id)}</span><button class="secondary" type="button" data-resolve-tool="${escapeHtml(item.id)}">Resolve &amp; run</button></footer><div class="application-tool-resolution" data-tool-resolution hidden></div></article>`;
   }
 
   function renderActualSkills(workspace, skillPath) {
@@ -2202,14 +2401,36 @@
     const workflows = productLibrary?.workflows || {};
     const registered = workflows.items || [];
     const candidates = workflows.candidates || [];
-    const categories = new Set(candidates.map((item) => item.category));
-    const registeredCards = registered.map((item) => `<article class="application-workflow-card" data-search="${escapeHtml([item.id, item.label, item.product, item.businessGoal, "registered"].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.product)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.runnable, "Runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Maturity</dt><dd>${escapeHtml((item.maturity || "unknown").replaceAll("_", " "))}</dd></div><div><dt>Live validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd></div></dl><small>${escapeHtml(item.id)}</small></article>`).join("");
-    const candidateCards = candidates.map((item) => `<article class="application-workflow-card is-candidate" data-search="${escapeHtml([item.id, item.label, item.category, ...(item.products || []), item.businessGoal, item.gap, "candidate"].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.category)} · ${escapeHtml((item.products || []).join(" + "))}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(false, "", "Candidate")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Canonical operations evidenced</dt><dd>${escapeHtml(item.evidenceOperationCount)}</dd></div><div><dt>Runnable</dt><dd>No — not registered</dd></div></dl><div class="application-workflow-gap"><strong>What remains to prove</strong><span>${escapeHtml(item.gap)}</span></div><small>${escapeHtml(item.id)}</small></article>`).join("");
-    return `<div class="application-library-controls"><label for="workflow-search">Search workflows</label><input id="workflow-search" type="search" placeholder="Product, process, outcome or workflow ID"><span>${escapeHtml(registered.length)} registered · ${escapeHtml(candidates.length)} evidenced candidates</span></div><div class="application-workflow-summary"><article><strong>${escapeHtml(workflows.summary?.runnableCount || 0)}</strong><span>Contract-runnable</span></article><article><strong>${escapeHtml(workflows.summary?.blockedCount || 0)}</strong><span>Registered but blocked</span></article><article><strong>${escapeHtml(candidates.length)}</strong><span>Candidate workflows</span></article><article><strong>${escapeHtml(categories.size)}</strong><span>Candidate process families</span></article></div><p class="application-provenance">Registered source: ${escapeHtml(source)}. Candidate source: ${escapeHtml(candidateSource)}. Candidates are tied to canonical operations but remain non-runnable until their sequence, approvals, readback and failure semantics are registered.</p><div id="workflow-results"><div class="application-library-heading"><div><p class="eyebrow">Governed runtime</p><h2>Registered workflows</h2></div><span>${escapeHtml(registered.length)} exact workflow contracts</span></div><div class="application-workflow-grid">${registeredCards}</div><div class="application-library-heading"><div><p class="eyebrow">Evidenced design backlog</p><h2>Workflow candidates</h2></div><span>${escapeHtml(candidates.length)} candidates across ${escapeHtml(categories.size)} process families</span></div><div class="application-workflow-grid">${candidateCards || `<article class="application-empty"><h3>No candidate catalogue loaded</h3><p>The registered workflow list remains authoritative.</p></article>`}</div></div>`;
+    const categories = [...new Set(candidates.map((item) => item.category))];
+    const domainOrder = ["Administration", "Statutory Reporting", "Tax Compliance", "Global Tax Reporting", "Data Collection", "Review & Sign-off"];
+    const domainFor = (item) => {
+      const text = [item.category, item.product, item.label, item.businessGoal].join(" ").toLowerCase();
+      if (/statutory|osr|accounts/.test(text)) return "Statutory Reporting";
+      if (/review|sign.off|filing|efil/.test(text)) return "Review & Sign-off";
+      if (/dataflow|collect|import|trial balance|data hub/.test(text)) return "Data Collection";
+      if (/global|provision|reporting/.test(text)) return "Global Tax Reporting";
+      if (/corporate tax|return|oct|calendar|obligation/.test(text)) return "Tax Compliance";
+      return "Administration";
+    };
+    const cardsFor = (items, candidate = false) => items.map((item) => {
+      const domain = domainFor(item);
+      const blockers = (item.blockers || []).map((value) => value.message || value.code).filter(Boolean);
+      return `<article class="application-workflow-card ${candidate ? "is-candidate" : ""}" data-search="${escapeHtml([item.id, item.label, item.category, item.product, ...(item.products || []), item.businessGoal, item.gap, domain].join(" "))}" data-workflow-id="${escapeHtml(item.id)}"><header><div><p class="eyebrow">${escapeHtml(domain)} · ${escapeHtml(item.product || (item.products || []).join(" + "))}</p><h3>${escapeHtml(item.label)}</h3></div>${candidate ? chip(false, "", "Evidenced candidate") : chip(item.runnable, "Contract-runnable", "Blocked")}</header><p>${escapeHtml(item.businessGoal)}</p><dl><div><dt>Live execution validated</dt><dd>${item.liveExecutionValidated ? "Yes" : "No"}</dd><div><dt>Canonical operations</dt><dd>${escapeHtml(item.evidenceOperationCount || item.capabilityCount || 0)}</dd></div></dl>${candidate ? `<div class="application-workflow-gap"><strong>Exact gap</strong><span>${escapeHtml(item.gap)}</span></div>` : blockers.length ? `<div class="application-workflow-gap"><strong>Exact blocker</strong><span>${escapeHtml(blockers.join(" · "))}</span></div>` : `<div class="application-workflow-gap"><strong>Execution truth</strong><span>${item.liveExecutionValidated ? "Live validation is recorded." : "Contract-runnable does not mean this deployment has a live execution adapter."}</span></div>`}<small>${escapeHtml(item.id)}</small></article>`;
+    }).join("");
+    const domainSections = domainOrder.map((domain) => {
+      const items = [...registered, ...candidates].filter((item) => domainFor(item) === domain);
+      if (!items.length) return "";
+      return `<div class="application-library-heading"><div><p class="eyebrow">Business domain</p><h2>${escapeHtml(domain)}</h2></div><span>${escapeHtml(items.length)} workflows</span></div><div class="application-workflow-grid">${cardsFor(registered.filter((item) => domainFor(item) === domain))}${cardsFor(candidates.filter((item) => domainFor(item) === domain), true)}</div>`;
+    }).join("");
+    const stepOptions = (productLibrary?.tools?.items || []).map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.product)} · ${escapeHtml(item.label)}</option>`).join("");
+    const compositionSteps = assistantSelection.compositionSteps || [];
+    const saved = workflowCompositions.map((item) => `<article class="application-workflow-card is-candidate"><header><div><p class="eyebrow">Saved composition</p><h3>${escapeHtml(item.name)}</h3></div>${chip(false, "", "Plan-only")}</header><p>${escapeHtml(item.steps.length)} canonical tools validated. ${escapeHtml(item.blockers?.[0]?.message || "Execution adapter unavailable.")}</p><small>${escapeHtml(item.id)}</small></article>`).join("");
+    return `<div class="application-library-controls"><label for="workflow-search">Search workflows</label><input id="workflow-search" type="search" placeholder="Business outcome, domain, product or workflow ID"><span>${escapeHtml(registered.length)} registered · ${escapeHtml(candidates.length)} evidenced candidates</span></div><div class="application-workflow-summary"><article><strong>${escapeHtml(workflows.summary?.runnableCount || 0)}</strong><span>Contract-runnable</span></article><article><strong>${escapeHtml(workflows.summary?.blockedCount || 0)}</strong><span>Registered but blocked</span></article><article><strong>${escapeHtml(candidates.length)}</strong><span>Evidenced candidates</span></article><article><strong>${escapeHtml(categories.length)}</strong><span>Candidate process families</span></article></div><p class="application-provenance">Registered source: ${escapeHtml(source)}. Candidate source: ${escapeHtml(candidateSource)}. “Runnable” is the registered contract state; live validation is shown separately and candidates are never promoted by this screen.</p><div id="workflow-results">${domainSections}</div><section class="workflow-builder" aria-labelledby="workflow-builder-heading"><div class="application-library-heading"><div><p class="eyebrow">Custom workflow builder</p><h2 id="workflow-builder-heading">Compose real tools</h2></div><span>Dependencies and capability IDs validated before save</span></div><form id="workflow-step-form"><label>Tool step<select id="workflow-step-picker">${stepOptions}</select></label><button class="secondary" type="submit">Add step</button></form><div class="workflow-builder-list" id="workflow-builder-list">${compositionSteps.map((id, index) => `<div class="workflow-builder-step"><span>${escapeHtml(index + 1)}. ${escapeHtml(id)}</span><button type="button" data-remove-workflow-step="${escapeHtml(index)}">Remove</button></div>`).join("") || "<p class=\"application-provenance\">Add at least two canonical tool steps.</p>"}</div><form id="workflow-save-form"><label>Workflow name<input id="workflow-name" maxlength="120" placeholder="e.g. Collect and validate trial balance" required></label><button class="primary" type="submit" ${compositionSteps.length < 2 ? "disabled" : ""}>Validate and save</button></form><div id="workflow-builder-notice" class="admin-notice" role="status"></div>${saved ? `<div class="application-library-heading"><div><p class="eyebrow">Workspace compositions</p><h2>Saved workflows</h2></div><span>${escapeHtml(workflowCompositions.length)} saved</span></div><div class="application-workflow-grid">${saved}</div>` : ""}</section>`;
   }
 
-  function renderActualDashboards() {
-    return `<div class="application-dashboard-grid">${(productLibrary?.dashboards?.items || []).map((item) => `<article class="application-dashboard-card ${item.available ? "is-ready" : "is-unavailable"}"><header><div><p class="eyebrow">${item.available ? "Available" : "Status source not installed"}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.available, "Open", "Unavailable")}</header><p>${escapeHtml(item.description)}</p>${item.available ? `<a class="secondary" href="${escapeHtml(item.href)}">Open dashboard</a><small>Source: ${escapeHtml(item.source)}</small>` : `<small>Blocker: ${escapeHtml(item.blocker.replaceAll("_", " "))}</small>`}</article>`).join("")}</div>`;
+  function renderActualDashboards(workspace) {
+    const items = (productLibrary?.dashboards?.items || []).filter((item) => workspace.workspaceKind === "firm_engagement" || item.id !== "onboarding-evidence");
+    return `<div class="application-dashboard-grid">${items.map((item) => `<article class="application-dashboard-card ${item.available ? "is-ready" : "is-unavailable"}"><header><div><p class="eyebrow">${item.available ? "Available" : "Status source not installed"}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(item.available, "Open", "Unavailable")}</header><p>${escapeHtml(item.description)}</p>${item.available ? `<a class="secondary" href="${escapeHtml(item.href)}">Open dashboard</a><small>Source: ${escapeHtml(item.source)}</small>` : `<small>Blocker: ${escapeHtml(item.blocker.replaceAll("_", " "))}</small>`}</article>`).join("")}</div>`;
   }
 
   function renderChat() {
@@ -2240,8 +2461,36 @@
         return;
       }
       const matches = operations.filter((item) => [item.product, item.label, item.operationId, item.method, item.path].join(" ").toLowerCase().includes(query)).slice(0, 80);
-      target.innerHTML = matches.length ? matches.map((item) => `<article class="application-tool-card"><header><div><p class="eyebrow">${escapeHtml(item.product)} · ${escapeHtml(item.method)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(!item.reviewNeeded, item.readWrite || "Classified", "Review")}</header><code>${escapeHtml(item.path)}</code><footer><span>${escapeHtml(item.operationId || item.id)}</span>${item.catalogueUrl ? `<a href="${escapeHtml(item.catalogueUrl)}" target="_blank" rel="noreferrer">API reference</a>` : ""}</footer></article>`).join("") : `<article class="application-empty"><h3>No matching operations</h3><p>Try a product name, HTTP method, operation ID or path.</p></article>`;
+      target.innerHTML = matches.length ? matches.map(toolOperationCard).join("") : `<article class="application-empty"><h3>No matching operations</h3><p>Try a product name, HTTP method, operation ID or path.</p></article>`;
+      bindToolResolutionButtons();
     });
+    document.querySelector("#tool-sort")?.addEventListener("change", (event) => {
+      assistantSelection.toolSort = event.currentTarget.value;
+      renderApplication();
+    });
+    document.querySelectorAll("[data-open-product]").forEach((button) => button.addEventListener("click", () => {
+      assistantSelection.product = button.dataset.openProduct;
+      assistantSelection.tool = null;
+      renderApplication();
+    }));
+    document.querySelector("[data-close-product]")?.addEventListener("click", () => {
+      assistantSelection.product = null;
+      assistantSelection.tool = null;
+      renderApplication();
+    });
+    document.querySelectorAll("[data-move-product]").forEach((button) => button.addEventListener("click", () => {
+      const key = `agent-josh-tool-order:${workspaceIndex?.activeWorkspace?.workspaceId}`;
+      let order = [];
+      try { order = JSON.parse(localStorage.getItem(key) || "[]"); } catch (_) { order = []; }
+      if (!Array.isArray(order) || !order.length) order = (productLibrary?.tools?.products || []).map((item) => item.product);
+      const index = order.indexOf(button.dataset.product);
+      const next = button.dataset.moveProduct === "up" ? index - 1 : index + 1;
+      if (index >= 0 && next >= 0 && next < order.length) [order[index], order[next]] = [order[next], order[index]];
+      localStorage.setItem(key, JSON.stringify(order));
+      assistantSelection.toolSort = "custom";
+      renderApplication();
+    }));
+    bindToolResolutionButtons();
     document.querySelectorAll("[data-favorite-skill]").forEach((button) => button.addEventListener("click", async () => {
       const id = button.dataset.favoriteSkill;
       const favorites = new Set((productLibrary?.skills?.items || []).filter((item) => item.favorite).map((item) => item.id));
@@ -2257,6 +2506,44 @@
         window.alert(`The favourite was not saved (${error.code || error.message || "request_failed"}).`);
       }
     }));
+    document.querySelectorAll("[data-workflow-id]").forEach((card) => card.addEventListener("click", () => {
+      assistantSelection.workflow = card.dataset.workflowId;
+      renderJoshPanelContext();
+    }));
+    document.querySelector("#workflow-step-form")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const id = document.querySelector("#workflow-step-picker")?.value;
+      const steps = assistantSelection.compositionSteps || [];
+      if (id && !steps.includes(id)) steps.push(id);
+      assistantSelection.compositionSteps = steps;
+      renderApplication();
+    });
+    document.querySelectorAll("[data-remove-workflow-step]").forEach((button) => button.addEventListener("click", () => {
+      const steps = [...(assistantSelection.compositionSteps || [])];
+      steps.splice(Number(button.dataset.removeWorkflowStep), 1);
+      assistantSelection.compositionSteps = steps;
+      renderApplication();
+    }));
+    document.querySelector("#workflow-save-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector("button");
+      const notice = document.querySelector("#workflow-builder-notice");
+      button.disabled = true;
+      try {
+        const saved = await jsonFetch("/api/workflow-compositions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
+          body: JSON.stringify({ name: document.querySelector("#workflow-name").value.trim(), steps: assistantSelection.compositionSteps || [] }),
+        });
+        workflowCompositions.push(saved);
+        assistantSelection.compositionSteps = [];
+        renderApplication();
+      } catch (error) {
+        notice.textContent = `The composition was not saved (${error.code || "request_failed"}).`;
+        button.disabled = false;
+      }
+    });
+    document.querySelectorAll("[data-panel-feedback]").forEach((button) => button.addEventListener("click", sendPanelFeedback));
     const chatForm = document.querySelector("#chat-composer");
     if (chatForm) chatForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -2278,12 +2565,45 @@
     });
   }
 
+  function bindToolResolutionButtons() {
+    document.querySelectorAll("[data-resolve-tool]").forEach((button) => {
+      if (button.dataset.bound === "true") return;
+      button.dataset.bound = "true";
+      button.addEventListener("click", async () => {
+        const card = button.closest("[data-operation-id]");
+        const target = card.querySelector("[data-tool-resolution]");
+        button.disabled = true;
+        assistantSelection.tool = button.dataset.resolveTool;
+        renderJoshPanelContext();
+        try {
+          const result = await jsonFetch("/api/tools/resolve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
+            body: JSON.stringify({ capabilityId: button.dataset.resolveTool, context: currentAssistantContext() }),
+          });
+          const missing = result.missingContext?.length ? `<p><strong>Choices still required:</strong> ${escapeHtml(result.missingContext.join(", "))}</p>` : "";
+          const options = result.availableOptions?.length ? `<p><strong>Resolved context:</strong> ${escapeHtml(result.availableOptions.map((item) => `${item.kind}: ${item.value}`).join(" · "))}</p>` : "";
+          const setup = result.setupAction ? `<a class="secondary" href="${escapeHtml(result.setupAction.href)}">${escapeHtml(result.setupAction.label)}</a>` : "";
+          const feedback = result.activityId ? `<div class="agent-panel-feedback"><span>Rate resolution</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(result.activityId)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(result.activityId)}">👎</button></div>` : "";
+          target.innerHTML = `<strong>${escapeHtml(titleCase(result.state))}</strong><p>${escapeHtml(result.message)}</p>${missing}${options}<p><strong>Exact blocker:</strong> ${escapeHtml(result.blocker?.replaceAll("_", " ") || "None")}</p>${setup}${feedback}`;
+          target.hidden = false;
+          target.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => feedbackButton.addEventListener("click", sendPanelFeedback));
+          button.textContent = result.canExecute ? "Run" : "Checked";
+        } catch (error) {
+          target.innerHTML = `<p>Context resolution failed (${escapeHtml(error.code || "request_failed")}). No canonical API call was attempted.</p>`;
+          target.hidden = false;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+  }
+
   function renderActivity(workspace) {
-    const activity = administration?.activity;
-    const providerReady = activity?.providerConfigured === true;
-    const run = cockpit?.run;
-    const skillPath = applicationSkillPath(workspace);
-    return `<div class="application-activity-grid"><article class="application-evidence-card"><header><div><p class="eyebrow">Workspace record</p><h3>Configuration v${escapeHtml(workspace.configurationVersion)}</h3></div>${chip(true, "Recorded", "")}</header><dl><div><dt>Workspace</dt><dd>${escapeHtml(workspace.displayName)}</dd></div><div><dt>Configuration ID</dt><dd>${escapeHtml(workspace.configurationId)}</dd></div></dl><p>This identifies the exact workspace configuration used for the work shown here.</p></article><article class="application-evidence-card"><header><div><p class="eyebrow">Onboarding run</p><h3>${escapeHtml(run?.started ? titleCase(run.controlledActionState || run.state) : "Not started")}</h3></div>${applicationStateChip(run?.started ? "Recorded" : "No run")}</header><dl><div><dt>Run ID</dt><dd>${escapeHtml(run?.runId || "No run evidence")}</dd></div><div><dt>Evidence artifacts</dt><dd>${escapeHtml(run?.runtimeArtifactCount || 0)}</dd></div></dl><p>${run?.started ? "Open onboarding to review the decisions, gates and evidence for this run." : "Start onboarding before expecting run evidence."}</p>${skillPath ? `<a class="secondary" href="${skillPath}">Open onboarding</a>` : ""}</article><article class="application-evidence-card ${providerReady ? "is-ready" : "is-attention"}"><header><div><p class="eyebrow">Durable history</p><h3>${providerReady ? "Available" : "Unavailable"}</h3></div>${chip(providerReady, "Recorded", "Unavailable")}</header><p>${escapeHtml(providerReady ? "Append-only activity persistence is configured for this deployment." : "Cross-session activity history is not installed. Agent Josh will not invent a timeline.")}</p><a class="secondary" href="/app/administration">Review evidence settings</a></article></div>`;
+    const items = activityLedger?.items || [];
+    const retention = activityLedger?.durable ? "Deployment-managed durable store" : activityLedger?.blocker ? "Provider unavailable" : "Process-lifetime local ledger";
+    if (!items.length) return `<article class="application-empty is-attention"><h3>No audit records for this workspace yet</h3><p>${escapeHtml(activityLedger?.blocker ? "The canonical activity provider is unavailable." : "Run a tool context check, ask Agent Josh, save a workflow, or perform a governed action to create the first record.")}</p><dl><div><dt>Retention</dt><dd>${escapeHtml(retention)}</dd></div><div><dt>Secrets</dt><dd>Removed before capture</dd></div></dl></article>`;
+    return `<div class="application-workflow-summary"><article><strong>${escapeHtml(items.length)}</strong><span>Workspace records</span></article><article><strong>${escapeHtml(items.filter((item) => item.outcome === "failed").length)}</strong><span>Failures</span></article><article><strong>${escapeHtml(items.filter((item) => (item.feedback || []).length).length)}</strong><span>With feedback</span></article><article><strong>${activityLedger?.durable ? "Yes" : "No"}</strong><span>Durable across restart</span></article></div><p class="application-provenance">${escapeHtml(retention)}. Records are append-only in this runtime. Request, context, response, action, outcome, failure diagnostics and feedback are sanitized before storage.</p><div class="application-activity-grid">${items.map((item) => `<article class="application-evidence-card audit-event ${item.outcome === "failed" ? "is-attention" : "is-ready"}"><header><div><p class="eyebrow">${escapeHtml(item.eventType)}</p><h3>${escapeHtml(item.target?.label || item.target?.id || item.operation || titleCase(item.outcome || "Recorded"))}</h3></div>${chip(item.outcome !== "failed", titleCase(item.outcome || "Recorded"), "Failed")}</header><dl><div><dt>Initiator</dt><dd>${escapeHtml(item.actor?.subject || "Unknown")}</dd></div><div><dt>Recorded</dt><dd>${escapeHtml(item.recordedAt || item.completedAt || "Unknown")}</dd></div><div><dt>Feedback</dt><dd>${escapeHtml((item.feedback || []).length)}</dd></div></dl><details><summary>Execution details</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>${item.id ? `<div class="agent-panel-feedback"><span>Rate this outcome</span><button type="button" data-panel-feedback="up" data-activity-id="${escapeHtml(item.id)}">👍</button><button type="button" data-panel-feedback="down" data-activity-id="${escapeHtml(item.id)}">👎</button></div>` : ""}</article>`).join("")}</div>`;
   }
 
   function renderApplication() {
@@ -2303,18 +2623,18 @@
     document.querySelector("#application-section-heading").textContent = copy.sectionHeading;
     document.querySelector("#application-section-note").textContent = copy.note;
     document.querySelector("#application-topbar-status").textContent = `Configuration v${workspace.configurationVersion}`;
-    document.querySelector("#application-hero-actions").innerHTML = surface === "activity"
-      ? `${skillPath ? `<a class="primary" href="${skillPath}">Open onboarding</a>` : ""}<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/workspaces">Change workspace</a>`
-      : surface === "my_work"
-        ? `<a class="secondary" href="/app/administration?section=workspace">Workspace settings</a>`
-        : surface === "chat"
-          ? `<a class="secondary" href="/app/administration">Intelligence settings</a><a class="ghost" href="/app/my-work">My Work</a>`
-          : `<a class="secondary" href="/app/my-work">My Work</a><a class="ghost" href="/app/administration?section=workspace">Workspace settings</a>`;
-    document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>Active workspace</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(workspaceKindLabel(workspace.workspaceKind))} · configuration v${escapeHtml(workspace.configurationVersion)}</p>`;
-    const renderers = { my_work: renderActualMyWork, chat: renderChat, tools: renderActualTools, skills: renderActualSkills, workflows: renderActualWorkflows, dashboards: renderActualDashboards, activity: renderActivity };
+    document.querySelector("#application-hero-actions").innerHTML = surface === "my_work"
+      ? `<a class="secondary" href="/app/tools">Browse tools</a><a class="ghost" href="/app/skills">Browse skills</a>`
+      : `<a class="secondary" href="/app/my-work">Home</a>`;
+    const context = currentAssistantContext();
+    const persona = (website?.experience?.configuredPersonas || []).find((item) => item.id === context.persona);
+    const subject = workspace.workspaceKind === "firm_engagement" ? (context.client || "No client selected") : workspace.owningOrganisation;
+    document.querySelector("#application-posture").innerHTML = `<span class="application-posture-mark" aria-hidden="true"></span><small>${escapeHtml(persona?.label || "Active role")}</small><strong>${escapeHtml(workspace.displayName)}</strong><p>${escapeHtml(subject)} · configuration v${escapeHtml(workspace.configurationVersion)}</p>`;
+    const renderers = { my_work: renderActualMyWork, tools: renderActualTools, skills: renderActualSkills, workflows: renderActualWorkflows, dashboards: renderActualDashboards, activity: renderActivity };
     document.querySelector("#application-section-body").innerHTML = (renderers[surface] || renderActualMyWork)(workspace, skillPath);
     document.querySelector("#application-command").hidden = true;
     bindLibraryEvents(workspace, skillPath);
+    renderJoshPanelContext();
     document.querySelectorAll("[data-focus-application-prompt]").forEach((button) => button.addEventListener("click", () => document.querySelector("#application-prompt")?.focus()));
   }
 
@@ -2359,6 +2679,10 @@
       await bootstrapSession();
       await loadWebsite();
       productLibrary = await jsonFetch("/api/library").catch(() => embeddedProductLibrary());
+      [activityLedger, workflowCompositions] = await Promise.all([
+        jsonFetch("/api/activity").catch(() => ({ items: [], blocker: "activity_store_unavailable" })),
+        jsonFetch("/api/workflow-compositions").then((value) => value.items || []).catch(() => []),
+      ]);
       if (session.canAdminister) administration = await jsonFetch("/api/administration").catch(() => null);
       if (workspaceIndex?.activeWorkspace?.workspaceKind === "firm_engagement") cockpit = await jsonFetch("/api/onboarding/cockpit").catch(() => null);
       renderShell();
@@ -2375,6 +2699,8 @@
       await bootstrapSession();
       if (!session.canAdminister) throw Object.assign(new Error("authorization_required"), { status: 403 });
       await loadWebsite();
+      productLibrary = await jsonFetch("/api/library").catch(() => embeddedProductLibrary());
+      activityLedger = await jsonFetch("/api/activity").catch(() => ({ items: [], blocker: "activity_store_unavailable" }));
       renderShell();
       settingsContract = await jsonFetch("/api/settings/contract");
       await refreshAdministration();
