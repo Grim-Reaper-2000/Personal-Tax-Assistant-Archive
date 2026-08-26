@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "contract": "agent_josh_canonical_async_lifecycle_binding_overlay_v1",
+  "authority": "explicit_reviewed_canonical_operation_bindings_only",
+  "relationshipsInferred": false,
+  "bindings": []
+}
