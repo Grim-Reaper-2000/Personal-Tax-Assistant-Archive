@@ -1,0 +1,51 @@
+name: Report schema tool proof
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - "docs/runtime-proof/schema-tool/**"
+      - "docs/runtime-proof/schema-tool-live/**"
+      - ".github/workflows/schema-tool-proof-comment.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build exact proof summary
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          browser_path = Path("docs/runtime-proof/schema-tool/latest/index.json")
+          live_path = Path("docs/runtime-proof/schema-tool-live/latest/index.json")
+          browser = json.loads(browser_path.read_text(encoding="utf-8")) if browser_path.is_file() else {}
+          live = json.loads(live_path.read_text(encoding="utf-8")) if live_path.is_file() else {}
+          body = f"""## Automated usable-tool proof status
+
+- **Schema-driven Chromium journey:** `{browser.get('state', 'pending')}`
+- **Product commit exercised:** `{browser.get('productCommit', 'pending')}`
+- **Journey:** {browser.get('journey', 'pending')}
+- **Live HighQ read:** `{live.get('highqReadProven', False)}`
+- **Live ONESOURCE Administration read:** `{live.get('administrationReadProven', False)}`
+- **Live proof state:** `{live.get('state', 'pending')}`
+- **Live writes attempted:** `{live.get('liveWritesAttempted', 0)}`
+- **Write providers installed in live proof:** `{live.get('governedWriteProvidersInstalled', False)}`
+- **Missing CI secret names, if blocked:** `{', '.join(live.get('missingSecretNames', [])) or 'none reported'}`
+
+The browser rehearsal proves the integrated Agent Josh form/result/audit journey but is not live evidence. Live is claimed only when both live read booleans are true.
+"""
+          Path("/tmp/schema-tool-proof-comment.md").write_text(body, encoding="utf-8")
+          PY
+      - name: Comment on issue 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/schema-tool-proof-comment.md
