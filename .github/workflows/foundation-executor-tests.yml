@@ -31,6 +31,9 @@ jobs:
             --mode async-lifecycle \
             --bindings specs/agent-josh/adapters/canonical_async_lifecycle_bindings.json \
             --output /tmp/administration-async-lifecycle.json
+      - name: Validate governed Administration browser helper
+        run: |
+          node --check web/governed-tools.js
       - name: Run focused foundation tests
         run: |
           pytest -q \
@@ -40,6 +43,7 @@ jobs:
             tests/test_canonical_tool_executor.py \
             tests/test_foundation_artifact_executor.py \
             tests/test_foundation_read_executor.py \
+            tests/test_governed_administration_tools.py \
             tests/test_runtime_tool_host.py \
             tests/test_tool_library.py \
             tests/test_website_host.py

@@ -1,12 +1,13 @@
-"""Loopback Agent Josh host with live HighQ and Administration read tools.
+"""Loopback Agent Josh host with live HighQ and Administration tools.
 
 The existing onboarding rehearsal stays zero-write. Canonical HighQ and
-ONESOURCE Administration tools classified as non-destructive reads use the
-local encrypted credential stores or established environment variables.
+ONESOURCE Administration reads use the local encrypted credential stores or
+established environment variables.
 
-Supported direct patterns are GET, bounded list pagination, canonically
-read-only POST/query operations, and scoped binary/report downloads. Every
-write remains on a separate governed adapter.
+Two reversible Access Control writes are also exposed through the same tool
+library: map a client to an existing user or group. They cannot use the direct
+primitive executor. Each change requires an exact-scope single-use approval and
+must pass the canonical assigned-clients readback.
 """
 from __future__ import annotations
 
@@ -15,11 +16,17 @@ from pathlib import Path
 from typing import Sequence
 from wsgiref.simple_server import make_server
 
+from .administration_access_composition import (
+    build_administration_access_deployment,
+)
+from .administration_access_live import CANONICAL_CAPABILITY_IDS
 from .artifact_http import ArtifactDownloadMiddleware
 from .artifact_store import FileArtifactStore
+from .configuration import ProductFamily
 from .demo_host import (
     DEFAULT_PORT,
     ExclusiveThreadingWSGIServer,
+    _SUBJECT,
     build_demo_app,
 )
 from .foundation_artifact_executor import (
@@ -29,6 +36,14 @@ from .foundation_artifact_executor import (
     OneSourceAdministrationStructuredReadProvider,
 )
 from .foundation_read_executor import FoundationToolExecutor
+from .governed_administration_tools import (
+    EnvironmentOneSourceTokenProvider,
+    GovernedAdministrationToolRuntime,
+    GovernedToolHttpMiddleware,
+    LiveAdministrationAccessReadiness,
+    LiveAdministrationDirectory,
+    attach_governed_administration_tools,
+)
 from .runtime_tool_host import attach_canonical_tool_executor
 
 
@@ -56,14 +71,69 @@ def build_foundation_app(
         ]
     )
     attached = attach_canonical_tool_executor(app, executor)
+
+    active = app.workspaces.active(_SUBJECT)
+    if (
+        active is not None
+        and active.get("workspaceKind") == "firm_engagement"
+    ):
+        workspace_id = str(active.get("workspaceId") or "")
+        configuration = app.workspaces.configuration(workspace_id)
+        platform_route = configuration.product_routes.get(
+            ProductFamily.PLATFORM
+        )
+        if (
+            workspace_id
+            and platform_route is not None
+            and platform_route.tenant_id in configuration.tenants
+        ):
+            token_provider = EnvironmentOneSourceTokenProvider(
+                repository_root=root
+            )
+            live_readiness = LiveAdministrationAccessReadiness(
+                workspaces=app.workspaces,
+                token_provider=token_provider,
+            )
+            deployment = build_administration_access_deployment(
+                app.workspaces,
+                app.authorizer,
+                token_provider=token_provider,
+                live_readiness=live_readiness,
+                deployment_designation="test",
+                writes_enabled=True,
+                workspace_allowlist=(workspace_id,),
+                tenant_allowlist=(platform_route.tenant_id,),
+                capability_allowlist=tuple(
+                    sorted(CANONICAL_CAPABILITY_IDS)
+                ),
+            )
+            governed_runtime = GovernedAdministrationToolRuntime(
+                coordinator=deployment.standalone,
+                route_for=deployment.route_for,
+                client_directory=LiveAdministrationDirectory(
+                    workspaces=app.workspaces,
+                    token_provider=token_provider,
+                ),
+                runtime_kind="live_test",
+            )
+            attach_governed_administration_tools(
+                app, governed_runtime
+            )
+            attached = GovernedToolHttpMiddleware(
+                attached,
+                host=app,
+                runtime=governed_runtime,
+                web_root=root / "web",
+            )
+
     return ArtifactDownloadMiddleware(attached, artifact_store)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Run Agent Josh with live read-only HighQ and ONESOURCE "
-            "Administration canonical tools."
+            "Run Agent Josh with live HighQ and ONESOURCE "
+            "Administration foundation tools."
         )
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -90,8 +160,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "reads create authenticated workspace-scoped downloads."
             )
             print(
-                "All direct writes remain blocked or separately governed. "
-                "The onboarding rehearsal remains simulated; real external writes: 0."
+                "Client-to-user and client-to-group Access Control changes "
+                "are available only through exact approval and positive readback."
+            )
+            print(
+                "No external write occurs at startup. Generic or destructive "
+                "writes remain blocked."
             )
             print("Press Ctrl+C to stop.")
             server.serve_forever()
