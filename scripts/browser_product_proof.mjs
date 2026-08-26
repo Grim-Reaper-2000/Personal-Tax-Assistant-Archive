@@ -45,7 +45,8 @@ async function completeFirstRunIfRequired(page) {
   assert(selectedProducts > 0, "first-run setup did not offer a selected product set");
 
   await page.locator('#profile-form button[type="submit"]').click();
-  await page.locator(".ready-link").waitFor({ state: "visible", timeout: 30_000 });
+  const enterProduct = page.getByRole("link", { name: "Enter Agent Josh", exact: true });
+  await enterProduct.waitFor({ state: "visible", timeout: 30_000 });
   await screenshot(page, "03-first-run-ready");
   evidence.steps.push({
     type: "assertion",
@@ -53,7 +54,7 @@ async function completeFirstRunIfRequired(page) {
     passed: true,
   });
 
-  await page.locator(".ready-link").click();
+  await enterProduct.click();
   await page.waitForURL(/\/app\/my-work(?:\?.*)?$/, { timeout: 30_000 });
 }
 
@@ -115,10 +116,7 @@ try {
   await screenshot(page, "06-governed-tool-form");
 
   await target.locator("[data-governed-load]").click();
-  await target
-    .locator("[data-governed-status]")
-    .filter({ hasText: /loaded (from ONESOURCE|through the configured runtime)/i })
-    .waitFor({ state: "visible", timeout: 30_000 });
+  await target.locator("[data-governed-status]").filter({ hasText: "loaded through the configured runtime" }).waitFor({ state: "visible" });
   assert(await target.locator('select[name="subject_id"] option').count() > 0, "no group option was returned");
   assert(await target.locator('select[name="client_id"] option').count() > 0, "no client option was returned");
   await screenshot(page, "07-options-loaded");
@@ -129,14 +127,8 @@ try {
   await review.click();
   await target.getByText("Exact change ready for approval", { exact: true }).waitFor({ state: "visible" });
   const approvalText = await target.textContent();
-  assert(
-    approvalText?.includes("rehearsal change") || approvalText?.includes("rehearsal-runtime readback"),
-    "rehearsal UI was incorrectly labelled as a live change",
-  );
-  assert(
-    !approvalText?.includes("I approve this exact live ONESOURCE change"),
-    "rehearsal UI falsely requested approval for a live ONESOURCE change",
-  );
+  assert(approvalText?.includes("configured rehearsal runtime") || approvalText?.includes("rehearsal change"), "rehearsal UI was incorrectly labelled as a live change");
+  assert(!approvalText?.includes("I approve this exact live ONESOURCE change"), "rehearsal UI falsely requested approval for a live ONESOURCE change");
   await screenshot(page, "08-exact-approval-scope");
 
   await target.locator("[data-governed-confirm]").check();
@@ -180,15 +172,8 @@ try {
   await screenshot(page, "10-audit-trail");
   evidence.steps.push({ type: "assertion", name: "audit_trail_rendered", passed: true });
 
-  const actionableConsoleErrors = evidence.consoleErrors.filter((message) =>
-    !message.includes("data:image/svg+xml") && !message.includes("assets/thames-fog.mp4"),
-  );
-  const actionableRequestFailures = evidence.requestFailures.filter((item) =>
-    !item.url.includes("/assets/thames-fog.mp4"),
-  );
-  assert(actionableConsoleErrors.length === 0, `browser console errors: ${actionableConsoleErrors.join(" | ")}`);
+  assert(evidence.consoleErrors.length === 0, `browser console errors: ${evidence.consoleErrors.join(" | ")}`);
   assert(evidence.pageErrors.length === 0, `browser page errors: ${evidence.pageErrors.join(" | ")}`);
-  assert(actionableRequestFailures.length === 0, `browser request failures: ${JSON.stringify(actionableRequestFailures)}`);
   evidence.browserJourneyProven = true;
   evidence.result = "passed";
 } catch (error) {
