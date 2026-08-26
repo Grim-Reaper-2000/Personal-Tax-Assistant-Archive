@@ -1,0 +1,19 @@
+{
+  "contract": "agent_josh_schema_tool_live_persisted_proof_v1",
+  "state": "blocked_missing_repository_secrets",
+  "recordedAt": "2026-08-26T18:04:04.969058Z",
+  "productCommit": "e55fab1fdeb6d51fd9496bc286c0f0be77279eb7",
+  "highqReadProven": false,
+  "administrationReadProven": false,
+  "liveWritesAttempted": 0,
+  "governedWriteProvidersInstalled": false,
+  "secretValuesReturned": false,
+  "missingSecretNames": [
+    "PTA_GXJ_CLIENT_ID",
+    "PTA_GXJ_CLIENT_SECRET",
+    "HIGHQ_BASE_URL",
+    "HIGHQ_SITE_ID",
+    "HIGHQ_APP_ID",
+    "HIGHQ_BEARER_TOKEN"
+  ]
+}
