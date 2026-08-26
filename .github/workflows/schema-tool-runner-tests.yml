@@ -1,0 +1,52 @@
+name: Schema tool runner tests
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - "src/portal_watcher/schema_tool_runtime.py"
+      - "src/portal_watcher/schema_tool_http.py"
+      - "src/portal_watcher/foundation_host.py"
+      - "web/schema-tool-runner.js"
+      - "web/application.html"
+      - "tests/test_schema_tool_runtime.py"
+      - ".github/workflows/schema-tool-runner-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+      - name: Validate product JavaScript and Python
+        run: |
+          node --check web/schema-tool-runner.js
+          python -m py_compile \
+            src/portal_watcher/schema_tool_runtime.py \
+            src/portal_watcher/schema_tool_http.py \
+            src/portal_watcher/foundation_host.py
+      - name: Run schema tool tests
+        run: pytest -q tests/test_schema_tool_runtime.py
+      - name: Run repository suite without Windows DPAPI round trips
+        run: |
+          pytest -q tests \
+            --ignore=tests/test_windows_dpapi.py \
+            -k "not dpapi_round_trip"
