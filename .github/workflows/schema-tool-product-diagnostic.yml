@@ -1,0 +1,182 @@
+name: Persist exact usable-tool browser outcome
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - ".github/workflows/schema-tool-product-diagnostic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: exact-usable-tool-browser-outcome
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8770
+      PROOF_ARTIFACT_DIR: proof-artifacts/schema-tool-diagnostic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run focused implementation checks
+        id: focused
+        continue-on-error: true
+        run: |
+          node --check web/schema-tool-runner.js
+          node --check scripts/schema_tool_product_proof_v2.mjs
+          python -m py_compile \
+            src/portal_watcher/schema_tool_runtime.py \
+            src/portal_watcher/schema_tool_http.py \
+            src/portal_watcher/foundation_host.py \
+            scripts/schema_tool_product_proof_host.py
+          pytest -q tests/test_schema_tool_runtime.py tests/test_schema_tool_product_wiring.py
+
+      - name: Start Agent Josh product shell
+        id: host
+        continue-on-error: true
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/schema_tool_product_proof_host.py --port 8770 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$PROOF_BASE_URL/healthz" > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+
+      - name: Run Chromium product journey
+        id: browser
+        if: steps.host.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/schema_tool_product_proof_v2.mjs
+
+      - name: Stop product host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+
+      - name: Rebase before persisting the exact result
+        if: always()
+        run: git pull --rebase origin agent/foundation-executors-highq-admin
+
+      - name: Persist pass or exact failure
+        if: always()
+        env:
+          FOCUSED_OUTCOME: ${{ steps.focused.outcome }}
+          HOST_OUTCOME: ${{ steps.host.outcome }}
+          BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+        run: |
+          rm -rf docs/runtime-proof/schema-tool-diagnostic/latest
+          mkdir -p docs/runtime-proof/schema-tool-diagnostic/latest
+          cp -R "$PROOF_ARTIFACT_DIR"/. docs/runtime-proof/schema-tool-diagnostic/latest/ 2>/dev/null || true
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          root = Path("docs/runtime-proof/schema-tool-diagnostic/latest")
+          proof_path = root / "schema-tool-browser-proof.json"
+          proof = json.loads(proof_path.read_text(encoding="utf-8")) if proof_path.is_file() else {}
+          focused = os.environ.get("FOCUSED_OUTCOME", "missing")
+          host = os.environ.get("HOST_OUTCOME", "missing")
+          browser = os.environ.get("BROWSER_OUTCOME", "missing")
+          passed = (
+              focused == "success"
+              and host == "success"
+              and browser == "success"
+              and proof.get("browserJourneyProven") is True
+              and proof.get("result") == "passed"
+          )
+          index = {
+              "contract": "agent_josh_schema_tool_diagnostic_v1",
+              "state": "passed" if passed else "failed",
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "productCommit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "focusedChecks": focused,
+              "hostLaunch": host,
+              "browserJourney": browser,
+              "browserJourneyProven": proof.get("browserJourneyProven", False),
+              "browserFailure": proof.get("failure"),
+              "consoleErrors": proof.get("consoleErrors", []),
+              "pageErrors": proof.get("pageErrors", []),
+              "requestFailures": proof.get("requestFailures", []),
+              "activity": proof.get("activity"),
+              "mode": "zero_network_rehearsal",
+              "liveEnvironmentProven": False,
+              "externalBusinessSystemCalls": 0,
+              "externalBusinessSystemWrites": 0,
+              "screenshots": sorted(item.name for item in root.glob("*.png")),
+          }
+          (root / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+          failure = index.get("browserFailure") or "none"
+          Path("/tmp/schema-tool-diagnostic-comment.md").write_text(
+              "## Exact usable-tool browser outcome\n\n"
+              f"- State: `{index['state']}`\n"
+              f"- Focused implementation checks: `{focused}`\n"
+              f"- Product host launch: `{host}`\n"
+              f"- Chromium journey: `{browser}`\n"
+              f"- Journey proven: `{index['browserJourneyProven']}`\n"
+              f"- Exact browser failure: `{failure}`\n"
+              "- This is integrated rehearsal evidence; live HighQ/ONESOURCE proof remains separate.\n",
+              encoding="utf-8",
+          )
+          PY
+          git config user.name "Agent Josh Product Diagnostic"
+          git config user.email "agent-josh-product-diagnostic@users.noreply.github.com"
+          git add docs/runtime-proof/schema-tool-diagnostic/latest
+          if ! git diff --cached --quiet; then
+            git commit -m "test: persist exact usable-tool browser outcome [skip ci]"
+            git push origin HEAD:agent/foundation-executors-highq-admin
+          fi
+
+      - name: Comment exact outcome on issue 20
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/schema-tool-diagnostic-comment.md
+
+      - name: Fail the job when the product journey failed
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          index = json.loads(Path("docs/runtime-proof/schema-tool-diagnostic/latest/index.json").read_text(encoding="utf-8"))
+          if index.get("state") != "passed":
+              raise SystemExit("usable schema-tool product journey failed; inspect persisted diagnostic evidence")
+          PY
