@@ -28,7 +28,9 @@ jobs:
       - name: Run focused foundation tests
         run: |
           pytest -q \
+            tests/test_artifact_store.py \
             tests/test_canonical_tool_executor.py \
+            tests/test_foundation_artifact_executor.py \
             tests/test_foundation_read_executor.py \
             tests/test_runtime_tool_host.py \
             tests/test_tool_library.py \
