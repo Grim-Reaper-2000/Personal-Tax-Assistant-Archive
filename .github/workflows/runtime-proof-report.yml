@@ -1,0 +1,44 @@
+name: Report runtime proof
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - ".github/workflows/runtime-proof-report.yml"
+      - "docs/runtime-proof/latest/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build exact runtime-proof report
+        run: |
+          if [ -f docs/runtime-proof/latest/SUMMARY.md ]; then
+            {
+              echo "## Agent Josh runtime-proof result"
+              echo
+              cat docs/runtime-proof/latest/SUMMARY.md
+              echo
+              echo "Evidence is committed under \`docs/runtime-proof/latest/\` on \`agent/foundation-executors-highq-admin\`."
+            } > /tmp/runtime-proof-comment.md
+          else
+            cat > /tmp/runtime-proof-comment.md <<'EOF'
+          ## Agent Josh runtime-proof result
+
+          **PENDING — no proof package has yet been persisted.**
+
+          Feature expansion remains paused. This is not a successful product or live-environment proof.
+          EOF
+          fi
+      - name: Post result to issue 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/runtime-proof-comment.md
