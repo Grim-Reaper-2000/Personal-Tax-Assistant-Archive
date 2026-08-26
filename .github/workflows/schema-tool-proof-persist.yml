@@ -1,0 +1,126 @@
+name: Persist schema tool proof
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - "src/portal_watcher/schema_tool_runtime.py"
+      - "src/portal_watcher/schema_tool_http.py"
+      - "src/portal_watcher/foundation_host.py"
+      - "web/schema-tool-runner.js"
+      - "web/application.html"
+      - "tests/test_schema_tool_runtime.py"
+      - "scripts/schema_tool_product_proof_host.py"
+      - "scripts/schema_tool_product_proof.mjs"
+      - ".github/workflows/schema-tool-proof-persist.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: schema-tool-proof-persist
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8770
+      PROOF_ARTIFACT_DIR: proof-artifacts/schema-tool
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Validate and test
+        run: |
+          node --check web/schema-tool-runner.js
+          node --check scripts/schema_tool_product_proof.mjs
+          python -m py_compile \
+            src/portal_watcher/schema_tool_runtime.py \
+            src/portal_watcher/schema_tool_http.py \
+            src/portal_watcher/foundation_host.py \
+            scripts/schema_tool_product_proof_host.py
+          pytest -q tests/test_schema_tool_runtime.py
+          pytest -q tests --ignore=tests/test_windows_dpapi.py -k "not dpapi_round_trip"
+      - name: Start Agent Josh product proof host
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/schema_tool_product_proof_host.py --port 8770 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8770/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+      - name: Run the tool through Chromium
+        run: node scripts/schema_tool_product_proof.mjs
+      - name: Stop host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+      - name: Persist evidence on the branch
+        if: success()
+        run: |
+          rm -rf docs/runtime-proof/schema-tool/latest
+          mkdir -p docs/runtime-proof/schema-tool/latest
+          cp -R "$PROOF_ARTIFACT_DIR"/. docs/runtime-proof/schema-tool/latest/
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          root = Path("docs/runtime-proof/schema-tool/latest")
+          proof = json.loads((root / "schema-tool-browser-proof.json").read_text(encoding="utf-8"))
+          index = {
+              "contract": "agent_josh_schema_tool_persisted_proof_v1",
+              "state": "passed" if proof.get("browserJourneyProven") else "failed",
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "productCommit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "browser": "Chromium",
+              "journey": "Tool Library -> canonical form -> API-sourced options -> execution -> result -> Audit Trail",
+              "mode": "zero_network_rehearsal",
+              "liveEnvironmentProven": False,
+              "externalBusinessSystemWrites": 0,
+              "screenshots": sorted(path.name for path in root.glob("*.png")),
+          }
+          (root / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+          PY
+          git config user.name "Agent Josh Product Proof"
+          git config user.email "agent-josh-proof@users.noreply.github.com"
+          git pull --rebase origin agent/foundation-executors-highq-admin
+          git add docs/runtime-proof/schema-tool/latest
+          git commit -m "test: persist usable schema tool product proof [skip ci]"
+          git push origin HEAD:agent/foundation-executors-highq-admin
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-schema-tool-proof-${{ github.sha }}
+          path: proof-artifacts/schema-tool
+          if-no-files-found: error
+          retention-days: 30
