@@ -1,0 +1,192 @@
+name: Repair and prove usable schema tools
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - ".github/workflows/schema-tool-product-repair.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: schema-tool-product-repair
+  cancel-in-progress: false
+
+jobs:
+  repair-and-prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8770
+      PROOF_ARTIFACT_DIR: proof-artifacts/schema-tool-repaired
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Repair search suggestions so they never masquerade as identifiers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("web/schema-tool-runner.js")
+          text = path.read_text(encoding="utf-8")
+          unsafe = "      if (input && !input.value && field.suggestedQuery) input.value = field.suggestedQuery;\n      loadOptions(binding, target, field.name, field.suggestedQuery || \"\");"
+          safe = "      loadOptions(binding, target, field.name, field.suggestedQuery || \"\");"
+          if unsafe in text:
+              text = text.replace(unsafe, safe)
+          elif safe not in text:
+              raise SystemExit("schema tool option-loading block was not found")
+          path.write_text(text, encoding="utf-8")
+
+          test = Path("tests/test_schema_tool_product_wiring.py")
+          source = test.read_text(encoding="utf-8")
+          marker = "    assert \"fetch(\" in source\n"
+          assertion = (
+              "    assert \"field.suggestedQuery) input.value\" not in source\n"
+              "    assert \"loadOptions(binding, target, field.name, field.suggestedQuery\" in source\n"
+          )
+          if assertion not in source:
+              if marker not in source:
+                  raise SystemExit("schema tool wiring test insertion point was not found")
+              source = source.replace(marker, marker + assertion)
+              test.write_text(source, encoding="utf-8")
+          PY
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Compile and test the actual implementation
+        run: |
+          node --check web/schema-tool-runner.js
+          node --check scripts/schema_tool_product_proof_v2.mjs
+          python -m py_compile \
+            src/portal_watcher/schema_tool_runtime.py \
+            src/portal_watcher/schema_tool_http.py \
+            src/portal_watcher/foundation_host.py \
+            scripts/schema_tool_product_proof_host.py
+          pytest -q tests/test_schema_tool_runtime.py tests/test_schema_tool_product_wiring.py
+          pytest -q tests --ignore=tests/test_windows_dpapi.py -k "not dpapi_round_trip"
+
+      - name: Start Agent Josh product shell
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/schema_tool_product_proof_host.py --port 8770 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$PROOF_BASE_URL/healthz" > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+
+      - name: Use a canonical Administration tool through Chromium
+        run: node scripts/schema_tool_product_proof_v2.mjs
+
+      - name: Stop Agent Josh
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+
+      - name: Rebase and persist the repaired implementation and proof
+        run: |
+          git pull --rebase origin agent/foundation-executors-highq-admin
+          rm -rf docs/runtime-proof/schema-tool-repaired/latest
+          mkdir -p docs/runtime-proof/schema-tool-repaired/latest
+          cp -R "$PROOF_ARTIFACT_DIR"/. docs/runtime-proof/schema-tool-repaired/latest/
+          python - <<'PY'
+          import json
+          import subprocess
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          root = Path("docs/runtime-proof/schema-tool-repaired/latest")
+          proof = json.loads((root / "schema-tool-browser-proof.json").read_text(encoding="utf-8"))
+          if proof.get("browserJourneyProven") is not True or proof.get("result") != "passed":
+              raise SystemExit("Chromium product journey did not pass")
+          activity = proof.get("activity") or {}
+          if activity.get("valuesInvented") is not False:
+              raise SystemExit("product proof did not preserve non-invention evidence")
+          index = {
+              "contract": "agent_josh_usable_tool_product_proof_v1",
+              "state": "passed",
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "productCommitBeforeProofCommit": subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True
+              ).strip(),
+              "journey": [
+                  "landing_page",
+                  "complete_tool_library",
+                  "open_canonical_administration_tool",
+                  "api_sourced_identifier_options",
+                  "schema_driven_form",
+                  "canonical_read_execution",
+                  "result_rendered",
+                  "activity_audit_trail",
+              ],
+              "browser": "Chromium",
+              "mode": "zero_network_rehearsal",
+              "liveEnvironmentProven": False,
+              "externalBusinessSystemCalls": 0,
+              "externalBusinessSystemWrites": 0,
+              "valuesInvented": False,
+              "screenshots": sorted(item.name for item in root.glob("*.png")),
+          }
+          (root / "index.json").write_text(
+              json.dumps(index, indent=2) + "\n", encoding="utf-8"
+          )
+          Path("/tmp/schema-tool-repair-result.md").write_text(
+              "## Usable-tool product proof\n\n"
+              "- Chromium product journey: `passed`\n"
+              "- Canonical tool opened through Agent Josh: `yes`\n"
+              "- API-sourced identifier choices shown: `yes`\n"
+              "- Canonical read result rendered: `yes`\n"
+              "- Activity/Audit record rendered: `yes`\n"
+              "- Values invented by the UI: `false`\n"
+              "- External business-system calls: `0` — this is integrated rehearsal proof, not live proof\n"
+              "- External writes: `0`\n",
+              encoding="utf-8",
+          )
+          PY
+          git config user.name "Agent Josh Product Repair"
+          git config user.email "agent-josh-product-repair@users.noreply.github.com"
+          git add web/schema-tool-runner.js tests/test_schema_tool_product_wiring.py docs/runtime-proof/schema-tool-repaired/latest
+          git commit -m "fix: prove usable API-sourced tool forms [skip ci]"
+          git push origin HEAD:agent/foundation-executors-highq-admin
+
+      - name: Record the proof on issue 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/schema-tool-repair-result.md
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: usable-schema-tool-repair-${{ github.sha }}
+          path: proof-artifacts/schema-tool-repaired
+          if-no-files-found: error
+          retention-days: 30
