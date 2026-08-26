@@ -58,7 +58,7 @@ These branches were created or updated solely so no local work would be lost. Th
 | `agent/highq-client-workspace-provisioning` | `b94f583` | Nine-line HighQ provisioning change recovered from a linked worktree | WIP; review diff and test |
 | `wip/platform-runtime-detached-20260826` | `c0f0151` | Large detached platform/runtime, Administration, entities, tests, and web workspace | WIP snapshot from an older base; review carefully |
 
-Additional local branches with commits not reachable from the previous GitHub remote were pushed on 26 August 2026 under their original branch names. Use `git branch -r` and `git log --all --decorate --graph` to inspect them. Five redundant local branches whose commits were already reachable from remote history were not recreated.
+Twenty-two additional local branches with commits not reachable from the previous GitHub remote were pushed on 26 August 2026 under their original branch names. Use `git branch -r` and `git log --all --decorate --graph` to inspect them. Four redundant local branches whose commits were already reachable from remote history were not recreated.
 
 ## Existing real-adapter work
 
