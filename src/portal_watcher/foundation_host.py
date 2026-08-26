@@ -1,8 +1,9 @@
 """Loopback Agent Josh host with live HighQ and Administration tools.
 
-The existing onboarding rehearsal stays zero-write. Canonical HighQ and
-ONESOURCE Administration reads use the local encrypted credential stores or
-established environment variables.
+Canonical HighQ and ONESOURCE Administration reads use the local encrypted
+credential stores or established environment variables.  Their canonical
+request schemas now drive real product forms, API-sourced option selection,
+execution results and Activity records.
 
 Two reversible Access Control writes are also exposed through the same tool
 library: map a client to an existing user or group. They cannot use the direct
@@ -45,6 +46,8 @@ from .governed_administration_tools import (
     attach_governed_administration_tools,
 )
 from .runtime_tool_host import attach_canonical_tool_executor
+from .schema_tool_http import SchemaToolHttpMiddleware
+from .schema_tool_runtime import SchemaToolRuntime
 
 
 def build_foundation_app(
@@ -126,6 +129,16 @@ def build_foundation_app(
                 web_root=root / "web",
             )
 
+    schema_runtime = SchemaToolRuntime(
+        executor=executor,
+        product_library=app.product_library,
+    )
+    attached = SchemaToolHttpMiddleware(
+        attached,
+        host=app,
+        runtime=schema_runtime,
+        web_root=root / "web",
+    )
     return ArtifactDownloadMiddleware(attached, artifact_store)
 
 
@@ -152,8 +165,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Agent Josh foundation tool host")
             print(f"Open {url}")
             print(
-                "HighQ and ONESOURCE Administration canonical GET and "
-                "read-only POST tools use configured local credentials."
+                "HighQ and ONESOURCE Administration canonical reads now "
+                "open as schema-driven tools with live option resolution."
             )
             print(
                 "List reads use strict bounded pagination. File-producing "
