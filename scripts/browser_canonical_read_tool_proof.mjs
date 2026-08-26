@@ -39,8 +39,9 @@ async function completeFirstRunIfRequired(page) {
   const selected = await page.locator('#profile-form input[name="products"]:checked').count();
   assert(selected > 0, "first-run setup did not offer a selected product set");
   await page.locator('#profile-form button[type="submit"]').click();
-  await page.locator(".ready-link").waitFor({ state: "visible", timeout: 30_000 });
-  await page.locator(".ready-link").click();
+  const enterProduct = page.getByRole("link", { name: "Enter Agent Josh", exact: true });
+  await enterProduct.waitFor({ state: "visible", timeout: 30_000 });
+  await enterProduct.click();
   await page.waitForURL(/\/app\/my-work(?:\?.*)?$/, { timeout: 30_000 });
 }
 
