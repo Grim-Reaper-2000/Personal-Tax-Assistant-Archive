@@ -1,0 +1,36 @@
+name: Diagnose review preview endpoint
+
+on:
+  push:
+    branches:
+      - review/usable-administration-tools
+    paths:
+      - ".github/workflows/diagnose-review-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch preview health and product routes
+        env:
+          PREVIEW: https://agent-josh-mobile-review-git-re-d1ba2d-joshuasli-2876s-projects.vercel.app
+        run: |
+          set +e
+          for path in /healthz / /app/tools; do
+            echo "===== $path ====="
+            curl --silent --show-error --location --max-time 30 \
+              --dump-header - \
+              --output /tmp/body \
+              --write-out "\nHTTP=%{http_code} FINAL=%{url_effective} TYPE=%{content_type}\n" \
+              "$PREVIEW$path"
+            rc=$?
+            echo "curl_exit=$rc"
+            head -c 1200 /tmp/body || true
+            echo
+          done
+          exit 0
