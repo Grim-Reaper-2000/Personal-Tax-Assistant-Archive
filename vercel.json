@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "includeFiles": [
+        "src/**",
+        "scripts/schema_tool_product_proof_host.py",
+        "web/**",
+        "specs/**",
+        "config/**"
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "/api/index.py"
+    }
+  ]
+}
