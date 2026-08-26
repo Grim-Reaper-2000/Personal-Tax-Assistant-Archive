@@ -132,23 +132,43 @@ class RehearsalReadExecutor:
         }
 
 
-class StaticGovernedHelper:
-    """Serve the existing helper so the real application shell has no 404s."""
+class StaticProductAssets:
+    """Serve product-root assets that pre-date WebsiteHost's static allowlist."""
+
+    _ASSETS = {
+        "/governed-tools.js": (
+            "governed-tools.js",
+            "application/javascript; charset=utf-8",
+        ),
+        "/landing-runtime-fixes.css": (
+            "landing-runtime-fixes.css",
+            "text/css; charset=utf-8",
+        ),
+    }
 
     def __init__(self, inner, web_root: Path) -> None:
         self.inner = inner
-        self.path = (web_root / "governed-tools.js").resolve()
+        self.web_root = web_root.resolve()
 
     def __call__(self, environ, start_response):
         method = str(environ.get("REQUEST_METHOD") or "GET").upper()
-        path = str(environ.get("PATH_INFO") or "/")
-        if path != "/governed-tools.js" or method not in {"GET", "HEAD"}:
+        request_path = str(environ.get("PATH_INFO") or "/")
+        asset = self._ASSETS.get(request_path)
+        if asset is None or method not in {"GET", "HEAD"}:
             return self.inner(environ, start_response)
-        payload = self.path.read_bytes()
+        relative_path, content_type = asset
+        path = (self.web_root / relative_path).resolve()
+        try:
+            path.relative_to(self.web_root)
+        except ValueError:
+            return self.inner(environ, start_response)
+        if not path.is_file():
+            return self.inner(environ, start_response)
+        payload = path.read_bytes()
         start_response(
             "200 OK",
             [
-                ("Content-Type", "application/javascript; charset=utf-8"),
+                ("Content-Type", content_type),
                 ("Content-Length", str(len(payload))),
                 ("Cache-Control", "no-store"),
                 ("X-Content-Type-Options", "nosniff"),
@@ -171,7 +191,7 @@ def build_app(*, port: int):
         runtime=runtime,
         web_root=ROOT / "web",
     )
-    return StaticGovernedHelper(attached, ROOT / "web")
+    return StaticProductAssets(attached, ROOT / "web")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
