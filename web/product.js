@@ -2383,37 +2383,96 @@
 
   function renderActualTools() {
     const tools = productLibrary?.tools || {};
-    const source = productLibrary?.sources?.tools?.path || "Tool registry unavailable";
-    const orderKey = `agent-josh-tool-order:${workspaceIndex?.activeWorkspace?.workspaceId}`;
-    const available = tools.products || [];
-    let order = null;
-    try { order = JSON.parse(localStorage.getItem(orderKey) || "null"); } catch (_) { order = null; }
-    if (!Array.isArray(order)) order = available.map((item) => item.product);
-    const ordered = [...available].sort((a, b) => {
-      if (assistantSelection.toolSort === "alphabetical") return a.product.localeCompare(b.product);
-      const ai = order.indexOf(a.product); const bi = order.indexOf(b.product);
-      return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
-    });
-    const selectedProduct = assistantSelection.product;
-    const cards = ordered.map((item, index) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}" data-tool-product="${escapeHtml(item.product)}"><header><div><p class="eyebrow">Complete canonical inventory</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Runnable now</dt><dd>${escapeHtml(item.runnableCount)}</dd></div><div><dt>Read-only posture</dt><dd>${escapeHtml(item.readOnlyPostureCount)}</dd></div><div><dt>Blocked</dt><dd>${escapeHtml(item.blockedCount)}</dd></div><div><dt>Manual</dt><dd>${escapeHtml(item.manualCount)}</dd></div></dl><p>${escapeHtml(item.domainCount)} business domains · ${escapeHtml(item.excludedCount)} explicit exclusions</p><div class="tool-product-actions"><button class="primary" type="button" data-open-product="${escapeHtml(item.product)}">Open all tools</button><button type="button" data-move-product="up" data-product="${escapeHtml(item.product)}" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" data-move-product="down" data-product="${escapeHtml(item.product)}" ${index === ordered.length - 1 ? "disabled" : ""}>↓</button></div></article>`).join("");
-    const operations = selectedProduct ? (tools.items || []).filter((item) => item.product === selectedProduct) : [];
-    const domains = [...new Set(operations.map((item) => item.domain))].sort((a, b) => a.localeCompare(b));
-    const domainInventory = domains.map((domain) => {
-      const rows = operations.filter((item) => item.domain === domain);
-      return `<div class="application-library-heading"><div><p class="eyebrow">Business domain</p><h3>${escapeHtml(domain)}</h3></div><span>${escapeHtml(rows.length)} canonical tools</span></div><div class="application-tool-grid">${rows.map(toolOperationCard).join("")}</div>`;
+    const products = [...(tools.products || [])].sort((a, b) => a.product.localeCompare(b.product));
+    const allItems = tools.items || [];
+    const selected = allItems.find((item) => item.id === assistantSelection.tool) || null;
+    const query = assistantSelection.toolQuery || "";
+    const groups = products.map((product) => {
+      const items = allItems
+        .filter((item) => item.product === product.product)
+        .sort((a, b) => String(a.label || "").localeCompare(String(b.label || "")));
+      const available = Number(product.runnableCount || 0);
+      const needsInformation = Number(product.needsContextCount || 0);
+      const needsSetup = Number(product.needsSetupCount || 0);
+      const statusSummary = [
+        available ? `${available} available` : null,
+        needsInformation ? `${needsInformation} need information` : null,
+        needsSetup ? `${needsSetup} need setup` : null,
+      ].filter(Boolean).join(" · ") || "No connected tools";
+      return `<details class="tool-product-group" data-tool-product-group="${escapeHtml(product.product)}" ${selected?.product === product.product ? "open" : ""}>
+        <summary><span>${escapeHtml(product.product)}</span><small>${escapeHtml(items.length)} tools · ${escapeHtml(statusSummary)}</small></summary>
+        <div class="tool-title-list">${items.map(toolListItem).join("")}</div>
+      </details>`;
     }).join("");
-    const detail = selectedProduct ? `<section class="application-tool-detail"><div class="application-library-heading"><div><p class="eyebrow">${escapeHtml(selectedProduct)}</p><h2>Canonical tool inventory</h2></div><button class="ghost" type="button" data-close-product>Close</button></div><p class="application-provenance">Every canonical operation is shown. A read-only posture is not a runtime claim; only “runnable now” means a direct adapter is installed with no remaining blocker.</p>${domainInventory}</section>` : "";
-    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, domain, operation, method or API path"><select id="tool-sort" aria-label="Sort product cards"><option value="custom" ${assistantSelection.toolSort !== "alphabetical" ? "selected" : ""}>My order</option><option value="alphabetical" ${assistantSelection.toolSort === "alphabetical" ? "selected" : ""}>Alphabetical</option></select><span>${escapeHtml(tools.summary?.surfacedToolCount || 0)} surfaced from ${escapeHtml(tools.summary?.operationCount || 0)} canonical operations</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Names, schemas, access gates, approvals, readbacks and exact blockers compile from canonical operations plus explicit overlays.</p><div class="application-tool-grid" id="tool-results">${cards}${detail}</div>`;
+    const detail = selected ? toolOperationDetail(selected) : `<section class="tool-detail-panel is-empty" id="tool-detail-panel" tabindex="-1"><p class="eyebrow">Tool details</p><h2>Select a tool</h2><p>Expand a product and choose a tool title. This panel will explain what it does, whether it can run now, what information it needs, and who can unblock it.</p><p>No API call is made by browsing the library.</p></section>`;
+    return `<div class="tool-library-toolbar"><label for="tool-search">Search the tool library</label><input id="tool-search" type="search" value="${escapeHtml(query)}" placeholder="Search by tax task, product or tool name"><span id="tool-search-count">${escapeHtml(tools.summary?.surfacedToolCount || allItems.length)} tools</span></div>
+      <div class="tool-library-shell" id="tool-results"><nav class="tool-library-index" aria-label="Products and tools">${groups}</nav>${detail}</div>`;
   }
 
-  function toolOperationCard(item) {
-    const status = item.status || "blocked";
-    const mode = status === "live" ? "Live" : status === "read_only" ? "Read-only" : status === "manual" ? "Manual checkpoint" : "Blocked";
-    const positive = item.runnable === true;
-    const required = (item.requiredContext || []).map((value) => value.name).filter(Boolean);
-    const blockers = (item.blockers || []).join(" · ");
-    const scopes = item.oauth?.scopes || [];
-    return `<article class="application-tool-card" data-operation-id="${escapeHtml(item.id)}" data-search="${escapeHtml([item.label, item.operationId, item.method, item.path, item.domain, item.subdomain, mode].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.method)} · ${escapeHtml(mode)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(positive, item.runnable ? "Runnable now" : mode, mode)}</header><p>${escapeHtml(item.description)}</p><code>${escapeHtml(item.path)}</code><p><strong>Required context:</strong> ${escapeHtml(required.join(", ") || "No operation-specific values declared")}</p>${blockers ? `<p><strong>Exact blocker:</strong> ${escapeHtml(blockers.replaceAll("_", " "))}</p>` : ""}<details><summary>Schema, access and verification</summary><dl><div><dt>OAuth scope</dt><dd>${escapeHtml(scopes.join(", ") || "No scope proven in the current mapping")}</dd></div><div><dt>Tenant route</dt><dd>${escapeHtml(item.tenantRoute?.routeKey || "Unresolved")}</dd></div><div><dt>Approval</dt><dd>${escapeHtml(item.approval?.kind || "none")}</dd></div><div><dt>Readback</dt><dd>${escapeHtml(item.verification?.strategy || "Not specified")}</dd></div></dl><p><strong>Request schemas:</strong> ${escapeHtml((item.requestSchema?.schemaReferences || []).join(", ") || "No request body schema")}</p><p><strong>Response schemas:</strong> ${escapeHtml((item.responseSchema?.responses || []).flatMap((value) => value.schemaReferences || []).join(", ") || "No response schema reference")}</p></details><footer><span>${escapeHtml(item.operationId || item.id)}</span><button class="secondary" type="button" data-resolve-tool="${escapeHtml(item.id)}">Review run posture</button></footer><div class="application-tool-resolution" data-tool-resolution hidden></div></article>`;
+  function toolListItem(item) {
+    const view = toolStateView(item);
+    const search = [item.product, item.label, item.description, item.domain, item.subdomain, item.operationId].filter(Boolean).join(" ");
+    return `<button class="tool-title-item ${assistantSelection.tool === item.id ? "is-selected" : ""}" type="button" data-select-tool="${escapeHtml(item.id)}" data-tool-list-item data-search="${escapeHtml(search)}"><span>${escapeHtml(item.label)}</span><small class="${escapeHtml(view.className)}">${escapeHtml(view.label)}</small></button>`;
+  }
+
+  function toolOperationDetail(item) {
+    const view = toolStateView(item);
+    const required = (item.requiredContext || []).map((value) => businessFieldLabel(value.name)).filter(Boolean);
+    const requirements = toolRequirements(item);
+    const operation = item.canonicalOperation || {};
+    const method = operation.method || item.method || "";
+    const access = item.classification?.access || item.readWrite || "";
+    const destructive = item.classification?.destructive === true || item.destructive === true;
+    const providerSupported = ["HighQ", "ONESOURCE Administration"].includes(item.product)
+      && access === "read" && ["GET", "POST"].includes(method) && !destructive;
+    const action = providerSupported
+      ? `<button class="primary" type="button" data-resolve-tool="${escapeHtml(item.id)}" data-tool-state="${escapeHtml(item.status || "catalogued")}">${item.runnable || item.status === "needs_context" ? "Open tool" : "Check what it needs"}</button>`
+      : "";
+    const technical = `<details class="tool-technical"><summary>Technical details for support</summary><dl><div><dt>API operation</dt><dd>${escapeHtml(method)} ${escapeHtml(operation.path || item.path || "")}</dd></div><div><dt>Connection route</dt><dd>${escapeHtml(item.tenantRoute?.routeKey || "Not mapped")}</dd></div><div><dt>Permission scope</dt><dd>${escapeHtml((item.oauth?.scopes || []).join(", ") || "Not mapped")}</dd></div><div><dt>Operation ID</dt><dd>${escapeHtml(item.operationId || item.id)}</dd></div></dl></details>`;
+    return `<section class="tool-detail-panel" id="tool-detail-panel" tabindex="-1" data-operation-id="${escapeHtml(item.id)}" data-method="${escapeHtml(method)}" data-tool-state="${escapeHtml(item.status || "catalogued")}">
+      <p class="eyebrow">${escapeHtml(item.product)} · ${escapeHtml(item.domain || "General")}</p>
+      <h2>${escapeHtml(item.label)}</h2>
+      <div class="tool-status-banner ${escapeHtml(view.className)}"><strong>${escapeHtml(view.label)}</strong><p>${escapeHtml(view.summary)}</p></div>
+      <section><h3>What this does</h3><p>${escapeHtml(item.description || "No business description has been supplied for this tool.")}</p></section>
+      <section><h3>${requirements.length ? "What it needs before it can work" : "Ready to use"}</h3>${requirements.length ? `<ul class="tool-requirements">${requirements.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul>` : `<p>The live read provider, connection and operation are ready. Running it will call the real API.</p>`}${required.length ? `<p><strong>You will be asked for:</strong> ${escapeHtml(required.join(", "))}.</p>` : ""}</section>
+      ${action ? `<div class="tool-primary-action">${action}<span>${item.runnable ? "A real API call will be made when you submit the tool." : "Checking availability does not make an API call."}</span></div>` : ""}
+      <div class="application-tool-resolution" data-tool-resolution hidden></div>
+      ${technical}
+    </section>`;
+  }
+
+  function toolStateView(item) {
+    const state = item.status || "catalogued";
+    if (item.runnable === true || state === "runnable") return { label: "Available", className: "is-available", summary: "Connected to a real read provider. Running this tool will call the live API." };
+    if (state === "needs_context") return { label: "Needs information", className: "needs-information", summary: "The live provider is available, but the tool needs a business value such as a client, user, date or record." };
+    if (state === "needs_setup") return { label: "Needs setup", className: "needs-setup", summary: "The tool has a real provider, but its connection, route, credentials or permission is not ready." };
+    if (state === "blocked") return { label: "Not available", className: "is-unavailable", summary: "This operation cannot run safely in the current environment." };
+    return { label: "Connector not built", className: "is-unavailable", summary: "The API operation is documented, but Agent Josh has no real execution adapter for it." };
+  }
+
+  function businessFieldLabel(value) {
+    const key = String(value || "").replaceAll(/[^a-zA-Z0-9]+/g, " ").trim();
+    const labels = { id: "record", clientid: "client", userid: "user", groupid: "group", siteid: "HighQ site", universalid: "user", productid: "ONESOURCE product" };
+    return labels[key.replaceAll(" ", "").toLowerCase()] || titleCase(key || "information");
+  }
+
+  function toolRequirements(item) {
+    const blockers = [...new Set(item.blockers || item.runtimeExecution?.blockers || [])];
+    if (!blockers.length && !item.runnable) blockers.push("direct_canonical_operation_adapter_not_installed");
+    return blockers.map((blocker) => {
+      const code = String(blocker || "");
+      if (/required_context_missing/.test(code)) return "Choose the business information requested by the tool. You can do this when you open it.";
+      if (/adapter_not_installed|provider_not_registered|provider_unavailable|operation_not_supported/.test(code)) return "Agent Josh needs a real connector for this API operation. This is a product-development task, not something a tax user can fix.";
+      if (/credential|oauth_token|client_credentials|authentication_failed/.test(code)) return "An administrator must connect valid credentials in Settings and pass the connection test.";
+      if (/route|region|tenant/.test(code)) return "An administrator must route this product to the correct ONESOURCE environment in Settings.";
+      if (/scope/.test(code)) return "The connected OAuth application must be granted the permission scope required by this API.";
+      if (/entitlement|feature|permission/.test(code)) return "The tenant must have this product feature and the connected account must have permission to use it.";
+      if (/semantic_review/.test(code)) return "The API operation still needs a safety review before it can be exposed as a tool.";
+      if (/deprecated/.test(code)) return "This API operation is deprecated and needs a supported replacement before it can be used.";
+      if (/new_product_disabled/.test(code)) return "This product is intentionally disabled until its supported integration is implemented.";
+      if (/product_specific_governed_adapter/.test(code)) return "This product needs its own governed adapter before Agent Josh can run it.";
+      return `Agent Josh reported: ${code.replaceAll("_", " ")}.`;
+    });
   }
 
   function renderActualSkills(workspace, skillPath) {

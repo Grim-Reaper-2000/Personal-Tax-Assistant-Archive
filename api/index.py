@@ -1,9 +1,9 @@
 """Vercel entrypoint for the Agent Josh usable-tools review build.
 
-This is an integrated, zero-network rehearsal. It runs the real Agent Josh
-website shell, product library, schema-driven form runtime and Activity ledger,
-but the HighQ/ONESOURCE transport returns controlled rehearsal responses and
-cannot perform an external write.
+This runs the Agent Josh website shell, product library, schema-driven form
+runtime and Activity ledger with the existing live read providers.  A tool is
+available only when its real connection and canonical operation resolve.  No
+sample-data fallback or external write provider is installed.
 """
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ app = Flask(__name__)
 @app.after_request
 def review_headers(response: Response) -> Response:
     response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Agent-Josh-Review-Mode"] = "zero-network-rehearsal"
+    response.headers["X-Agent-Josh-Review-Mode"] = "live-read-fail-closed"
     response.headers["X-Agent-Josh-External-Writes"] = "0"
     return response
 
