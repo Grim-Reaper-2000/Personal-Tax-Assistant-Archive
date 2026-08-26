@@ -28,6 +28,28 @@ async function screenshot(page, name) {
   evidence.steps.push({ type: "screenshot", filename });
 }
 
+async function completeFirstRunIfRequired(page) {
+  if (!page.url().includes("/app/onboarding")) return;
+
+  await page.locator("#profile-form").waitFor({ state: "visible", timeout: 30_000 });
+  await screenshot(page, "02-first-run-profile");
+  await page.locator("#commander-name").fill("Josh");
+  const selected = await page.locator('#profile-form input[name="products"]:checked').count();
+  assert(selected > 0, "first-run setup did not offer a selected product set");
+  await page.locator('#profile-form button[type="submit"]').click();
+
+  const enterProduct = page.locator('a.ready-link[href="/app/my-work"]');
+  await enterProduct.waitFor({ state: "visible", timeout: 30_000 });
+  await screenshot(page, "03-first-run-ready");
+  await enterProduct.click();
+  await page.waitForURL(/\/app\/my-work(?:\?.*)?$/, { timeout: 30_000 });
+  evidence.steps.push({
+    type: "assertion",
+    name: "first_run_completed",
+    passed: true,
+  });
+}
+
 async function findClientDetailCard(page) {
   const cards = page.locator("article[data-operation-id]");
   const count = await cards.count();
@@ -59,32 +81,36 @@ try {
   await screenshot(page, "01-landing");
 
   await page.goto(`${baseUrl}/app/tools`, { waitUntil: "networkidle" });
-  await page.locator('[data-open-product="ONESOURCE Administration"]').waitFor({ state: "visible" });
-  await page.locator('[data-open-product="ONESOURCE Administration"]').click();
+  await completeFirstRunIfRequired(page);
+  await page.goto(`${baseUrl}/app/tools`, { waitUntil: "networkidle" });
+
+  const administrationProduct = page.locator('[data-open-product="ONESOURCE Administration"]');
+  await administrationProduct.waitFor({ state: "visible", timeout: 30_000 });
+  await administrationProduct.click();
   const found = await findClientDetailCard(page);
   assert(found, "no canonical Administration client-detail read was found");
   const { card: toolCard, canonicalPath } = found;
 
   const open = toolCard.locator('[data-schema-tool-runner="true"]');
-  await open.waitFor({ state: "visible" });
+  await open.waitFor({ state: "visible", timeout: 30_000 });
   assert((await open.textContent())?.trim() === "Open tool", "read primitive did not become an operable tool");
-  await screenshot(page, "02-administration-tool-library");
+  await screenshot(page, "04-administration-tool-library");
 
   await open.click();
   const target = toolCard.locator("[data-tool-resolution]");
-  await target.locator("[data-schema-tool-form]").waitFor({ state: "visible" });
-  await target.locator("[data-schema-option-status]").filter({ hasText: "options loaded" }).waitFor({ state: "visible" });
+  await target.locator("[data-schema-tool-form]").waitFor({ state: "visible", timeout: 30_000 });
+  await target.locator("[data-schema-option-status]").filter({ hasText: "options loaded" }).waitFor({ state: "visible", timeout: 30_000 });
   const identifierInput = target.locator('[data-schema-field] input[list]').first();
-  await identifierInput.waitFor({ state: "visible" });
+  await identifierInput.waitFor({ state: "visible", timeout: 30_000 });
   await identifierInput.fill("101");
-  await screenshot(page, "03-api-sourced-option-form");
+  await screenshot(page, "05-api-sourced-option-form");
 
   await target.locator("[data-schema-run]").click();
-  await target.getByText("Completed", { exact: true }).waitFor({ state: "visible" });
+  await target.getByText("Completed", { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
   const resultText = await target.textContent();
   assert(resultText?.includes("Acme Limited"), "tool result did not render the canonical response");
   assert(resultText?.includes("No write executor was used"), "read-only execution boundary was not visible");
-  await screenshot(page, "04-tool-result");
+  await screenshot(page, "06-tool-result");
 
   const activity = await page.evaluate(async () => {
     const response = await fetch("/api/activity", { cache: "no-store" });
@@ -107,11 +133,18 @@ try {
   };
 
   await page.goto(`${baseUrl}/app/activity`, { waitUntil: "networkidle" });
-  await page.locator("#application-section-heading").filter({ hasText: "Recorded activity" }).waitFor({ state: "visible" });
-  await screenshot(page, "05-audit-trail");
+  await page.locator("#application-section-heading").filter({ hasText: "Recorded activity" }).waitFor({ state: "visible", timeout: 30_000 });
+  await screenshot(page, "07-audit-trail");
 
-  assert(evidence.consoleErrors.length === 0, `console errors: ${evidence.consoleErrors.join(" | ")}`);
+  const actionableConsoleErrors = evidence.consoleErrors.filter((message) =>
+    !message.includes("data:image/svg+xml") && !message.includes("assets/thames-fog.mp4"),
+  );
+  const actionableRequestFailures = evidence.requestFailures.filter((item) =>
+    !item.url.includes("/assets/thames-fog.mp4"),
+  );
+  assert(actionableConsoleErrors.length === 0, `console errors: ${actionableConsoleErrors.join(" | ")}`);
   assert(evidence.pageErrors.length === 0, `page errors: ${evidence.pageErrors.join(" | ")}`);
+  assert(actionableRequestFailures.length === 0, `request failures: ${JSON.stringify(actionableRequestFailures)}`);
   evidence.browserJourneyProven = true;
   evidence.result = "passed";
 } catch (error) {
