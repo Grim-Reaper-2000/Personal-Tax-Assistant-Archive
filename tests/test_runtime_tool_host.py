@@ -58,6 +58,7 @@ def _tool(
     *,
     product="ONESOURCE Administration",
     method="GET",
+    path="/users",
     required=(),
 ):
     return {
@@ -67,7 +68,7 @@ def _tool(
         "method": method,
         "readWrite": "read",
         "classification": {"access": "read", "destructive": False},
-        "canonicalOperation": {"method": method, "path": "/users"},
+        "canonicalOperation": {"method": method, "path": path},
         "requiredContext": [{"name": value} for value in required],
         "requestSchema": {
             "required": "request_body" in required,
@@ -185,6 +186,43 @@ def test_runtime_projection_keeps_setup_blockers_and_catalogued_tools_truthful()
     assert items["tool:binary"]["status"] == "blocked"
     assert items["tool:oct"]["status"] == "catalogued"
     assert items["tool:oct"]["runtimeExecution"]["provider"] is None
+
+
+class PathSelectiveExecutor:
+    def resolve_readiness(self, **kwargs):
+        path = kwargs["tool"]["canonicalOperation"]["path"]
+        if path != "/clients/{id}":
+            raise CanonicalToolExecutionError("canonical_read_provider_not_registered")
+        return {
+            "provider": "admin.client-detail.read",
+            "status": "read_only",
+            "runnable": True,
+            "blockers": [],
+        }
+
+
+def test_runtime_projection_does_not_cache_one_operations_provider_for_siblings():
+    value = _projection(
+        [
+            _tool("tool:clients", path="/clients"),
+            _tool(
+                "tool:client-detail",
+                path="/clients/{id}",
+                required=("id",),
+            ),
+        ]
+    )
+
+    result = runtime_library_projection(value, PathSelectiveExecutor())
+    items = {item["id"]: item for item in result["tools"]["items"]}
+
+    assert items["tool:clients"]["status"] == "catalogued"
+    assert items["tool:clients"]["runtimeExecution"]["provider"] is None
+    assert items["tool:client-detail"]["status"] == "needs_context"
+    assert (
+        items["tool:client-detail"]["runtimeExecution"]["provider"]
+        == "admin.client-detail.read"
+    )
 
 
 def test_attach_enriches_product_library_projection_without_mutating_source():
