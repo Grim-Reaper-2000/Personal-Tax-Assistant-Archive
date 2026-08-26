@@ -1,0 +1,76 @@
+name: Prove usable-tools review product
+
+on:
+  push:
+    branches:
+      - review/usable-administration-tools
+    paths:
+      - ".github/workflows/review-local-product-proof.yml"
+      - "scripts/schema_tool_product_proof_v2.mjs"
+      - "scripts/schema_tool_product_proof_host.py"
+      - "src/portal_watcher/**"
+      - "web/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-product-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8770
+      PROOF_ARTIFACT_DIR: proof-artifacts/usable-tools-review
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Validate review sources
+        run: |
+          python -m py_compile scripts/schema_tool_product_proof_host.py api/index.py
+          node --check scripts/schema_tool_product_proof_v2.mjs
+          node --check web/schema-tool-runner.js
+          node --check web/assets/review-mode.js
+      - name: Start the integrated zero-network product
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/schema_tool_product_proof_host.py --port 8770 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$PROOF_BASE_URL/healthz" > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+      - name: Exercise product, generated form, API-sourced choice and Activity
+        run: node scripts/schema_tool_product_proof_v2.mjs
+      - name: Stop product host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+      - name: Upload screenshots and machine-readable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: usable-tools-review-${{ github.sha }}
+          path: proof-artifacts/usable-tools-review
+          if-no-files-found: error
+          retention-days: 30
