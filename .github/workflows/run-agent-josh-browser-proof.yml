@@ -1,0 +1,84 @@
+name: Run Agent Josh browser proof
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/run-agent-josh-browser-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8765
+      PROOF_ARTIFACT_DIR: proof-artifacts/rehearsal
+    steps:
+      - name: Check out the actual product branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/foundation-executors-highq-admin
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Validate executable sources
+        run: |
+          python -m py_compile scripts/rehearsal_product_proof_host.py
+          node --check scripts/browser_product_proof.mjs
+          node --check web/product.js
+          node --check web/governed-tools.js
+          node --check web/assets/governed-tools-runtime-truth.js
+
+      - name: Start Agent Josh
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/rehearsal_product_proof_host.py --port 8765 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8765/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+
+      - name: Drive the real product in Chromium
+        run: node scripts/browser_product_proof.mjs
+
+      - name: Stop Agent Josh
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+          fi
+
+      - name: Upload screenshots, browser transcript and server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-browser-proof
+          path: proof-artifacts/rehearsal
+          if-no-files-found: error
+          retention-days: 30
