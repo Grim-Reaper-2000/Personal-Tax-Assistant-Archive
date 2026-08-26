@@ -68,7 +68,18 @@ def test_route_requires_product_tenant_credential():
 
 def test_permission_graphs_separate_human_and_machine():
     assert all(not p.startswith("platform.api_permissions.") for v in HUMAN_PERMISSION_GRAPH.values() for p in v)
-    assert all(p.startswith("platform.api_permissions.") for v in MACHINE_PERMISSION_GRAPH.values() for p in v)
+    assert all(
+        p.startswith("platform.api_permissions.") or p == "platform.entities.read"
+        for v in MACHINE_PERMISSION_GRAPH.values()
+        for p in v
+    )
+
+def test_entity_list_requires_separate_human_and_machine_read_evidence():
+    action = registry()["platform.entities.list"]
+    assert {(item.name, item.principal) for item in action.permissions} == {
+        ("platform.entities.read", "human"),
+        ("platform.entities.read", "machine"),
+    }
 
 def test_boundary_keeps_platform_canonical():
     assert "client_manager_readiness" in BOUNDARIES["product_adapter_must_not_own"]

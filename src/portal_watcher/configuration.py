@@ -124,7 +124,7 @@ class ConnectionTestRecord:
     connected: bool
 
     def __post_init__(self) -> None:
-        if self.target_type not in {"ai_provider", "highq"}:
+        if self.target_type not in {"ai_provider", "highq", "onesource_tenant"}:
             raise ConfigurationError("connection test target type is invalid")
         _validate_id(self.target_id, "connection test target id")
         _require_text(self.tested_at, "connection test timestamp")
@@ -453,7 +453,11 @@ class AppConfig:
         for key, record in self.connection_tests.items():
             if key != record.key:
                 raise ConfigurationError("connection test key does not match its target")
-            targets = self.ai_providers if record.target_type == "ai_provider" else self.highq_connections
+            targets = {
+                "ai_provider": self.ai_providers,
+                "highq": self.highq_connections,
+                "onesource_tenant": self.tenants,
+            }[record.target_type]
             if record.target_id not in targets:
                 raise ConfigurationError("connection test references an unknown target")
 
@@ -566,6 +570,7 @@ def sanitized_config_summary(config: AppConfig, secrets: SecretStore | None = No
                 **item.to_dict(include_derived=True), "client_secret_ref": None,
                 "client_secret_reference_configured": item.client_secret_ref is not None,
                 "client_secret_configured": configured(item.client_secret_ref),
+                "connection_test": _test_summary(test_for("onesource_tenant", item.id)),
             }
             for item in sorted(config.tenants.values(), key=lambda value: value.id)
         ],
@@ -677,3 +682,4 @@ def _optional_text(value: Any) -> str | None:
 
 def _optional_int(value: Any) -> int | None:
     return None if value is None or value == "" else int(value)
+

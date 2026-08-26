@@ -4,8 +4,15 @@ const video = document.querySelector("#scene-video");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundState = document.querySelector("#sound-state");
 const interactionHint = document.querySelector("#enter-hint");
+const commanderOnboarding = document.querySelector("#commander-onboarding");
+const commanderNameForm = document.querySelector("#commander-name-form");
+const commanderNameInput = document.querySelector("#commander-name");
+const commanderStatus = document.querySelector("#commander-status");
+const commanderWelcome = document.querySelector("#commander-welcome");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isEntering = false;
+let session = null;
+let website = null;
 let audioContext = null;
 let oceanMaster = null;
 let soundEnabled = true;
@@ -136,6 +143,46 @@ function fadeOceanOut() {
   rampOceanTo(0, 0.65);
 }
 
+async function jsonFetch(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(data?.error?.code || `http_${response.status}`);
+    error.code = data?.error?.code || `http_${response.status}`;
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+async function loadAuthenticatedCommander() {
+  session = await jsonFetch("/api/session/bootstrap");
+  website = await jsonFetch("/api/website");
+  return website?.profile?.commanderName || null;
+}
+
+async function saveCommanderName(name) {
+  if (!session) await loadAuthenticatedCommander();
+  const result = await jsonFetch("/api/settings/profile.update", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": session.csrfToken,
+      "X-Agent-Josh-Contract-Version": String(session.contractVersion),
+    },
+    body: JSON.stringify({ commander_name: name }),
+  });
+  website = await jsonFetch("/api/website");
+  if (website?.profile?.commanderName !== result.commander_name) {
+    throw new Error("commander_profile_not_confirmed");
+  }
+  return result.commander_name;
+}
+
 function setPointerPosition(event) {
   if (reduceMotion.matches || event.pointerType === "touch") return;
   const x = (event.clientX / window.innerWidth - 0.5) * 2;
@@ -159,26 +206,92 @@ async function loadOptionalVideo() {
   }
 }
 
+function revealCommanderForm(message = "") {
+  commanderOnboarding.setAttribute("aria-hidden", "false");
+  commanderStatus.textContent = message;
+  document.body.classList.add("is-name-ready");
+  commanderNameInput.focus();
+}
+
+function showCommanderWelcome(name) {
+  commanderNameForm.setAttribute("aria-hidden", "true");
+  commanderNameForm.inert = true;
+  commanderWelcome.textContent = `Welcome, Commander ${name}.`;
+  document.body.classList.add("has-agent-name");
+
+  const welcomeDelay = reduceMotion.matches ? 2500 : 2700;
+  window.setTimeout(() => {
+    fadeOceanOut();
+    document.body.classList.add("is-text-fading");
+    const sceneDelay = reduceMotion.matches ? 80 : 650;
+    window.setTimeout(() => {
+      document.body.classList.add("is-scene-fading");
+      const exitDelay = reduceMotion.matches ? 80 : 900;
+      window.setTimeout(() => window.location.assign("/app"), exitDelay);
+    }, sceneDelay);
+  }, welcomeDelay);
+}
+
+function cleanCommanderName(value) {
+  return value.trim().replace(/\s+/g, " ").slice(0, 80);
+}
+
+async function confirmCommanderName(event) {
+  event.preventDefault();
+  const name = cleanCommanderName(commanderNameInput.value);
+  if (!name) {
+    commanderNameInput.setCustomValidity("Enter your commander name.");
+    commanderNameInput.reportValidity();
+    return;
+  }
+
+  commanderNameInput.setCustomValidity("");
+  const submit = commanderNameForm.querySelector("button[type='submit']");
+  submit.disabled = true;
+  commanderStatus.textContent = "Saving to your authenticated Agent Josh profile.";
+  try {
+    const confirmedName = await saveCommanderName(name);
+    commanderStatus.textContent = "";
+    showCommanderWelcome(confirmedName);
+  } catch (error) {
+    submit.disabled = false;
+    commanderStatus.textContent = error?.status === 401
+      ? "Sign in to continue. Your commander name has not been saved."
+      : "The secure profile could not be updated. Nothing has been saved in this browser.";
+  }
+}
+
 function enterAgentJosh() {
   if (isEntering) return;
   isEntering = true;
+  document.body.classList.add("is-naming");
   enterButton.disabled = true;
+  enterButton.setAttribute("aria-hidden", "true");
   interactionHint.setAttribute("aria-hidden", "true");
-  fadeOceanOut();
-  document.body.classList.add("is-text-fading");
 
-  const sceneDelay = reduceMotion.matches ? 40 : 500;
-  window.setTimeout(() => {
-    document.body.classList.add("is-scene-fading");
-    const exitDelay = reduceMotion.matches ? 40 : 900;
-    window.setTimeout(() => window.location.assign("/app/onboarding"), exitDelay);
-  }, sceneDelay);
+  const delay = reduceMotion.matches ? 20 : 620;
+  window.setTimeout(async () => {
+    try {
+      const existingName = await loadAuthenticatedCommander();
+      if (existingName) {
+        commanderOnboarding.setAttribute("aria-hidden", "false");
+        document.body.classList.add("is-name-ready");
+        showCommanderWelcome(existingName);
+        return;
+      }
+      revealCommanderForm();
+    } catch (error) {
+      revealCommanderForm(error?.status === 401 ? "Sign in is required when you continue." : "Your secure profile will be checked when you continue.");
+    }
+  }, delay);
 }
 
 window.addEventListener("pointermove", setPointerPosition, { passive: true });
 window.addEventListener("pointerdown", unlockOceanSound, { capture: true, passive: true });
 window.addEventListener("keydown", unlockOceanSound, { capture: true });
 enterButton.addEventListener("click", enterAgentJosh);
+commanderNameInput.addEventListener("input", () => commanderNameInput.setCustomValidity(""));
+commanderNameForm.addEventListener("submit", confirmCommanderName);
 soundToggle.addEventListener("click", toggleOceanSound);
 video.addEventListener("playing", () => document.body.classList.add("has-video"));
 video.addEventListener("error", () => document.body.classList.remove("has-video"));
@@ -198,3 +311,4 @@ startOceanSound().catch(() => {
   // Autoplay policies may defer sound until the first pointer or keyboard gesture.
 });
 loadOptionalVideo();
+

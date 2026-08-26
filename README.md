@@ -99,6 +99,15 @@ implementation matrix, and deliberately minimal authenticated transport seam.
 The [authenticated website boundary](docs/website-authenticated-boundary.md) documents
 the versioned server-side session, authorization, CSRF, capability-state, and
 credential-store contracts without claiming a production IdP or deployment.
+The [Platform Tool catalogue and runner guide](docs/platform-tools.md) documents the
+65 server-owned Tool DTOs, separate maturity and permission states, exact-scope
+approval, injected adapter seam, and mandatory readback before mutation success.
+The [governed Administration guide](docs/administration.md) documents the real
+configuration surface, connection/readiness tests, organisation/Activity provider
+seams, canonical Platform domain status and remaining deployment blockers.
+The [first supported Platform adapter guide](docs/platform-entities-adapter.md)
+documents the exact Common Entities read-only binding, deployment seams, bounded
+result contract and truthful live-validation blocker.
 
 ## Development principles
 

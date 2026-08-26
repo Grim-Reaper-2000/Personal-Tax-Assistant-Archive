@@ -1,0 +1,542 @@
+"""Governed Administration projection over settings, permissions, and Platform Tools.
+
+This module owns no credentials, identity records, organisation guesses, or vendor
+HTTP clients. It composes existing server-owned boundaries and reports unavailable
+providers truthfully when a deployment has not installed them.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+from typing import Any, Mapping, Protocol, Sequence
+
+from .capability_reconciliation import reconcile_platform_actions
+from .configuration import redact_secrets
+from .platform_tools import build_tool_catalogue
+from .settings_transport import SettingsTransport
+from .website_security import AuthenticatedPrincipal, HostAuthorizer, PermissionSnapshot
+
+
+ADMINISTRATION_SCHEMA_VERSION = 1
+ADMINISTRATION_CONTRACT = "agent_josh_administration_v1"
+
+
+class OrganizationProvider(Protocol):
+    """Deployment-owned organisation/tenancy directory seam."""
+
+    def snapshot(self, principal: AuthenticatedPrincipal) -> Mapping[str, Any]: ...
+
+
+class AdministrationActivitySink(Protocol):
+    """Future canonical Activity store seam; this module does not invent storage."""
+
+    def append(self, event: Mapping[str, Any]) -> None: ...
+
+
+class PlatformToolCatalogueProvider(Protocol):
+    """Return the canonical server-owned Platform Tool projection."""
+
+    def catalogue(
+        self,
+        *,
+        human_permissions: Sequence[str] = (),
+        machine_permissions: Sequence[str] = (),
+    ) -> Mapping[str, Any]: ...
+
+
+class PlatformVerticalSliceProvider(Protocol):
+    """Return action-specific deployment readiness without exposing credentials."""
+
+    def readiness(self, principal: AuthenticatedPrincipal) -> Mapping[str, Any]: ...
+
+
+class CommittedPlatformToolCatalogue:
+    """Read the committed public registry without installing a live adapter."""
+
+    def __init__(self, repository_root: Path) -> None:
+        registry_path = repository_root / "specs" / "tr-public-portal" / "capability-registry" / "registry.json"
+        public_registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        self.public_registry = public_registry
+        self.reconciliation = reconcile_platform_actions(public_registry)
+
+    def catalogue(
+        self,
+        *,
+        human_permissions: Sequence[str] = (),
+        machine_permissions: Sequence[str] = (),
+    ) -> Mapping[str, Any]:
+        return build_tool_catalogue(
+            self.reconciliation,
+            self.public_registry,
+            human_permissions=human_permissions,
+            machine_permissions=machine_permissions,
+            configured_action_ids=(),
+            live_validated_action_ids=(),
+        )
+
+
+@dataclass(frozen=True)
+class AdministrationDependencies:
+    organization_provider: OrganizationProvider | None = None
+    activity_sink: AdministrationActivitySink | None = None
+    tool_catalogue: PlatformToolCatalogueProvider | None = None
+    platform_vertical_slice: PlatformVerticalSliceProvider | None = None
+
+
+class AdministrationService:
+    """Build one secret-free, permission-gated operational configuration view."""
+
+    def __init__(
+        self,
+        transport: SettingsTransport,
+        authorizer: HostAuthorizer,
+        *,
+        dependencies: AdministrationDependencies | None = None,
+        repository_root: Path | None = None,
+    ) -> None:
+        if transport.authorizer is not authorizer:
+            raise ValueError("Administration and SettingsTransport must share one authorizer")
+        self.transport = transport
+        self.authorizer = authorizer
+        supplied = dependencies or AdministrationDependencies()
+        tool_catalogue = supplied.tool_catalogue
+        if tool_catalogue is None:
+            try:
+                root = repository_root or Path(__file__).resolve().parents[2]
+                tool_catalogue = CommittedPlatformToolCatalogue(root)
+            except Exception:
+                tool_catalogue = None
+        self.dependencies = AdministrationDependencies(
+            organization_provider=supplied.organization_provider,
+            activity_sink=supplied.activity_sink,
+            tool_catalogue=tool_catalogue,
+            platform_vertical_slice=supplied.platform_vertical_slice,
+        )
+
+    def snapshot(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
+        if not self.authorizer.authorize_surface(principal, "administration"):
+            raise PermissionError("Administration is not authorised")
+        summary = self._dispatch("summary", principal)
+        schema = self._dispatch("schema", principal)
+        readiness = self._dispatch("onboarding.readiness", principal)
+        permissions = self.authorizer.permission_snapshot(principal)
+        if permissions is None:
+            raise PermissionError("permission provider is unavailable")
+
+        organization = self._organization(principal)
+        tools = self._tools(permissions)
+        routes = self._routes(principal, summary)
+        operation_states = self._operation_states(principal)
+        connections = self._connections(summary, operation_states)
+        platform = self._platform(tools, principal)
+        access = self._access(permissions, platform)
+
+        connection_ready = all(
+            item["connectionReady"]
+            for group in (connections["onesource"], connections["intelligence"])
+            for item in group
+        ) and bool(connections["onesource"] and connections["intelligence"])
+        route_ready = bool(routes["items"]) and all(item["routeReady"] for item in routes["items"])
+        tool_summary = platform["summary"]
+        operationally_available = bool(
+            connection_ready
+            and route_ready
+            and tool_summary["executionReady"]
+            and tool_summary["liveValidated"]
+        )
+        stages = {
+            "onboardingComplete": bool(readiness.get("setup_complete")),
+            "connectionReady": connection_ready,
+            "routeReady": route_ready,
+            "contractBound": bool(tool_summary["contractExecutionReady"]),
+            "authorised": bool(tool_summary["authorised"]),
+            "executionReady": bool(tool_summary["executionReady"]),
+            "liveValidated": bool(tool_summary["liveValidated"]),
+            "operationallyAvailable": operationally_available,
+        }
+        blockers, next_steps = self._blockers_and_steps(
+            organization=organization,
+            connections=connections,
+            routes=routes,
+            platform=platform,
+            stages=stages,
+        )
+        return {
+            "schemaVersion": ADMINISTRATION_SCHEMA_VERSION,
+            "contract": ADMINISTRATION_CONTRACT,
+            "configurationVersion": summary.get("schema_version"),
+            "permissionGated": True,
+            "authority": {
+                "principalSubject": principal.subject,
+                "personaOrCommanderGrantsAuthority": False,
+                "humanAndMachinePermissionsSeparate": True,
+                "settingsMutationsUseSettingsTransport": True,
+                "platformMutationsUseCanonicalTools": True,
+                "rawCredentialsEchoed": False,
+            },
+            "overview": {
+                "stages": stages,
+                "configuredCounts": {
+                    "organizations": len(organization.get("items", [])),
+                    "onesourceTenants": len(connections["onesource"]),
+                    "intelligenceProviders": len(connections["intelligence"]),
+                    "highqConnections": len(connections["highq"]),
+                    "productRoutes": len(routes["items"]),
+                },
+                "blockers": blockers,
+                "nextSafeSteps": next_steps,
+            },
+            "organization": organization,
+            "connections": connections,
+            "routing": routes,
+            "platform": platform,
+            "access": access,
+            "preferences": {
+                "profile": summary.get("profile", {}),
+                "schema": {
+                    "productFamilies": schema.get("product_families", []),
+                    "productLabels": schema.get("product_labels", {}),
+                    "providerTypes": schema.get("provider_types", []),
+                    "regions": schema.get("regions", []),
+                    "clientManagerSupport": schema.get("client_manager_support", []),
+                    "discoveryModes": schema.get("discovery_modes", []),
+                },
+            },
+            "operations": operation_states,
+            "activity": {
+                "providerConfigured": self.dependencies.activity_sink is not None,
+                "eventsAreAppendOnly": True,
+                "settingsEventPayloadContainsSecrets": False,
+                "state": "available" if self.dependencies.activity_sink is not None else "unavailable",
+                "blocker": None if self.dependencies.activity_sink is not None else "canonical_activity_store_not_configured",
+            },
+        }
+
+    def record_settings_activity(
+        self,
+        principal: AuthenticatedPrincipal,
+        operation: str,
+        result: Any,
+    ) -> bool:
+        sink = self.dependencies.activity_sink
+        if sink is None:
+            return False
+        resource = self._resource_reference(result)
+        event = {
+            "schemaVersion": 1,
+            "eventType": "settings.configuration.changed",
+            "actor": {"subject": principal.subject, "principalType": "human"},
+            "operation": operation,
+            "outcome": "succeeded",
+            "resource": resource,
+            "safeSummary": "A governed configuration operation completed through SettingsTransport.",
+            "containsCredentialValues": False,
+            "personaOrCommanderAuthorityUsed": False,
+        }
+        sink.append(event)
+        return True
+
+    def _dispatch(self, operation: str, principal: AuthenticatedPrincipal, payload: Mapping[str, Any] | None = None) -> Any:
+        return self.transport.dispatch(operation, principal=principal, payload=payload or {})
+
+    def _organization(self, principal: AuthenticatedPrincipal) -> dict[str, Any]:
+        provider = self.dependencies.organization_provider
+        if provider is None:
+            return {
+                "state": self._state(True, True, False, True, "organization_provider_not_configured"),
+                "items": [],
+                "inferredFromEmailOrTenant": False,
+                "nextSafeStep": "Install a versioned organisation provider backed by an authoritative directory.",
+            }
+        try:
+            raw = provider.snapshot(principal)
+            safe = redact_secrets(dict(raw))
+            items = list(safe.get("items", [])) if isinstance(safe, Mapping) else []
+            return {
+                "state": self._state(True, True, True, True, None),
+                "items": items,
+                "inferredFromEmailOrTenant": False,
+                "nextSafeStep": None,
+            }
+        except Exception:
+            return {
+                "state": self._state(True, True, False, False, "organization_provider_unavailable"),
+                "items": [],
+                "inferredFromEmailOrTenant": False,
+                "nextSafeStep": "Restore the configured organisation provider; do not infer organisation context.",
+            }
+
+    def _tools(self, permissions: PermissionSnapshot) -> Mapping[str, Any]:
+        provider = self.dependencies.tool_catalogue
+        if provider is None:
+            return {"summary": {}, "tools": [], "providerUnavailable": True}
+        machine = sorted({grant for values in permissions.machine_permissions.values() for grant in values})
+        try:
+            return provider.catalogue(
+                human_permissions=sorted(permissions.human_permissions),
+                machine_permissions=machine,
+            )
+        except Exception:
+            return {"summary": {}, "tools": [], "providerUnavailable": True}
+
+    def _routes(self, principal: AuthenticatedPrincipal, summary: Mapping[str, Any]) -> dict[str, Any]:
+        items = []
+        for route in summary.get("product_routes", []):
+            product = route.get("product")
+            try:
+                resolved = self._dispatch("product_routes.resolve", principal, {"product": product})
+                client_manager = resolved.get("client_manager", {})
+                tenant = resolved.get("tenant", {})
+                credential_ready = bool(tenant.get("client_secret_reference_configured"))
+                # resolve_product intentionally never exposes secret state; join it from the sanitized tenant summary.
+                configured_tenant = next(
+                    (item for item in summary.get("tenants", []) if item.get("id") == tenant.get("id")),
+                    {},
+                )
+                credential_ready = bool(configured_tenant.get("client_secret_configured"))
+                route_ready = bool(tenant.get("id") and credential_ready)
+                blocker = None if route_ready else "tenant_or_credential_not_ready"
+                items.append({
+                    **resolved,
+                    "routeReady": route_ready,
+                    "clientManagerReady": self._client_manager_ready(client_manager),
+                    "blocker": blocker,
+                    "nextSafeStep": None if route_ready else "Configure the routed tenant credential, then test the connection.",
+                })
+            except Exception:
+                items.append({
+                    "product": product,
+                    "routeReady": False,
+                    "clientManagerReady": False,
+                    "blocker": "route_resolution_failed",
+                    "nextSafeStep": "Correct the product-specific route using the existing settings contract.",
+                })
+        return {"items": items, "productSpecificClientManagerSemantics": True}
+
+    def _connections(self, summary: Mapping[str, Any], operation_states: list[dict[str, Any]]) -> dict[str, Any]:
+        operation_by_name = {item["name"]: item["state"] for item in operation_states}
+        return {
+            "onesource": [
+                self._connection_item(item, "tenants.test", "client_secret_configured", operation_by_name)
+                for item in summary.get("tenants", [])
+            ],
+            "intelligence": [
+                self._connection_item(item, "providers.test", "secret_configured", operation_by_name)
+                for item in summary.get("ai_providers", [])
+            ],
+            "highq": [
+                {
+                    **self._connection_item(item, "highq.test", "auth_configured", operation_by_name),
+                    "optional": True,
+                }
+                for item in summary.get("highq_connections", [])
+            ],
+            "highqOptional": True,
+        }
+
+    @staticmethod
+    def _connection_item(
+        item: Mapping[str, Any],
+        test_operation: str,
+        secret_key: str,
+        operation_states: Mapping[str, Mapping[str, Any]],
+    ) -> dict[str, Any]:
+        test = dict(item.get("connection_test") or {})
+        configured = bool(item.get(secret_key))
+        ready = configured and bool(test.get("connected"))
+        if not configured:
+            blocker = "credential_not_configured"
+            next_step = "Store a credential through the write-only secret boundary."
+        elif not test.get("connected"):
+            blocker = test.get("status") or "connection_not_tested"
+            next_step = "Run the bounded connection test and inspect its safe result code."
+        else:
+            blocker = None
+            next_step = None
+        safe_item = dict(item)
+        safe_item.update({
+            "configured": configured,
+            "connectionReady": ready,
+            "blocker": blocker,
+            "nextSafeStep": next_step,
+            "testOperation": test_operation,
+            "testAuthorised": bool(operation_states.get(test_operation, {}).get("available")),
+        })
+        return safe_item
+
+    def _platform(self, catalogue: Mapping[str, Any], principal: AuthenticatedPrincipal) -> dict[str, Any]:
+        summary = catalogue.get("summary") or {}
+        normalized = {
+            "declared": int(summary.get("declared", 65)),
+            "implemented": int(summary.get("implemented", 65 if catalogue.get("tools") else 0)),
+            "configured": int(summary.get("configured", 0)),
+            "authorised": int(summary.get("authorised", 0)),
+            "contractExecutionReady": int(summary.get("contractExecutionReady", 0)),
+            "executionReady": int(summary.get("executionReady", 0)),
+            "liveValidated": int(summary.get("liveValidated", 0)),
+        }
+        domains: dict[str, dict[str, Any]] = {}
+        for tool in catalogue.get("tools", []):
+            domain = str(tool.get("domain") or "unknown")
+            row = domains.setdefault(domain, {"domain": domain, "declared": 0, "configured": 0, "executionReady": 0, "liveValidated": 0})
+            row["declared"] += 1
+            maturity = tool.get("maturity") or {}
+            row["configured"] += int(bool(maturity.get("configured")))
+            row["executionReady"] += int(bool(maturity.get("executionReady")))
+            row["liveValidated"] += int(bool(maturity.get("liveValidated")))
+        covered = {
+            "accounts": "Platform accounts",
+            "clients": "Clients",
+            "entities": "Entities",
+            "reference_data": "Reference data",
+            "users": "Users",
+            "groups": "Groups",
+            "permissions": "Human permissions",
+            "api_permissions": "Machine / API permissions",
+        }
+        domain_items = []
+        for key, label in covered.items():
+            row = domains.get(key, {"domain": key, "declared": 0, "configured": 0, "executionReady": 0, "liveValidated": 0})
+            blocker = None if row["executionReady"] else "supported_adapter_or_contract_evidence_missing"
+            domain_items.append({
+                **row,
+                "label": label,
+                "blocker": blocker,
+                "nextSafeStep": None if blocker is None else "Configure an evidenced adapter and required permission/readback policy.",
+            })
+        slice_provider = self.dependencies.platform_vertical_slice
+        if slice_provider is None:
+            vertical_slices = [{
+                "actionId": "platform.entities.list",
+                "declared": True,
+                "implemented": True,
+                "configured": False,
+                "authorised": False,
+                "contractExecutionReady": True,
+                "executionReady": False,
+                "liveValidated": False,
+                "blocker": "platform_entities_adapter_not_configured",
+            }]
+        else:
+            try:
+                vertical_slices = [dict(redact_secrets(dict(slice_provider.readiness(principal))))]
+            except Exception:
+                vertical_slices = [{
+                    "actionId": "platform.entities.list",
+                    "declared": True,
+                    "implemented": True,
+                    "configured": False,
+                    "authorised": False,
+                    "contractExecutionReady": True,
+                    "executionReady": False,
+                    "liveValidated": False,
+                    "blocker": "platform_entities_readiness_unavailable",
+                }]
+        return {
+            "summary": normalized,
+            "domains": domain_items,
+            "verticalSlices": vertical_slices,
+            "rawHttpEscapeHatchAvailable": False,
+            "unsupportedCapabilityInvented": False,
+        }
+
+    @staticmethod
+    def _access(permissions: PermissionSnapshot, platform: Mapping[str, Any]) -> dict[str, Any]:
+        domain_by_name = {item["domain"]: item for item in platform.get("domains", [])}
+        return {
+            "users": domain_by_name.get("users", {}),
+            "groups": domain_by_name.get("groups", {}),
+            "humanPermissions": {
+                "effective": sorted(permissions.human_permissions),
+                "platform": domain_by_name.get("permissions", {}),
+                "source": "host_permission_provider",
+            },
+            "machineApiPermissions": {
+                "byProduct": {key: sorted(value) for key, value in sorted(permissions.machine_permissions.items())},
+                "platform": domain_by_name.get("api_permissions", {}),
+                "canBeSatisfiedByHumanGrant": False,
+            },
+        }
+
+    def _operation_states(self, principal: AuthenticatedPrincipal) -> list[dict[str, Any]]:
+        availability = getattr(self.transport.secret_sink, "available", None)
+        secret_storage_available = bool(availability and availability())
+        return [
+            {
+                "name": item.name,
+                "mutation": item.mutation,
+                "handlesSecret": item.handles_secret,
+                "state": self.authorizer.operation_state(
+                    principal,
+                    item.name,
+                    mutation=item.mutation,
+                    handles_secret=item.handles_secret,
+                    secret_storage_available=secret_storage_available,
+                ),
+            }
+            for item in self.transport.operations()
+        ]
+
+    @staticmethod
+    def _client_manager_ready(value: Mapping[str, Any]) -> bool:
+        effective = value.get("effective_discovery_mode")
+        support = value.get("product_support")
+        if effective == "client_manager":
+            return bool(value.get("tenant_enabled") and support != "unsupported")
+        return effective == "native"
+
+    @staticmethod
+    def _state(declared: bool, implemented: bool, configured: bool, authorised: bool, blocker: str | None) -> dict[str, Any]:
+        return {
+            "declared": declared,
+            "implemented": implemented,
+            "configured": configured,
+            "authorised": authorised,
+            "available": implemented and configured and authorised and blocker is None,
+            "blocker": blocker,
+        }
+
+    @staticmethod
+    def _resource_reference(result: Any) -> dict[str, Any]:
+        if not isinstance(result, Mapping):
+            return {"type": "settings", "id": None}
+        for field, resource_type in (
+            ("id", "settings"),
+            ("tenant_id", "onesource_tenant"),
+            ("provider_id", "ai_provider"),
+            ("connection_id", "highq_connection"),
+            ("product", "product_route"),
+        ):
+            value = result.get(field)
+            if value is not None:
+                return {"type": resource_type, "id": str(value)}
+        return {"type": "settings", "id": None}
+
+    @staticmethod
+    def _blockers_and_steps(
+        *,
+        organization: Mapping[str, Any],
+        connections: Mapping[str, Any],
+        routes: Mapping[str, Any],
+        platform: Mapping[str, Any],
+        stages: Mapping[str, bool],
+    ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+        blockers: list[dict[str, str]] = []
+        steps: list[dict[str, str]] = []
+        if not organization.get("state", {}).get("available"):
+            blockers.append({"code": str(organization.get("state", {}).get("blocker")), "area": "organization"})
+            steps.append({"code": "configure_organization_provider", "area": "organization"})
+        if not stages["connectionReady"]:
+            blockers.append({"code": "required_connection_not_ready", "area": "connections"})
+            steps.append({"code": "configure_and_test_required_connections", "area": "connections"})
+        if not stages["routeReady"]:
+            blockers.append({"code": "product_route_not_ready", "area": "routing"})
+            steps.append({"code": "resolve_product_routes", "area": "routing"})
+        if not platform.get("summary", {}).get("executionReady"):
+            blockers.append({"code": "no_platform_tool_execution_ready", "area": "platform"})
+            steps.append({"code": "install_supported_platform_adapters", "area": "platform"})
+        if not platform.get("summary", {}).get("liveValidated"):
+            blockers.append({"code": "no_platform_tool_live_validated", "area": "platform"})
+            steps.append({"code": "perform_scoped_live_validation", "area": "platform"})
+        return blockers, steps

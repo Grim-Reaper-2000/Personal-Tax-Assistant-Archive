@@ -135,6 +135,25 @@ def test_missing_permission_blocks_even_when_capability_and_context_are_ready():
     assert plan["permissions"]["missing"][0]["name"] == "platform.entities.read"
 
 
+def test_human_grant_cannot_satisfy_machine_api_requirement():
+    source = _source(
+        _op("api-client-get", "GET", "/api-clients/{apiClientId}", "getApiClient",
+            api_title="API Administration", summary="Get API client")
+    )
+    reconciliation = reconcile_platform_actions(source)
+    plan = plan_platform_action(
+        "platform.api_permissions.get_client",
+        reconciliation=reconciliation,
+        public_registry=source,
+        known_context={"tenant_id": "t", "api_client_id": "a"},
+        granted_human_permissions=("platform.api_permissions.read",),
+    )
+    assert plan["state"] == "blocked_permission"
+    assert plan["permissions"]["human"]["complete"] is True
+    assert plan["permissions"]["machine"]["complete"] is False
+    assert plan["permissions"]["separatePrincipalEvaluation"] is True
+
+
 def test_test_mode_synthetic_resolver_requires_real_ready_create_and_readback():
     source = _source(
         _op("entity-create", "POST", "/entities", "createEntity",
@@ -176,3 +195,4 @@ def test_normal_mode_never_offers_synthetic_context_creation():
     operations = [s["operation"] for s in plan["context"]["resolverSteps"] if s["key"] == "client_id"]
     assert "create_synthetic" not in operations
     assert operations[-1] == "await_selection"
+

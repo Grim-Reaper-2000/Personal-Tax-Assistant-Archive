@@ -111,7 +111,7 @@ def test_reserved_shell_capabilities_have_explicit_truthful_states():
     shell = authenticated_shell(_readiness(complete=True), can_administer=True)
     for item in shell["navigation"]:
         assert "implemented" not in item
-        if item["id"] == "josh":
+        if item["id"] in {"josh", "administration"}:
             assert item["state"] == {
                 "declared": True,
                 "implemented": True,
@@ -166,9 +166,14 @@ def test_single_contract_returns_onboarding_or_shell_from_backend_state():
         readiness=_readiness(complete=True),
         schema=_schema(),
         can_administer=True,
+        commander_name="Alex",
         working_context=working_context_view(client="Acme", product="OCT"),
     )
     assert complete["shell"]["administrationVisible"] is True
+    assert complete["profile"]["commanderName"] == "Alex"
+    assert complete["profile"]["grantsPermissions"] is False
+    assert complete["shell"]["commanderName"] == "Alex"
+    assert complete["shell"]["commanderNameGrantsPermissions"] is False
     assert complete["shell"]["workingContext"]["display"] == "Acme · OCT"
 
 
@@ -181,3 +186,4 @@ def test_unknown_backend_onboarding_step_is_not_guessed():
         assert "unknown backend onboarding step" in str(exc)
     else:
         raise AssertionError("unknown backend onboarding state must be explicit")
+

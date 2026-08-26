@@ -65,7 +65,7 @@ def test_mutation_without_readback_is_not_execution_ready():
 def test_ambiguous_equal_candidates_remain_unresolved():
     result = reconcile_platform_actions(_registry(
         _op("entity-get-a", "GET", "/entities/{entityId}", "getEntity", api_title="Entities API", summary="Get entity"),
-        _op("entity-get-b", "GET", "/entities/{entityId}/details", "getEntity", api_title="Entities API", summary="Get entity"),
+        _op("entity-get-b", "GET", "/entities/{entityKey}", "getEntity", api_title="Entities API", summary="Get entity"),
     ))
     row = _row(result, "platform.entities.get")
     assert row["bindingStatus"] == "unresolved"
@@ -94,3 +94,22 @@ def test_validator_rejects_execution_ready_mutation_without_readback():
         assert "without readback" in str(exc)
     else:
         raise AssertionError("validation should reject unsafe mutation readiness")
+
+
+def test_committed_registry_prefers_entity_collection_and_rejects_custom_field_false_positive():
+    import json
+    from pathlib import Path
+
+    source = json.loads(
+        (Path(__file__).resolve().parents[1] / "specs" / "tr-public-portal" / "capability-registry" / "registry.json")
+        .read_text(encoding="utf-8")
+    )
+    result = reconcile_platform_actions(source)
+    entity_list = _row(result, "platform.entities.list")
+    assert entity_list["bindingStatus"] == "direct"
+    assert entity_list["executionReady"] is True
+    assert entity_list["execute"]["method"] == "GET"
+    assert entity_list["execute"]["path"] == "/administration/v1/entities"
+    relationships = _row(result, "platform.entities.list_relationships")
+    assert relationships["bindingStatus"] == "unresolved"
+    assert relationships["execute"] is None

@@ -165,6 +165,7 @@ def authenticated_shell(
     *,
     can_administer: bool,
     persona: str | None = None,
+    commander_name: str | None = None,
     working_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return shell navigation only after backend-derived setup completion."""
@@ -187,7 +188,7 @@ def authenticated_shell(
             {
                 "id": "administration",
                 "label": "Administration",
-                "state": _declared_unavailable(blocker="visual_surface_not_implemented"),
+                "state": _implemented_available(),
             }
         )
     return {
@@ -195,6 +196,8 @@ def authenticated_shell(
         "navigation": navigation,
         "persona": persona,
         "personaGrantsPermissions": False,
+        "commanderName": commander_name,
+        "commanderNameGrantsPermissions": False,
         "administrationVisible": bool(can_administer),
         "workingContext": dict(working_context or working_context_view()),
         "globalCapabilities": {
@@ -212,6 +215,7 @@ def website_contract(
     schema: Mapping[str, Any],
     can_administer: bool = False,
     persona: str | None = None,
+    commander_name: str | None = None,
     working_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return the single first-run/authenticated website state contract."""
@@ -219,6 +223,11 @@ def website_contract(
     result = {
         "schemaVersion": WEBSITE_CONTRACT_SCHEMA_VERSION,
         "onboarding": onboarding,
+        "profile": {
+            "commanderName": commander_name,
+            "presentationOnly": True,
+            "grantsPermissions": False,
+        },
         "settingsContract": str(schema.get("client_contract") or ""),
     }
     if readiness.get("setup_complete"):
@@ -226,8 +235,10 @@ def website_contract(
             readiness,
             can_administer=can_administer,
             persona=persona,
+            commander_name=commander_name,
             working_context=working_context,
         )
     else:
         result["shell"] = None
     return result
+

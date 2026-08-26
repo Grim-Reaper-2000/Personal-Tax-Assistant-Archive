@@ -9,6 +9,10 @@ on:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
       - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/platform_tools.py"
+      - "src/portal_watcher/platform_runner.py"
+      - "src/portal_watcher/platform_entities_adapter.py"
+      - "src/portal_watcher/administration.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
       - "src/portal_watcher/settings_transport.py"
@@ -19,12 +23,17 @@ on:
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
+      - "tests/test_platform_tools.py"
+      - "tests/test_platform_runner.py"
+      - "tests/test_platform_entities_adapter.py"
+      - "tests/test_administration.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
       - "tests/test_website_prompt3_surface.py"
+      - "tests/test_website_prompt5_surface.py"
       - "tests/test_web_surface.py"
       - "web/**"
       - "scripts/generate-platform-reconciliation.py"
@@ -40,6 +49,10 @@ on:
       - "src/portal_watcher/platform_foundation.py"
       - "src/portal_watcher/capability_reconciliation.py"
       - "src/portal_watcher/platform_runtime.py"
+      - "src/portal_watcher/platform_tools.py"
+      - "src/portal_watcher/platform_runner.py"
+      - "src/portal_watcher/platform_entities_adapter.py"
+      - "src/portal_watcher/administration.py"
       - "src/portal_watcher/configuration.py"
       - "src/portal_watcher/settings_service.py"
       - "src/portal_watcher/settings_transport.py"
@@ -50,12 +63,17 @@ on:
       - "tests/test_capability_reconciliation.py"
       - "tests/test_platform_foundation.py"
       - "tests/test_platform_runtime.py"
+      - "tests/test_platform_tools.py"
+      - "tests/test_platform_runner.py"
+      - "tests/test_platform_entities_adapter.py"
+      - "tests/test_administration.py"
       - "tests/test_settings_transport.py"
       - "tests/test_website_contract.py"
       - "tests/test_website_host.py"
       - "tests/test_website_security.py"
       - "tests/test_website_prompt2_e2e.py"
       - "tests/test_website_prompt3_surface.py"
+      - "tests/test_website_prompt5_surface.py"
       - "tests/test_web_surface.py"
       - "web/**"
       - "scripts/generate-platform-reconciliation.py"
@@ -88,6 +106,10 @@ jobs:
           src/portal_watcher/platform_foundation.py
           src/portal_watcher/capability_reconciliation.py
           src/portal_watcher/platform_runtime.py
+          src/portal_watcher/platform_tools.py
+          src/portal_watcher/platform_runner.py
+          src/portal_watcher/platform_entities_adapter.py
+          src/portal_watcher/administration.py
           src/portal_watcher/configuration.py
           src/portal_watcher/settings_service.py
           src/portal_watcher/settings_transport.py
@@ -98,12 +120,17 @@ jobs:
           tests/test_capability_reconciliation.py
           tests/test_platform_foundation.py
           tests/test_platform_runtime.py
+          tests/test_platform_tools.py
+          tests/test_platform_runner.py
+          tests/test_platform_entities_adapter.py
+          tests/test_administration.py
           tests/test_settings_transport.py
           tests/test_website_contract.py
           tests/test_website_host.py
           tests/test_website_security.py
           tests/test_website_prompt2_e2e.py
           tests/test_website_prompt3_surface.py
+          tests/test_website_prompt5_surface.py
           tests/test_web_surface.py
 
       - name: Check website JavaScript syntax
@@ -121,12 +148,17 @@ jobs:
               Path("tests/test_capability_reconciliation.py"),
               Path("tests/test_platform_foundation.py"),
               Path("tests/test_platform_runtime.py"),
+              Path("tests/test_platform_tools.py"),
+              Path("tests/test_platform_runner.py"),
+              Path("tests/test_platform_entities_adapter.py"),
+              Path("tests/test_administration.py"),
               Path("tests/test_settings_transport.py"),
               Path("tests/test_website_contract.py"),
               Path("tests/test_website_host.py"),
               Path("tests/test_website_security.py"),
               Path("tests/test_website_prompt2_e2e.py"),
               Path("tests/test_website_prompt3_surface.py"),
+              Path("tests/test_website_prompt5_surface.py"),
               Path("tests/test_web_surface.py"),
           ]
           total = 0

@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Clario";
-  src: url("../extension/fonts/Clario-Regular.woff2") format("woff2");
+  src: local("Clario Regular"), local("Clario");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: "Clario";
-  src: url("../extension/fonts/Clario-Medium.woff2") format("woff2");
+  src: local("Clario Medium"), local("Clario");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: "Clario";
-  src: url("../extension/fonts/Clario-Bold.woff2") format("woff2");
+  src: local("Clario Bold"), local("Clario");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -36,10 +36,6 @@
   --pointer-y: 0;
   color-scheme: dark;
   font-family: "Clario", "Segoe UI", Arial, sans-serif;
-}
-
-@view-transition {
-  navigation: auto;
 }
 
 *,
@@ -546,18 +542,18 @@ a {
   color: var(--tr-orange);
   font-size: clamp(4.8rem, 14vw, 13.5rem);
   font-weight: 700;
-  letter-spacing: -0.085em;
-  line-height: 0.72;
-  text-shadow: 0 0 24px rgba(214, 64, 0, 0.42), 0 0 88px rgba(214, 64, 0, 0.16), 0 12px 80px rgba(0, 0, 0, 0.9);
+  letter-spacing: -0.072em;
+  line-height: 0.74;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.05), 0 18px 52px rgba(0, 0, 0, 0.72);
 }
 
 .portal-title span {
   display: block;
-  filter: blur(15px);
-  opacity: 0.08;
-  transform: translateY(0.18em) scale(0.985);
-  transition: filter 1s cubic-bezier(0.16, 1, 0.3, 1), opacity 900ms ease, transform 1s cubic-bezier(0.16, 1, 0.3, 1), color 400ms ease;
-  animation: title-emerge 2.4s 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  filter: blur(2px);
+  opacity: 0;
+  transform: translateY(0.1em) scale(0.992);
+  transition: filter 650ms cubic-bezier(0.16, 1, 0.3, 1), opacity 650ms ease, transform 650ms cubic-bezier(0.16, 1, 0.3, 1), color 400ms ease;
+  animation: title-emerge 1.65s 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .portal-title span:last-child {
@@ -570,7 +566,7 @@ a {
   filter: blur(0);
   opacity: 1;
   transform: translateY(0) scale(1);
-  text-shadow: 0 0 20px rgba(214, 64, 0, 0.6), 0 0 84px rgba(214, 64, 0, 0.28), 0 12px 80px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.06), 0 20px 52px rgba(0, 0, 0, 0.78);
 }
 
 .title-reflection {
@@ -585,8 +581,8 @@ a {
   font-weight: 700;
   letter-spacing: -0.085em;
   line-height: 0.72;
-  opacity: 0.13;
-  filter: blur(7px);
+  opacity: 0.11;
+  filter: blur(3px);
   transform: translateX(-50%) scaleY(-0.42) skewX(-3deg);
   transform-origin: center top;
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 72%);
@@ -753,6 +749,14 @@ a {
   letter-spacing: 0.06em;
 }
 
+.agent-name-status {
+  min-height: 1.2rem;
+  margin: 0.7rem 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.66rem;
+  line-height: 1.45;
+}
+
 .agent-continue {
   display: inline-flex;
   align-items: center;
@@ -805,9 +809,9 @@ a {
   letter-spacing: -0.06em;
   line-height: 0.95;
   opacity: 0;
-  filter: blur(12px);
+  filter: blur(4px);
   text-align: center;
-  text-shadow: 0 0 35px rgba(214, 64, 0, 0.36), 0 16px 72px rgba(0, 0, 0, 0.98);
+  text-shadow: 0 18px 58px rgba(0, 0, 0, 0.88);
   transform: translateY(0.2em);
   transition: opacity 850ms ease, filter 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -935,9 +939,9 @@ a {
 }
 
 @keyframes title-emerge {
-  0% { filter: blur(24px); opacity: 0; transform: translateY(0.22em) scale(0.98); }
-  58% { filter: blur(12px); opacity: 0.24; }
-  100% { filter: blur(3.4px); opacity: 0.84; transform: translateY(0) scale(1); }
+  0% { filter: blur(5px); opacity: 0; transform: translateY(0.1em) scale(0.992); }
+  48% { filter: blur(1.5px); opacity: 0.68; }
+  100% { filter: blur(0); opacity: 0.96; transform: translateY(0) scale(1); }
 }
 
 @keyframes reflection-shiver {
@@ -1080,3 +1084,4 @@ a {
     animation: none;
   }
 }
+

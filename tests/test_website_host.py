@@ -41,14 +41,19 @@ class Permissions:
 
 
 class Service:
-    def __init__(self, *, setup_complete=False):
+    def __init__(self, *, setup_complete=False, commander_name=None):
         self.setup_complete = setup_complete
+        self.commander_name = commander_name
 
     def onboarding_readiness(self):
         return {
             "setup_complete": self.setup_complete,
-            "next_required_step": "complete" if self.setup_complete else "configure_profile",
-            "profile": {"configured": self.setup_complete},
+            "next_required_step": (
+                "complete"
+                if self.setup_complete
+                else ("select_products" if self.commander_name else "configure_profile")
+            ),
+            "profile": {"configured": bool(self.commander_name)},
             "ai_provider": {"ready": self.setup_complete},
             "onesource": {"ready": self.setup_complete},
             "product_routes": {
@@ -67,7 +72,19 @@ class Service:
         }
 
     def summary(self):
-        return {"profile": {"commander_name": None, "enabled_products": []}}
+        return {
+            "profile": {
+                "commander_name": self.commander_name,
+                "enabled_products": ["corporate_tax"] if self.setup_complete else [],
+            }
+        }
+
+    def update_profile(self, payload):
+        self.commander_name = payload.get("commander_name", self.commander_name)
+        return {
+            "commander_name": self.commander_name,
+            "enabled_products": payload.get("enabled_products", []),
+        }
 
     def resolve_product(self, product, *, runtime_client_manager_detected=None):
         return {
@@ -89,6 +106,7 @@ class FakeJosh:
 def _secured_app(
     *,
     setup_complete=False,
+    commander_name=None,
     permissions=frozenset(
         {SETTINGS_READ_PERMISSION, SETTINGS_WRITE_PERMISSION, SETTINGS_SECRET_PERMISSION}
     ),
@@ -102,7 +120,10 @@ def _secured_app(
     )
     sessions = Sessions(record)
     authorizer = HostAuthorizer(Permissions(permissions))
-    transport = SettingsTransport(Service(setup_complete=setup_complete), authorizer)
+    transport = SettingsTransport(
+        Service(setup_complete=setup_complete, commander_name=commander_name),
+        authorizer,
+    )
     authenticator = SessionAuthenticator(
         sessions,
         allowed_origins=(ORIGIN,),
@@ -219,7 +240,28 @@ def test_unimplemented_destinations_and_administration_permission_are_truthful()
         setup_complete=True,
         permissions={SETTINGS_READ_PERMISSION, ADMINISTRATION_PERMISSION},
     )
-    assert _request(admin, "/app/administration", csrf=False, origin=None, contract=False)["status"] == "501 Not Implemented"
+    administration = _request(admin, "/app/administration", csrf=False, origin=None, contract=False)
+    assert administration["status"] == "200 OK"
+    assert 'data-surface="administration"' in administration["body"].decode()
+
+
+def test_administration_api_is_permission_gated_and_reports_truthful_provider_gaps():
+    denied = _secured_app(setup_complete=True)
+    response = _request(denied, "/api/administration", csrf=False, origin=None, contract=False)
+    assert response["status"] == "403 Forbidden"
+
+    admin = _secured_app(
+        setup_complete=True,
+        permissions={SETTINGS_READ_PERMISSION, ADMINISTRATION_PERMISSION},
+    )
+    response = _request(admin, "/api/administration", csrf=False, origin=None, contract=False)
+    payload = json.loads(response["body"])
+    assert response["status"] == "200 OK"
+    assert payload["contract"] == "agent_josh_administration_v1"
+    assert payload["organization"]["state"]["available"] is False
+    assert payload["organization"]["inferredFromEmailOrTenant"] is False
+    assert payload["authority"]["personaOrCommanderGrantsAuthority"] is False
+    assert payload["authority"]["settingsMutationsUseSettingsTransport"] is True
 
 
 def test_session_bootstrap_uses_permission_provider_not_session_claims():
@@ -243,6 +285,7 @@ def test_session_bootstrap_uses_permission_provider_not_session_claims():
 def test_website_projection_uses_canonical_contract_and_persona_grants_nothing():
     app = _secured_app(
         setup_complete=True,
+        commander_name="Alex",
         permissions={SETTINGS_READ_PERMISSION, ADMINISTRATION_PERMISSION},
     )
     response = _request(app, "/api/website", csrf=False, origin=None, contract=False)
@@ -251,8 +294,49 @@ def test_website_projection_uses_canonical_contract_and_persona_grants_nothing()
     assert payload["onboarding"]["setupComplete"] is True
     assert payload["shell"]["administrationVisible"] is True
     assert payload["shell"]["personaGrantsPermissions"] is False
+    assert payload["profile"] == {
+        "commanderName": "Alex",
+        "presentationOnly": True,
+        "grantsPermissions": False,
+    }
+    assert payload["shell"]["commanderName"] == "Alex"
+    assert payload["shell"]["commanderNameGrantsPermissions"] is False
     josh = next(item for item in payload["shell"]["navigation"] if item["id"] == "josh")
     assert josh["state"]["available"] is True
+
+
+def test_commander_handoff_uses_authenticated_mutation_and_cannot_bypass_readiness():
+    app = _secured_app(setup_complete=False)
+    denied = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Alex"},
+        authenticated=False,
+        csrf=False,
+        origin=None,
+        contract=False,
+    )
+    assert denied["status"] == "401 Unauthorized"
+
+    saved = _request(
+        app,
+        "/api/settings/profile.update",
+        method="POST",
+        payload={"commander_name": "Alex"},
+    )
+    assert saved["status"] == "200 OK"
+
+    projection = _request(app, "/api/website", csrf=False, origin=None, contract=False)
+    payload = json.loads(projection["body"])
+    assert payload["profile"]["commanderName"] == "Alex"
+    assert payload["profile"]["grantsPermissions"] is False
+    assert payload["onboarding"]["setupComplete"] is False
+    assert payload["shell"] is None
+
+    route = _request(app, "/app", csrf=False, origin=None, contract=False)
+    assert route["status"] == "303 See Other"
+    assert route["headers"]["Location"] == "/app/onboarding"
 
 
 def test_settings_contract_version_and_mutation_csrf_are_enforced_before_dispatch():
@@ -323,3 +407,4 @@ def test_settings_contract_reports_explicit_operation_states():
     assert provider["state"]["available"] is False
     assert provider["state"]["blocked"] is True
     assert {item["code"] for item in provider["state"]["blockers"]} == {"secret_store_unavailable"}
+

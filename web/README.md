@@ -5,9 +5,10 @@ This directory contains the public cinematic entry experience for the authentica
 - `index.html` is the cinematic landing experience served at `/` by the authoritative Python `WebsiteHost`.
 - `assets/maritime-fog-hero.png` is the generated cinematic fog-and-water fallback background.
 - `landing.css` provides the atmospheric fog, water, grain, reflection, mobile/coarse-pointer layout, safe-area handling, focus treatment and reduced-motion behaviour.
-- `landing.js` provides pointer parallax, optional generated sea ambience, optional Thames video detection, and the controlled transition into `/app/onboarding`.
+- `landing.js` provides pointer parallax, optional generated sea ambience, optional Thames video detection, and the controlled transition into backend-owned `/app` routing.
+- Enter fades the Agent Josh title while retaining the maritime scene. Authenticated returning users receive the backend-exposed Commander welcome and continue to Josh; first-run users enter a Commander presentation name that is saved only through the existing CSRF-protected `profile.update` settings operation.
 - The public landing does **not** persist identity, provider data, backend addresses, credentials, conversation history or business context in browser storage.
-- Identity and setup belong to the authenticated backend-derived onboarding flow; the public page never invents or duplicates onboarding state.
+- The Commander name is presentation-only and never grants permission. Identity, readiness and setup remain authenticated and backend-derived; the public page never invents or duplicates onboarding state.
 - The old standalone `app.html` / `app.js` direct-chat client is intentionally not part of this surface. Authenticated product routes stay behind `WebsiteHost` and the Prompt 2 session/authorisation/CSRF contract.
 
 ## Host integration
@@ -24,6 +25,7 @@ The landing checks for that file with a bounded `HEAD` request, plays it muted a
 
 ## Typography
 
-The stylesheet contains the intended Clario font-family declarations but the clean-room repository does not currently contain the referenced licensed Clario font files. Browsers therefore use the declared system fallback. Licensed brand font delivery must be handled explicitly by an approved deployment/design-system asset source rather than copied into this repository implicitly.
+The stylesheet uses an installed Clario face when available and otherwise falls back to Arial. The clean-room repository does not contain licensed Clario font files; approved deployments may supply them through the brand asset pipeline.
 
 The checked-in experience contains no copied site source, page composition, or third-party visual assets. The maritime fallback was generated specifically for this project and contains no text, logos, identifiable people, or third-party marks.
+

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#123015">
+    <title>Administration | Agent Josh | Thomson Reuters&trade;</title>
+    <link rel="stylesheet" href="/product.css">
+    <script src="/product.js" defer></script>
+  </head>
+  <body class="product-page" data-surface="administration">
+    <a class="skip-link" href="#administration-content">Skip to Administration</a>
+    <div class="shell">
+      <aside class="shell-rail" id="shell-rail" aria-label="Agent Josh navigation">
+        <div class="shell-brand">
+          <span class="brand-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span><strong>Agent Josh</strong><small>Thomson Reuters&trade;</small></span>
+        </div>
+        <nav class="shell-nav" id="shell-nav" aria-label="Primary"></nav>
+        <div class="shell-rail-footer"><span id="identity-label">Authenticated administrator</span></div>
+      </aside>
+
+      <main class="shell-main">
+        <header class="shell-header">
+          <button class="mobile-nav" id="mobile-nav" type="button" aria-controls="shell-rail" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+          <p class="section-label">Administration</p>
+          <div class="context-pill" id="working-context">Governed configuration</div>
+          <div class="topbar-status" role="status"><span class="status-dot" id="administration-status-dot"></span><span id="administration-status">Loading readiness</span></div>
+        </header>
+
+        <div class="administration-scroll" id="administration-content" tabindex="-1">
+          <section class="administration-hero">
+            <div>
+              <p class="eyebrow">Operational control plane</p>
+              <h1>Administration without hidden readiness</h1>
+              <p class="lede">Configure real settings, inspect product-specific routing and see exactly where documented capability stops short of execution or live validation.</p>
+            </div>
+            <div class="governance-stamp"><span aria-hidden="true"></span><strong>Server governed</strong><small>Persona is never authority</small></div>
+          </section>
+
+          <section class="readiness-strip" aria-labelledby="readiness-heading">
+            <div class="section-heading"><div><p class="eyebrow">Readiness chain</p><h2 id="readiness-heading">Eight states, kept separate</h2></div><p id="configuration-version">Configuration version</p></div>
+            <div class="stage-grid" id="admin-stage-grid"></div>
+          </section>
+
+          <div class="administration-layout">
+            <nav class="administration-tabs" aria-label="Administration sections">
+              <button type="button" data-admin-tab="overview" aria-current="page">Overview</button>
+              <button type="button" data-admin-tab="tenancy">Organisation &amp; tenancy</button>
+              <button type="button" data-admin-tab="connections">Connections</button>
+              <button type="button" data-admin-tab="routing">Product routing</button>
+              <button type="button" data-admin-tab="platform">Platform &amp; access</button>
+              <button type="button" data-admin-tab="preferences">Preferences</button>
+            </nav>
+
+            <div class="administration-panels">
+              <div class="admin-notice" id="admin-notice" role="status" aria-live="polite"></div>
+              <section class="admin-panel is-active" data-admin-panel="overview" aria-labelledby="admin-overview-heading">
+                <div class="section-heading"><div><p class="eyebrow">Current posture</p><h2 id="admin-overview-heading">What is ready now</h2></div></div>
+                <div class="metric-grid" id="admin-counts"></div>
+                <div class="split-grid"><article class="admin-card"><h3>Blockers</h3><div id="admin-blockers"></div></article><article class="admin-card"><h3>Next safe steps</h3><div id="admin-next-steps"></div></article></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="tenancy" aria-labelledby="admin-tenancy-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Authoritative context</p><h2 id="admin-tenancy-heading">Organisation &amp; ONESOURCE tenants</h2></div><button class="secondary" type="button" data-open-form="tenant">Add tenant</button></div>
+                <div id="organization-state"></div>
+                <div class="record-grid" id="tenant-list"></div>
+                <div class="admin-form-host" id="tenant-form-host"></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="connections" aria-labelledby="admin-connections-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Credentials stay write-only</p><h2 id="admin-connections-heading">Intelligence &amp; optional HighQ</h2></div><div class="button-pair"><button class="secondary" type="button" data-open-form="provider">Add provider</button><button class="secondary" type="button" data-open-form="highq">Add HighQ</button></div></div>
+                <h3 class="group-heading">Intelligence / OpenArena</h3><div class="record-grid" id="provider-list"></div>
+                <h3 class="group-heading">HighQ <span>Optional</span></h3><div class="record-grid" id="highq-list"></div>
+                <div class="admin-form-host" id="connection-form-host"></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="routing" aria-labelledby="admin-routing-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Product-specific semantics</p><h2 id="admin-routing-heading">Product to tenant routing</h2></div><button class="secondary" type="button" data-open-form="route">Set route</button></div>
+                <p class="panel-intro">Client Manager readiness is evaluated per product route. Tenant enablement never proves product support.</p>
+                <div class="record-grid" id="route-list"></div>
+                <div class="admin-form-host" id="route-form-host"></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="platform" aria-labelledby="admin-platform-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Canonical Platform Tools</p><h2 id="admin-platform-heading">Accounts, users, groups &amp; permissions</h2></div></div>
+                <div class="tool-summary" id="tool-summary"></div>
+                <div class="record-grid" id="platform-domains"></div>
+                <div class="split-grid"><article class="admin-card"><h3>Human permissions</h3><div id="human-permissions"></div></article><article class="admin-card"><h3>Machine / API permissions</h3><div id="machine-permissions"></div></article></div>
+              </section>
+
+              <section class="admin-panel" data-admin-panel="preferences" aria-labelledby="admin-preferences-heading" hidden>
+                <div class="section-heading"><div><p class="eyebrow">Presentation only</p><h2 id="admin-preferences-heading">Profile &amp; product preferences</h2></div></div>
+                <form class="admin-form" id="preferences-form"><div class="form-row"><label for="admin-commander-name">Commander name</label><input id="admin-commander-name" name="commander_name" maxlength="80" autocomplete="name"><small>This changes presentation only and grants no permissions.</small></div><fieldset><legend>Enabled products</legend><div class="check-grid" id="admin-products"></div></fieldset><div class="actions"><button class="primary" type="submit">Save preferences</button></div></form>
+                <article class="admin-card activity-card"><h3>Activity provider</h3><div id="activity-state"></div></article>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
+
