@@ -25,10 +25,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . pytest pyyaml
-      - name: Report canonical Administration async candidates
+      - name: Report canonical Administration async neighbourhood
         run: |
           python scripts/report_administration_async_candidates.py \
-            --output /tmp/administration-async-candidates.json
+            --mode async-neighbourhood \
+            --output /tmp/administration-async-neighbourhood.json
       - name: Run focused foundation tests
         run: |
           pytest -q \
