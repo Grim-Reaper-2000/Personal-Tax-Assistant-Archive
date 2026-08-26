@@ -1,9 +1,9 @@
-"""Print a concise canonical inventory of Administration async/file candidates.
+"""Report canonical ONESOURCE Administration async candidates and neighbours.
 
 This is a discovery aid only. It never invents relationships between operations
-and never changes runtime authority. The report is generated directly from the
-committed canonical capability registry so an explicit async binding can be
-added only where submit/status/result operations are actually documented.
+and never changes runtime authority. Reports are generated directly from the
+committed canonical capability registry so explicit async bindings are added
+only where submit/status/result operations are actually documented.
 """
 from __future__ import annotations
 
@@ -31,6 +31,12 @@ TOKENS = (
 )
 
 
+def _administration(operation: Mapping[str, Any]) -> bool:
+    return "ONESOURCE Administration" in {
+        str(value) for value in operation.get("products") or ()
+    }
+
+
 def _text(operation: Mapping[str, Any]) -> str:
     values = (
         operation.get("operationId"),
@@ -43,17 +49,29 @@ def _text(operation: Mapping[str, Any]) -> str:
     return " ".join(str(value or "") for value in values).casefold()
 
 
+def _async(operation: Mapping[str, Any]) -> bool:
+    indicators = operation.get("indicators") or {}
+    return bool((indicators.get("asyncOrJob") or {}).get("inferred"))
+
+
 def _candidate(operation: Mapping[str, Any]) -> bool:
-    products = {str(value) for value in operation.get("products") or ()}
-    if "ONESOURCE Administration" not in products:
+    if not _administration(operation):
         return False
     indicators = operation.get("indicators") or {}
-    if bool((indicators.get("asyncOrJob") or {}).get("inferred")):
+    if _async(operation):
         return True
     if bool((indicators.get("binaryOrFileResponse") or {}).get("inferred")):
         return True
     text = _text(operation)
     return any(token in text for token in TOKENS)
+
+
+def _api_key(operation: Mapping[str, Any]) -> tuple[str, str, str]:
+    return (
+        str((operation.get("catalogue") or {}).get("title") or ""),
+        str((operation.get("api") or {}).get("title") or ""),
+        str((operation.get("api") or {}).get("version") or ""),
+    )
 
 
 def _response(value: Mapping[str, Any]) -> dict[str, Any]:
@@ -89,7 +107,7 @@ def _record(operation: Mapping[str, Any]) -> dict[str, Any]:
         "summary": operation.get("summary"),
         "description": operation.get("description"),
         "classification": operation.get("classification") or {},
-        "asyncInferred": bool((indicators.get("asyncOrJob") or {}).get("inferred")),
+        "asyncInferred": _async(operation),
         "binaryInferred": bool(
             (indicators.get("binaryOrFileResponse") or {}).get("inferred")
         ),
@@ -120,12 +138,7 @@ def _record(operation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_report(registry: Mapping[str, Any]) -> dict[str, Any]:
-    records = [
-        _record(operation)
-        for operation in registry.get("operations") or ()
-        if isinstance(operation, Mapping) and _candidate(operation)
-    ]
+def _sorted(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     records.sort(
         key=lambda item: (
             str(item.get("catalogue") or ""),
@@ -134,8 +147,20 @@ def build_report(registry: Mapping[str, Any]) -> dict[str, Any]:
             str(item.get("method") or ""),
         )
     )
+    return records
+
+
+def build_candidate_report(registry: Mapping[str, Any]) -> dict[str, Any]:
+    records = _sorted(
+        [
+            _record(operation)
+            for operation in registry.get("operations") or ()
+            if isinstance(operation, Mapping) and _candidate(operation)
+        ]
+    )
     return {
         "schemaVersion": 1,
+        "mode": "candidates",
         "authority": "committed_canonical_capability_registry",
         "relationshipsInferred": False,
         "candidateCount": len(records),
@@ -145,13 +170,50 @@ def build_report(registry: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_async_neighbourhood_report(
+    registry: Mapping[str, Any]
+) -> dict[str, Any]:
+    operations = [
+        operation
+        for operation in registry.get("operations") or ()
+        if isinstance(operation, Mapping) and _administration(operation)
+    ]
+    seeds = [operation for operation in operations if _async(operation)]
+    api_keys = {_api_key(operation) for operation in seeds}
+    records = _sorted(
+        [_record(operation) for operation in operations if _api_key(operation) in api_keys]
+    )
+    return {
+        "schemaVersion": 1,
+        "mode": "async_neighbourhood",
+        "authority": "committed_canonical_capability_registry",
+        "relationshipsInferred": False,
+        "asyncSeedCount": len(seeds),
+        "apiFamilyCount": len(api_keys),
+        "operationCount": len(records),
+        "seedCapabilityIds": [
+            str(operation.get("capabilityId")) for operation in seeds
+        ],
+        "items": records,
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--mode",
+        choices=("candidates", "async-neighbourhood"),
+        default="candidates",
+    )
     args = parser.parse_args(argv)
     registry = json.loads(args.registry.read_text(encoding="utf-8-sig"))
-    report = build_report(registry)
+    report = (
+        build_async_neighbourhood_report(registry)
+        if args.mode == "async-neighbourhood"
+        else build_candidate_report(registry)
+    )
     payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
