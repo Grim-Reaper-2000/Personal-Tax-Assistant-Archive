@@ -1,9 +1,10 @@
-"""Report canonical ONESOURCE Administration async candidates and neighbours.
+"""Report canonical ONESOURCE Administration async candidates and lifecycles.
 
 This is a discovery aid only. It never invents relationships between operations
 and never changes runtime authority. Reports are generated directly from the
-committed canonical capability registry so explicit async bindings are added
-only where submit/status/result operations are actually documented.
+committed canonical capability registry. Submit/status/result/readback
+relationships appear only when an explicit binding overlay supplies exact
+canonical operation IDs and correlation semantics.
 """
 from __future__ import annotations
 
@@ -12,9 +13,18 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from portal_watcher.canonical_async_lifecycle import (
+    ASYNC_LIFECYCLE_CONTRACT,
+    compile_async_lifecycle_registry,
+)
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTRY = ROOT / "specs/tr-public-portal/capability-registry/registry.json"
+DEFAULT_BINDINGS = (
+    ROOT
+    / "specs/agent-josh/adapters/canonical_async_lifecycle_bindings.json"
+)
 TOKENS = (
     "async",
     "job",
@@ -98,6 +108,7 @@ def _record(operation: Mapping[str, Any]) -> dict[str, Any]:
     request_body = operation.get("requestBody") or {}
     return {
         "capabilityId": operation.get("capabilityId"),
+        "products": list(operation.get("products") or ()),
         "catalogue": (operation.get("catalogue") or {}).get("title"),
         "api": (operation.get("api") or {}).get("title"),
         "apiVersion": (operation.get("api") or {}).get("version"),
@@ -198,22 +209,71 @@ def build_async_neighbourhood_report(
     }
 
 
+def build_async_lifecycle_report(
+    registry: Mapping[str, Any],
+    bindings: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    report = compile_async_lifecycle_registry(
+        registry,
+        bindings,
+        product="ONESOURCE Administration",
+    )
+    return {
+        **report,
+        "mode": "async_lifecycle",
+        "bindingContract": ASYNC_LIFECYCLE_CONTRACT,
+        "scopeNote": (
+            "The product tag selects ONESOURCE Administration-labelled operations; "
+            "catalogue and API family fields remain authoritative for the actual "
+            "operation surface."
+        ),
+    }
+
+
+def _load_bindings(path: Path | None) -> list[Mapping[str, Any]]:
+    if path is None:
+        return []
+    if not path.exists():
+        raise FileNotFoundError(f"async lifecycle binding overlay not found: {path}")
+    value = json.loads(path.read_text(encoding="utf-8-sig"))
+    if isinstance(value, Mapping):
+        if value.get("schemaVersion") != 1:
+            raise ValueError("async lifecycle binding overlay schemaVersion must be 1")
+        if value.get("relationshipsInferred") is not False:
+            raise ValueError(
+                "async lifecycle binding overlay must explicitly disable relationship inference"
+            )
+        rows = value.get("bindings")
+    else:
+        rows = value
+    if not isinstance(rows, list) or any(
+        not isinstance(item, Mapping) for item in rows
+    ):
+        raise ValueError("async lifecycle binding overlay must contain a bindings array")
+    return rows
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument("--bindings", type=Path, default=DEFAULT_BINDINGS)
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--mode",
-        choices=("candidates", "async-neighbourhood"),
+        choices=("candidates", "async-neighbourhood", "async-lifecycle"),
         default="candidates",
     )
     args = parser.parse_args(argv)
     registry = json.loads(args.registry.read_text(encoding="utf-8-sig"))
-    report = (
-        build_async_neighbourhood_report(registry)
-        if args.mode == "async-neighbourhood"
-        else build_candidate_report(registry)
-    )
+    if args.mode == "async-neighbourhood":
+        report = build_async_neighbourhood_report(registry)
+    elif args.mode == "async-lifecycle":
+        report = build_async_lifecycle_report(
+            registry,
+            _load_bindings(args.bindings),
+        )
+    else:
+        report = build_candidate_report(registry)
     payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
