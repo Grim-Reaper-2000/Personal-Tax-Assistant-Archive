@@ -1,0 +1,14 @@
+{
+  "contract": "agent_josh_live_proof_prerequisite_v1",
+  "state": "blocked_missing_repository_secrets",
+  "missing": [
+    "PTA_GXJ_CLIENT_ID",
+    "PTA_GXJ_CLIENT_SECRET",
+    "HIGHQ_BASE_URL",
+    "HIGHQ_SITE_ID",
+    "HIGHQ_APP_ID",
+    "HIGHQ_BEARER_TOKEN"
+  ],
+  "secretValuesReturned": false,
+  "liveWriteProofRequested": false
+}

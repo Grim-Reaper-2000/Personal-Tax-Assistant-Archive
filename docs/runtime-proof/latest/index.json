@@ -1,0 +1,12 @@
+{
+  "contract": "agent_josh_runtime_proof_index_v1",
+  "recordedAt": "2026-08-26T16:59:02.827849Z",
+  "workflowRunId": "32991360362",
+  "workflowRunAttempt": "1",
+  "browserJourneyJob": "failure",
+  "liveReadJob": "success",
+  "browserEvidencePath": "rehearsal/",
+  "liveEvidencePath": "live/",
+  "rehearsalIsLiveEvidence": false,
+  "liveWriteProven": false
+}
