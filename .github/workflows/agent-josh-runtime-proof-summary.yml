@@ -1,0 +1,162 @@
+name: Publish Agent Josh runtime proof summary
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/agent-josh-runtime-proof-summary.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  TARGET_REF: agent/foundation-executors-highq-admin
+
+jobs:
+  publish-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the product branch and persisted proof
+        uses: actions/checkout@v4
+        with:
+          ref: agent/foundation-executors-highq-admin
+          fetch-depth: 0
+
+      - name: Parse proof evidence and write a human summary
+        id: summary
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          root = Path("docs/runtime-proof/latest")
+          index_path = root / "index.json"
+          browser_path = root / "rehearsal/browser-proof-boundary.json"
+          live_boundary_path = root / "live/live-read-runtime-boundary.json"
+          live_prereq_path = root / "live/live-proof-prerequisites.json"
+
+          if not index_path.is_file():
+              browser_state = "NOT PROVEN"
+              live_state = "NOT PROVEN"
+              live_detail = "The persisted proof index does not exist."
+              overall = "FAILED: no runtime evidence was persisted"
+              product_ref = subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True
+              ).strip()
+          else:
+              index = json.loads(index_path.read_text(encoding="utf-8"))
+              browser = (
+                  json.loads(browser_path.read_text(encoding="utf-8"))
+                  if browser_path.is_file()
+                  else {}
+              )
+              live_boundary = (
+                  json.loads(live_boundary_path.read_text(encoding="utf-8"))
+                  if live_boundary_path.is_file()
+                  else {}
+              )
+              live_prereq = (
+                  json.loads(live_prereq_path.read_text(encoding="utf-8"))
+                  if live_prereq_path.is_file()
+                  else {}
+              )
+              browser_state = (
+                  "PASSED"
+                  if browser.get("state") == "passed"
+                  and index.get("browserJourneyJob") == "success"
+                  else "FAILED"
+              )
+              if live_boundary.get("state") == "passed":
+                  live_state = "PASSED — LIVE READ-ONLY"
+                  live_detail = (
+                      "HighQ and ONESOURCE Administration reads completed through "
+                      "a composition with no governed write provider installed."
+                  )
+              elif live_prereq.get("state") == "blocked_missing_repository_secrets":
+                  live_state = "BLOCKED — CREDENTIALS NOT AVAILABLE TO CI"
+                  missing = ", ".join(live_prereq.get("missing") or ())
+                  live_detail = f"Missing repository secret names: {missing or 'not reported'}."
+              else:
+                  live_state = "FAILED OR NOT PROVEN"
+                  live_detail = (
+                      f"Live prerequisite state: {live_prereq.get('state') or 'missing'}; "
+                      f"live job result: {index.get('liveReadJob') or 'missing'}."
+                  )
+              overall = (
+                  "BROWSER PRODUCT JOURNEY PROVEN"
+                  if browser_state == "PASSED"
+                  else "PRODUCT JOURNEY NOT PROVEN"
+              )
+              product_ref = browser.get("productRef") or subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True
+              ).strip()
+
+          summary = f"""# Agent Josh runtime proof
+
+**Overall:** {overall}
+
+## Product experience
+
+**Chromium journey:** {browser_state}
+
+The automated operator used the actual Agent Josh product shell and exercised:
+
+1. the landing page;
+2. the authenticated workspace shell;
+3. the complete Tool Library;
+4. a governed ONESOURCE Administration tool;
+5. existing user/group and client option selection;
+6. exact-scope approval;
+7. positive readback; and
+8. the Activity / Audit Trail.
+
+This is a zero-external-network rehearsal. It proves the integrated browser product journey, not the live tenant.
+
+## Live environment
+
+**HighQ and ONESOURCE read proof:** {live_state}
+
+{live_detail}
+
+No live write proof was requested, and no live write should be inferred from this evidence.
+
+## Evidence
+
+- Product commit exercised: `{product_ref}`
+- Machine-readable index: `index.json`
+- Browser evidence: `rehearsal/`
+- Live evidence or blocker: `live/`
+- Screenshots and server logs are retained beside the JSON evidence.
+"""
+          root.mkdir(parents=True, exist_ok=True)
+          (root / "SUMMARY.md").write_text(summary, encoding="utf-8")
+          issue_body = "## Automated runtime proof result\n\n" + summary
+          Path("/tmp/agent-josh-runtime-proof-comment.md").write_text(
+              issue_body, encoding="utf-8"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"browser_state={browser_state}\n")
+              handle.write(f"live_state={live_state}\n")
+          PY
+
+      - name: Commit the human-readable summary to the product branch
+        run: |
+          git config user.name "Agent Josh Runtime Proof"
+          git config user.email "agent-josh-runtime-proof@users.noreply.github.com"
+          git pull --rebase origin agent/foundation-executors-highq-admin
+          git add docs/runtime-proof/latest/SUMMARY.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: publish Agent Josh runtime proof summary [skip ci]"
+            git push origin HEAD:agent/foundation-executors-highq-admin
+          fi
+
+      - name: Post the exact result to issue 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/agent-josh-runtime-proof-comment.md
