@@ -1,25 +1,29 @@
-# Re-triggered after the runtime-proof gate was merged to main.
+# Runtime evidence gate for Agent Josh product journeys.
 name: Product runtime proof
 
 on:
   push:
     branches:
       - agent/foundation-executors-highq-admin
+      - agent/usable-read-tool-forms
     paths:
       - "src/portal_watcher/**"
       - "web/**"
       - "scripts/rehearsal_product_proof_host.py"
       - "scripts/browser_product_proof.mjs"
+      - "scripts/browser_canonical_read_tool_proof.mjs"
       - "scripts/live_foundation_browser_proof.mjs"
       - ".github/workflows/product-runtime-proof.yml"
   pull_request:
     branches:
       - main
+      - agent/foundation-executors-highq-admin
     paths:
       - "src/portal_watcher/**"
       - "web/**"
       - "scripts/rehearsal_product_proof_host.py"
       - "scripts/browser_product_proof.mjs"
+      - "scripts/browser_canonical_read_tool_proof.mjs"
       - "scripts/live_foundation_browser_proof.mjs"
       - ".github/workflows/product-runtime-proof.yml"
   workflow_dispatch:
@@ -36,7 +40,7 @@ permissions:
 jobs:
   rehearsal-browser-proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
       PROOF_BASE_URL: http://127.0.0.1:8765
@@ -60,15 +64,17 @@ jobs:
         run: |
           python -m py_compile scripts/rehearsal_product_proof_host.py
           node --check scripts/browser_product_proof.mjs
+          node --check scripts/browser_canonical_read_tool_proof.mjs
           node --check scripts/live_foundation_browser_proof.mjs
           node --check web/governed-tools.js
           node --check web/assets/governed-tools-runtime-truth.js
+          node --check web/assets/canonical-tool-runner.js
       - name: Start zero-network product proof host
         run: |
           mkdir -p "$PROOF_ARTIFACT_DIR"
           python scripts/rehearsal_product_proof_host.py --port 8765 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
           echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
-          for attempt in $(seq 1 40); do
+          for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8765/healthz > /dev/null; then
               exit 0
             fi
@@ -76,8 +82,10 @@ jobs:
           done
           cat "$PROOF_ARTIFACT_DIR/server.log"
           exit 1
-      - name: Exercise landing, Tools, approval, readback and Audit Trail
+      - name: Exercise landing, governed approval, readback and Audit Trail
         run: node scripts/browser_product_proof.mjs
+      - name: Exercise API-sourced canonical read form and result
+        run: node scripts/browser_canonical_read_tool_proof.mjs
       - name: Stop product proof host
         if: always()
         run: |
