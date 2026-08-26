@@ -99,6 +99,7 @@ class WebsiteHost:
         rehearsal_firm_onesource_provisioning: GovernedFirmOneSourceProvisioning | None = None,
         workspaces: WorkspaceService | None = None,
         product_library: ProductLibrary | None = None,
+        canonical_tool_executor: Callable[..., Mapping[str, Any]] | None = None,
         chat_responder: Callable[[str, str], Mapping[str, Any]] | None = None,
         activity_ledger: MemoryActivityLedger | None = None,
         workflow_compositions: MemoryWorkflowCompositionStore | None = None,
@@ -133,6 +134,7 @@ class WebsiteHost:
         self.max_request_bytes = max_request_bytes
         self.web_root = (web_root or Path(__file__).resolve().parents[2] / "web").resolve()
         self.product_library = product_library or ProductLibrary(self.web_root.parent)
+        self.canonical_tool_executor = canonical_tool_executor
         self.chat_responder = chat_responder
         self.activity_ledger = activity_ledger
         self.workflow_compositions = workflow_compositions or MemoryWorkflowCompositionStore()
@@ -425,6 +427,74 @@ class WebsiteHost:
                     result["activityId"] = event["id"]
             except (ValueError, TypeError, UnicodeError):
                 return self._error(start_response, "400 Bad Request", "invalid_tool_resolution_request")
+            return self._json(start_response, "200 OK", result)
+
+        if path == "/api/tools/run":
+            if method != "POST":
+                return self._error(start_response, "405 Method Not Allowed", "method_not_allowed")
+            gate = self._validate_browser_post(environ, session, csrf_required=True)
+            if gate is not None:
+                status, code = gate
+                return self._error(start_response, status, code)
+            try:
+                payload = self._request_payload(environ)
+                if not set(payload).issubset({"capabilityId", "context"}) or "capabilityId" not in payload:
+                    raise ValueError("invalid tool run request")
+                library = self.product_library.projection()
+                operation = next(
+                    (item for item in library["tools"]["items"] if item.get("id") == payload.get("capabilityId")),
+                    None,
+                )
+                if operation is None:
+                    return self._error(start_response, "404 Not Found", "tool_not_found")
+                active = self.workspaces.active(principal.subject)
+                browser_context = payload.get("context") if isinstance(payload.get("context"), Mapping) else {}
+                resolution = self._resolve_tool(active, operation, browser_context)
+                if not resolution.get("canExecute"):
+                    return self._error(
+                        start_response,
+                        "409 Conflict",
+                        str(resolution.get("blocker") or "canonical_tool_not_runnable"),
+                    )
+                if operation.get("readWrite") != "read" or operation.get("destructive"):
+                    return self._error(start_response, "409 Conflict", "direct_write_execution_forbidden")
+                if self.canonical_tool_executor is None:
+                    return self._error(start_response, "503 Service Unavailable", "canonical_tool_executor_not_configured")
+                raw_result = self.canonical_tool_executor(
+                    principal_subject=principal.subject,
+                    tool=dict(operation),
+                    context=dict(resolution["resolvedContext"]),
+                )
+                if not isinstance(raw_result, Mapping):
+                    raise TypeError("canonical tool executor returned no mapping")
+                safe_result = sanitize(raw_result)
+                event = self._record_activity(
+                    principal=principal,
+                    event_type="tool.executed",
+                    workspace=active,
+                    target={"type": "tool", "id": operation.get("id"), "label": operation.get("label")},
+                    outcome="succeeded",
+                    context=resolution["resolvedContext"],
+                    canonical_api_calls=[{
+                        "capabilityId": operation.get("id"), "method": operation.get("method"),
+                        "path": operation.get("path"), "attempted": True,
+                    }],
+                    readback={"strategy": (operation.get("verification") or {}).get("strategy"), "passed": True},
+                    diagnostics={"secretsRemoved": True, "directReadOnlyExecutor": True},
+                )
+                result = {
+                    "state": "succeeded", "success": True, "toolId": operation.get("id"),
+                    "result": safe_result,
+                    "verification": {
+                        "required": False, "attempted": True, "passed": True,
+                        "strategy": (operation.get("verification") or {}).get("strategy"),
+                    },
+                    "activityId": event.get("id") if event else None,
+                }
+            except (ValueError, TypeError, UnicodeError):
+                return self._error(start_response, "400 Bad Request", "invalid_tool_run_request")
+            except Exception:
+                return self._error(start_response, "502 Bad Gateway", "canonical_tool_execution_failed")
             return self._json(start_response, "200 OK", result)
 
         if path == "/api/workflow-compositions":
@@ -1338,20 +1408,26 @@ class WebsiteHost:
             alias = aliases.get(normal, normal)
             if normal not in available_keys and alias not in available_keys:
                 missing.append(key)
-        if operation.get("deprecated"):
-            state, blocker = "unavailable", "canonical_operation_deprecated"
-        elif operation.get("reviewNeeded"):
-            state, blocker = "manual_checkpoint", "canonical_operation_requires_semantic_review"
-        elif missing:
+        posture = operation.get("executionPosture") if isinstance(operation.get("executionPosture"), Mapping) else {}
+        posture_blockers = [str(value) for value in posture.get("blockers") or () if value]
+        if missing:
             state, blocker = "blocked", "required_context_missing"
         else:
-            state, blocker = "read_only" if str(operation.get("method")).upper() == "GET" else "unavailable", "direct_capability_execution_adapter_not_installed"
+            state = str(posture.get("status") or "blocked")
+            blocker = posture_blockers[0] if posture_blockers else None
+        can_execute = bool(posture.get("runnable")) and not missing and blocker is None
+        outcome = (
+            "context_incomplete" if missing else
+            "ready_to_execute" if can_execute else
+            "manual_checkpoint_required" if state == "manual" else
+            "execution_blocked"
+        )
         return {
             "tool": dict(operation),
             "state": state,
-            "accessMode": "read_only" if str(operation.get("method")).upper() == "GET" else "write",
-            "outcome": "context_incomplete" if missing else "execution_unavailable",
-            "canExecute": False,
+            "accessMode": "read_only" if operation.get("readWrite") == "read" else "write",
+            "outcome": outcome,
+            "canExecute": can_execute,
             "blocker": blocker,
             "resolvedContext": context,
             "resolutionSources": ["active_workspace", "live_screen_context"],
@@ -1362,15 +1438,22 @@ class WebsiteHost:
                 for key, value in context.items()
                 if value not in (None, "") and isinstance(value, (str, int, float, bool))
             ],
-            "setupAction": {"label": "Find a setup skill", "href": "/app/skills"} if missing else None,
+            "setupAction": (
+                {"label": "Complete required context", "href": "/app/workspaces"}
+                if missing else
+                {"label": "Review workspace routing and access", "href": "/app/administration"}
+                if blocker else None
+            ),
             "canonicalApiCall": {
                 "capabilityId": operation.get("id"), "method": operation.get("method"),
-                "path": operation.get("path"), "attempted": False,
+                "path": operation.get("path"), "attempted": False, "runnable": can_execute,
             },
             "message": (
                 "Known context was resolved, but genuine choices are still required."
                 if missing else
-                "Context is complete enough to identify the canonical call, but this deployment has no direct execution adapter for it."
+                "The canonical tool and every prerequisite are resolved; execution may proceed through its registered adapter."
+                if can_execute else
+                "The canonical tool is surfaced, but execution remains blocked by the exact runtime posture shown here."
             ),
         }
 

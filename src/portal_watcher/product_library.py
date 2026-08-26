@@ -27,32 +27,44 @@ class ProductLibrary:
     def __init__(self, repository_root: Path) -> None:
         self.repository_root = repository_root.resolve()
         self.capability_path = self.repository_root / "specs/tr-public-portal/capability-registry/registry.json"
+        self.tool_path = self.repository_root / "specs/agent-josh/tool-library/registry.json"
         self.workflow_path = self.repository_root / "specs/tr-public-portal/business-workflows/registry.json"
         self.workflow_candidate_path = self.repository_root / "specs/agent-josh/workflow-candidates/registry.json"
         self.skill_path = self.repository_root / "specs/agent-josh/skills/registry.json"
 
     def projection(self, *, favorite_skill_ids: tuple[str, ...] = ()) -> dict[str, Any]:
         capabilities = _load_json(self.capability_path)
+        tool_library = _load_json(self.tool_path)
         workflows = _load_json(self.workflow_path)
         workflow_candidates = _load_json(self.workflow_candidate_path)
         skills = _load_json(self.skill_path)
         favorites = set(favorite_skill_ids)
         operations = capabilities.get("operations") or []
-        capability_summary = capabilities.get("summary") or {}
-        products = capability_summary.get("products") or []
+        compiled_tools = tool_library.get("tools") or []
+        coverage = tool_library.get("coverage") or {}
 
         return {
             "contract": PRODUCT_LIBRARY_CONTRACT,
             "sources": {
-                "tools": self._source(self.capability_path),
+                "tools": self._source(self.tool_path),
+                "canonicalOperations": self._source(self.capability_path),
                 "workflows": self._source(self.workflow_path),
                 "workflowCandidates": self._source(self.workflow_candidate_path),
                 "skills": self._source(self.skill_path),
             },
             "tools": {
-                "summary": {key: value for key, value in dict(capability_summary).items() if key != "products"},
-                "products": [self._product(item) for item in products if isinstance(item, Mapping)],
-                "items": [self._operation(item) for item in operations if isinstance(item, Mapping)],
+                "summary": {
+                    "productCount": len(coverage.get("applications") or ()),
+                    "operationCount": coverage.get("canonicalOperations", 0),
+                    "surfacedToolCount": coverage.get("surfacedTools", 0),
+                    "runnableCount": coverage.get("runnable", 0),
+                    "readOnlyCount": coverage.get("readOnly", 0),
+                    "blockedCount": coverage.get("blocked", 0),
+                    "manualCount": coverage.get("manual", 0),
+                    "excludedCount": coverage.get("excluded", 0),
+                },
+                "products": self._compiled_products(compiled_tools, coverage.get("applications") or ()),
+                "items": [self._compiled_tool(item) for item in compiled_tools if isinstance(item, Mapping)],
             },
             "workflows": {
                 "summary": self._workflow_summary(workflows.get("summary")),
@@ -116,59 +128,54 @@ class ProductLibrary:
         return {"path": path.relative_to(self.repository_root).as_posix(), "authority": "repository_registry"}
 
     @staticmethod
-    def _product(item: Mapping[str, Any]) -> dict[str, Any]:
-        return {
-            "product": item.get("product"),
-            "specificationCount": item.get("specificationCount"),
-            "operationCount": item.get("operationCount"),
-            "readCount": item.get("readOperationCount"),
-            "writeCount": item.get("writeOperationCount"),
-            "destructiveCount": item.get("destructiveOperationCount"),
-            "reviewNeededCount": item.get("reviewNeededOperationCount"),
-        }
+    def _compiled_products(tools: list[Any], applications: list[Any]) -> list[dict[str, Any]]:
+        rows = []
+        for application in applications:
+            if not isinstance(application, Mapping):
+                continue
+            product = application.get("application")
+            matches = [item for item in tools if isinstance(item, Mapping) and item.get("application") == product]
+            rows.append({
+                "product": product,
+                "operationCount": application.get("canonicalOperations", 0),
+                "surfacedCount": application.get("surfacedTools", 0),
+                "runnableCount": application.get("runnable", 0),
+                "readOnlyPostureCount": application.get("readOnly", 0),
+                "blockedCount": application.get("blocked", 0),
+                "manualCount": application.get("manual", 0),
+                "excludedCount": application.get("excluded", 0),
+                "readCount": sum((item.get("classification") or {}).get("access") == "read" for item in matches),
+                "writeCount": sum((item.get("classification") or {}).get("access") == "write" for item in matches),
+                "destructiveCount": sum(bool((item.get("classification") or {}).get("destructive")) for item in matches),
+                "reviewNeededCount": sum(bool((item.get("classification") or {}).get("semanticReviewRequired")) for item in matches),
+                "domainCount": len({str(item.get("domain")) for item in matches}),
+            })
+        return rows
 
     @staticmethod
-    def _operation(item: Mapping[str, Any]) -> dict[str, Any]:
+    def _compiled_tool(item: Mapping[str, Any]) -> dict[str, Any]:
+        operation = item.get("canonicalOperation") if isinstance(item.get("canonicalOperation"), Mapping) else {}
         classification = item.get("classification") if isinstance(item.get("classification"), Mapping) else {}
-        review = item.get("review") if isinstance(item.get("review"), Mapping) else {}
-        catalogue = item.get("catalogue") if isinstance(item.get("catalogue"), Mapping) else {}
-        request_body = item.get("requestBody") if isinstance(item.get("requestBody"), Mapping) else {}
-        required_context = [
-            {
-                "name": value.get("name"),
-                "location": value.get("in"),
-                "type": value.get("type"),
-                "description": value.get("description"),
-            }
-            for value in item.get("parameters") or ()
-            if isinstance(value, Mapping)
-            and value.get("required")
-            and str(value.get("name") or "").casefold() != "version"
-        ]
-        if request_body.get("required"):
-            required_context.append(
-                {
-                    "name": "request_body", "location": "body", "type": "object",
-                    "description": "Canonical request body required by the API contract.",
-                }
-            )
-        products = list(item.get("products") or ())
+        posture = item.get("executionPosture") if isinstance(item.get("executionPosture"), Mapping) else {}
         return {
-            "id": item.get("capabilityId"),
-            "operationId": item.get("operationId"),
-            "label": item.get("summary") or item.get("operationId") or item.get("path"),
-            "product": products[0] if products else None,
-            "method": item.get("method"),
-            "path": item.get("path"),
-            "readWrite": classification.get("readWrite"),
+            **dict(item),
+            "id": item.get("canonicalOperationId"),
+            "toolRecordId": item.get("id"),
+            "label": item.get("name"),
+            "product": item.get("application"),
+            "method": operation.get("method"),
+            "path": operation.get("path"),
+            "readWrite": classification.get("access"),
             "destructive": bool(classification.get("destructive")),
-            "reviewNeeded": bool(review.get("needed")),
-            "reviewReasons": list(review.get("reasons") or ()),
-            "deprecated": bool(item.get("deprecated")),
-            "requiredContext": required_context,
-            "authorizationRequired": bool((item.get("security") or {}).get("required")) if isinstance(item.get("security"), Mapping) else False,
-            "catalogueTitle": catalogue.get("title"),
-            "catalogueUrl": catalogue.get("url"),
+            "reviewNeeded": bool(classification.get("semanticReviewRequired")),
+            "reviewReasons": list(classification.get("reviewReasons") or ()),
+            "deprecated": bool(classification.get("deprecated")),
+            "authorizationRequired": bool((item.get("oauth") or {}).get("required")),
+            "catalogueTitle": operation.get("catalogueTitle"),
+            "catalogueUrl": operation.get("catalogueUrl"),
+            "status": posture.get("status"),
+            "runnable": bool(posture.get("runnable")),
+            "blockers": list(posture.get("blockers") or ()),
         }
 
     @staticmethod

@@ -2252,13 +2252,14 @@
 
   function embeddedProductLibrary() {
     const productCounts = [
-      ["HighQ", 300, 132, 168, 42, 15], ["ONESOURCE", 8, 5, 3, 1, 0],
-      ["ONESOURCE Administration", 101, 51, 50, 5, 9], ["ONESOURCE Calendar", 9, 5, 4, 0, 9],
-      ["ONESOURCE Corporate Tax", 33, 14, 19, 0, 8], ["ONESOURCE Data Hub", 182, 123, 59, 8, 5],
-      ["ONESOURCE DataFlow", 53, 24, 29, 3, 10], ["ONESOURCE General Ledger Manager", 86, 56, 30, 5, 2],
-      ["ONESOURCE Income Tax", 150, 75, 75, 14, 56], ["ONESOURCE Tax Provision", 22, 21, 1, 0, 21],
-      ["ONESOURCE Tax Provision Classic", 49, 27, 22, 5, 49], ["ONESOURCE Workflow", 2, 0, 2, 0, 2],
-    ].map(([product, operationCount, readCount, writeCount, destructiveCount, reviewNeededCount]) => ({ product, operationCount, readCount, writeCount, destructiveCount, reviewNeededCount }));
+      ["HighQ", 300, 0, 136, 163, 1, 1], ["ONESOURCE", 8, 0, 5, 3, 0, 1],
+      ["ONESOURCE Administration", 179, 0, 92, 87, 0, 18], ["ONESOURCE Calendar", 9, 0, 5, 3, 1, 2],
+      ["ONESOURCE Corporate Tax", 76, 0, 44, 31, 1, 9], ["ONESOURCE Data Hub", 182, 0, 125, 57, 0, 9],
+      ["ONESOURCE DataFlow", 53, 0, 28, 25, 0, 1], ["ONESOURCE Documents", 7, 0, 4, 3, 0, 1],
+      ["ONESOURCE General Ledger Manager", 86, 0, 57, 29, 0, 1], ["ONESOURCE Income Tax", 290, 0, 147, 131, 12, 6],
+      ["ONESOURCE Statutory Reporting", 56, 0, 26, 30, 0, 10], ["ONESOURCE Tax Provision", 26, 0, 0, 26, 0, 2],
+      ["ONESOURCE Tax Provision Classic", 49, 0, 0, 0, 49, 8], ["ONESOURCE Workflow", 2, 0, 2, 0, 0, 1],
+    ].map(([product, operationCount, runnableCount, readOnlyPostureCount, blockedCount, manualCount, domainCount]) => ({ product, operationCount, surfacedCount: operationCount, runnableCount, readOnlyPostureCount, blockedCount, manualCount, excludedCount: 0, domainCount }));
     const workflowRows = [
       ["calendar.calculate_obligation_due_dates.v1", "ONESOURCE Calendar", "Calculate due dates for a discovered obligation without persisting unapproved calendar state.", false, "blocked_unresolved_semantics"],
       ["calendar.schedule_due_date.v1", "ONESOURCE Calendar", "Discover an obligation and schedule a scoped due date, then read it back from the calendar.", true, "contract_tested_synthetic"],
@@ -2279,11 +2280,12 @@
     return {
       contract: "embedded_registry_projection_v1",
       sources: {
-        tools: { path: "specs/tr-public-portal/capability-registry/registry.json" },
+        tools: { path: "specs/agent-josh/tool-library/registry.json" },
+        canonicalOperations: { path: "specs/tr-public-portal/capability-registry/registry.json" },
         workflows: { path: "specs/tr-public-portal/business-workflows/registry.json" },
         skills: { path: "specs/agent-josh/skills/registry.json" },
       },
-      tools: { summary: { productCount: 12, operationCount: 995, reviewNeededOperationCount: 186 }, products: productCounts, items: [] },
+      tools: { summary: { productCount: 14, operationCount: 1323, surfacedToolCount: 1323, runnableCount: 0, readOnlyCount: 671, blockedCount: 588, manualCount: 64, excludedCount: 0 }, products: productCounts, items: [] },
       workflows: { summary: { workflowCount: 14, runnableCount: 9, blockedCount: 5 }, items: workflowRows.map(([id, product, businessGoal, runnable, maturity]) => ({ id, label: workflowLabel(id), product, businessGoal, runnable, maturity, liveExecutionValidated: false })), candidates: [], candidatePolicy: {} },
       skills: { items: [
         { id: "client.onboarding", version: "1.2.0", label: "Client Onboarding", status: "enabled_controlled_runtime", definition: "client_onboarding.yaml", supportedWorkspaceKinds: ["firm_engagement"], triggerTypes: ["engagement.signed"] },
@@ -2381,7 +2383,7 @@
 
   function renderActualTools() {
     const tools = productLibrary?.tools || {};
-    const source = productLibrary?.sources?.tools?.path || "Capability registry unavailable";
+    const source = productLibrary?.sources?.tools?.path || "Tool registry unavailable";
     const orderKey = `agent-josh-tool-order:${workspaceIndex?.activeWorkspace?.workspaceId}`;
     const available = tools.products || [];
     let order = null;
@@ -2393,17 +2395,25 @@
       return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
     });
     const selectedProduct = assistantSelection.product;
-    const cards = ordered.map((item, index) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}" data-tool-product="${escapeHtml(item.product)}"><header><div><p class="eyebrow">Canonical API inventory</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Read</dt><dd>${escapeHtml(item.readCount)}</dd></div><div><dt>Write</dt><dd>${escapeHtml(item.writeCount)}</dd></div><div><dt>Destructive</dt><dd>${escapeHtml(item.destructiveCount)}</dd></div><div><dt>Needs semantic review</dt><dd>${escapeHtml(item.reviewNeededCount)}</dd></div></dl><div class="tool-product-actions"><button class="primary" type="button" data-open-product="${escapeHtml(item.product)}">Open tools</button><button type="button" data-move-product="up" data-product="${escapeHtml(item.product)}" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" data-move-product="down" data-product="${escapeHtml(item.product)}" ${index === ordered.length - 1 ? "disabled" : ""}>↓</button></div></article>`).join("");
-    const operations = selectedProduct ? (tools.items || []).filter((item) => item.product === selectedProduct).slice(0, 100) : [];
-    const detail = selectedProduct ? `<section class="application-tool-detail"><div class="application-library-heading"><div><p class="eyebrow">${escapeHtml(selectedProduct)}</p><h2>Runnable tool inventory</h2></div><button class="ghost" type="button" data-close-product>Close</button></div><div class="application-tool-grid">${operations.map(toolOperationCard).join("")}</div></section>` : "";
-    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, operation, method or API path"><select id="tool-sort" aria-label="Sort product cards"><option value="custom" ${assistantSelection.toolSort !== "alphabetical" ? "selected" : ""}>My order</option><option value="alphabetical" ${assistantSelection.toolSort === "alphabetical" ? "selected" : ""}>Alphabetical</option></select><span>${escapeHtml(tools.summary?.operationCount || 0)} operations across ${escapeHtml(tools.summary?.productCount || 0)} products</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Read/write classification, semantic-review state and context are registry-derived; a route or catalogue entry is never presented as execution proof.</p><div class="application-tool-grid" id="tool-results">${cards}${detail}</div>`;
+    const cards = ordered.map((item, index) => `<article class="application-tool-card" data-search="${escapeHtml(item.product)}" data-tool-product="${escapeHtml(item.product)}"><header><div><p class="eyebrow">Complete canonical inventory</p><h3>${escapeHtml(item.product)}</h3></div><strong>${escapeHtml(item.operationCount)}</strong></header><dl><div><dt>Runnable now</dt><dd>${escapeHtml(item.runnableCount)}</dd></div><div><dt>Read-only posture</dt><dd>${escapeHtml(item.readOnlyPostureCount)}</dd></div><div><dt>Blocked</dt><dd>${escapeHtml(item.blockedCount)}</dd></div><div><dt>Manual</dt><dd>${escapeHtml(item.manualCount)}</dd></div></dl><p>${escapeHtml(item.domainCount)} business domains · ${escapeHtml(item.excludedCount)} explicit exclusions</p><div class="tool-product-actions"><button class="primary" type="button" data-open-product="${escapeHtml(item.product)}">Open all tools</button><button type="button" data-move-product="up" data-product="${escapeHtml(item.product)}" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" data-move-product="down" data-product="${escapeHtml(item.product)}" ${index === ordered.length - 1 ? "disabled" : ""}>↓</button></div></article>`).join("");
+    const operations = selectedProduct ? (tools.items || []).filter((item) => item.product === selectedProduct) : [];
+    const domains = [...new Set(operations.map((item) => item.domain))].sort((a, b) => a.localeCompare(b));
+    const domainInventory = domains.map((domain) => {
+      const rows = operations.filter((item) => item.domain === domain);
+      return `<div class="application-library-heading"><div><p class="eyebrow">Business domain</p><h3>${escapeHtml(domain)}</h3></div><span>${escapeHtml(rows.length)} canonical tools</span></div><div class="application-tool-grid">${rows.map(toolOperationCard).join("")}</div>`;
+    }).join("");
+    const detail = selectedProduct ? `<section class="application-tool-detail"><div class="application-library-heading"><div><p class="eyebrow">${escapeHtml(selectedProduct)}</p><h2>Canonical tool inventory</h2></div><button class="ghost" type="button" data-close-product>Close</button></div><p class="application-provenance">Every canonical operation is shown. A read-only posture is not a runtime claim; only “runnable now” means a direct adapter is installed with no remaining blocker.</p>${domainInventory}</section>` : "";
+    return `<div class="application-library-controls"><label for="tool-search">Search tools</label><input id="tool-search" type="search" placeholder="Product, domain, operation, method or API path"><select id="tool-sort" aria-label="Sort product cards"><option value="custom" ${assistantSelection.toolSort !== "alphabetical" ? "selected" : ""}>My order</option><option value="alphabetical" ${assistantSelection.toolSort === "alphabetical" ? "selected" : ""}>Alphabetical</option></select><span>${escapeHtml(tools.summary?.surfacedToolCount || 0)} surfaced from ${escapeHtml(tools.summary?.operationCount || 0)} canonical operations</span></div><p class="application-provenance">Source: ${escapeHtml(source)}. Names, schemas, access gates, approvals, readbacks and exact blockers compile from canonical operations plus explicit overlays.</p><div class="application-tool-grid" id="tool-results">${cards}${detail}</div>`;
   }
 
   function toolOperationCard(item) {
-    const mode = item.reviewNeeded ? "Manual checkpoint" : item.deprecated ? "Unavailable" : String(item.method).toUpperCase() === "GET" ? "Read-only" : "Context check";
-    const positive = mode === "Read-only";
+    const status = item.status || "blocked";
+    const mode = status === "live" ? "Live" : status === "read_only" ? "Read-only" : status === "manual" ? "Manual checkpoint" : "Blocked";
+    const positive = item.runnable === true;
     const required = (item.requiredContext || []).map((value) => value.name).filter(Boolean);
-    return `<article class="application-tool-card" data-operation-id="${escapeHtml(item.id)}"><header><div><p class="eyebrow">${escapeHtml(item.method)} · ${escapeHtml(mode)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(positive, mode, mode)}</header><code>${escapeHtml(item.path)}</code><p><strong>Required context:</strong> ${escapeHtml(required.join(", ") || "No operation-specific values declared")}</p><footer><span>${escapeHtml(item.operationId || item.id)}</span><button class="secondary" type="button" data-resolve-tool="${escapeHtml(item.id)}">Resolve &amp; run</button></footer><div class="application-tool-resolution" data-tool-resolution hidden></div></article>`;
+    const blockers = (item.blockers || []).join(" · ");
+    const scopes = item.oauth?.scopes || [];
+    return `<article class="application-tool-card" data-operation-id="${escapeHtml(item.id)}" data-search="${escapeHtml([item.label, item.operationId, item.method, item.path, item.domain, item.subdomain, mode].join(" "))}"><header><div><p class="eyebrow">${escapeHtml(item.method)} · ${escapeHtml(mode)}</p><h3>${escapeHtml(item.label)}</h3></div>${chip(positive, item.runnable ? "Runnable now" : mode, mode)}</header><p>${escapeHtml(item.description)}</p><code>${escapeHtml(item.path)}</code><p><strong>Required context:</strong> ${escapeHtml(required.join(", ") || "No operation-specific values declared")}</p>${blockers ? `<p><strong>Exact blocker:</strong> ${escapeHtml(blockers.replaceAll("_", " "))}</p>` : ""}<details><summary>Schema, access and verification</summary><dl><div><dt>OAuth scope</dt><dd>${escapeHtml(scopes.join(", ") || "No scope proven in the current mapping")}</dd></div><div><dt>Tenant route</dt><dd>${escapeHtml(item.tenantRoute?.routeKey || "Unresolved")}</dd></div><div><dt>Approval</dt><dd>${escapeHtml(item.approval?.kind || "none")}</dd></div><div><dt>Readback</dt><dd>${escapeHtml(item.verification?.strategy || "Not specified")}</dd></div></dl><p><strong>Request schemas:</strong> ${escapeHtml((item.requestSchema?.schemaReferences || []).join(", ") || "No request body schema")}</p><p><strong>Response schemas:</strong> ${escapeHtml((item.responseSchema?.responses || []).flatMap((value) => value.schemaReferences || []).join(", ") || "No response schema reference")}</p></details><footer><span>${escapeHtml(item.operationId || item.id)}</span><button class="secondary" type="button" data-resolve-tool="${escapeHtml(item.id)}">Review run posture</button></footer><div class="application-tool-resolution" data-tool-resolution hidden></div></article>`;
   }
 
   function renderActualSkills(workspace, skillPath) {
@@ -2600,11 +2610,20 @@
         assistantSelection.tool = button.dataset.resolveTool;
         renderJoshPanelContext();
         try {
-          const result = await jsonFetch("/api/tools/resolve", {
+          const runReady = button.dataset.runReady === "true";
+          const result = await jsonFetch(runReady ? "/api/tools/run" : "/api/tools/resolve", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrfToken, "X-Agent-Josh-Contract-Version": String(session.contractVersion) },
             body: JSON.stringify({ capabilityId: button.dataset.resolveTool, context: currentAssistantContext() }),
           });
+          if (runReady) {
+            target.innerHTML = `<strong>Completed</strong><p>The registered read-only adapter returned a sanitized result and the audit record passed.</p><details><summary>Sanitized result</summary><pre>${escapeHtml(JSON.stringify(result.result, null, 2))}</pre></details>${feedbackMarkup(result.activityId, "Rate execution")}`;
+            target.hidden = false;
+            button.textContent = "Completed";
+            button.disabled = true;
+            target.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => feedbackButton.addEventListener("click", sendPanelFeedback));
+            return;
+          }
           const missing = result.missingContext?.length ? `<p><strong>Choices still required:</strong> ${escapeHtml(result.missingContext.join(", "))}</p>` : "";
           const options = result.availableOptions?.length ? `<p><strong>Known context:</strong> ${escapeHtml(result.availableOptions.map((item) => `${item.kind}: ${typeof item.value === "object" ? JSON.stringify(item.value) : item.value}`).join(" · "))}</p>` : "";
           const setup = result.setupAction ? `<a class="secondary" href="${escapeHtml(result.setupAction.href)}">${escapeHtml(result.setupAction.label)}</a>` : "";
@@ -2612,12 +2631,13 @@
           target.innerHTML = `<strong>${escapeHtml(titleCase(result.state))}</strong><p>${escapeHtml(result.message)}</p>${missing}${options}<p><strong>Exact blocker:</strong> ${escapeHtml(result.blocker?.replaceAll("_", " ") || "None")}</p>${setup}${feedback}`;
           target.hidden = false;
           target.querySelectorAll("[data-panel-feedback]").forEach((feedbackButton) => feedbackButton.addEventListener("click", sendPanelFeedback));
-          button.textContent = result.canExecute ? "Run" : "Checked";
+          button.textContent = result.canExecute ? "Run read-only tool" : "Checked";
+          button.dataset.runReady = result.canExecute ? "true" : "false";
         } catch (error) {
           target.innerHTML = `<p>Context resolution failed (${escapeHtml(error.code || "request_failed")}). No canonical API call was attempted.</p>`;
           target.hidden = false;
         } finally {
-          button.disabled = false;
+          button.disabled = button.textContent === "Completed";
         }
       });
     });

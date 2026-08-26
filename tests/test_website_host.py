@@ -230,7 +230,6 @@ class FakeFirmProvisioning:
             "scope": {"digest": "a" * 64, "valuesEchoed": False},
             "externalWritesPerformed": 0,
         }
-
     def authorize(self, principal, plan_id, approval):
         self.approvals.append((principal.subject, plan_id, approval))
         return {"ticketId": "firm-ticket-1"}
@@ -258,6 +257,33 @@ class FakeFirmProvisioning:
         }
 
 
+class RunnableToolLibrary:
+    def __init__(self, *, access="read", destructive=False):
+        self.access = access
+        self.destructive = destructive
+
+    def projection(self, *, favorite_skill_ids=()):
+        return {
+            "tools": {
+                "items": [{
+                    "id": "tr-public:runnable",
+                    "label": "List canonical records",
+                    "method": "GET" if self.access == "read" else "POST",
+                    "path": "/records",
+                    "readWrite": self.access,
+                    "destructive": self.destructive,
+                    "requiredContext": [],
+                    "executionPosture": {
+                        "status": "read_only" if self.access == "read" else "live",
+                        "runnable": True,
+                        "blockers": [],
+                    },
+                    "verification": {"strategy": "bounded_response_schema_validation"},
+                }]
+            }
+        }
+
+
 def _secured_app(
     *,
     setup_complete=False,
@@ -270,6 +296,8 @@ def _secured_app(
     firm_onesource_provisioning=None,
     workspaces=None,
     activity_ledger=None,
+    product_library=None,
+    canonical_tool_executor=None,
 ):
     principal = AuthenticatedPrincipal("user-1")
     record = SessionRecord(
@@ -298,6 +326,8 @@ def _secured_app(
         firm_onesource_provisioning=firm_onesource_provisioning,
         workspaces=workspaces,
         activity_ledger=activity_ledger,
+        product_library=product_library,
+        canonical_tool_executor=canonical_tool_executor,
     )
 
 
@@ -362,7 +392,8 @@ def test_product_library_exposes_governed_contextual_assistant_without_claiming_
     library = _request(app, "/api/library", csrf=False, origin=None, contract=False)
     assert library["status"] == "200 OK"
     result = json.loads(library["body"])
-    assert result["tools"]["summary"]["operationCount"] == 995
+    assert result["tools"]["summary"]["operationCount"] == 1323
+    assert result["tools"]["summary"]["surfacedToolCount"] == 1323
     assert len(result["skills"]["items"]) == 2
     assert result["intelligence"] == {
         "chatAvailable": True,
@@ -380,6 +411,74 @@ def test_product_library_exposes_governed_contextual_assistant_without_claiming_
     response = json.loads(chat["body"])
     assert response["runtime"] == "deterministic_governed_assistant"
     assert "canonical API-backed operation library" in response["message"]
+
+
+def test_canonical_tool_run_fails_closed_for_current_non_runnable_primitive():
+    app = _secured_app(setup_complete=True)
+    library = json.loads(_request(app, "/api/library", csrf=False, origin=None, contract=False)["body"])
+    tool = next(item for item in library["tools"]["items"] if not item["requiredContext"])
+
+    response = _request(
+        app, "/api/tools/run", method="POST",
+        payload={"capabilityId": tool["id"], "context": {}},
+    )
+
+    assert response["status"] == "409 Conflict"
+    assert json.loads(response["body"])["error"]["code"] in set(tool["blockers"])
+
+
+def test_canonical_read_tool_run_uses_injected_executor_and_records_audit():
+    calls = []
+    ledger = MemoryActivityLedger()
+
+    def execute(**kwargs):
+        calls.append(kwargs)
+        return {"items": [{"id": "record-1"}], "access_token": "must-be-removed"}
+
+    app = _secured_app(
+        setup_complete=True,
+        product_library=RunnableToolLibrary(),
+        canonical_tool_executor=execute,
+        activity_ledger=ledger,
+    )
+    response = _request(
+        app, "/api/tools/run", method="POST",
+        payload={"capabilityId": "tr-public:runnable", "context": {}},
+    )
+
+    assert response["status"] == "200 OK"
+    result = json.loads(response["body"])
+    assert result["state"] == "succeeded"
+    assert result["verification"]["passed"] is True
+    assert result["result"]["access_token"] == "[redacted]"
+    assert calls[0]["principal_subject"] == "user-1"
+    assert calls[0]["tool"]["id"] == "tr-public:runnable"
+    events = ledger.list_for("user-1")["items"]
+    assert events[0]["eventType"] == "tool.executed"
+    assert events[0]["canonicalApiCalls"][0]["attempted"] is True
+
+
+def test_direct_canonical_tool_run_never_executes_a_write():
+    called = False
+
+    def execute(**kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    app = _secured_app(
+        setup_complete=True,
+        product_library=RunnableToolLibrary(access="write"),
+        canonical_tool_executor=execute,
+    )
+    response = _request(
+        app, "/api/tools/run", method="POST",
+        payload={"capabilityId": "tr-public:runnable", "context": {}},
+    )
+
+    assert response["status"] == "409 Conflict"
+    assert json.loads(response["body"])["error"]["code"] == "direct_write_execution_forbidden"
+    assert called is False
 
 
 def test_firm_provisioning_api_uses_server_workspace_and_host_issued_exact_approval():

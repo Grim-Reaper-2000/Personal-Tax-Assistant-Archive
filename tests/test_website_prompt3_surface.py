@@ -177,7 +177,8 @@ def test_main_product_sections_are_workspace_aware_and_interactive():
     assert "Model chat is not installed in this demo runtime" in script
     assert "Tools" not in html
     assert "Dashboards" not in html
-    assert "995" in script
+    assert "1323" in script
+    assert "Review run posture" in script
     assert "14" in script
     assert "client.onboarding" in script
     assert "evidenced EMEA reads" in script

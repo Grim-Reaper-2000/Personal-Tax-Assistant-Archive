@@ -10,9 +10,11 @@ def test_product_library_projects_canonical_registries_without_readiness_claims(
     result = ProductLibrary(ROOT).projection(favorite_skill_ids=("client.onboarding",))
 
     assert result["contract"] == "agent_josh_product_library_v1"
-    assert result["tools"]["summary"]["operationCount"] == 995
-    assert len(result["tools"]["products"]) == 12
-    assert len(result["tools"]["items"]) == 995
+    assert result["tools"]["summary"]["operationCount"] == 1323
+    assert result["tools"]["summary"]["surfacedToolCount"] == 1323
+    assert result["tools"]["summary"]["runnableCount"] == 0
+    assert len(result["tools"]["products"]) == 14
+    assert len(result["tools"]["items"]) == 1323
     assert result["workflows"]["summary"]["workflowCount"] == 14
     assert len(result["workflows"]["items"]) == 14
     assert len(result["workflows"]["candidates"]) == 21
@@ -27,6 +29,13 @@ def test_product_library_projects_canonical_registries_without_readiness_claims(
     assert result["skills"]["items"][0]["favorite"] is True
     assert all(item["available"] is False for item in result["work"]["sources"])
     assert result["sources"]["tools"]["authority"] == "repository_registry"
+    assert result["sources"]["tools"]["path"] == "specs/agent-josh/tool-library/registry.json"
+    oct_product = next(item for item in result["tools"]["products"] if item["product"] == "ONESOURCE Corporate Tax")
+    assert oct_product["operationCount"] == oct_product["surfacedCount"] == 76
+    assert oct_product["manualCount"] == 1
+    oct_tools = [item for item in result["tools"]["items"] if item["product"] == "ONESOURCE Corporate Tax"]
+    assert len(oct_tools) == 76
+    assert all(item["canonicalOperationId"] == item["id"] for item in oct_tools)
 
 
 def test_product_library_distinguishes_contract_runnable_from_live_validated():
