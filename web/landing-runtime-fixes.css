@@ -1,0 +1,6 @@
+.grain {
+  background-image:
+    repeating-radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.24) 0 0.5px, transparent 0.7px 3px),
+    repeating-radial-gradient(circle at 72% 64%, rgba(255, 255, 255, 0.16) 0 0.45px, transparent 0.65px 3.6px);
+  background-size: 7px 7px, 11px 11px;
+}
