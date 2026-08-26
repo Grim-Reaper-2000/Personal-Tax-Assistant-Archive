@@ -259,10 +259,19 @@ def _evaluate_readiness(
 
 
 def _runtime_signature(item: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Return a cache key that preserves operation-specific provider support.
+
+    Providers may intentionally support only selected operations within the same
+    product/method/scope family. Omitting the operation identity lets an
+    unsupported first operation incorrectly poison every sibling's readiness.
+    """
+
     operation = item.get("canonicalOperation") or {}
     schema = item.get("requestSchema") or {}
     response = item.get("responseSchema") or {}
     return (
+        item.get("id") or item.get("canonicalOperationId"),
+        operation.get("path") or item.get("path"),
         item.get("application") or item.get("product"),
         operation.get("method") or item.get("method"),
         bool((item.get("classification") or {}).get("destructive")),
