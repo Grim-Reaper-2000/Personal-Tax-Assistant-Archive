@@ -6,9 +6,9 @@
     "version",
     "siteid",
     "site_id",
-    "api_version",
     "apiversion",
-  ]);
+    "api_version",
+  ].map((value) => normalize(value)));
   const COLLECTION_KEYS = [
     "items",
     "value",
@@ -25,10 +25,43 @@
     "isheets",
     "rows",
   ];
+  const RESOURCE_KIND_BY_SEGMENT = {
+    clients: "client",
+    entities: "entity",
+    users: "user",
+    groups: "group",
+    products: "product",
+    locations: "location",
+    isheets: "isheet",
+    folders: "folder",
+    periods: "period",
+    datasets: "dataset",
+    requests: "request",
+    reports: "report",
+    accounts: "account",
+  };
 
   let sessionPromise = null;
-  let libraryPromise = null;
+  let cataloguePromise = null;
   let workspacePromise = null;
+  let catalogueLoaded = false;
+  let decorateScheduled = false;
+  const toolsById = new Map();
+
+  function normalize(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+  }
+
+  function humanize(value) {
+    const cleaned = String(value || "")
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return cleaned ? cleaned.replace(/^./, (character) => character.toUpperCase()) : "Value";
+  }
 
   const escapeHtml = (value) => String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -36,10 +69,6 @@
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
-
-  const normalize = (value) => String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
 
   async function jsonFetch(url, options = {}) {
     const response = await fetch(url, {
@@ -62,9 +91,23 @@
     return sessionPromise;
   }
 
-  function library() {
-    if (!libraryPromise) libraryPromise = jsonFetch("/api/library");
-    return libraryPromise;
+  function loadCatalogue() {
+    if (!cataloguePromise) {
+      cataloguePromise = jsonFetch("/api/library").then((payload) => {
+        toolsById.clear();
+        for (const tool of payload?.tools?.items || []) {
+          if (!tool || typeof tool !== "object") continue;
+          if (tool.id) toolsById.set(String(tool.id), tool);
+          if (tool.canonicalOperationId) {
+            toolsById.set(String(tool.canonicalOperationId), tool);
+          }
+        }
+        catalogueLoaded = true;
+        scheduleDecorate();
+        return payload;
+      });
+    }
+    return cataloguePromise;
   }
 
   function workspaces() {
@@ -86,9 +129,7 @@
   }
 
   function toolMethod(tool) {
-    return String(
-      tool?.method || tool?.canonicalOperation?.method || ""
-    ).toUpperCase();
+    return String(tool?.method || tool?.canonicalOperation?.method || "").toUpperCase();
   }
 
   function toolPath(tool) {
@@ -96,9 +137,14 @@
   }
 
   function toolAccess(tool) {
-    return String(
-      tool?.readWrite || tool?.classification?.access || ""
-    ).toLowerCase();
+    return String(tool?.readWrite || tool?.classification?.access || "").toLowerCase();
+  }
+
+  function runtimeProvider(tool) {
+    return tool?.runtimeExecution?.provider
+      || tool?.runtimeReadiness?.provider
+      || tool?.canonicalApiCall?.provider
+      || null;
   }
 
   function isDirectReadTool(tool) {
@@ -107,14 +153,12 @@
       && toolAccess(tool) === "read"
       && READ_METHODS.has(toolMethod(tool))
       && !Boolean(tool.destructive || tool.classification?.destructive)
+      && runtimeProvider(tool)
     );
   }
 
-  async function operation(capabilityId) {
-    const catalogue = await library();
-    return (catalogue?.tools?.items || []).find(
-      (item) => item.id === capabilityId || item.canonicalOperationId === capabilityId
-    ) || null;
+  function toolFor(capabilityId) {
+    return toolsById.get(String(capabilityId || "")) || null;
   }
 
   function activeWorkspaceContext(workspacePayload) {
@@ -132,8 +176,14 @@
       ?.querySelector(".eyebrow")
       ?.textContent;
     if (selectedProduct) context.selectedProduct = selectedProduct.trim();
+    return compactContext(context);
+  }
+
+  function compactContext(context) {
     return Object.fromEntries(
-      Object.entries(context).filter(([, value]) => value !== null && value !== undefined && value !== "")
+      Object.entries(context || {}).filter(([, value]) => (
+        value !== null && value !== undefined && value !== ""
+      )),
     );
   }
 
@@ -149,6 +199,7 @@
         client: client.legalName || context.client,
         clientId: client.id || client.clientId || context.clientId,
         clientNumber: client.clientCode || client.companyNumber || context.clientNumber,
+        clientCode: client.clientCode || context.clientCode,
         companyNumber: client.companyNumber || context.companyNumber,
         entity: entity.name || identity.entityName || context.entity,
         entityId: entity.id || identity.entityId || context.entityId,
@@ -159,11 +210,26 @@
         accountingStandard: cockpit?.scope?.accountingStandard || context.accountingStandard,
       });
     } catch (_) {
-      // A tool remains usable without onboarding context; missing values become fields.
+      // Missing onboarding context becomes an explicit field; no value is invented.
     }
-    return Object.fromEntries(
-      Object.entries(context).filter(([, value]) => value !== null && value !== undefined && value !== "")
-    );
+    return compactContext(context);
+  }
+
+  function parameterSchema(item) {
+    const nested = item?.schema && typeof item.schema === "object" ? item.schema : {};
+    let type = item?.type ?? nested.type ?? item?.schemaTypes?.[0] ?? "string";
+    if (Array.isArray(type)) {
+      type = type.find((value) => value !== "null") || type[0] || "string";
+    }
+    const enumValues = item?.enum ?? nested.enum ?? [];
+    return {
+      type: String(type || "string"),
+      format: String(item?.format ?? nested.format ?? ""),
+      enum: Array.isArray(enumValues) ? enumValues : [],
+      default: item?.default ?? nested.default,
+      minimum: item?.minimum ?? nested.minimum,
+      maximum: item?.maximum ?? nested.maximum,
+    };
   }
 
   function parametersFor(tool) {
@@ -171,182 +237,224 @@
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         name: String(item.name || ""),
+        label: String(item.label || ""),
         location: String(item.in || "context").toLowerCase(),
         required: item.required === true,
         description: String(item.description || ""),
-        schema: item.schema && typeof item.schema === "object" ? item.schema : {},
+        schema: parameterSchema(item),
       }))
       .filter((item) => item.name);
   }
 
   function requiredContextFor(tool) {
     return (tool?.requiredContext || [])
-      .map((item) => typeof item === "string" ? item : item?.name)
-      .filter(Boolean)
-      .map(String);
+      .map((item) => {
+        if (typeof item === "string") {
+          return { name: item, label: "", description: "" };
+        }
+        return {
+          name: String(item?.name || ""),
+          label: String(item?.label || ""),
+          description: String(item?.description || ""),
+        };
+      })
+      .filter((item) => item.name);
+  }
+
+  function isAutomaticContext(name) {
+    return AUTO_CONTEXT_NAMES.has(normalize(name));
   }
 
   function contextFields(tool) {
     const parameters = parametersFor(tool);
-    const requiredNames = new Set(requiredContextFor(tool).map(normalize));
+    const requiredItems = requiredContextFor(tool);
+    const requiredNames = new Map(requiredItems.map((item) => [normalize(item.name), item]));
     const fields = [];
     const seen = new Set();
 
     for (const parameter of parameters) {
       const key = normalize(parameter.name);
-      if (!key || AUTO_CONTEXT_NAMES.has(key)) continue;
+      if (!key || isAutomaticContext(key)) continue;
+      const declared = requiredNames.get(key);
       seen.add(key);
       fields.push({
         ...parameter,
+        label: parameter.label || declared?.label || "",
+        description: parameter.description || declared?.description || "",
         required: parameter.required || requiredNames.has(key),
       });
     }
 
-    for (const name of requiredContextFor(tool)) {
-      const key = normalize(name);
-      if (!key || seen.has(key) || AUTO_CONTEXT_NAMES.has(key)) continue;
+    for (const item of requiredItems) {
+      const key = normalize(item.name);
+      if (!key || seen.has(key) || isAutomaticContext(key)) continue;
       seen.add(key);
       fields.push({
-        name,
+        name: item.name,
+        label: item.label,
         location: "context",
         required: true,
-        description: "Required by the canonical operation or its registered adapter.",
-        schema: {},
+        description: item.description || "Required by the canonical operation or registered adapter.",
+        schema: { type: "string", format: "", enum: [] },
       });
     }
 
-    const schema = tool?.requestSchema || {};
+    const request = tool?.requestSchema || {};
     const method = toolMethod(tool);
     const bodyDeclared = Boolean(
-      schema.required
-      || (schema.contentTypes || []).length
-      || (schema.schemaReferences || []).length
+      request.required
+      || (request.contentTypes || []).length
+      || (request.schemaReferences || []).length
     );
     if (method === "POST" && bodyDeclared && !seen.has("requestbody")) {
       fields.push({
         name: "request_body",
+        label: "Search or query payload",
         location: "body",
-        required: schema.required === true,
-        description: "JSON request body for this read-only search or query operation.",
-        schema: { type: "object" },
+        required: request.required === true,
+        description: "JSON request body for this canonical read-only POST operation.",
+        schema: { type: "object", format: "json", enum: [] },
       });
     }
     return fields;
   }
 
-  function aliasesFor(name) {
-    const key = normalize(name);
-    const groups = [
-      ["client", ["client", "clientid", "clientnumber", "clientcode"]],
-      ["entity", ["entity", "entityid", "entitycode", "unitguid"]],
-      ["user", ["user", "userid", "universalid", "loginname", "email"]],
-      ["group", ["group", "groupid"]],
-      ["product", ["product", "productid", "ssoproductid"]],
-      ["location", ["location", "locationid"]],
-      ["period", ["period", "periodid", "financialperiod", "financialperiodid"]],
-    ];
-    const match = groups.find(([, aliases]) => aliases.some((item) => key.includes(item)));
-    return match ? match[1] : [key];
-  }
-
-  function contextValue(context, field) {
-    const entries = Object.entries(context || {});
-    const aliases = aliasesFor(field.name);
-    for (const alias of aliases) {
-      const match = entries.find(([name, value]) => value !== null && value !== undefined && value !== "" && normalize(name).includes(alias));
-      if (match) return match[1];
+  function inferredPathKind(tool, fieldName) {
+    const token = normalize(fieldName);
+    const segments = toolPath(tool).split("/").filter(Boolean);
+    const product = String(tool?.product || tool?.application || "").toLowerCase();
+    for (let index = 0; index < segments.length; index += 1) {
+      const match = segments[index].match(/^\{([^{}]+)\}$/);
+      if (!match || normalize(match[1]) !== token || index === 0) continue;
+      const kind = RESOURCE_KIND_BY_SEGMENT[normalize(segments[index - 1])];
+      if (kind === "user" && product.includes("highq")) return "highq_user";
+      return kind || null;
     }
-    const defaultValue = field.schema?.default;
-    return defaultValue === undefined ? "" : defaultValue;
+    return null;
   }
 
   function fieldKind(field, targetTool) {
     const key = normalize(field.name);
-    const target = String(targetTool?.product || targetTool?.application || "").toLowerCase();
+    const product = String(targetTool?.product || targetTool?.application || "").toLowerCase();
     if (key.includes("client")) return "client";
     if (key.includes("entity") || key.includes("unitguid")) return "entity";
     if (key.includes("group")) return "group";
-    if (key.includes("user") || key.includes("universalid")) return target.includes("highq") ? "highq_user" : "user";
+    if (key.includes("user") || key.includes("universalid")) {
+      return product.includes("highq") ? "highq_user" : "user";
+    }
     if (key.includes("product")) return "product";
     if (key.includes("location")) return "location";
     if (key.includes("isheet") || key === "sheetid") return "isheet";
     if (key.includes("folder")) return "folder";
-    return null;
+    if (key.includes("period")) return "period";
+    if (key === "id" || key === "identifier") return inferredPathKind(targetTool, field.name);
+    return inferredPathKind(targetTool, field.name);
+  }
+
+  function fieldLabel(field, tool) {
+    if (field.label) return field.label;
+    const key = normalize(field.name);
+    const kind = fieldKind(field, tool);
+    if ((key === "id" || key === "identifier") && kind) {
+      return `${humanize(kind.replace("highq_", "HighQ "))} ID`;
+    }
+    return humanize(field.name);
+  }
+
+  function contextAliases(field, tool) {
+    const key = normalize(field.name);
+    const kind = fieldKind(field, tool);
+    const aliases = [key];
+    if (kind === "client") {
+      if (key.includes("number")) aliases.push("clientnumber", "companynumber", "clientcode");
+      else if (key.includes("code")) aliases.push("clientcode", "clientnumber");
+      else aliases.push("clientid", "selectedclientid");
+    } else if (kind === "entity") {
+      if (key.includes("unitguid")) aliases.push("unitguid", "entityid");
+      else if (key.includes("code")) aliases.push("entitycode", "erpunitcode");
+      else aliases.push("entityid", "unitguid", "selectedentityid");
+    } else if (kind === "user") {
+      aliases.push("userid", "universalid", "selecteduserid", "loginname", "email");
+    } else if (kind === "highq_user") {
+      aliases.push("highquserid", "userid", "selecteduserid", "email");
+    } else if (kind === "group") {
+      aliases.push("groupid", "selectedgroupid");
+    } else if (kind === "product") {
+      aliases.push("productid", "ssoproductid", "selectedproductid");
+    } else if (kind === "location") {
+      aliases.push("locationid", "selectedlocationid");
+    } else if (kind === "isheet") {
+      aliases.push("isheetid", "sheetid", "selectedisheetid");
+    } else if (kind === "folder") {
+      aliases.push("folderid", "selectedfolderid");
+    } else if (kind === "period") {
+      aliases.push("periodid", "financialperiodid", "selectedperiodid");
+    }
+    return [...new Set(aliases)];
+  }
+
+  function contextValue(context, field, tool) {
+    const entries = Object.entries(context || {});
+    for (const alias of contextAliases(field, tool)) {
+      const match = entries.find(([name, value]) => (
+        value !== null
+        && value !== undefined
+        && value !== ""
+        && normalize(name) === alias
+      ));
+      if (match) return match[1];
+    }
+    return field.schema?.default === undefined ? "" : field.schema.default;
   }
 
   function unresolvedPathTokens(path) {
     return [...String(path || "").matchAll(/\{([^{}]+)\}/g)]
       .map((match) => normalize(match[1]))
-      .filter((name) => !AUTO_CONTEXT_NAMES.has(name));
+      .filter((name) => !isAutomaticContext(name));
   }
 
-  function resolverToolFor(kind, targetTool, tools) {
+  function resolverToolFor(kind, tools) {
     const candidates = (tools || []).filter(isDirectReadTool);
-    const root = (product, pathPattern, preferred = null) => {
-      const filtered = candidates.filter((item) => {
-        const path = toolPath(item);
-        return String(item.product || item.application || "") === product
-          && pathPattern(path)
-          && unresolvedPathTokens(path).length === 0;
-      });
-      if (preferred) {
-        const exact = filtered.find((item) => preferred(toolPath(item)));
-        if (exact) return exact;
-      }
-      return filtered[0] || null;
-    };
+    const root = (product, paths) => candidates.find((item) => (
+      String(item.product || item.application || "") === product
+      && paths.includes(toolPath(item))
+      && unresolvedPathTokens(toolPath(item)).length === 0
+    )) || null;
 
-    if (kind === "client") {
-      return root("ONESOURCE Administration", (path) => path === "/clients");
-    }
-    if (kind === "group") {
-      return root("ONESOURCE Administration", (path) => path === "/groups");
-    }
+    if (kind === "client") return root("ONESOURCE Administration", ["/clients"]);
+    if (kind === "group") return root("ONESOURCE Administration", ["/groups"]);
     if (kind === "user") {
-      return root(
-        "ONESOURCE Administration",
-        (path) => path === "/v1/users" || path === "/v2/users",
-        (path) => path === "/v2/users",
-      );
+      return root("ONESOURCE Administration", ["/v2/users", "/v1/users"]);
     }
-    if (kind === "product") {
-      return root("ONESOURCE Administration", (path) => path === "/products");
-    }
-    if (kind === "location") {
-      return root("ONESOURCE Administration", (path) => path === "/locations");
-    }
+    if (kind === "product") return root("ONESOURCE Administration", ["/products"]);
+    if (kind === "location") return root("ONESOURCE Administration", ["/locations"]);
     if (kind === "entity") {
-      return candidates.find((item) => {
-        const path = toolPath(item);
-        const product = String(item.product || item.application || "");
-        return product.includes("Administration")
-          && /(^|\/)entities\/?$/i.test(path)
-          && unresolvedPathTokens(path).length === 0;
-      }) || null;
+      return candidates.find((item) => (
+        String(item.product || item.application || "").includes("Administration")
+        && /(^|\/)entities\/?$/i.test(toolPath(item))
+        && unresolvedPathTokens(toolPath(item)).length === 0
+      )) || null;
     }
     if (kind === "highq_user") {
-      return candidates.find((item) => {
-        const path = toolPath(item);
-        return String(item.product || item.application || "") === "HighQ"
-          && /\/users\/?$/i.test(path)
-          && unresolvedPathTokens(path).length === 0;
-      }) || null;
+      return candidates.find((item) => (
+        String(item.product || item.application || "") === "HighQ"
+        && /\/users\/?$/i.test(toolPath(item))
+        && unresolvedPathTokens(toolPath(item)).length === 0
+      )) || null;
     }
     if (kind === "isheet") {
-      return candidates.find((item) => {
-        const path = toolPath(item);
-        return String(item.product || item.application || "") === "HighQ"
-          && /\/isheets\/?$/i.test(path)
-          && unresolvedPathTokens(path).length === 0;
-      }) || null;
+      return candidates.find((item) => (
+        String(item.product || item.application || "") === "HighQ"
+        && /\/isheets\/?$/i.test(toolPath(item))
+        && unresolvedPathTokens(toolPath(item)).length === 0
+      )) || null;
     }
     if (kind === "folder") {
-      return candidates.find((item) => {
-        const path = toolPath(item);
-        return String(item.product || item.application || "") === "HighQ"
-          && /\/folders\/?$/i.test(path)
-          && unresolvedPathTokens(path).length === 0;
-      }) || null;
+      return candidates.find((item) => (
+        String(item.product || item.application || "") === "HighQ"
+        && /\/folders\/?$/i.test(toolPath(item))
+        && unresolvedPathTokens(toolPath(item)).length === 0
+      )) || null;
     }
     return null;
   }
@@ -367,9 +475,7 @@
 
   function optionIdentity(item, kind) {
     if (item === null || item === undefined) return null;
-    if (typeof item !== "object") {
-      return { value: String(item), label: String(item) };
-    }
+    if (typeof item !== "object") return { value: String(item), label: String(item) };
     const keysByKind = {
       client: ["id", "clientId", "client_id", "number", "clientNumber", "code"],
       entity: ["id", "entityId", "entity_id", "unit_guid", "unitGuid", "code"],
@@ -392,15 +498,16 @@
       "number",
       "code",
     ];
-    const valueKey = (keysByKind[kind] || ["id"]).find((key) => item[key] !== undefined && item[key] !== null && item[key] !== "");
+    const valueKey = (keysByKind[kind] || ["id"]).find((key) => (
+      item[key] !== undefined && item[key] !== null && item[key] !== ""
+    ));
     if (!valueKey) return null;
     const value = String(item[valueKey]);
-    const labelKey = labelKeys.find((key) => item[key] !== undefined && item[key] !== null && item[key] !== "");
+    const labelKey = labelKeys.find((key) => (
+      item[key] !== undefined && item[key] !== null && item[key] !== ""
+    ));
     const label = labelKey ? String(item[labelKey]) : value;
-    return {
-      value,
-      label: label === value ? value : `${label} · ${value}`,
-    };
+    return { value, label: label === value ? value : `${label} · ${value}` };
   }
 
   async function executeResolver(tool, context) {
@@ -417,54 +524,53 @@
   }
 
   function inputType(field) {
-    const type = field.schema?.type;
-    if (type === "integer" || type === "number") return "number";
-    if (type === "boolean") return "checkbox";
+    if (["integer", "number"].includes(field.schema?.type)) return "number";
+    if (field.schema?.type === "boolean") return "checkbox";
     return "text";
   }
 
-  function fieldMarkup(field, value, advanced = false) {
+  function fieldMarkup(field, value, tool, advanced = false) {
     const id = `canonical-field-${normalize(field.name)}-${Math.random().toString(36).slice(2, 8)}`;
     const required = field.required ? "required" : "";
-    const description = field.description
-      ? `<small>${escapeHtml(field.description)}</small>`
-      : "";
-    const enumValues = field.schema?.enum;
-    const common = fieldKind(field, {}) !== null;
+    const description = field.description ? `<small>${escapeHtml(field.description)}</small>` : "";
+    const enumValues = field.schema?.enum || [];
+    const kind = fieldKind(field, tool);
     let control = "";
     if (field.location === "body") {
       const initial = value && typeof value === "object"
         ? JSON.stringify(value, null, 2)
         : String(value || "");
       control = `<textarea id="${id}" name="${escapeHtml(field.name)}" rows="8" ${required} placeholder='{"query":"…"}'>${escapeHtml(initial)}</textarea>`;
-    } else if (Array.isArray(enumValues) && enumValues.length) {
+    } else if (enumValues.length) {
       control = `<select id="${id}" name="${escapeHtml(field.name)}" ${required}>${field.required ? "" : '<option value="">Not supplied</option>'}${enumValues.map((item) => `<option value="${escapeHtml(item)}" ${String(item) === String(value) ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select>`;
     } else if (inputType(field) === "checkbox") {
       control = `<input id="${id}" name="${escapeHtml(field.name)}" type="checkbox" ${value === true || String(value).toLowerCase() === "true" ? "checked" : ""}>`;
     } else {
-      control = `<input id="${id}" name="${escapeHtml(field.name)}" type="${inputType(field)}" value="${escapeHtml(value)}" ${required} autocomplete="off">`;
+      const step = field.schema?.type === "integer" ? "1" : field.schema?.type === "number" ? "any" : null;
+      control = `<input id="${id}" name="${escapeHtml(field.name)}" type="${inputType(field)}" value="${escapeHtml(value)}" ${step ? `step="${step}"` : ""} ${required} autocomplete="off">`;
     }
     return `<label class="canonical-tool-field ${advanced ? "is-advanced" : ""}" data-context-field="${escapeHtml(field.name)}" data-field-location="${escapeHtml(field.location)}">
-      <span>${escapeHtml(field.name)}${field.required ? " *" : ""}<small>${escapeHtml(field.location)}</small></span>
+      <span>${escapeHtml(fieldLabel(field, tool))}${field.required ? " *" : ""}<small>${escapeHtml(field.location)}</small></span>
       ${control}
       ${description}
-      ${common ? '<small data-option-status>Agent Josh will try to load live choices from the appropriate connected application.</small>' : ""}
+      ${kind ? '<small data-option-status>Agent Josh will try to resolve this from a connected application.</small>' : ""}
     </label>`;
   }
 
   function formMarkup(tool, fields, context) {
     const required = fields.filter((field) => field.required);
     const optional = fields.filter((field) => !field.required);
-    const noFields = fields.length === 0;
-    const fieldHtml = required.map((field) => fieldMarkup(field, contextValue(context, field))).join("");
+    const requiredHtml = required.map((field) => (
+      fieldMarkup(field, contextValue(context, field, tool), tool)
+    )).join("");
     const optionalHtml = optional.length
-      ? `<details class="canonical-tool-advanced"><summary>Optional filters and headers (${optional.length})</summary><div class="canonical-tool-fields">${optional.map((field) => fieldMarkup(field, contextValue(context, field), true)).join("")}</div></details>`
+      ? `<details class="canonical-tool-advanced"><summary>Optional filters and headers (${optional.length})</summary><div class="canonical-tool-fields">${optional.map((field) => fieldMarkup(field, contextValue(context, field, tool), tool, true)).join("")}</div></details>`
       : "";
     return `<section class="canonical-tool-runner" data-canonical-tool-runner>
       <header><div><strong>${escapeHtml(tool.label || tool.operationId || tool.id)}</strong><small>${escapeHtml(toolMethod(tool))} ${escapeHtml(toolPath(tool))}</small></div><span>Read-only</span></header>
-      <p>Known workspace and onboarding context has been applied. Required identifiers are resolved from live HighQ or ONESOURCE lists where a safe collection operation exists.</p>
+      <p>Agent Josh has applied known workspace and onboarding context. Required identifiers are loaded from safe HighQ or ONESOURCE collection APIs where an executable resolver exists.</p>
       <form data-canonical-tool-form>
-        ${noFields ? '<div class="canonical-tool-ready-note">This operation declares no user-supplied context.</div>' : `<div class="canonical-tool-fields">${fieldHtml}</div>${optionalHtml}`}
+        ${fields.length ? `<div class="canonical-tool-fields">${requiredHtml}</div>${optionalHtml}` : '<div class="canonical-tool-ready-note">This operation declares no user-supplied context.</div>'}
         <div class="actions"><button class="primary" type="submit">Run read-only tool</button><button class="secondary" type="button" data-canonical-cancel>Cancel</button></div>
       </form>
       <div class="admin-notice" data-canonical-status role="status">No canonical API call has been attempted.</div>
@@ -473,21 +579,21 @@
   }
 
   async function loadOptions(form, targetTool, fields, context) {
-    const catalogue = await library();
+    const catalogue = await loadCatalogue();
     const tools = catalogue?.tools?.items || [];
-    const tasks = fields.map(async (field) => {
+    await Promise.allSettled(fields.map(async (field) => {
       const kind = fieldKind(field, targetTool);
       if (!kind || field.location === "body") return;
       const holder = form.querySelector(`[data-context-field="${CSS.escape(field.name)}"]`);
       const status = holder?.querySelector("[data-option-status]");
       const existing = holder?.querySelector("input, select, textarea");
       if (!holder || !existing) return;
-      const resolver = resolverToolFor(kind, targetTool, tools);
+      const resolver = resolverToolFor(kind, tools);
       if (!resolver) {
-        if (status) status.textContent = "No safe collection resolver is registered; enter the exact value manually.";
+        if (status) status.textContent = "No executable collection resolver is registered; enter the exact value manually.";
         return;
       }
-      if (status) status.textContent = `Loading choices through ${resolver.label || resolver.operationId || resolver.path}…`;
+      if (status) status.textContent = `Loading choices through ${resolver.label || resolver.operationId || toolPath(resolver)}…`;
       try {
         const rows = await executeResolver(resolver, context);
         const options = rows
@@ -496,7 +602,7 @@
           .filter((item, index, all) => all.findIndex((candidate) => candidate.value === item.value) === index)
           .slice(0, 100);
         if (!options.length) {
-          if (status) status.textContent = "The live resolver returned no choices; enter the exact value manually.";
+          if (status) status.textContent = "The resolver returned no choices; enter the exact value manually.";
           return;
         }
         const selected = String(existing.value || "");
@@ -509,13 +615,13 @@
           empty.textContent = "Not supplied";
           select.append(empty);
         }
-        options.forEach((option) => {
+        for (const option of options) {
           const element = document.createElement("option");
           element.value = option.value;
           element.textContent = option.label;
-          if (option.value === selected) element.selected = true;
+          element.selected = option.value === selected;
           select.append(element);
-        });
+        }
         if (selected && !options.some((option) => option.value === selected)) {
           const current = document.createElement("option");
           current.value = selected;
@@ -524,12 +630,13 @@
           select.prepend(current);
         }
         existing.replaceWith(select);
-        if (status) status.textContent = `${options.length} live choice${options.length === 1 ? "" : "s"} loaded from ${resolver.product || resolver.application}.`;
+        if (status) {
+          status.textContent = `${options.length} API-sourced choice${options.length === 1 ? "" : "s"} loaded from ${resolver.product || resolver.application}.`;
+        }
       } catch (error) {
-        if (status) status.textContent = `Live choices unavailable (${error.code || error.message || "request_failed"}); enter the exact value manually.`;
+        if (status) status.textContent = `Choices unavailable (${error.code || error.message || "request_failed"}); enter the exact value manually.`;
       }
-    });
-    await Promise.allSettled(tasks);
+    }));
   }
 
   function contextFromForm(form, fields, initialContext) {
@@ -540,7 +647,11 @@
       let value = data.get(field.name);
       if (control?.type === "checkbox") value = Boolean(control.checked);
       if (value === null || value === undefined || value === "") {
-        if (field.required) throw Object.assign(new Error("required_context_missing"), { code: `required_context_missing:${field.name}` });
+        if (field.required) {
+          throw Object.assign(new Error("required_context_missing"), {
+            code: `required_context_missing:${field.name}`,
+          });
+        }
         continue;
       }
       if (field.location === "body") {
@@ -549,6 +660,14 @@
         } catch (_) {
           throw Object.assign(new Error("request_json_invalid"), { code: "request_json_invalid" });
         }
+      } else if (["integer", "number"].includes(field.schema?.type)) {
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) {
+          throw Object.assign(new Error("numeric_context_invalid"), {
+            code: `numeric_context_invalid:${field.name}`,
+          });
+        }
+        context[field.name] = numeric;
       } else {
         context[field.name] = value;
       }
@@ -604,7 +723,7 @@
     resultTarget.innerHTML = "";
     try {
       const context = contextFromForm(form, fields, initialContext);
-      status.textContent = "Checking the live route, credential, scope and remaining context. No write is possible from this executor.";
+      status.textContent = "Checking the live route, credential, scope and context. This executor cannot perform a write.";
       const resolved = await post("/api/tools/resolve", {
         capabilityId: tool.id,
         context,
@@ -617,14 +736,14 @@
         status.textContent = `Not runnable: ${blockers.join(" · ") || "runtime prerequisite missing"}${missing ? ` · missing ${missing}` : ""}.`;
         return;
       }
-      status.textContent = "Running the canonical read-only operation and recording its sanitized audit trace.";
+      status.textContent = "Running the canonical read-only operation and recording the sanitized audit trace.";
       const executed = await post("/api/tools/run", {
         capabilityId: tool.id,
         context,
       });
-      const output = executed.result;
+      const output = executed.result ?? executed;
       const download = artifactLink(output);
-      resultTarget.innerHTML = `<article class="canonical-tool-result"><strong>Completed</strong><p>The registered read-only adapter returned a sanitized result. External writes attempted: 0.</p>${download}<details open><summary>Result</summary><pre>${escapeHtml(JSON.stringify(output, null, 2))}</pre></details>${feedbackMarkup(executed.activityId)}</article>`;
+      resultTarget.innerHTML = `<article class="canonical-tool-result"><strong>Completed</strong><p>The registered read-only adapter returned a sanitized result. External writes attempted: 0.</p>${download}<div class="actions"><a class="secondary" href="/app/activity">Open audit trail</a></div><details open><summary>Result</summary><pre>${escapeHtml(JSON.stringify(output, null, 2))}</pre></details>${feedbackMarkup(executed.activityId)}</article>`;
       status.textContent = "Completed. The result and canonical call are available in the Audit Trail.";
       resultTarget.querySelectorAll("[data-canonical-feedback] [data-sentiment]").forEach((feedbackButton) => {
         feedbackButton.addEventListener("click", () => sendFeedback(feedbackButton).catch(() => {
@@ -665,13 +784,61 @@
     }
   }
 
-  document.addEventListener("click", async (event) => {
+  function showPreparationError(button, error) {
+    const target = button.closest("[data-operation-id]")?.querySelector("[data-tool-resolution]");
+    if (!target) return;
+    target.hidden = false;
+    target.innerHTML = `<div class="admin-notice is-error">The tool catalogue could not be loaded (${escapeHtml(error.code || error.message || "request_failed")}).</div>`;
+  }
+
+  function decorate() {
+    if (!catalogueLoaded) return;
+    document.querySelectorAll("[data-resolve-tool]").forEach((button) => {
+      const tool = toolFor(button.dataset.resolveTool);
+      if (!isDirectReadTool(tool)) return;
+      button.dataset.canonicalReadTool = "true";
+      if (!button.dataset.canonicalReadLabelApplied) {
+        button.textContent = "Open read tool";
+        button.dataset.canonicalReadLabelApplied = "true";
+      }
+    });
+  }
+
+  function scheduleDecorate() {
+    if (decorateScheduled) return;
+    decorateScheduled = true;
+    queueMicrotask(() => {
+      decorateScheduled = false;
+      decorate();
+    });
+  }
+
+  document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-resolve-tool]");
     if (!button) return;
-    const tool = await operation(button.dataset.resolveTool).catch(() => null);
+    const capabilityId = button.dataset.resolveTool;
+    if (!catalogueLoaded) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      loadCatalogue()
+        .then(() => {
+          const tool = toolFor(capabilityId);
+          if (isDirectReadTool(tool)) openRunner(button, tool);
+          else button.click();
+        })
+        .catch((error) => showPreparationError(button, error));
+      return;
+    }
+    const tool = toolFor(capabilityId);
     if (!isDirectReadTool(tool)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    await openRunner(button, tool);
+    openRunner(button, tool);
   }, true);
+
+  const observer = new MutationObserver(scheduleDecorate);
+  document.addEventListener("DOMContentLoaded", () => {
+    loadCatalogue().catch(() => {});
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
 })();
