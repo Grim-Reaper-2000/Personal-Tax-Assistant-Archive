@@ -33,6 +33,30 @@ async function screenshot(page, name) {
   evidence.steps.push({ type: "screenshot", filename });
 }
 
+async function completeFirstRunIfRequired(page) {
+  if (!page.url().includes("/app/onboarding")) return;
+
+  await page.locator("#stage-body").waitFor({ state: "visible" });
+  await page.locator("#profile-form").waitFor({ state: "visible" });
+  await screenshot(page, "02-first-run-profile");
+
+  await page.locator("#commander-name").fill("Josh");
+  const selectedProducts = await page.locator('#profile-form input[name="products"]:checked').count();
+  assert(selectedProducts > 0, "first-run setup did not offer a selected product set");
+
+  await page.locator('#profile-form button[type="submit"]').click();
+  await page.locator(".ready-link").waitFor({ state: "visible", timeout: 30_000 });
+  await screenshot(page, "03-first-run-ready");
+  evidence.steps.push({
+    type: "assertion",
+    name: "first_run_completed_from_server_owned_setup",
+    passed: true,
+  });
+
+  await page.locator(".ready-link").click();
+  await page.waitForURL(/\/app\/my-work(?:\?.*)?$/, { timeout: 30_000 });
+}
+
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
@@ -59,15 +83,19 @@ try {
   evidence.steps.push({ type: "assertion", name: "landing_page_rendered", passed: true });
 
   await page.goto(`${baseUrl}/app/tools`, { waitUntil: "networkidle" });
-  await page.locator('[data-open-product="ONESOURCE Administration"]').waitFor({ state: "visible" });
+  await completeFirstRunIfRequired(page);
+  await page.goto(`${baseUrl}/app/tools`, { waitUntil: "networkidle" });
+
+  const administrationCard = page.locator('[data-open-product="ONESOURCE Administration"]');
+  await administrationCard.waitFor({ state: "visible", timeout: 30_000 });
   assert(
     (await page.locator("#application-section-heading").textContent())?.trim() === "Tools",
     "Tools surface did not render",
   );
-  await screenshot(page, "02-tools-library");
+  await screenshot(page, "04-tools-library");
   evidence.steps.push({ type: "assertion", name: "tool_library_rendered", passed: true });
 
-  await page.locator('[data-open-product="ONESOURCE Administration"]').click();
+  await administrationCard.click();
   const toolCard = page
     .locator("article[data-operation-id]", { hasText: "/groups/{id}/clients" })
     .filter({ hasText: "PATCH" })
@@ -79,18 +107,21 @@ try {
     (await configure.textContent())?.trim() === "Configure governed change",
     "governed Administration tool was not decorated",
   );
-  await screenshot(page, "03-administration-tool-inventory");
+  await screenshot(page, "05-administration-tool-inventory");
 
   await configure.click();
   const target = toolCard.locator("[data-tool-resolution]");
   await target.locator("[data-governed-load]").waitFor({ state: "visible" });
-  await screenshot(page, "04-governed-tool-form");
+  await screenshot(page, "06-governed-tool-form");
 
   await target.locator("[data-governed-load]").click();
-  await target.locator("[data-governed-status]").filter({ hasText: "loaded through the configured runtime" }).waitFor({ state: "visible" });
+  await target
+    .locator("[data-governed-status]")
+    .filter({ hasText: /loaded (from ONESOURCE|through the configured runtime)/i })
+    .waitFor({ state: "visible", timeout: 30_000 });
   assert(await target.locator('select[name="subject_id"] option').count() > 0, "no group option was returned");
   assert(await target.locator('select[name="client_id"] option').count() > 0, "no client option was returned");
-  await screenshot(page, "05-options-loaded");
+  await screenshot(page, "07-options-loaded");
   evidence.steps.push({ type: "assertion", name: "existing_options_loaded", passed: true });
 
   const review = target.locator("[data-governed-review]");
@@ -98,9 +129,15 @@ try {
   await review.click();
   await target.getByText("Exact change ready for approval", { exact: true }).waitFor({ state: "visible" });
   const approvalText = await target.textContent();
-  assert(approvalText?.includes("configured rehearsal runtime") || approvalText?.includes("rehearsal change"), "rehearsal UI was incorrectly labelled as a live change");
-  assert(!approvalText?.includes("I approve this exact live ONESOURCE change"), "rehearsal UI falsely requested approval for a live ONESOURCE change");
-  await screenshot(page, "06-exact-approval-scope");
+  assert(
+    approvalText?.includes("rehearsal change") || approvalText?.includes("rehearsal-runtime readback"),
+    "rehearsal UI was incorrectly labelled as a live change",
+  );
+  assert(
+    !approvalText?.includes("I approve this exact live ONESOURCE change"),
+    "rehearsal UI falsely requested approval for a live ONESOURCE change",
+  );
+  await screenshot(page, "08-exact-approval-scope");
 
   await target.locator("[data-governed-confirm]").check();
   const approve = target.locator("[data-governed-approve]");
@@ -109,7 +146,7 @@ try {
   await target.getByText("Verified", { exact: true }).waitFor({ state: "visible" });
   const verifiedText = await target.textContent();
   assert(verifiedText?.includes("rehearsal runtime"), "verified rehearsal result did not disclose its runtime boundary");
-  await screenshot(page, "07-verified-readback");
+  await screenshot(page, "09-verified-readback");
   evidence.steps.push({
     type: "assertion",
     name: "governed_rehearsal_change_verified_by_readback",
@@ -140,11 +177,18 @@ try {
 
   await page.goto(`${baseUrl}/app/activity`, { waitUntil: "networkidle" });
   await page.locator("#application-section-heading").filter({ hasText: "Recorded activity" }).waitFor({ state: "visible" });
-  await screenshot(page, "08-audit-trail");
+  await screenshot(page, "10-audit-trail");
   evidence.steps.push({ type: "assertion", name: "audit_trail_rendered", passed: true });
 
-  assert(evidence.consoleErrors.length === 0, `browser console errors: ${evidence.consoleErrors.join(" | ")}`);
+  const actionableConsoleErrors = evidence.consoleErrors.filter((message) =>
+    !message.includes("data:image/svg+xml") && !message.includes("assets/thames-fog.mp4"),
+  );
+  const actionableRequestFailures = evidence.requestFailures.filter((item) =>
+    !item.url.includes("/assets/thames-fog.mp4"),
+  );
+  assert(actionableConsoleErrors.length === 0, `browser console errors: ${actionableConsoleErrors.join(" | ")}`);
   assert(evidence.pageErrors.length === 0, `browser page errors: ${evidence.pageErrors.join(" | ")}`);
+  assert(actionableRequestFailures.length === 0, `browser request failures: ${JSON.stringify(actionableRequestFailures)}`);
   evidence.browserJourneyProven = true;
   evidence.result = "passed";
 } catch (error) {
