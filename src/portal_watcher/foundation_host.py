@@ -1,8 +1,12 @@
 """Loopback Agent Josh host with live HighQ and Administration read tools.
 
 The existing onboarding rehearsal stays zero-write. Canonical HighQ and
-ONESOURCE Administration GET tools use the local encrypted credential stores or
-the established environment variables and return bounded, sanitized results.
+ONESOURCE Administration tools classified as non-destructive reads use the
+local encrypted credential stores or established environment variables.
+
+Supported direct patterns are GET, bounded list pagination, and canonically
+read-only POST/query operations. Binary downloads and every write remain on
+separate governed adapters.
 """
 from __future__ import annotations
 
@@ -11,15 +15,15 @@ from pathlib import Path
 from typing import Sequence
 from wsgiref.simple_server import make_server
 
-from .canonical_tool_executor import (
-    CanonicalToolExecutor,
-    HighQEnvironmentReadProvider,
-    OneSourceAdministrationReadProvider,
-)
 from .demo_host import (
     DEFAULT_PORT,
     ExclusiveThreadingWSGIServer,
     build_demo_app,
+)
+from .foundation_read_executor import (
+    FoundationToolExecutor,
+    HighQFoundationReadProvider,
+    OneSourceAdministrationFoundationReadProvider,
 )
 from .runtime_tool_host import attach_canonical_tool_executor
 
@@ -29,12 +33,16 @@ def build_foundation_app(
     port: int = DEFAULT_PORT,
     repository_root: Path | None = None,
 ):
-    root = (repository_root or Path(__file__).resolve().parents[2]).resolve()
+    root = (
+        repository_root or Path(__file__).resolve().parents[2]
+    ).resolve()
     app = build_demo_app(port=port)
-    executor = CanonicalToolExecutor(
+    executor = FoundationToolExecutor(
         [
-            HighQEnvironmentReadProvider(),
-            OneSourceAdministrationReadProvider(repository_root=root),
+            HighQFoundationReadProvider(),
+            OneSourceAdministrationFoundationReadProvider(
+                repository_root=root
+            ),
         ]
     )
     return attach_canonical_tool_executor(app, executor)
@@ -63,12 +71,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Agent Josh foundation tool host")
             print(f"Open {url}")
             print(
-                "HighQ and ONESOURCE Administration canonical GET tools use "
-                "the configured local credentials and make real read-only calls."
+                "HighQ and ONESOURCE Administration canonical GET and "
+                "read-only POST tools use configured local credentials."
             )
             print(
-                "The onboarding rehearsal and all direct writes remain simulated "
-                "or blocked; real external writes: 0."
+                "List reads use strict bounded pagination. Binary downloads "
+                "and all direct writes remain blocked or separately governed."
+            )
+            print(
+                "The onboarding rehearsal remains simulated; "
+                "real external writes: 0."
             )
             print("Press Ctrl+C to stop.")
             server.serve_forever()

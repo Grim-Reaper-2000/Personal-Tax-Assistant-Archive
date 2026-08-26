@@ -29,6 +29,7 @@ jobs:
         run: |
           pytest -q \
             tests/test_canonical_tool_executor.py \
+            tests/test_foundation_read_executor.py \
             tests/test_runtime_tool_host.py \
             tests/test_tool_library.py \
             tests/test_website_host.py
