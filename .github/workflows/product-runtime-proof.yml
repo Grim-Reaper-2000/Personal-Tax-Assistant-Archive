@@ -1,3 +1,4 @@
+# Re-triggered after the runtime-proof gate was merged to main.
 name: Product runtime proof
 
 on:
@@ -14,7 +15,6 @@ on:
   pull_request:
     branches:
       - main
-      - agent/foundation-executors-highq-admin
     paths:
       - "src/portal_watcher/**"
       - "web/**"
