@@ -1,0 +1,244 @@
+name: Usable schema tool product gate
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - "src/portal_watcher/schema_tool_runtime.py"
+      - "src/portal_watcher/schema_tool_http.py"
+      - "src/portal_watcher/foundation_host.py"
+      - "web/schema-tool-runner.js"
+      - "web/application.html"
+      - "tests/test_schema_tool_runtime.py"
+      - "tests/test_schema_tool_product_wiring.py"
+      - "scripts/schema_tool_product_proof_host.py"
+      - "scripts/schema_tool_product_proof.mjs"
+      - "scripts/schema_tool_live_read_host.py"
+      - "scripts/schema_tool_live_read_proof.mjs"
+      - ".github/workflows/schema-tool-product-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: usable-schema-tool-product-gate
+  cancel-in-progress: true
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      REHEARSAL_URL: http://127.0.0.1:8770
+      REHEARSAL_DIR: proof-artifacts/schema-tool
+      LIVE_URL: http://127.0.0.1:8771
+      LIVE_DIR: proof-artifacts/schema-tool-live
+      PTA_GXJ_CLIENT_ID: ${{ secrets.PTA_GXJ_CLIENT_ID }}
+      PTA_GXJ_CLIENT_SECRET: ${{ secrets.PTA_GXJ_CLIENT_SECRET }}
+      PTA_GXJ_REGION: ${{ secrets.PTA_GXJ_REGION }}
+      PTA_GXJ_TENANT_ID: ${{ secrets.PTA_GXJ_TENANT_ID }}
+      HIGHQ_BASE_URL: ${{ secrets.HIGHQ_BASE_URL }}
+      HIGHQ_SITE_ID: ${{ secrets.HIGHQ_SITE_ID }}
+      HIGHQ_APP_ID: ${{ secrets.HIGHQ_APP_ID }}
+      HIGHQ_BEARER_TOKEN: ${{ secrets.HIGHQ_BEARER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Compile and test the implementation
+        run: |
+          node --check web/schema-tool-runner.js
+          node --check scripts/schema_tool_product_proof.mjs
+          node --check scripts/schema_tool_live_read_proof.mjs
+          python -m py_compile \
+            src/portal_watcher/schema_tool_runtime.py \
+            src/portal_watcher/schema_tool_http.py \
+            src/portal_watcher/foundation_host.py \
+            scripts/schema_tool_product_proof_host.py \
+            scripts/schema_tool_live_read_host.py
+          pytest -q tests/test_schema_tool_runtime.py tests/test_schema_tool_product_wiring.py
+          pytest -q tests --ignore=tests/test_windows_dpapi.py -k "not dpapi_round_trip"
+      - name: Start zero-network product proof host
+        run: |
+          mkdir -p "$REHEARSAL_DIR"
+          PROOF_BASE_URL="$REHEARSAL_URL" PROOF_ARTIFACT_DIR="$REHEARSAL_DIR" \
+            python scripts/schema_tool_product_proof_host.py --port 8770 > "$REHEARSAL_DIR/server.log" 2>&1 &
+          echo $! > "$REHEARSAL_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$REHEARSAL_URL/healthz" > /dev/null; then exit 0; fi
+            sleep 0.5
+          done
+          cat "$REHEARSAL_DIR/server.log"
+          exit 1
+      - name: Prove the form, options, run, result and Audit Trail in Chromium
+        env:
+          PROOF_BASE_URL: ${{ env.REHEARSAL_URL }}
+          PROOF_ARTIFACT_DIR: ${{ env.REHEARSAL_DIR }}
+        run: node scripts/schema_tool_product_proof.mjs
+      - name: Stop rehearsal host
+        if: always()
+        run: |
+          if [ -f "$REHEARSAL_DIR/server.pid" ]; then
+            kill "$(cat "$REHEARSAL_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$REHEARSAL_DIR/server.pid"
+          fi
+      - name: Inspect live credential prerequisites without returning values
+        id: prerequisites
+        run: |
+          mkdir -p "$LIVE_DIR"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          required = (
+              "PTA_GXJ_CLIENT_ID", "PTA_GXJ_CLIENT_SECRET",
+              "HIGHQ_BASE_URL", "HIGHQ_SITE_ID", "HIGHQ_APP_ID",
+              "HIGHQ_BEARER_TOKEN",
+          )
+          missing = [name for name in required if not os.environ.get(name, "").strip()]
+          evidence = {
+              "contract": "agent_josh_schema_tool_live_prerequisite_v1",
+              "state": "ready" if not missing else "blocked_missing_repository_secrets",
+              "missingSecretNames": missing,
+              "secretValuesReturned": False,
+              "liveWriteProofRequested": False,
+          }
+          target = Path(os.environ["LIVE_DIR"])
+          (target / "prerequisites.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"ready={'true' if not missing else 'false'}\n")
+          PY
+      - name: Start live read-only product host
+        if: steps.prerequisites.outputs.ready == 'true'
+        run: |
+          PROOF_BASE_URL="$LIVE_URL" PROOF_ARTIFACT_DIR="$LIVE_DIR" \
+            python scripts/schema_tool_live_read_host.py --port 8771 > "$LIVE_DIR/server.log" 2>&1 &
+          echo $! > "$LIVE_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$LIVE_URL/healthz" > /dev/null; then exit 0; fi
+            sleep 0.5
+          done
+          cat "$LIVE_DIR/server.log"
+          exit 1
+      - name: Prove live HighQ and Administration reads through Agent Josh
+        id: live
+        if: steps.prerequisites.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          PROOF_BASE_URL: ${{ env.LIVE_URL }}
+          PROOF_ARTIFACT_DIR: ${{ env.LIVE_DIR }}
+        run: node scripts/schema_tool_live_read_proof.mjs
+      - name: Stop live host
+        if: always()
+        run: |
+          if [ -f "$LIVE_DIR/server.pid" ]; then
+            kill "$(cat "$LIVE_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$LIVE_DIR/server.pid"
+          fi
+      - name: Rebase before generating persistent evidence
+        run: git pull --rebase origin agent/foundation-executors-highq-admin
+      - name: Build persistent proof package
+        env:
+          LIVE_STEP_OUTCOME: ${{ steps.live.outcome }}
+        run: |
+          rm -rf docs/runtime-proof/schema-tool/latest docs/runtime-proof/schema-tool-live/latest
+          mkdir -p docs/runtime-proof/schema-tool/latest docs/runtime-proof/schema-tool-live/latest
+          cp -R "$REHEARSAL_DIR"/. docs/runtime-proof/schema-tool/latest/
+          cp -R "$LIVE_DIR"/. docs/runtime-proof/schema-tool-live/latest/
+          python - <<'PY'
+          import json, os, subprocess
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          browser_root = Path("docs/runtime-proof/schema-tool/latest")
+          live_root = Path("docs/runtime-proof/schema-tool-live/latest")
+          browser = json.loads((browser_root / "schema-tool-browser-proof.json").read_text(encoding="utf-8"))
+          prereq = json.loads((live_root / "prerequisites.json").read_text(encoding="utf-8"))
+          live_path = live_root / "schema-tool-live-read-proof.json"
+          live = json.loads(live_path.read_text(encoding="utf-8")) if live_path.is_file() else {}
+          product_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          browser_index = {
+              "contract": "agent_josh_schema_tool_persisted_proof_v1",
+              "state": "passed" if browser.get("browserJourneyProven") else "failed",
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "productCommit": product_commit,
+              "browser": "Chromium",
+              "journey": "Tool Library -> canonical form -> API-sourced options -> execution -> result -> Audit Trail",
+              "mode": "zero_network_rehearsal",
+              "liveEnvironmentProven": False,
+              "externalBusinessSystemWrites": 0,
+              "screenshots": sorted(path.name for path in browser_root.glob("*.png")),
+          }
+          live_state = (
+              "passed_live_read_only"
+              if live.get("liveEnvironmentProven") is True
+              else prereq.get("state")
+              if prereq.get("state") != "ready"
+              else "failed_live_read_proof"
+          )
+          live_index = {
+              "contract": "agent_josh_schema_tool_live_persisted_proof_v1",
+              "state": live_state,
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "productCommit": product_commit,
+              "highqReadProven": live.get("highqReadProven", False),
+              "administrationReadProven": live.get("administrationReadProven", False),
+              "liveWritesAttempted": live.get("liveWritesAttempted", 0),
+              "governedWriteProvidersInstalled": False,
+              "genericWriteExecutorInstalled": False,
+              "secretValuesReturned": False,
+              "missingSecretNames": prereq.get("missingSecretNames", []),
+              "liveStepOutcome": os.environ.get("LIVE_STEP_OUTCOME", "skipped"),
+          }
+          (browser_root / "index.json").write_text(json.dumps(browser_index, indent=2) + "\n", encoding="utf-8")
+          (live_root / "index.json").write_text(json.dumps(live_index, indent=2) + "\n", encoding="utf-8")
+          Path("/tmp/schema-tool-result.md").write_text(
+              "## Usable tool product gate\n\n"
+              f"- Chromium form/options/run/audit journey: `{browser_index['state']}`\n"
+              f"- Live HighQ read: `{live_index['highqReadProven']}`\n"
+              f"- Live ONESOURCE Administration read: `{live_index['administrationReadProven']}`\n"
+              f"- Live proof state: `{live_index['state']}`\n"
+              f"- Live writes attempted: `{live_index['liveWritesAttempted']}`\n"
+              f"- Missing CI secret names: `{', '.join(live_index['missingSecretNames']) or 'none'}`\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Commit proof package to the product branch
+        run: |
+          git config user.name "Agent Josh Product Gate"
+          git config user.email "agent-josh-product-gate@users.noreply.github.com"
+          git add docs/runtime-proof/schema-tool/latest docs/runtime-proof/schema-tool-live/latest
+          if ! git diff --cached --quiet; then
+            git commit -m "test: persist usable tool product gate [skip ci]"
+            git push origin HEAD:agent/foundation-executors-highq-admin
+          fi
+      - name: Report exact state on issue 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 20 --repo Grim-Reaper-2000/Personal-Tax-Assistant --body-file /tmp/schema-tool-result.md
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: usable-schema-tool-product-gate-${{ github.sha }}
+          path: |
+            proof-artifacts/schema-tool
+            proof-artifacts/schema-tool-live
+          if-no-files-found: error
+          retention-days: 30
