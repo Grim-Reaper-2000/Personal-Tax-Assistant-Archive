@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - agent/foundation-executors-highq-admin
+      - agent/usable-read-tool-forms
   workflow_dispatch:
 
 permissions:
@@ -31,9 +32,14 @@ jobs:
             --mode async-lifecycle \
             --bindings specs/agent-josh/adapters/canonical_async_lifecycle_bindings.json \
             --output /tmp/administration-async-lifecycle.json
-      - name: Validate governed Administration browser helper
+      - name: Validate product browser helpers
         run: |
+          python -m py_compile scripts/rehearsal_product_proof_host.py
           node --check web/governed-tools.js
+          node --check web/assets/governed-tools-runtime-truth.js
+          node --check web/assets/canonical-tool-runner.js
+          node --check scripts/browser_product_proof.mjs
+          node --check scripts/browser_canonical_read_tool_proof.mjs
       - name: Run focused foundation tests
         run: |
           pytest -q \
