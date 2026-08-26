@@ -154,17 +154,21 @@ def build_registry(manifest: dict[str, Any], spec_root: Path) -> dict[str, Any]:
 
     specifications.sort(key=_spec_sort_key)
     operations.sort(key=_operation_sort_key)
+    derivation: dict[str, Any] = {
+        "kind": "deterministic normalization of public OpenAPI/Swagger contracts",
+        "manifestGeneratedAt": manifest.get("generatedAt")
+        or (manifest.get("summary") or {}).get("generatedAt"),
+        "manifestSchemaVersion": manifest.get("schemaVersion"),
+        "manifestCanonicalSha256": hashlib.sha256(_canonical_json(manifest).encode("utf-8")).hexdigest(),
+        "classificationBasis": "contract-derived heuristics only",
+        "liveBehaviorValidated": False,
+    }
+    manifest_derivation = manifest.get("derivation") or {}
+    if manifest_derivation.get("dataflowMigration"):
+        derivation["dataflowMigration"] = dict(manifest_derivation["dataflowMigration"])
     registry: dict[str, Any] = {
         "schemaVersion": REGISTRY_SCHEMA_VERSION,
-        "derivation": {
-            "kind": "deterministic normalization of public OpenAPI/Swagger contracts",
-            "manifestGeneratedAt": manifest.get("generatedAt")
-            or (manifest.get("summary") or {}).get("generatedAt"),
-            "manifestSchemaVersion": manifest.get("schemaVersion"),
-            "manifestCanonicalSha256": hashlib.sha256(_canonical_json(manifest).encode("utf-8")).hexdigest(),
-            "classificationBasis": "contract-derived heuristics only",
-            "liveBehaviorValidated": False,
-        },
+        "derivation": derivation,
         "summary": _registry_summary(specifications, operations),
         "specifications": specifications,
         "operations": operations,

@@ -14,7 +14,10 @@ _DOMAIN_FAMILIES = {
     "tenancy": ("accounts", "administration", "domains"),
     "accounts": ("common accounts", "accounts api"),
     "clients": ("common accounts", "accounts api"),
-    "entities": ("entities",),
+    # Keep Platform entity actions on the canonical Common Entities surface.
+    # A bare ``entities`` match also captures product-specific nested resources
+    # such as OSR entity structures and Access Control group assignments.
+    "entities": ("common entities", "entities api"),
     "reference": ("authorities", "currencies", "domains", "financial hierarchy"),
     "users": ("common accounts", "accounts api"),
     "groups": ("common accounts", "accounts api"),
@@ -82,6 +85,8 @@ def _verb_shape_ok(action: ActionContract, op: dict[str, Any]) -> bool:
 
 
 def _eligible(action: ActionContract, op: dict[str, Any]) -> bool:
+    if "ONESOURCE Administration" not in (op.get("products") or ()):
+        return False
     if op.get("deprecated") or (op.get("review") or {}).get("needed") or not _family_ok(action, op):
         return False
     cls = op.get("classification") or {}

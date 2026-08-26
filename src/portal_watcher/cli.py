@@ -13,6 +13,7 @@ from .planner import build_runtime_plan, generate_planner_registry
 from .registry import generate_registry
 from .semantic import build_signature, semantic_diff
 from .semantic_review import generate_semantic_review
+from .tool_library import generate_tool_library
 from .watcher import ingest_extraction, run_watch, write_csv_summary
 from .workflow import generate_workflow_registry
 
@@ -64,6 +65,16 @@ def build_parser() -> argparse.ArgumentParser:
     registry.add_argument("--spec-root", type=Path, required=True)
     registry.add_argument("--output-json", type=Path, required=True)
     registry.add_argument("--output-report", type=Path, required=True)
+
+    tool_library = subparsers.add_parser(
+        "tool-library",
+        help="compile every canonical operation into a governed user-facing tool record",
+    )
+    tool_library.add_argument("--capability-registry", type=Path, required=True)
+    tool_library.add_argument("--semantic-review", type=Path, required=True)
+    tool_library.add_argument("--overlays", type=Path, required=True)
+    tool_library.add_argument("--output-json", type=Path, required=True)
+    tool_library.add_argument("--output-report", type=Path, required=True)
 
     mcp_registry = subparsers.add_parser(
         "mcp-registry",
@@ -135,6 +146,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             output_report=args.output_report,
         )
         print(json.dumps(registry["summary"], indent=2))
+        return 0
+    if args.command == "tool-library":
+        library = generate_tool_library(
+            capability_registry_path=args.capability_registry,
+            semantic_review_path=args.semantic_review,
+            overlay_path=args.overlays,
+            output_json=args.output_json,
+            output_report=args.output_report,
+        )
+        print(json.dumps(library["coverage"], indent=2))
         return 0
     if args.command == "semantic-review":
         review = generate_semantic_review(

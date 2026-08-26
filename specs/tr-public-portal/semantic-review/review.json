@@ -3,8 +3,8 @@
   "derivation": {
     "kind": "deterministic semantic review of the public capability-registry review queue",
     "sourceRegistrySchemaVersion": 1,
-    "sourceRegistryCanonicalSha256": "bd5691fc002f65ec797e7d447039b17376cb72971eebf119d52659ed78ff9d9a",
-    "sourceManifestCanonicalSha256": "2d3f2a4e165eeb819111bc9ca8a8d973e17508dd0c1811444b2f2f3370c51cc3",
+    "sourceRegistryCanonicalSha256": "2e76f026d36d3099c9610b41075dde219d1842e143ad73168c19eb6bd2f83de0",
+    "sourceManifestCanonicalSha256": "86712b6b5938555ae7a1c31f632db9fbddbebad4c09c2ceefbfdf276030a7bc1",
     "sourceManifestGeneratedAt": "2026-08-26T08:45:40.581221Z",
     "selection": "operations where review.needed is true",
     "classificationBasis": "public contract evidence only: method/path, operation text, schema and shape names, responses, indicators, and same-spec same-path methods",

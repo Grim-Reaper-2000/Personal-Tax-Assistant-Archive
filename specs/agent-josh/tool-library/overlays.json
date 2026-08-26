@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "purpose": "Curated presentation and explicit runtime evidence only; canonical primitive operations remain visible.",
+    "canonicalPrimitiveRequired": true,
+    "silentExclusionsForbidden": true
+  },
+  "runtimeDefaults": {
+    "globalWritesEnabled": false,
+    "directAdapterInstalled": false,
+    "liveValidated": false
+  },
+  "operations": [],
+  "exclusions": []
+}

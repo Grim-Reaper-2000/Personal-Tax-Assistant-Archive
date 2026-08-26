@@ -2,6 +2,16 @@
   "schemaVersion": 1,
   "generatedAt": "2026-08-26T08:45:40.581221Z",
   "source": "live public Developer Portal watch",
+  "derivation": {
+    "dataflowMigration": {
+      "removedCatalogueId": "ABB631B6-A022-161F-3C50-EE5BB225865E",
+      "removedReferenceId": "47c3282a-f442-4327-a5a1-b031f40ffae8",
+      "currentCatalogueSlug": "api-onesource-dataflow-onesource-dataflow-apis",
+      "currentReferenceId": "api-onesource-dataflow-onesource-dataflow-apis",
+      "currentDocumentId": "s57eugh46jla8qqjwufod70k",
+      "currentRawOpenapiSha256": "e4869d8f85e16ec48f9e1d1d566d06242f12f7d219277215a72366346ff959d9"
+    }
+  },
   "scope": {
     "products": [
       "HighQ",

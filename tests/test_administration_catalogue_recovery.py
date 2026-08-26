@@ -166,13 +166,13 @@ def test_complete_registered_administration_surface_has_only_three_api_applicati
         for item in registry["operations"]
         if "ONESOURCE Administration" in item.get("products", [])
     ]
-    assert len(administration) == 101
+    assert len(administration) == 179
     assert len(
         {
             (item["catalogue"]["title"], item["api"]["title"])
             for item in administration
         }
-    ) == 14
+    ) == 16
     api_administration = [
         item
         for item in administration

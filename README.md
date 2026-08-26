@@ -16,14 +16,18 @@ references only; deterministic planning remains fully operational without an
 LLM. A sanitized, resumable first-run readiness contract exposes setup status
 and the next required step without exposing profile names, secret values, or
 secret-reference names.
-The current committed registry preserves all 60 distinct specification records
-and normalizes 1,027 operations across 12 products. Raw vendor OpenAPI files
+The current committed registry preserves all 82 distinct specification records
+and normalizes 1,323 operations across 14 portal products. Raw vendor OpenAPI files
 remain gitignored and uncommitted. The separate HighQ MCP registry records 30
 documented read-only tools as 12 normalized public capability groups: 9 overlap
 HighQ REST coverage and 3 are MCP-only at the documented category level. Of the
 300 HighQ REST operations, 39 are mapped to overlapping MCP groups and 261 remain
 REST-only. A deterministic semantic review layer resolves
-or explicitly leaves open all 194 operations flagged by the registry heuristics.
+or explicitly leaves open all 347 operations flagged by the registry heuristics.
+The Agent Josh tool compiler surfaces all 1,323 canonical operations one-to-one,
+with zero silent omissions or exclusions, and attaches business grouping, schema,
+OAuth, route, entitlement, feature, permission, approval, readback, and truthful
+runtime-posture metadata. Contract presence never promotes a tool to runnable.
 The canonical business-workflow layer currently adds 9 contract-tested/synthetic
 runnable plans and 5 explicitly blocked journeys across Calendar, DataFlow,
 General Ledger Manager, Corporate Tax, Income Tax, Tax Provision Classic, and HighQ.
@@ -106,6 +110,8 @@ secret boundary, routing model, and client service contract, and
 [docs/portal-watcher.md](docs/portal-watcher.md) for watcher operation. The
 [capability registry guide](docs/capability-registry.md) documents regeneration,
 validation, schema, and classification limits. The
+[tool-library guide](docs/tool-library.md) documents complete operation coverage,
+curated overlays, execution posture, omission enforcement, and the product UI. The
 [HighQ MCP guide](docs/highq-mcp.md) documents the public-source boundary,
 normalized capability groups, REST reconciliation, watcher signals, and public
 documentation gaps. The
@@ -278,6 +284,19 @@ python -m portal_watcher.cli registry `
   --spec-root .portal-watcher/state `
   --output-json specs/tr-public-portal/capability-registry/registry.json `
   --output-report specs/tr-public-portal/capability-registry/report.md
+```
+
+Compile the complete governed tool library after the capability registry and
+semantic review are current:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m portal_watcher.cli tool-library `
+  --capability-registry specs/tr-public-portal/capability-registry/registry.json `
+  --semantic-review specs/tr-public-portal/semantic-review/review.json `
+  --overlays specs/agent-josh/tool-library/overlays.json `
+  --output-json specs/agent-josh/tool-library/registry.json `
+  --output-report specs/agent-josh/tool-library/coverage.md
 ```
 
 Regenerate the semantic review and public-prefilled Agent Josh reconciliation

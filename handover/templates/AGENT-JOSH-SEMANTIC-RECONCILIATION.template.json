@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Agent Josh reconciliation of public semantic capability reviews",
-  "sourceSemanticReviewSha256": "fc8d6d7440231985e94af660f3d63ac5aedfea98e1d7e9be909a948332225fe5",
+  "sourceSemanticReviewSha256": "c70598d5b79ffe2ddd5d0f6ea331f2a54677ff9ef372d80f23223095b20c9901",
   "corporateFieldsPopulated": false,
   "instructions": "Populate corporate status, disposition, recommended action, and test requirement only inside the approved TR environment. Preserve the public capability and source fields.",
   "items": [

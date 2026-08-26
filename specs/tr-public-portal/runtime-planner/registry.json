@@ -244,9 +244,9 @@
     "kind": "deterministic plan-only orchestration over clean-room public workflow metadata",
     "live_execution_enabled": false,
     "llm_required_for_correctness": false,
-    "source_semantic_review_canonical_sha256": "afcf8567dd762ed6429aebfd91ec871046583741397982fb0920c875cbddbf08",
+    "source_semantic_review_canonical_sha256": "afedf0f0f8978460bf430105e3b350e30bc810110ec864941fbfa2d9bee84698",
     "source_workflow_count": 14,
-    "source_workflow_registry_canonical_sha256": "fe13922898ae07fde8c8f49a04083caa526a2e563a2b6320c5030308d110ad5e"
+    "source_workflow_registry_canonical_sha256": "323d2304cb27ab60049c0c14d0da9198dd6f4cbce201ec5ab746892291f1881e"
   },
   "evaluations": [
     {
