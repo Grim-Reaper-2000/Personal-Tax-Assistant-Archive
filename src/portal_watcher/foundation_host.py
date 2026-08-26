@@ -4,9 +4,9 @@ The existing onboarding rehearsal stays zero-write. Canonical HighQ and
 ONESOURCE Administration tools classified as non-destructive reads use the
 local encrypted credential stores or established environment variables.
 
-Supported direct patterns are GET, bounded list pagination, and canonically
-read-only POST/query operations. Binary downloads and every write remain on
-separate governed adapters.
+Supported direct patterns are GET, bounded list pagination, canonically
+read-only POST/query operations, and scoped binary/report downloads. Every
+write remains on a separate governed adapter.
 """
 from __future__ import annotations
 
@@ -15,16 +15,20 @@ from pathlib import Path
 from typing import Sequence
 from wsgiref.simple_server import make_server
 
+from .artifact_http import ArtifactDownloadMiddleware
+from .artifact_store import FileArtifactStore
 from .demo_host import (
     DEFAULT_PORT,
     ExclusiveThreadingWSGIServer,
     build_demo_app,
 )
-from .foundation_read_executor import (
-    FoundationToolExecutor,
-    HighQFoundationReadProvider,
-    OneSourceAdministrationFoundationReadProvider,
+from .foundation_artifact_executor import (
+    HighQArtifactReadProvider,
+    HighQStructuredReadProvider,
+    OneSourceAdministrationArtifactReadProvider,
+    OneSourceAdministrationStructuredReadProvider,
 )
+from .foundation_read_executor import FoundationToolExecutor
 from .runtime_tool_host import attach_canonical_tool_executor
 
 
@@ -36,16 +40,23 @@ def build_foundation_app(
     root = (
         repository_root or Path(__file__).resolve().parents[2]
     ).resolve()
+    artifact_store = FileArtifactStore(root / ".pta" / "artifacts")
     app = build_demo_app(port=port)
     executor = FoundationToolExecutor(
         [
-            HighQFoundationReadProvider(),
-            OneSourceAdministrationFoundationReadProvider(
+            HighQStructuredReadProvider(),
+            HighQArtifactReadProvider(artifact_store=artifact_store),
+            OneSourceAdministrationStructuredReadProvider(
                 repository_root=root
+            ),
+            OneSourceAdministrationArtifactReadProvider(
+                repository_root=root,
+                artifact_store=artifact_store,
             ),
         ]
     )
-    return attach_canonical_tool_executor(app, executor)
+    attached = attach_canonical_tool_executor(app, executor)
+    return ArtifactDownloadMiddleware(attached, artifact_store)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -75,12 +86,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "read-only POST tools use configured local credentials."
             )
             print(
-                "List reads use strict bounded pagination. Binary downloads "
-                "and all direct writes remain blocked or separately governed."
+                "List reads use strict bounded pagination. File-producing "
+                "reads create authenticated workspace-scoped downloads."
             )
             print(
-                "The onboarding rehearsal remains simulated; "
-                "real external writes: 0."
+                "All direct writes remain blocked or separately governed. "
+                "The onboarding rehearsal remains simulated; real external writes: 0."
             )
             print("Press Ctrl+C to stop.")
             server.serve_forever()
