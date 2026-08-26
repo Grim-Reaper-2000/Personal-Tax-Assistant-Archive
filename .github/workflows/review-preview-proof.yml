@@ -1,0 +1,60 @@
+name: Prove deployed usable-tools review
+
+on:
+  push:
+    branches:
+      - review/usable-administration-tools
+    paths:
+      - ".github/workflows/review-preview-proof.yml"
+      - "api/**"
+      - "web/**"
+      - "scripts/schema_tool_product_proof_v2.mjs"
+      - "scripts/schema_tool_product_proof_host.py"
+      - "src/portal_watcher/schema_tool_*.py"
+      - "vercel.json"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deployed-browser-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROOF_BASE_URL: https://agent-josh-mobile-review-git-re-d1ba2d-joshuasli-2876s-projects.vercel.app
+      PROOF_ARTIFACT_DIR: proof-artifacts/deployed-review
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Wait for the branch preview
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          for attempt in $(seq 1 90); do
+            status=$(curl --silent --output "$PROOF_ARTIFACT_DIR/health.json" --write-out "%{http_code}" "$PROOF_BASE_URL/healthz" || true)
+            if [ "$status" = "200" ]; then
+              cat "$PROOF_ARTIFACT_DIR/health.json"
+              exit 0
+            fi
+            echo "Preview not ready yet: HTTP $status (attempt $attempt/90)"
+            sleep 4
+          done
+          curl --include --location "$PROOF_BASE_URL/healthz" || true
+          exit 1
+      - name: Exercise the deployed product, API-sourced form and Activity record
+        run: node scripts/schema_tool_product_proof_v2.mjs
+      - name: Upload review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployed-usable-tools-review-${{ github.sha }}
+          path: proof-artifacts/deployed-review
+          if-no-files-found: error
+          retention-days: 30
