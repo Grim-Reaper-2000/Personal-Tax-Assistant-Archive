@@ -52,6 +52,47 @@ def test_litellm_provider_configuration_resolves(provider, model, credential_env
     assert config.api_base is None
 
 
+def test_runtime_provider_profile_resolves_without_browser_or_environment_secret():
+    config = inference.resolve_inference_config(
+        env={},
+        open_arena={},
+        runtime_settings={
+            "active_provider": "openai",
+            "profiles": {
+                "openai": {
+                    "model": "gpt-runtime-test",
+                    "api_key": "stored-runtime-key",
+                }
+            },
+        },
+    )
+
+    assert config.provider == "openai"
+    assert config.model == "gpt-runtime-test"
+    assert config.credential_value() == "stored-runtime-key"
+    assert "stored-runtime-key" not in repr(config)
+
+
+def test_environment_provider_lock_overrides_runtime_selection():
+    config = inference.resolve_inference_config(
+        env={
+            "LLM_PROVIDER": "anthropic",
+            "LLM_MODEL": "claude-locked-test",
+            "ANTHROPIC_API_KEY": "locked-key",
+        },
+        open_arena={},
+        runtime_settings={
+            "active_provider": "openai",
+            "profiles": {
+                "openai": {"model": "gpt-runtime-test", "api_key": "runtime-key"}
+            },
+        },
+    )
+
+    assert config.provider == "anthropic"
+    assert config.model == "claude-locked-test"
+
+
 def test_provider_specific_base_url_and_credential_name_are_configurable():
     config = inference.resolve_inference_config(
         env={
@@ -66,6 +107,41 @@ def test_provider_specific_base_url_and_credential_name_are_configurable():
 
     assert config.api_base == "https://approved-gateway.example/v1"
     assert config.credential_env == "APPROVED_LLM_TOKEN"
+
+
+def test_openai_compatible_profile_uses_supplied_endpoint_and_bearer_token():
+    config = inference.resolve_inference_config(
+        env={},
+        open_arena={},
+        runtime_settings={
+            "active_provider": "openai_compatible",
+            "profiles": {
+                "openai_compatible": {
+                    "model": "custom-chat-model",
+                    "api_base": "https://llm.example/v1",
+                    "api_key": "custom-bearer-token",
+                }
+            },
+        },
+    )
+
+    assert config.provider == "openai_compatible"
+    assert config.litellm_model == "openai/custom-chat-model"
+    assert config.api_base == "https://llm.example/v1"
+    assert config.credential_value() == "custom-bearer-token"
+
+
+def test_open_arena_profile_can_supply_required_workflow_id():
+    config = inference.resolve_inference_config(
+        env={},
+        open_arena={"token": "test-token", "model_key": "test-model"},
+        runtime_settings={
+            "active_provider": "open_arena",
+            "profiles": {"open_arena": {"model": "test-model", "workflow_id": "workflow-from-profile"}},
+        },
+    )
+
+    assert config.workflow_id == "workflow-from-profile"
 
 
 @pytest.mark.parametrize("provider", ["openai", "anthropic"])

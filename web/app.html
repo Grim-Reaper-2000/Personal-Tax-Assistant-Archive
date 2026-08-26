@@ -37,7 +37,7 @@
       <div class="sidebar-spacer"></div>
       <button class="sidebar-link" id="open-settings" type="button">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"></path></svg>
-        Connection settings
+        Settings
       </button>
       <a class="sidebar-link" href="index.html">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M8.5 5.5 4 10l4.5 4.5"></path></svg>
@@ -61,6 +61,10 @@
           <span class="header-kicker">Agent Josh</span>
           <strong>Conversation</strong>
         </div>
+        <button class="setup-status-chip" id="setup-status-chip" type="button" aria-label="Open setup status">
+          <span class="setup-status-dot" aria-hidden="true"></span>
+          <span id="setup-status-label">Checking setup</span>
+        </button>
         <button class="context-chip" type="button" aria-controls="context-panel" aria-expanded="false">
           <svg viewBox="0 0 18 18" aria-hidden="true">
             <rect x="2" y="2" width="5" height="5"></rect>
@@ -74,7 +78,7 @@
 
       <main class="conversation" id="conversation" tabindex="-1">
         <section class="welcome" id="welcome" aria-labelledby="welcome-title">
-          <p class="eyebrow" id="agent-identity">Agent workspace</p>
+          <p class="eyebrow" id="commander-identity">Commander workspace</p>
           <h1 id="welcome-title">What needs clarity today?</h1>
           <p class="welcome-copy">Ask Agent Josh to investigate, explain, or prepare the next step across your tax and accounting work.</p>
 
@@ -136,20 +140,181 @@
       </div>
     </aside>
 
-    <dialog class="settings-dialog" id="settings-dialog">
-      <form method="dialog" id="settings-form">
-        <div class="dialog-heading">
-          <div><span class="eyebrow">Connection</span><h2>Agent Josh service</h2></div>
-          <button class="dialog-close" value="cancel" aria-label="Close settings">×</button>
+    <section class="setup-shell" id="setup-shell" role="dialog" aria-modal="true" aria-labelledby="setup-title" aria-hidden="true">
+      <header class="setup-header">
+        <div class="setup-brand">
+          <span class="agent-mark" aria-hidden="true"><b>A</b><b>J</b></span>
+          <span><strong>Agent Josh</strong><small id="setup-mode-label">First mission</small></span>
         </div>
-        <label for="backend-url">Service address</label>
-        <input id="backend-url" name="backend-url" type="url" inputmode="url" required>
-        <p>For local preview, the default service runs at <code>http://localhost:8000</code>.</p>
-        <div class="dialog-actions">
-          <button class="secondary-button" value="cancel">Cancel</button>
-          <button class="primary-button" id="save-settings" value="default">Save connection</button>
+        <div class="setup-progress" aria-label="Setup progress">
+          <span id="setup-progress-label">1 of 6</span>
+          <span class="setup-progress-track"><i id="setup-progress-bar"></i></span>
         </div>
-      </form>
-    </dialog>
+        <button class="setup-close" id="setup-close" type="button" aria-label="Close settings">×</button>
+      </header>
+
+      <aside class="setup-rail" aria-label="Setup sections">
+        <div class="setup-rail-intro">
+          <span class="eyebrow">Mission 01</span>
+          <h2 id="setup-title">Prepare your workspace</h2>
+          <p>Connect the services Agent Josh needs, then return here whenever something changes.</p>
+        </div>
+        <ol class="setup-steps" id="setup-steps">
+          <li><button type="button" data-setup-step="profile"><span>01</span><b>Commander</b><i></i></button></li>
+          <li><button type="button" data-setup-step="ai"><span>02</span><b>Intelligence</b><i></i></button></li>
+          <li><button type="button" data-setup-step="onesource"><span>03</span><b>ONESOURCE</b><i></i></button></li>
+          <li><button type="button" data-setup-step="routing"><span>04</span><b>Routing</b><i></i></button></li>
+          <li><button type="button" data-setup-step="highq"><span>05</span><b>HighQ</b><i></i></button></li>
+          <li><button type="button" data-setup-step="review"><span>06</span><b>Ready</b><i></i></button></li>
+        </ol>
+        <p class="setup-security-note"><span aria-hidden="true">◇</span> Credentials are sent directly to the Agent Josh service and are never retained by this webpage.</p>
+        <p class="setup-copyright">© 2026 Thomson Reuters</p>
+      </aside>
+
+      <main class="setup-main" id="setup-main">
+        <div class="setup-alert" id="setup-alert" role="status" aria-live="polite"></div>
+
+        <section class="setup-panel" data-setup-panel="profile" aria-labelledby="setup-profile-title">
+          <span class="setup-section-number">01 / Identity</span>
+          <h2 id="setup-profile-title">Your command name</h2>
+          <p class="setup-lede">This is how your instructions appear beside Agent Josh’s replies. It is a display preference, not a login.</p>
+          <div class="setup-field setup-field-wide">
+            <label for="setup-commander-name">Commander name</label>
+            <div class="setup-prefix-field"><span>Commander</span><input id="setup-commander-name" maxlength="40" autocomplete="nickname" required></div>
+            <small>Saved only on this device. No account or credential is created.</small>
+          </div>
+          <div class="setup-callout">
+            <span class="setup-callout-mark">AJ</span>
+            <div><strong id="setup-welcome-preview">Welcome, Commander.</strong><p>Your workspace keeps human instructions visibly separate from Agent Josh’s responses.</p></div>
+          </div>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="ai" aria-labelledby="setup-ai-title" hidden>
+          <span class="setup-section-number">02 / Intelligence</span>
+          <h2 id="setup-ai-title">Connect the intelligence layer</h2>
+          <p class="setup-lede">Choose who supplies Agent Josh’s intelligence, enter the connection details they issued, then test and save the provider.</p>
+          <div class="connection-diagnostic" id="ai-diagnostic">
+            <span class="diagnostic-light" aria-hidden="true"></span>
+            <div><small>Active intelligence provider</small><strong id="ai-provider-name">Checking…</strong><p id="ai-provider-detail">Reading the service’s provider status.</p></div>
+            <button class="text-button" id="refresh-ai" type="button">Refresh status</button>
+          </div>
+          <div class="provider-choice-grid" id="provider-choice-grid" aria-label="Choose an AI provider">
+            <button class="provider-choice" type="button" data-provider="open_arena" aria-controls="provider-editor" aria-pressed="false"><span class="provider-monogram">OA</span><span><strong>Open Arena</strong><small>Thomson Reuters internal</small><em>Configure</em></span><i></i></button>
+            <button class="provider-choice" type="button" data-provider="openai" aria-controls="provider-editor" aria-pressed="false"><span class="provider-monogram">OI</span><span><strong>OpenAI</strong><small>OpenAI Platform API</small><em>Configure</em></span><i></i></button>
+            <button class="provider-choice" type="button" data-provider="anthropic" aria-controls="provider-editor" aria-pressed="false"><span class="provider-monogram">AN</span><span><strong>Anthropic</strong><small>Claude API</small><em>Configure</em></span><i></i></button>
+            <button class="provider-choice" type="button" data-provider="openai_compatible" aria-controls="provider-editor" aria-pressed="false"><span class="provider-monogram">+</span><span><strong>Other API</strong><small>OpenAI-compatible endpoint</small><em>Configure</em></span><i></i></button>
+          </div>
+          <div class="setup-subsection provider-editor" id="provider-editor">
+            <div class="provider-editor-marker" aria-hidden="true">Connection details</div>
+            <div class="setup-subheading"><div><h3 id="provider-editor-title">Provider access</h3><p id="ai-access-copy">Choose a provider to configure its model and credential.</p></div><span class="status-tag" id="ai-token-status">Checking</span></div>
+            <p class="provider-selection-note" id="provider-selection-note">The provider you configure here will not become active until you save it.</p>
+            <div class="setup-field" id="provider-name-entry" hidden>
+              <label for="provider-name">Provider name</label>
+              <input id="provider-name" autocomplete="organization" maxlength="100" placeholder="Your AI provider">
+              <small>This label will appear in Agent Josh settings.</small>
+            </div>
+            <div class="setup-field" id="provider-api-base-entry" hidden>
+              <label for="provider-api-base">API base address</label>
+              <input id="provider-api-base" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://provider.example/v1">
+              <small>Use the OpenAI-compatible API address supplied by the provider.</small>
+            </div>
+            <div class="setup-field" id="provider-workflow-entry" hidden>
+              <label for="provider-workflow-id">Open Arena workflow ID</label>
+              <input id="provider-workflow-id" autocomplete="off" spellcheck="false" placeholder="Paste workflow ID">
+              <small>The workflow ID accompanies your Open Arena bearer token.</small>
+            </div>
+            <div class="credential-entry" id="ai-credential-entry">
+              <div class="setup-field">
+                <label for="provider-api-key" id="provider-api-key-label">API credential</label>
+                <input id="provider-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste credential">
+                <small id="provider-credential-help">This value is cleared from the page immediately after it is sent.</small>
+              </div>
+            </div>
+            <button class="text-button replace-credential" id="replace-ai-token" type="button" hidden>Replace saved credential</button>
+            <div class="setup-field">
+              <label for="provider-model">Model</label>
+              <input id="provider-model" list="provider-model-options" autocomplete="off" spellcheck="false">
+              <datalist id="provider-model-options"></datalist>
+              <small id="provider-model-help">Use a model enabled for your provider account.</small>
+            </div>
+            <div class="inline-actions provider-actions">
+              <button class="secondary-button" id="test-provider" type="button">Test connection</button>
+              <button class="primary-button" id="save-provider" type="button">Save and use provider</button>
+            </div>
+            <p class="provider-test-result" id="provider-test-result" role="status" aria-live="polite"></p>
+            <p class="provider-security-copy" id="provider-security-copy">Credentials are remembered by the Agent Josh service, not browser storage.</p>
+          </div>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="onesource" aria-labelledby="setup-onesource-title" hidden>
+          <span class="setup-section-number">03 / ONESOURCE</span>
+          <h2 id="setup-onesource-title">Add your tax environments</h2>
+          <p class="setup-lede">Give every environment a recognisable name and region. Test the connection once, then decide which solutions use it on the next screen.</p>
+          <div class="configured-list" id="onesource-list" aria-live="polite"></div>
+          <div class="configured-list-actions"><p>The workspace default is only a fallback when a solution has no specific route.</p><button class="text-button" id="add-onesource" type="button">Add another environment</button></div>
+          <div class="setup-subsection" id="onesource-form">
+            <div class="setup-subheading"><div><h3 id="onesource-form-title">Add an environment</h3><p id="onesource-form-copy">The credential remains in memory only until you save or test it.</p></div><button class="text-button" id="cancel-onesource-edit" type="button" hidden>Cancel edit</button></div>
+            <div class="setup-grid">
+              <div class="setup-field"><label for="os-label">Environment name</label><input id="os-label" placeholder="UK production"></div>
+              <div class="setup-field"><label for="os-region">Region</label><select id="os-region"><option value="emea">EMEA</option><option value="amer">AMER</option><option value="apac">APAC</option></select></div>
+              <div class="setup-field setup-field-wide"><label for="os-base-url">API base address</label><input id="os-base-url" type="url" inputmode="url" placeholder="https://api-emea.onesourcetax.com"></div>
+              <div class="setup-field"><label for="os-client-id">Client ID</label><input id="os-client-id" autocomplete="off" spellcheck="false"></div>
+              <div class="setup-field"><label for="os-client-secret">Client secret</label><input id="os-client-secret" type="password" autocomplete="new-password" spellcheck="false"></div>
+            </div>
+            <div class="inline-actions"><button class="secondary-button" id="test-onesource" type="button">Test connection</button><button class="primary-button" id="save-onesource" type="button" disabled>Save environment</button></div>
+            <p class="connection-test-status" id="onesource-test-status" role="status" aria-live="polite">Test the tenant connection before saving.</p>
+          </div>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="routing" aria-labelledby="setup-routing-title" hidden>
+          <span class="setup-section-number">04 / Routing</span>
+          <h2 id="setup-routing-title">Route solutions to environments</h2>
+          <p class="setup-lede">Choose the named ONESOURCE environment each solution should use. The environment already carries its region, so no separate regional default is required.</p>
+          <div id="routing-grid" hidden></div>
+          <section class="product-routing" aria-labelledby="product-routing-title">
+            <div class="setup-subheading">
+              <div>
+                <h3 id="product-routing-title">Solution routing</h3>
+                <p>Every supported solution is shown. Choose a tenant directly or leave it on the workspace default.</p>
+              </div>
+            </div>
+            <div class="product-routing-list" id="product-routing-list" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="highq" aria-labelledby="setup-highq-title" hidden>
+          <span class="setup-section-number">05 / HighQ</span>
+          <h2 id="setup-highq-title">Connect your collaboration space</h2>
+          <p class="setup-lede">HighQ is optional. Connect it now for matter and workflow context, or return from Settings later.</p>
+          <div class="configured-list" id="highq-list" aria-live="polite"></div>
+          <div class="setup-subsection">
+            <div class="setup-grid">
+              <div class="setup-field"><label for="hq-label">Connection name</label><input id="hq-label" placeholder="Global firm HighQ"></div>
+              <div class="setup-field"><label for="hq-site-id">Default site ID</label><input id="hq-site-id" inputmode="numeric" placeholder="248"></div>
+              <div class="setup-field setup-field-wide"><label for="hq-base-url">HighQ address</label><input id="hq-base-url" type="url" inputmode="url" placeholder="https://yourfirm.highq.com/yourfirm"></div>
+              <div class="setup-field setup-field-wide"><label for="hq-api-key">API key</label><input id="hq-api-key" type="password" autocomplete="new-password" spellcheck="false"></div>
+            </div>
+            <div class="inline-actions"><button class="secondary-button" id="test-highq" type="button">Test connection</button><button class="primary-button" id="save-highq" type="button">Save connection</button></div>
+          </div>
+        </section>
+
+        <section class="setup-panel" data-setup-panel="review" aria-labelledby="setup-review-title" hidden>
+          <span class="setup-section-number">06 / Ready</span>
+          <h2 id="setup-review-title">Mission control is ready</h2>
+          <p class="setup-lede">Review what Agent Josh can reach. Missing optional connections will not prevent you from entering the workspace.</p>
+          <div class="readiness-grid" id="readiness-grid"></div>
+          <div class="setup-complete-mark" aria-hidden="true"><span></span><i></i></div>
+          <p class="review-note">You can change every connection later from <strong>Settings</strong>. Agent Josh will still ask before consequential work is committed.</p>
+        </section>
+      </main>
+
+      <footer class="setup-footer">
+        <button class="setup-skip text-button" id="setup-skip" type="button">Explore in limited mode</button>
+        <div class="setup-footer-actions">
+          <button class="secondary-button" id="setup-back" type="button">Back</button>
+          <button class="primary-button" id="setup-next" type="button">Continue <span aria-hidden="true">→</span></button>
+        </div>
+      </footer>
+    </section>
   </body>
 </html>

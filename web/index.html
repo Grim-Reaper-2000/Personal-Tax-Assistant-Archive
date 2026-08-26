@@ -13,12 +13,11 @@
     <a class="skip-link" href="#enter-experience">Skip to enter Agent Josh</a>
 
     <header class="landing-header" aria-label="Thomson Reuters brand">
-      <div class="tr-lockup" aria-label="Thomson Reuters">
-        <span class="tr-signal" aria-hidden="true">
-          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-        </span>
-        <span>Thomson Reuters<sup>™</sup></span>
-      </div>
+      <img
+        class="tr-lockup"
+        src="assets/thomson-reuters-primary-logo-white.svg"
+        alt="Thomson Reuters"
+      >
       <button
         class="sound-toggle"
         id="sound-toggle"
@@ -90,32 +89,32 @@
         <span class="hint-touch">Tap to enter</span>
       </p>
 
-      <section class="agent-onboarding" id="agent-onboarding" aria-hidden="true" aria-live="polite">
-        <form class="agent-name-form" id="agent-name-form">
+      <section class="commander-onboarding" id="commander-onboarding" aria-hidden="true" aria-live="polite">
+        <form class="commander-name-form" id="commander-name-form">
           <p class="onboarding-kicker">Identify yourself</p>
-          <label for="agent-name">Enter your agent name</label>
-          <div class="agent-name-line">
-            <span aria-hidden="true">Agent</span>
+          <label for="commander-name">Enter your commander name</label>
+          <div class="commander-name-line">
+            <span aria-hidden="true">Commander</span>
             <input
-              id="agent-name"
-              name="agent-name"
+              id="commander-name"
+              name="commander-name"
               type="text"
               maxlength="40"
               autocomplete="nickname"
               enterkeyhint="go"
               required
-              aria-describedby="agent-name-hint"
+              aria-describedby="commander-name-hint"
             >
           </div>
-          <p class="agent-name-hint" id="agent-name-hint">This is how you will appear in the conversation.</p>
-          <button class="agent-continue" type="submit">
+          <p class="commander-name-hint" id="commander-name-hint">This is how you will be identified in the conversation.</p>
+          <button class="commander-continue" type="submit">
             <span>Continue</span>
             <svg viewBox="0 0 28 12" aria-hidden="true">
               <path d="M1 6h24M20 1l5 5-5 5"></path>
             </svg>
           </button>
         </form>
-        <p class="agent-welcome" id="agent-welcome"></p>
+        <p class="commander-welcome" id="commander-welcome"></p>
       </section>
 
     </main>

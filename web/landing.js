@@ -4,10 +4,10 @@ const video = document.querySelector("#scene-video");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundState = document.querySelector("#sound-state");
 const interactionHint = document.querySelector("#enter-hint");
-const onboarding = document.querySelector("#agent-onboarding");
-const agentNameForm = document.querySelector("#agent-name-form");
-const agentNameInput = document.querySelector("#agent-name");
-const agentWelcome = document.querySelector("#agent-welcome");
+const onboarding = document.querySelector("#commander-onboarding");
+const commanderNameForm = document.querySelector("#commander-name-form");
+const commanderNameInput = document.querySelector("#commander-name");
+const commanderWelcome = document.querySelector("#commander-welcome");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let isEntering = false;
 let audioContext = null;
@@ -187,47 +187,48 @@ async function loadOptionalVideo() {
   }
 }
 
-function beginAgentNaming() {
+function beginCommanderNaming() {
   if (isEntering) return;
   isEntering = true;
   document.body.classList.add("is-naming");
   enterButton.disabled = true;
   enterButton.setAttribute("aria-hidden", "true");
-  enterButton.setAttribute("aria-label", "Agent name requested");
+  enterButton.setAttribute("aria-label", "Commander name requested");
   interactionHint.setAttribute("aria-hidden", "true");
 
   const delay = reduceMotion.matches ? 20 : 620;
   window.setTimeout(() => {
     onboarding.setAttribute("aria-hidden", "false");
     document.body.classList.add("is-name-ready");
-    agentNameInput.focus();
+    commanderNameInput.focus();
   }, delay);
 }
 
-function cleanAgentName(value) {
+function cleanCommanderName(value) {
   return value.trim().replace(/\s+/g, " ").slice(0, 40);
 }
 
-function confirmAgentName(event) {
+function confirmCommanderName(event) {
   event.preventDefault();
-  const name = cleanAgentName(agentNameInput.value);
+  const name = cleanCommanderName(commanderNameInput.value);
   if (!name) {
-    agentNameInput.setCustomValidity("Enter your agent name.");
-    agentNameInput.reportValidity();
+    commanderNameInput.setCustomValidity("Enter your commander name.");
+    commanderNameInput.reportValidity();
     return;
   }
 
-  agentNameInput.setCustomValidity("");
+  commanderNameInput.setCustomValidity("");
   try {
-    localStorage.setItem("agent-josh-agent-name", name);
+    localStorage.setItem("agent-josh-commander-name", name);
+    localStorage.removeItem("agent-josh-agent-name");
   } catch {
     // The name still carries through this page when storage is unavailable.
   }
 
-  agentNameForm.setAttribute("aria-hidden", "true");
-  agentNameForm.inert = true;
-  agentWelcome.textContent = `Welcome, Agent ${name}.`;
-  document.body.classList.add("has-agent-name");
+  commanderNameForm.setAttribute("aria-hidden", "true");
+  commanderNameForm.inert = true;
+  commanderWelcome.textContent = `Welcome, Commander ${name}.`;
+  document.body.classList.add("has-commander-name");
 
   const welcomeDelay = reduceMotion.matches ? 2000 : 2600;
   window.setTimeout(() => {
@@ -246,9 +247,9 @@ function confirmAgentName(event) {
 window.addEventListener("pointermove", setPointerPosition, { passive: true });
 window.addEventListener("pointerdown", unlockOceanSound, { capture: true, passive: true });
 window.addEventListener("keydown", unlockOceanSound, { capture: true });
-enterButton.addEventListener("click", beginAgentNaming);
-agentNameInput.addEventListener("input", () => agentNameInput.setCustomValidity(""));
-agentNameForm.addEventListener("submit", confirmAgentName);
+enterButton.addEventListener("click", beginCommanderNaming);
+commanderNameInput.addEventListener("input", () => commanderNameInput.setCustomValidity(""));
+commanderNameForm.addEventListener("submit", confirmCommanderName);
 soundToggle.addEventListener("click", toggleOceanSound);
 video.addEventListener("playing", () => document.body.classList.add("has-video"));
 video.addEventListener("error", () => document.body.classList.remove("has-video"));

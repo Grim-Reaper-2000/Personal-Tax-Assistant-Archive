@@ -17,14 +17,16 @@ No live API credentials are required to import the backend or run the offline au
 
 The backend resolves inference at request time through `backend/inference.py`. The configuration contract is:
 
-- `LLM_PROVIDER` — `open_arena` (default), `openai`, or `anthropic`.
+- `LLM_PROVIDER` — `open_arena` (default), `openai`, `anthropic`, or `openai_compatible`.
 - `LLM_MODEL` — provider model name. Open Arena may inherit the legacy `open_arena.model_key` value from `tenants.json`; other providers require it.
 - `LLM_API_BASE` — optional approved provider or gateway endpoint.
-- `LLM_CREDENTIAL_ENV` — optional name of the environment variable containing the inference credential. Defaults are `OPEN_ARENA_TOKEN`, `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` respectively.
+- `LLM_CREDENTIAL_ENV` — optional name of the environment variable containing the inference credential. Defaults are `OPEN_ARENA_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `LLM_API_KEY` respectively.
 - `LLM_TIMEOUT_SECONDS` — optional positive per-request timeout; default `300`.
 - `OPEN_ARENA_WORKFLOW_ID` — optional Open Arena-specific override; the legacy `open_arena.workflow_id` setting remains supported.
 
 Inference credentials are separate from ONESOURCE credentials. Provider and model selection never changes product routing or product authentication. The runtime performs one call to the configured provider and has no implicit cross-provider fallback; failures are surfaced rather than routed elsewhere. See `backend/.env.example` for non-secret examples.
+
+The responsive web setup can save an Open Arena, OpenAI, Anthropic, or OpenAI-compatible profile through the redacted `/inference/settings` contract and verify it through `/inference/test`. Open Arena profiles include the workflow ID required by its proprietary adapter; compatible profiles include an explicit API base address and optional display name. Saved credentials stay in the shared per-user Agent Josh runtime store outside Git and are never returned to a client. Explicit environment values still take precedence: setting `LLM_PROVIDER` locks that installation to the named provider, while its model and credential environment variables override saved profile values.
 
 Work-machine policy requires Agent Josh runtime inference to use Open Arena. The current code validates provider names but does not enforce an allowed-provider deployment lock. A reviewed work/production control such as `allowed_providers=["open_arena"]` or an equivalent centrally managed restriction remains required; a default of `open_arena` is not itself a lock. Engineering assistants and their approved LiteLLM routes are a separate policy surface.
 

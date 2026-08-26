@@ -21,7 +21,8 @@ import tenant_config
 
 
 OPEN_ARENA_PROVIDER = "open_arena"
-LITELLM_PROVIDERS = {"openai", "anthropic"}
+OPENAI_COMPATIBLE_PROVIDER = "openai_compatible"
+LITELLM_PROVIDERS = {"openai", "anthropic", OPENAI_COMPATIBLE_PROVIDER}
 SUPPORTED_PROVIDERS = {OPEN_ARENA_PROVIDER, *LITELLM_PROVIDERS}
 
 DEFAULT_OPEN_ARENA_URL = "https://aiopenarena.thomsonreuters.com/v3/inference"
@@ -30,6 +31,12 @@ DEFAULT_CREDENTIAL_ENVS = {
     OPEN_ARENA_PROVIDER: "OPEN_ARENA_TOKEN",
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    OPENAI_COMPATIBLE_PROVIDER: "LLM_API_KEY",
+}
+DEFAULT_MODELS = {
+    "openai": "gpt-5-mini",
+    "anthropic": "claude-sonnet-4-5-20250929",
+    OPENAI_COMPATIBLE_PROVIDER: "openai/your-model",
 }
 
 
@@ -73,6 +80,8 @@ class InferenceConfig:
     @property
     def litellm_model(self) -> str:
         """Return the explicit provider/model name expected by LiteLLM."""
+        if self.provider == OPENAI_COMPATIBLE_PROVIDER:
+            return self.model if "/" in self.model else f"openai/{self.model}"
         prefix = f"{self.provider}/"
         return self.model if self.model.startswith(prefix) else f"{prefix}{self.model}"
 
@@ -133,6 +142,7 @@ def _clean_env_name(value: str) -> str:
 def resolve_inference_config(
     env: Mapping[str, str] | None = None,
     open_arena: Mapping[str, Any] | None = None,
+    runtime_settings: Mapping[str, Any] | None = None,
 ) -> InferenceConfig:
     """Resolve one provider/model with no implicit cross-provider fallback.
 
@@ -140,8 +150,16 @@ def resolve_inference_config(
     legacy Open Arena settings object is used so the extension's token-refresh UI
     remains compatible.
     """
+    use_runtime_store = env is None
     values = os.environ if env is None else env
-    provider = values.get("LLM_PROVIDER", OPEN_ARENA_PROVIDER).strip().lower().replace("-", "_")
+    if runtime_settings is None:
+        runtime_settings = tenant_config.get_inference_settings() if use_runtime_store else {}
+    profiles = runtime_settings.get("profiles", {}) if isinstance(runtime_settings, Mapping) else {}
+    if not isinstance(profiles, Mapping):
+        profiles = {}
+    stored_provider = runtime_settings.get("active_provider", "") if isinstance(runtime_settings, Mapping) else ""
+    provider = (values.get("LLM_PROVIDER", "").strip() or str(stored_provider).strip() or OPEN_ARENA_PROVIDER)
+    provider = provider.lower().replace("-", "_")
     if provider not in SUPPORTED_PROVIDERS:
         supported = ", ".join(sorted(SUPPORTED_PROVIDERS))
         raise InferenceConfigurationError(
@@ -149,6 +167,9 @@ def resolve_inference_config(
         )
 
     oa = tenant_config.get_open_arena() if open_arena is None else dict(open_arena)
+    profile = profiles.get(provider, {})
+    if not isinstance(profile, Mapping):
+        profile = {}
     credential_env = _clean_env_name(
         values.get("LLM_CREDENTIAL_ENV", DEFAULT_CREDENTIAL_ENVS[provider])
     )
@@ -163,15 +184,17 @@ def resolve_inference_config(
         ) from exc
 
     if provider == OPEN_ARENA_PROVIDER:
-        model = values.get("LLM_MODEL", "").strip() or str(
+        model = values.get("LLM_MODEL", "").strip() or str(profile.get("model", "")).strip() or str(
             oa.get("model_key", DEFAULT_OPEN_ARENA_MODEL)
         ).strip()
-        api_base = values.get("LLM_API_BASE", "").strip() or str(
+        api_base = values.get("LLM_API_BASE", "").strip() or str(profile.get("api_base", "")).strip() or str(
             oa.get("url", DEFAULT_OPEN_ARENA_URL)
         ).strip()
-        workflow_id = values.get("OPEN_ARENA_WORKFLOW_ID", "").strip() or str(
-            oa.get("workflow_id") or ""
-        ).strip()
+        workflow_id = (
+            values.get("OPEN_ARENA_WORKFLOW_ID", "").strip()
+            or str(profile.get("workflow_id", "")).strip()
+            or str(oa.get("workflow_id") or "").strip()
+        )
         credential = values.get(credential_env, "")
         if credential_env == "OPEN_ARENA_TOKEN":
             credential = str(oa.get("token", "")) or credential
@@ -180,10 +203,10 @@ def resolve_inference_config(
                 "Open Arena requires OPEN_ARENA_WORKFLOW_ID or open_arena.workflow_id."
             )
     else:
-        model = values.get("LLM_MODEL", "").strip()
-        api_base = values.get("LLM_API_BASE", "").strip() or None
+        model = values.get("LLM_MODEL", "").strip() or str(profile.get("model", "")).strip()
+        api_base = values.get("LLM_API_BASE", "").strip() or str(profile.get("api_base", "")).strip() or None
         workflow_id = None
-        credential = values.get(credential_env, "")
+        credential = values.get(credential_env, "") or str(profile.get("api_key", ""))
 
     if not model:
         raise InferenceConfigurationError(
@@ -208,7 +231,8 @@ def resolve_inference_config(
 def configured_provider(env: Mapping[str, str] | None = None) -> str:
     """Return the selected provider name without resolving or exposing credentials."""
     values = os.environ if env is None else env
-    return values.get("LLM_PROVIDER", OPEN_ARENA_PROVIDER).strip().lower().replace("-", "_")
+    stored = tenant_config.get_inference_settings().get("active_provider", "") if env is None else ""
+    return (values.get("LLM_PROVIDER", "").strip() or str(stored).strip() or OPEN_ARENA_PROVIDER).lower().replace("-", "_")
 
 
 async def _default_litellm_completion(**kwargs: Any) -> Any:

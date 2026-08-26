@@ -167,6 +167,10 @@ def _default_data() -> dict:
             "workflow_id": _os.getenv("OPEN_ARENA_WORKFLOW_ID", ""),
             "model_key": "anthropic_direct.claude-v5-sonnet",
         },
+        "inference": {
+            "active_provider": "",
+            "profiles": {},
+        },
         "active_onesource": "default",
         "active_highq": "default",
         "active_by_region": {"emea": None, "amer": None, "apac": None},
@@ -455,6 +459,59 @@ def delete_highq_tenant(tenant_id: str) -> bool:
 def update_open_arena_token(token: str) -> None:
     with _lock:
         _data.setdefault("open_arena", {})["token"] = token
+        _save()
+
+
+def get_inference_settings() -> dict:
+    """Return the provider-selection configuration used by the inference boundary.
+
+    Credentials remain in the per-user application store and callers must never
+    serialize this object directly to a client.
+    """
+    value = _data.get("inference", {})
+    return value if isinstance(value, dict) else {}
+
+
+def get_inference_profile(provider: str) -> dict:
+    settings = get_inference_settings()
+    profiles = settings.get("profiles", {})
+    if not isinstance(profiles, dict):
+        return {}
+    profile = profiles.get(provider, {})
+    return profile if isinstance(profile, dict) else {}
+
+
+def update_inference_profile(
+    provider: str,
+    *,
+    model: str,
+    api_key: str | None = None,
+    api_base: str | None = None,
+    workflow_id: str | None = None,
+    display_name: str | None = None,
+    make_active: bool = True,
+) -> None:
+    """Persist one provider profile without erasing a credential on blank updates."""
+    if provider not in {"open_arena", "openai", "anthropic", "openai_compatible"}:
+        raise ValueError("Unsupported inference provider")
+    with _lock:
+        settings = _data.setdefault("inference", {"active_provider": "", "profiles": {}})
+        profiles = settings.setdefault("profiles", {})
+        existing = profiles.get(provider, {}) if isinstance(profiles.get(provider), dict) else {}
+        profile = {
+            **existing,
+            "model": model.strip(),
+            "api_base": (api_base or "").strip(),
+        }
+        if workflow_id is not None and workflow_id.strip():
+            profile["workflow_id"] = workflow_id.strip()
+        if display_name is not None and display_name.strip():
+            profile["display_name"] = display_name.strip()
+        if api_key is not None and api_key.strip():
+            profile["api_key"] = api_key.strip()
+        profiles[provider] = profile
+        if make_active:
+            settings["active_provider"] = provider
         _save()
 
 

@@ -15,7 +15,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -28,6 +28,7 @@ from inference import (
     InferenceClient,
     InferenceProviderError,
     InferenceRequest,
+    complete,
     complete_text,
     configured_provider,
     resolve_inference_config,
@@ -2228,6 +2229,210 @@ async def update_token(request: UpdateTokenRequest):
         raise HTTPException(status_code=400, detail="Invalid token format")
     tenant_config.update_open_arena_token(token)
     return {"success": True, "message": "Token updated successfully"}
+
+
+INFERENCE_PROVIDER_LABELS = {
+    "open_arena": "Open Arena",
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "openai_compatible": "Other compatible API",
+}
+INFERENCE_PROVIDER_DEFAULT_MODELS = {
+    "openai": "gpt-5-mini",
+    "anthropic": "claude-sonnet-4-5-20250929",
+    "openai_compatible": "openai/your-model",
+}
+
+
+def _inference_credential_status(provider: str) -> tuple[bool, str]:
+    profile = tenant_config.get_inference_profile(provider)
+    credential_env = {
+        "open_arena": "OPEN_ARENA_TOKEN",
+        "openai": "OPENAI_API_KEY",
+        "anthropic": "ANTHROPIC_API_KEY",
+        "openai_compatible": "LLM_API_KEY",
+    }[provider]
+    if os.getenv(credential_env, "").strip():
+        return True, "environment"
+    if provider == "open_arena" and tenant_config.get_open_arena().get("token", "").strip():
+        return True, "saved"
+    if str(profile.get("api_key", "")).strip():
+        return True, "saved"
+    return False, "missing"
+
+
+def _safe_inference_settings() -> dict:
+    settings = tenant_config.get_inference_settings()
+    profiles = settings.get("profiles", {}) if isinstance(settings.get("profiles"), dict) else {}
+    active_provider = configured_provider()
+    locked_provider = os.getenv("LLM_PROVIDER", "").strip().lower().replace("-", "_")
+    providers = []
+    for provider, label in INFERENCE_PROVIDER_LABELS.items():
+        profile = profiles.get(provider, {}) if isinstance(profiles.get(provider), dict) else {}
+        credential_configured, credential_source = _inference_credential_status(provider)
+        if provider == "open_arena":
+            model = (
+                (os.getenv("LLM_MODEL", "") if active_provider == provider else "")
+                or profile.get("model")
+                or tenant_config.get_open_arena().get("model_key")
+                or "anthropic_direct.claude-v5-sonnet"
+            )
+        else:
+            model = (
+                (os.getenv("LLM_MODEL", "") if active_provider == provider else "")
+                or profile.get("model")
+                or INFERENCE_PROVIDER_DEFAULT_MODELS[provider]
+            )
+        provider_label = str(profile.get("display_name", "")).strip() or label
+        workflow_configured = True
+        if provider == "open_arena":
+            workflow_configured = bool(
+                os.getenv("OPEN_ARENA_WORKFLOW_ID", "").strip()
+                or str(profile.get("workflow_id", "")).strip()
+                or str(tenant_config.get_open_arena().get("workflow_id", "")).strip()
+            )
+        api_base = str(profile.get("api_base", "")).strip()
+        if provider == "openai_compatible" and active_provider == provider:
+            api_base = os.getenv("LLM_API_BASE", "").strip() or api_base
+        configured = credential_configured and workflow_configured
+        if provider == "openai_compatible":
+            configured = configured and bool(api_base)
+        providers.append({
+            "id": provider,
+            "label": provider_label,
+            "model": str(model),
+            "api_base": api_base,
+            "configured": configured,
+            "credential_configured": credential_configured,
+            "credential_source": credential_source,
+            "workflow_configured": workflow_configured,
+            "active": provider == active_provider,
+        })
+    return {
+        "active_provider": active_provider,
+        "deployment_locked": bool(locked_provider),
+        "providers": providers,
+    }
+
+
+class InferenceSettingsRequest(BaseModel):
+    provider: Literal["open_arena", "openai", "anthropic", "openai_compatible"]
+    model: str = Field(min_length=1, max_length=160)
+    api_key: SecretStr | None = None
+    api_base: str | None = Field(default=None, max_length=500)
+    workflow_id: str | None = Field(default=None, max_length=200)
+    display_name: str | None = Field(default=None, max_length=100)
+
+
+class InferenceTestRequest(BaseModel):
+    provider: Literal["open_arena", "openai", "anthropic", "openai_compatible"]
+    model: str = Field(min_length=1, max_length=160)
+    api_key: SecretStr | None = None
+    api_base: str | None = Field(default=None, max_length=500)
+    workflow_id: str | None = Field(default=None, max_length=200)
+    display_name: str | None = Field(default=None, max_length=100)
+
+
+@app.get("/inference/settings")
+async def get_inference_settings_route():
+    """Return provider readiness without serializing credentials."""
+    return _safe_inference_settings()
+
+
+@app.post("/inference/settings")
+async def update_inference_settings_route(body: InferenceSettingsRequest):
+    """Save one provider profile in the existing per-user runtime store."""
+    locked_provider = os.getenv("LLM_PROVIDER", "").strip().lower().replace("-", "_")
+    if locked_provider and locked_provider != body.provider:
+        raise HTTPException(409, f"This installation is locked to {INFERENCE_PROVIDER_LABELS.get(locked_provider, locked_provider)}.")
+    raw_key = body.api_key.get_secret_value().strip() if body.api_key else ""
+    configured, _ = _inference_credential_status(body.provider)
+    if not raw_key and not configured:
+        raise HTTPException(400, f"An API credential is required for {INFERENCE_PROVIDER_LABELS[body.provider]}.")
+    profile = tenant_config.get_inference_profile(body.provider)
+    api_base = (body.api_base or "").strip() or str(profile.get("api_base", "")).strip()
+    if api_base and not api_base.lower().startswith(("https://", "http://")):
+        raise HTTPException(400, "The API address must start with https:// or http://.")
+    if body.provider == "openai_compatible" and not api_base:
+        raise HTTPException(400, "An API base address is required for another compatible provider.")
+    workflow_id = (body.workflow_id or "").strip() or str(profile.get("workflow_id", "")).strip()
+    if body.provider == "open_arena":
+        workflow_id = workflow_id or os.getenv("OPEN_ARENA_WORKFLOW_ID", "").strip() or str(tenant_config.get_open_arena().get("workflow_id", "")).strip()
+        if not workflow_id:
+            raise HTTPException(400, "The Open Arena workflow ID is required.")
+    if body.provider == "open_arena" and raw_key:
+        if not raw_key.startswith("eyJ"):
+            raise HTTPException(400, "The Open Arena access token format is not valid.")
+        tenant_config.update_open_arena_token(raw_key)
+        raw_key = ""
+    tenant_config.update_inference_profile(
+        body.provider,
+        model=body.model,
+        api_key=raw_key or None,
+        api_base=api_base or None,
+        workflow_id=workflow_id or None,
+        display_name=body.display_name,
+        make_active=True,
+    )
+    return _safe_inference_settings()
+
+
+@app.post("/inference/test")
+async def test_inference_settings_route(body: InferenceTestRequest):
+    """Perform one minimal provider request and return only safe metadata."""
+    env = dict(os.environ)
+    env["LLM_PROVIDER"] = body.provider
+    env["LLM_MODEL"] = body.model.strip()
+    if body.api_base:
+        env["LLM_API_BASE"] = body.api_base.strip()
+    raw_key = body.api_key.get_secret_value().strip() if body.api_key else ""
+    credential_env = {
+        "open_arena": "OPEN_ARENA_TOKEN",
+        "openai": "OPENAI_API_KEY",
+        "anthropic": "ANTHROPIC_API_KEY",
+        "openai_compatible": "LLM_API_KEY",
+    }[body.provider]
+    if raw_key:
+        env[credential_env] = raw_key
+    open_arena = dict(tenant_config.get_open_arena())
+    if body.provider == "open_arena" and raw_key:
+        open_arena["token"] = raw_key
+    if body.provider == "open_arena" and body.workflow_id:
+        env["OPEN_ARENA_WORKFLOW_ID"] = body.workflow_id.strip()
+    if body.provider == "openai_compatible" and not (body.api_base or "").strip():
+        profile = tenant_config.get_inference_profile(body.provider)
+        if not str(profile.get("api_base", "")).strip():
+            raise HTTPException(400, "An API base address is required for another compatible provider.")
+    try:
+        config = resolve_inference_config(
+            env=env,
+            open_arena=open_arena,
+            runtime_settings=tenant_config.get_inference_settings(),
+        )
+        result = await complete(
+            InferenceRequest(
+                prompt="Reply with the single word READY.",
+                system_prompt="This is a connection test. Do not provide any other content.",
+                effort="low",
+                max_tokens=32,
+            ),
+            config=config,
+        )
+        return {
+            "success": True,
+            "provider": result.metadata.provider,
+            "model": result.metadata.model,
+            "latency_ms": result.metadata.latency_ms,
+        }
+    except InferenceConfigurationError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except InferenceProviderError as exc:
+        return {
+            "success": False,
+            "provider": exc.provider,
+            "category": exc.category,
+            "status": exc.status_code,
+        }
 
 
 @app.get("/entities")
