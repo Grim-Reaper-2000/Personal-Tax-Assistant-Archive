@@ -1,0 +1,76 @@
+name: Schema tool browser proof
+
+on:
+  push:
+    branches:
+      - agent/foundation-executors-highq-admin
+    paths:
+      - "src/portal_watcher/schema_tool_runtime.py"
+      - "src/portal_watcher/schema_tool_http.py"
+      - "web/schema-tool-runner.js"
+      - "web/application.html"
+      - "scripts/schema_tool_product_proof_host.py"
+      - "scripts/schema_tool_product_proof.mjs"
+      - ".github/workflows/schema-tool-browser-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8770
+      PROOF_ARTIFACT_DIR: proof-artifacts/schema-tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install product and browser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Validate proof code
+        run: |
+          python -m py_compile scripts/schema_tool_product_proof_host.py
+          node --check scripts/schema_tool_product_proof.mjs
+          node --check web/schema-tool-runner.js
+      - name: Start the actual Agent Josh product shell
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/schema_tool_product_proof_host.py --port 8770 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8770/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+      - name: Use a canonical Administration tool through Agent Josh
+        run: node scripts/schema_tool_product_proof.mjs
+      - name: Stop product host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+          fi
+      - name: Upload product proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-schema-tool-browser-proof-${{ github.sha }}
+          path: proof-artifacts/schema-tool
+          if-no-files-found: error
+          retention-days: 30
