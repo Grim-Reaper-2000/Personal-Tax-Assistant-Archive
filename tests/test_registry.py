@@ -76,6 +76,12 @@ class RegistrySyntheticTests(unittest.TestCase):
         spec = {
             "openapi": "3.1.0",
             "info": {"title": "Synthetic Returns API", "version": "2.0"},
+            "servers": [
+                {
+                    "url": "https://{region}.example.test/returns/v2",
+                    "variables": {"region": {"default": "emea", "enum": ["emea", "amer"]}},
+                }
+            ],
             "components": {
                 "securitySchemes": {
                     "oauth": {"type": "oauth2", "flows": {"clientCredentials": {"tokenUrl": "https://example.test/token", "scopes": {}}}}
@@ -118,6 +124,18 @@ class RegistrySyntheticTests(unittest.TestCase):
 
         operation = registry["operations"][0]
         self.assertEqual(operation["operationId"], "submitBatchJob")
+        self.assertEqual(
+            operation["servers"],
+            [
+                {
+                    "url": "https://{region}.example.test/returns/v2",
+                    "description": None,
+                    "variables": {
+                        "region": {"default": "emea", "enum": ["emea", "amer"], "description": None}
+                    },
+                }
+            ],
+        )
         self.assertEqual(operation["requestBody"]["schemaReferences"], ["#/components/schemas/BatchRequest"])
         self.assertEqual([response["statusCode"] for response in operation["responses"]], ["200", "202"])
         self.assertTrue(operation["security"]["required"])
@@ -135,6 +153,8 @@ class RegistrySyntheticTests(unittest.TestCase):
         spec = {
             "swagger": "2.0",
             "info": {"title": "Synthetic Legacy API", "version": "1.0"},
+            "host": "api.example.test",
+            "basePath": "/legacy/v1",
             "consumes": ["application/json"],
             "produces": ["application/octet-stream"],
             "securityDefinitions": {"apiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}},
@@ -161,6 +181,7 @@ class RegistrySyntheticTests(unittest.TestCase):
         self.assertTrue(operation["requestBody"]["present"])
         self.assertEqual(operation["requestBody"]["schemaReferences"], ["#/definitions/DeleteRequest"])
         self.assertEqual(operation["security"]["alternatives"][0][0]["parameterName"], "X-API-Key")
+        self.assertEqual(operation["servers"][0]["url"], "https://api.example.test/legacy/v1")
         self.assertTrue(operation["classification"]["destructive"])
 
     def test_hash_mismatch_is_rejected(self) -> None:
@@ -206,9 +227,9 @@ class RegistryCommittedArtifactTests(unittest.TestCase):
     def test_committed_registry_is_self_consistent(self) -> None:
         registry = json.loads(COMMITTED_REGISTRY.read_text(encoding="utf-8"))
         validation = validate_registry(registry)
-        self.assertEqual(validation["specificationsTraced"], 59)
-        self.assertEqual(validation["operationsTraced"], 995)
-        self.assertEqual(registry["summary"]["productCount"], 12)
+        self.assertEqual(validation["specificationsTraced"], 82)
+        self.assertEqual(validation["operationsTraced"], 1323)
+        self.assertEqual(registry["summary"]["productCount"], 14)
         self.assertEqual(registry["summary"]["unclassifiedOperationCount"], 0)
         self.assertEqual(COMMITTED_REPORT.read_text(encoding="utf-8"), render_registry_report(registry))
 
@@ -219,8 +240,8 @@ class RegistryLocalCorpusTests(unittest.TestCase):
         manifest = json.loads((LOCAL_STATE / "manifest.json").read_text(encoding="utf-8"))
         registry = build_migrated_registry(build_registry(manifest, LOCAL_STATE))
         validation = validate_registry(registry)
-        self.assertEqual(validation["specificationsTraced"], 59)
-        self.assertEqual(validation["sourceHashesVerified"], 59)
+        self.assertEqual(validation["specificationsTraced"], 82)
+        self.assertEqual(validation["sourceHashesVerified"], 82)
         self.assertEqual(validation["operationsTraced"], registry["summary"]["operationCount"])
         self.assertGreater(validation["operationsTraced"], 100)
         self.assertEqual(registry["summary"]["unclassifiedOperationCount"], 0)

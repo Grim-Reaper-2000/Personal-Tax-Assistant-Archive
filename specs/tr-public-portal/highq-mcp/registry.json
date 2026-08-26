@@ -998,7 +998,7 @@
     "liveAvailabilityValidated": false,
     "sourceFactsCanonicalSha256": "1741cb67389a7641edd8dc838f750be80b58799712c30c99b6f3b43a39b9f568",
     "sourceFactsContainRawVendorContent": false,
-    "sourceRestRegistryCanonicalSha256": "630257745c06728d25bde7472d7cb8beab4607b266bafc27f2f150dccff3d9e1",
+    "sourceRestRegistryCanonicalSha256": "bd5691fc002f65ec797e7d447039b17376cb72971eebf119d52659ed78ff9d9a",
     "sourceRestRegistrySchemaVersion": 1,
     "successValidated": false
   },

@@ -34,17 +34,17 @@ class WorkflowCommittedArtifactTests(unittest.TestCase):
         cls.mcp_registry = json.loads(MCP_REGISTRY.read_text(encoding="utf-8"))
         cls.workflow_registry = json.loads(WORKFLOWS.read_text(encoding="utf-8"))
 
-    def test_committed_registry_rebuilds_from_995_operations_and_186_reviews(self) -> None:
+    def test_committed_registry_rebuilds_from_current_operations_and_reviews(self) -> None:
         validation = validate_workflow_registry(
             self.workflow_registry,
             self.capability_registry,
             self.semantic_review,
             mcp_registry=self.mcp_registry,
         )
-        self.assertEqual(self.capability_registry["summary"]["operationCount"], 995)
-        self.assertEqual(self.semantic_review["summary"]["reviewItemCount"], 186)
+        self.assertEqual(self.capability_registry["summary"]["operationCount"], 1323)
+        self.assertEqual(self.semantic_review["summary"]["reviewItemCount"], 347)
         self.assertEqual(
-            self.semantic_review["validation"]["explicitlyUnresolvedItems"], 8
+            self.semantic_review["validation"]["explicitlyUnresolvedItems"], 19
         )
         self.assertEqual(validation["workflows_validated"], 14)
         self.assertEqual(validation["runnable_workflows_validated"], 9)

@@ -249,8 +249,8 @@ class SemanticReviewCommittedArtifactTests(unittest.TestCase):
         registry = json.loads(COMMITTED_REGISTRY.read_text(encoding="utf-8"))
         review = json.loads(COMMITTED_REVIEW.read_text(encoding="utf-8"))
         validation = validate_semantic_review(review, registry)
-        self.assertEqual(validation["flaggedOperationsCovered"], 186)
-        self.assertEqual(review["summary"]["reviewItemCount"], 186)
+        self.assertEqual(validation["flaggedOperationsCovered"], 347)
+        self.assertEqual(review["summary"]["reviewItemCount"], 347)
         self.assertEqual(review, build_semantic_review(registry))
         self.assertEqual(COMMITTED_REPORT.read_text(encoding="utf-8"), render_semantic_review_report(review))
 
@@ -270,8 +270,8 @@ class SemanticReviewLocalCorpusTests(unittest.TestCase):
         manifest = json.loads((LOCAL_STATE / "manifest.json").read_text(encoding="utf-8"))
         registry = build_migrated_registry(build_registry(manifest, LOCAL_STATE))
         review = build_semantic_review(registry)
-        self.assertEqual(registry["summary"]["operationCount"], 995)
-        self.assertEqual(review["summary"]["reviewItemCount"], 186)
+        self.assertEqual(registry["summary"]["operationCount"], 1323)
+        self.assertEqual(review["summary"]["reviewItemCount"], 347)
         self.assertEqual(review, json.loads(COMMITTED_REVIEW.read_text(encoding="utf-8")))
 
 

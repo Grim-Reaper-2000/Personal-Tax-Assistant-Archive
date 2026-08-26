@@ -351,6 +351,7 @@ def _normalize_operations(spec: dict[str, Any], source: dict[str, Any]) -> list[
                     "operationId": operation.get("operationId"),
                     "method": upper_method,
                     "path": path,
+                    "servers": _servers(spec, operation),
                     "summary": operation.get("summary") or None,
                     "description": operation.get("description") or None,
                     "parameters": parameters,
@@ -499,6 +500,49 @@ def _security(spec: dict[str, Any], operation: dict[str, Any]) -> dict[str, Any]
         "required": bool(alternatives) and all(bool(alternative) for alternative in alternatives),
         "alternatives": alternatives,
     }
+
+
+def _servers(spec: dict[str, Any], operation: dict[str, Any]) -> list[dict[str, Any]]:
+    """Preserve contract route templates without resolving tenant-owned variables."""
+
+    raw_servers = operation.get("servers") if "servers" in operation else spec.get("servers")
+    normalized: list[dict[str, Any]] = []
+    if isinstance(raw_servers, list):
+        for item in raw_servers:
+            if not isinstance(item, dict) or not item.get("url"):
+                continue
+            variables = item.get("variables") if isinstance(item.get("variables"), dict) else {}
+            normalized.append(
+                {
+                    "url": str(item["url"]),
+                    "description": item.get("description") or None,
+                    "variables": {
+                        str(name): {
+                            "default": value.get("default") if isinstance(value, dict) else None,
+                            "enum": list(value.get("enum") or ()) if isinstance(value, dict) else [],
+                            "description": value.get("description") if isinstance(value, dict) else None,
+                        }
+                        for name, value in sorted(variables.items(), key=lambda pair: str(pair[0]))
+                    },
+                }
+            )
+    elif spec.get("swagger"):
+        host = str(spec.get("host") or "").strip()
+        if host:
+            base_path = "/" + str(spec.get("basePath") or "").strip("/")
+            if base_path == "/":
+                base_path = ""
+            schemes = spec.get("schemes") if isinstance(spec.get("schemes"), list) else ["https"]
+            normalized.extend(
+                {
+                    "url": f"{str(scheme)}://{host}{base_path}",
+                    "description": None,
+                    "variables": {},
+                }
+                for scheme in schemes
+                if scheme
+            )
+    return sorted(normalized, key=lambda item: item["url"])
 
 
 def _indicators(text: str, responses: list[dict[str, Any]]) -> dict[str, Any]:

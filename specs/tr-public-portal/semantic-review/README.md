@@ -9,7 +9,7 @@ capability registry's review queue.
 
 The generator consumes only the committed, public-contract-derived registry.
 The corpus test first rebuilds that registry from the ignored local copies of
-the 60 public OpenAPI/Swagger documents and then proves that the semantic output
+the 82 public OpenAPI/Swagger documents and then proves that the semantic output
 is identical.
 
 ## Regenerate

@@ -110,5 +110,5 @@ python -m portal_watcher.cli workflow-registry `
 ```
 
 Generation is deterministically sorted and serialized with LF newlines. The
-tests rebuild the committed artifacts from the 995-operation REST registry,
-12-group MCP registry, and 186-item review and compare them byte-for-byte.
+tests rebuild the committed artifacts from the 1,323-operation REST registry,
+12-group MCP registry, and 347-item review and compare them byte-for-byte.
