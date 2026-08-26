@@ -1,0 +1,38 @@
+{
+  "contract": "agent_josh_schema_tool_browser_proof_v2",
+  "mode": "zero_network_rehearsal",
+  "externalBusinessSystemCalls": 0,
+  "externalBusinessSystemWrites": 0,
+  "browserJourneyProven": false,
+  "consoleErrors": [
+    "Refused to apply style from 'http://127.0.0.1:8770/landing-runtime-fixes.css?v=runtime-proof-1' because its MIME type ('application/json') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+    "Refused to apply style from 'http://127.0.0.1:8770/landing-runtime-fixes.css?v=runtime-proof-1' because its MIME type ('application/json') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+    "Loading the image 'data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E' violates the following Content Security Policy directive: \"img-src 'self'\". The action has been blocked."
+  ],
+  "pageErrors": [],
+  "requestFailures": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8770/landing-runtime-fixes.css?v=runtime-proof-1",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8770/landing-runtime-fixes.css?v=runtime-proof-1",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "steps": [
+    {
+      "type": "screenshot",
+      "filename": "01-landing.png"
+    },
+    {
+      "type": "screenshot",
+      "filename": "99-failure.png"
+    }
+  ],
+  "result": "failed",
+  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-open-product=\"ONESOURCE Administration\"]') to be visible\n\n    at /home/runner/work/Personal-Tax-Assistant/Personal-Tax-Assistant/scripts/schema_tool_product_proof_v2.mjs:62:72",
+  "completedAt": "2026-08-26T18:27:33.754Z"
+}
