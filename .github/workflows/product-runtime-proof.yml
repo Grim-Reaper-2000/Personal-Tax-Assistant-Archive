@@ -14,6 +14,7 @@ on:
   pull_request:
     branches:
       - main
+      - agent/foundation-executors-highq-admin
     paths:
       - "src/portal_watcher/**"
       - "web/**"
