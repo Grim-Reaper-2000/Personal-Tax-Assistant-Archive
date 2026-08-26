@@ -66,6 +66,7 @@ def test_tenant_endpoint_redacts_secrets(monkeypatch):
         "oct_client_secret": "oct-secret",
         "osr_client_secret": "osr-secret",
         "otp_client_secret": "otp-secret",
+        "product_credentials": {"osr": {"client_secret": "nested-secret"}},
     }
     highq = {
         "id": "hq-test",
@@ -85,7 +86,12 @@ def test_tenant_endpoint_redacts_secrets(monkeypatch):
     assert payload["active_onesource"] == "os-test"
     assert payload["active_highq"] == "hq-test"
     assert payload["onesource"] == [
-        {"id": "os-test", "label": "Offline ONESOURCE", "has_secret": True}
+        {
+            "id": "os-test",
+            "label": "Offline ONESOURCE",
+            "product_credentials": {"osr": {}},
+            "has_secret": True,
+        }
     ]
     assert payload["highq"] == [
         {"id": "hq-test", "label": "Offline HighQ", "has_secret": True}
@@ -97,5 +103,6 @@ def test_tenant_endpoint_redacts_secrets(monkeypatch):
         "osr-secret",
         "otp-secret",
         "highq-secret",
+        "nested-secret",
     ):
         assert secret not in serialized
