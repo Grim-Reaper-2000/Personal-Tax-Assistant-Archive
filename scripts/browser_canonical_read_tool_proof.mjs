@@ -54,7 +54,7 @@ const page = await context.newPage();
 page.on("console", (message) => {
   if (message.type() === "error") evidence.consoleErrors.push(message.text());
 });
-page.on("pageerror", (error) => evidence.pageErrors.push(String(error));
+page.on("pageerror", (error) => evidence.pageErrors.push(String(error)));
 page.on("requestfailed", (request) => {
   evidence.requestFailures.push({
     method: request.method(),
@@ -132,7 +132,6 @@ try {
     outcome: targetExecution.outcome,
     method: targetExecution.canonicalApiCalls?.[0]?.method,
     path: targetExecution.canonicalApiCalls?.[0]?.path,
-    provider: targetExecution.diagnostics?.provider,
   };
 
   await page.goto(`${baseUrl}/app/activity`, { waitUntil: "networkidle" });
