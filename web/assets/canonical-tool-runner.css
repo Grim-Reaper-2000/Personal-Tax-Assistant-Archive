@@ -1,0 +1,122 @@
+.canonical-tool-runner {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(24, 64, 31, 0.22);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.canonical-tool-runner > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.canonical-tool-runner > header div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.canonical-tool-runner > header span {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(24, 64, 31, 0.1);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.canonical-tool-runner form,
+.canonical-tool-fields {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.canonical-tool-fields {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.canonical-tool-field {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.canonical-tool-field > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.canonical-tool-field > span small {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.canonical-tool-field input,
+.canonical-tool-field select,
+.canonical-tool-field textarea,
+.application-feedback input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.canonical-tool-field textarea {
+  min-height: 10rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.canonical-tool-advanced {
+  padding: 0.8rem;
+  border: 1px solid rgba(24, 64, 31, 0.14);
+  border-radius: 0.8rem;
+}
+
+.canonical-tool-advanced > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.canonical-tool-advanced .canonical-tool-fields {
+  margin-top: 0.85rem;
+}
+
+.canonical-tool-ready-note,
+.canonical-tool-result {
+  padding: 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(24, 64, 31, 0.07);
+}
+
+.canonical-tool-result {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.canonical-tool-result pre {
+  max-height: 34rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.canonical-tool-result .application-feedback {
+  display: grid;
+  grid-template-columns: minmax(10rem, auto) minmax(12rem, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .canonical-tool-runner > header,
+  .canonical-tool-result .application-feedback {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+}
