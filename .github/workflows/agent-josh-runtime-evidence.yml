@@ -1,0 +1,382 @@
+name: Agent Josh runtime evidence
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/agent-josh-runtime-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: agent-josh-runtime-evidence
+  cancel-in-progress: false
+
+env:
+  TARGET_REF: agent/foundation-executors-highq-admin
+
+jobs:
+  product-browser-proof:
+    name: Chromium product journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8765
+      PROOF_ARTIFACT_DIR: proof-artifacts/rehearsal
+    steps:
+      - name: Check out the product branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/foundation-executors-highq-admin
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install product and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Validate proof sources
+        run: |
+          python -m py_compile scripts/rehearsal_product_proof_host.py
+          node --check scripts/browser_product_proof.mjs
+          node --check web/governed-tools.js
+          node --check web/assets/governed-tools-runtime-truth.js
+
+      - name: Start the actual Agent Josh product shell
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python scripts/rehearsal_product_proof_host.py --port 8765 > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8765/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+
+      - name: Exercise landing, Tools, approval, readback and Audit Trail
+        run: node scripts/browser_product_proof.mjs
+
+      - name: Record the browser-proof boundary
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          target = Path(os.environ["PROOF_ARTIFACT_DIR"])
+          target.mkdir(parents=True, exist_ok=True)
+          evidence = {
+              "contract": "agent_josh_product_browser_proof_boundary_v1",
+              "state": "passed",
+              "productRef": subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True
+              ).strip(),
+              "browser": "chromium",
+              "journey": [
+                  "landing_page",
+                  "authenticated_product_shell",
+                  "complete_tool_library",
+                  "governed_administration_tool",
+                  "existing_option_selection",
+                  "exact_scope_approval",
+                  "positive_readback",
+                  "activity_audit_trail",
+              ],
+              "networkMode": "zero_external_network_rehearsal",
+              "liveEnvironmentProven": False,
+              "externalWritesPerformed": 0,
+              "rehearsalStateMutationExpected": True,
+          }
+          (target / "browser-proof-boundary.json").write_text(
+              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Stop the product host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-rehearsal-browser-proof
+          path: proof-artifacts/rehearsal
+          if-no-files-found: error
+          retention-days: 30
+
+  live-read-proof:
+    name: Live HighQ and ONESOURCE read boundary
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+      PROOF_BASE_URL: http://127.0.0.1:8766
+      PROOF_ARTIFACT_DIR: proof-artifacts/live
+      PTA_GXJ_CLIENT_ID: ${{ secrets.PTA_GXJ_CLIENT_ID }}
+      PTA_GXJ_CLIENT_SECRET: ${{ secrets.PTA_GXJ_CLIENT_SECRET }}
+      PTA_GXJ_REGION: ${{ secrets.PTA_GXJ_REGION }}
+      PTA_GXJ_TENANT_ID: ${{ secrets.PTA_GXJ_TENANT_ID }}
+      HIGHQ_BASE_URL: ${{ secrets.HIGHQ_BASE_URL }}
+      HIGHQ_SITE_ID: ${{ secrets.HIGHQ_SITE_ID }}
+      HIGHQ_APP_ID: ${{ secrets.HIGHQ_APP_ID }}
+      HIGHQ_BEARER_TOKEN: ${{ secrets.HIGHQ_BEARER_TOKEN }}
+    steps:
+      - name: Check out the product branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/foundation-executors-highq-admin
+          fetch-depth: 0
+
+      - name: Inspect the live credential prerequisites without returning values
+        id: prerequisites
+        run: |
+          mkdir -p "$PROOF_ARTIFACT_DIR"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          required = (
+              "PTA_GXJ_CLIENT_ID",
+              "PTA_GXJ_CLIENT_SECRET",
+              "HIGHQ_BASE_URL",
+              "HIGHQ_SITE_ID",
+              "HIGHQ_APP_ID",
+              "HIGHQ_BEARER_TOKEN",
+          )
+          missing = [name for name in required if not os.environ.get(name, "").strip()]
+          state = "ready" if not missing else "blocked_missing_repository_secrets"
+          evidence = {
+              "contract": "agent_josh_live_proof_prerequisite_v1",
+              "state": state,
+              "missing": missing,
+              "secretValuesReturned": False,
+              "liveWriteProofRequested": False,
+          }
+          target = Path(os.environ["PROOF_ARTIFACT_DIR"])
+          (target / "live-proof-prerequisites.json").write_text(
+              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write(f"ready={'true' if not missing else 'false'}\n")
+          PY
+
+      - uses: actions/setup-python@v5
+        if: steps.prerequisites.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        if: steps.prerequisites.outputs.ready == 'true'
+        with:
+          node-version: "22"
+
+      - name: Install live read-proof dependencies
+        if: steps.prerequisites.outputs.ready == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pyyaml
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Start a read-only Agent Josh composition
+        if: steps.prerequisites.outputs.ready == 'true'
+        run: |
+          python - <<'PY' > "$PROOF_ARTIFACT_DIR/server.log" 2>&1 &
+          from pathlib import Path
+          from wsgiref.simple_server import make_server
+
+          from portal_watcher.artifact_http import ArtifactDownloadMiddleware
+          from portal_watcher.artifact_store import FileArtifactStore
+          from portal_watcher.demo_host import ExclusiveThreadingWSGIServer, build_demo_app
+          from portal_watcher.foundation_artifact_executor import (
+              HighQArtifactReadProvider,
+              HighQStructuredReadProvider,
+              OneSourceAdministrationArtifactReadProvider,
+              OneSourceAdministrationStructuredReadProvider,
+          )
+          from portal_watcher.foundation_read_executor import FoundationToolExecutor
+          from portal_watcher.runtime_tool_host import attach_canonical_tool_executor
+
+          root = Path.cwd().resolve()
+          store = FileArtifactStore(root / ".pta" / "live-proof-artifacts")
+          host = build_demo_app(port=8766)
+          executor = FoundationToolExecutor(
+              [
+                  HighQStructuredReadProvider(),
+                  HighQArtifactReadProvider(artifact_store=store),
+                  OneSourceAdministrationStructuredReadProvider(repository_root=root),
+                  OneSourceAdministrationArtifactReadProvider(
+                      repository_root=root, artifact_store=store
+                  ),
+              ]
+          )
+          app = ArtifactDownloadMiddleware(
+              attach_canonical_tool_executor(host, executor), store
+          )
+          with make_server(
+              "127.0.0.1",
+              8766,
+              app,
+              server_class=ExclusiveThreadingWSGIServer,
+          ) as server:
+              server.serve_forever()
+          PY
+          echo $! > "$PROOF_ARTIFACT_DIR/server.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8766/healthz > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$PROOF_ARTIFACT_DIR/server.log"
+          exit 1
+
+      - name: Prove live reads through the product UI
+        if: steps.prerequisites.outputs.ready == 'true'
+        run: node scripts/live_foundation_browser_proof.mjs
+
+      - name: Record the live read-only composition boundary
+        if: steps.prerequisites.outputs.ready == 'true'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          target = Path(os.environ["PROOF_ARTIFACT_DIR"])
+          evidence = {
+              "contract": "agent_josh_live_read_runtime_boundary_v1",
+              "state": "passed",
+              "productRef": subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True
+              ).strip(),
+              "proofMode": "live_read_only",
+              "structuredReadProvidersInstalled": True,
+              "artifactReadProvidersInstalled": True,
+              "governedWriteProvidersInstalled": False,
+              "liveWriteEndpointsInvoked": False,
+              "secretValuesReturned": False,
+          }
+          (target / "live-read-runtime-boundary.json").write_text(
+              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Stop the live read-only host
+        if: always()
+        run: |
+          if [ -f "$PROOF_ARTIFACT_DIR/server.pid" ]; then
+            kill "$(cat "$PROOF_ARTIFACT_DIR/server.pid")" 2>/dev/null || true
+            rm -f "$PROOF_ARTIFACT_DIR/server.pid"
+          fi
+
+      - name: Upload live evidence or the exact blocker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-josh-live-read-proof
+          path: proof-artifacts/live
+          if-no-files-found: error
+          retention-days: 30
+
+  persist-evidence:
+    name: Persist proof evidence on the product branch
+    if: always()
+    needs:
+      - product-browser-proof
+      - live-read-proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the product branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/foundation-executors-highq-admin
+          fetch-depth: 0
+
+      - name: Download browser evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-josh-rehearsal-browser-proof
+          path: downloaded-proof/rehearsal
+
+      - name: Download live evidence or blocker
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-josh-live-read-proof
+          path: downloaded-proof/live
+
+      - name: Build the persistent proof index
+        env:
+          BROWSER_RESULT: ${{ needs.product-browser-proof.result }}
+          LIVE_RESULT: ${{ needs.live-read-proof.result }}
+        run: |
+          rm -rf docs/runtime-proof/latest
+          mkdir -p docs/runtime-proof/latest/rehearsal docs/runtime-proof/latest/live
+          cp -R downloaded-proof/rehearsal/. docs/runtime-proof/latest/rehearsal/
+          cp -R downloaded-proof/live/. docs/runtime-proof/latest/live/
+          rm -f docs/runtime-proof/latest/rehearsal/server.pid docs/runtime-proof/latest/live/server.pid
+          python - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          root = Path("docs/runtime-proof/latest")
+          evidence = {
+              "contract": "agent_josh_runtime_proof_index_v1",
+              "recordedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+              "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
+              "workflowRunAttempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "browserJourneyJob": os.environ["BROWSER_RESULT"],
+              "liveReadJob": os.environ["LIVE_RESULT"],
+              "browserEvidencePath": "rehearsal/",
+              "liveEvidencePath": "live/",
+              "rehearsalIsLiveEvidence": False,
+              "liveWriteProven": False,
+          }
+          (root / "index.json").write_text(
+              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Commit the proof evidence without retriggering product proof
+        run: |
+          git config user.name "Agent Josh Runtime Proof"
+          git config user.email "agent-josh-runtime-proof@users.noreply.github.com"
+          git pull --rebase origin agent/foundation-executors-highq-admin
+          git add docs/runtime-proof/latest
+          if git diff --cached --quiet; then
+            echo "No proof evidence changed."
+            exit 0
+          fi
+          git commit -m "test: persist Agent Josh runtime proof evidence [skip ci]"
+          git push origin HEAD:agent/foundation-executors-highq-admin
