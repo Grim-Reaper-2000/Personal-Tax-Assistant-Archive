@@ -11,6 +11,16 @@ on:
       - "scripts/browser_product_proof.mjs"
       - "scripts/live_foundation_browser_proof.mjs"
       - ".github/workflows/product-runtime-proof.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/portal_watcher/**"
+      - "web/**"
+      - "scripts/rehearsal_product_proof_host.py"
+      - "scripts/browser_product_proof.mjs"
+      - "scripts/live_foundation_browser_proof.mjs"
+      - ".github/workflows/product-runtime-proof.yml"
   workflow_dispatch:
     inputs:
       run_live_reads:
